@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// 界面外观：跟随系统 / 浅色 / 深色，持久化在 AppStorage。
-enum DylixAppearance: String, CaseIterable, Identifiable {
+enum TweakBoxAppearance: String, CaseIterable, Identifiable {
     case system, light, dark
 
     var id: String { rawValue }
@@ -30,7 +30,7 @@ enum DylixAppearance: String, CaseIterable, Identifiable {
 }
 
 /// 语言：默认中文，手动切换中文 / English，不跟随系统。
-enum DylixLanguageOption: String, CaseIterable, Identifiable {
+enum TweakBoxLanguageOption: String, CaseIterable, Identifiable {
     case chinese = "zh-Hans"
     case english = "en"
 
@@ -40,7 +40,7 @@ enum DylixLanguageOption: String, CaseIterable, Identifiable {
 }
 
 /// 三个根 Tab，顺序：文件、项目、设置。
-enum DylixTab: Hashable, CaseIterable {
+enum TweakBoxTab: Hashable, CaseIterable {
     case files, projects, settings
 
     var title: String {
@@ -61,48 +61,48 @@ enum DylixTab: Hashable, CaseIterable {
 
 @main
 struct TweakBoxApp: App {
-    @AppStorage("DylixAppearance") private var appearanceRaw = DylixAppearance.system.rawValue
-    @AppStorage("DylixLanguage") private var languageRaw = DylixLanguageOption.chinese.rawValue
-    @State private var selection: DylixTab = .files
+    @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
+    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
+    @State private var selection: TweakBoxTab = .files
 
-    init() { DylixTheme.configureNavigationBarAppearance() }
+    init() { TweakBoxTheme.configureNavigationBarAppearance() }
 
     var body: some Scene {
         WindowGroup {
             TabView(selection: $selection) {
-                NavigationStack { DylixFileManagerView() }
-                    .tag(DylixTab.files)
+                NavigationStack { TweakBoxFileManagerView() }
+                    .tag(TweakBoxTab.files)
                     .toolbar(.hidden, for: .tabBar)
-                DylixProjectsTabView()
-                    .tag(DylixTab.projects)
+                TweakBoxProjectsTabView()
+                    .tag(TweakBoxTab.projects)
                     .toolbar(.hidden, for: .tabBar)
                 NavigationStack { TweakBoxSettingsView() }
-                    .tag(DylixTab.settings)
+                    .tag(TweakBoxTab.settings)
                     .toolbar(.hidden, for: .tabBar)
             }
             // 悬浮胶囊底栏走 safeAreaInset：内容自动底部留白防遮挡，
             // 页面内多选底栏等工具栏叠在胶囊上方，互不冲突。
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                DylixFloatingTabBar(selection: $selection)
+                TweakBoxFloatingTabBar(selection: $selection)
             }
-            .tint(DylixTheme.accent)
-            .preferredColorScheme(DylixAppearance(rawValue: appearanceRaw)?.colorScheme)
+            .tint(TweakBoxTheme.accent)
+            .preferredColorScheme(TweakBoxAppearance(rawValue: appearanceRaw)?.colorScheme)
             .environment(\.locale, Locale(identifier: languageRaw))
-            .onOpenURL { DylixIncomingFile.receive($0) }
+            .onOpenURL { TweakBoxIncomingFile.receive($0) }
         }
     }
 }
 
 /// 悬浮胶囊底栏：左右留边、全胶囊圆角、液态玻璃材质加淡渐变透色，
 /// 选中项胶囊高亮滑动切换。iOS 26 真玻璃，旧系统毛玻璃兜底。
-struct DylixFloatingTabBar: View {
-    @Binding var selection: DylixTab
+struct TweakBoxFloatingTabBar: View {
+    @Binding var selection: TweakBoxTab
     @Namespace private var highlight
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(DylixTab.allCases, id: \.self) { tab in
+            ForEach(TweakBoxTab.allCases, id: \.self) { tab in
                 Button {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
                         selection = tab
@@ -111,18 +111,18 @@ struct DylixFloatingTabBar: View {
                     VStack(spacing: 3) {
                         Image(systemName: tab.icon)
                             .font(.system(size: 20))
-                        Text(tab.title.dylixLocalized)
+                        Text(tab.title.tweakBoxLocalized)
                             .font(.system(size: 11, weight: .medium))
                     }
                     .foregroundStyle(selection == tab
-                                     ? DylixTheme.accent
+                                     ? TweakBoxTheme.accent
                                      : Color(.secondaryLabel))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
                     .background {
                         if selection == tab {
                             Capsule()
-                                .fill(DylixTheme.accent.opacity(scheme == .dark ? 0.28 : 0.16))
+                                .fill(TweakBoxTheme.accent.opacity(scheme == .dark ? 0.28 : 0.16))
                                 .matchedGeometryEffect(id: "tabHighlight", in: highlight)
                         }
                     }
@@ -140,7 +140,7 @@ struct DylixFloatingTabBar: View {
                 startPoint: .leading, endPoint: .trailing)
             .clipShape(Capsule())
         }
-        .dylixGlassCard(radius: 36)
+        .tweakBoxGlassCard(radius: 36)
         .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.14),
                 radius: 18, y: 6)
         .frame(maxWidth: 520)
@@ -151,22 +151,22 @@ struct DylixFloatingTabBar: View {
 
 /// 设置页：液态玻璃分组大卡片，构建设置在头文件导出之上。
 struct TweakBoxSettingsView: View {
-    @AppStorage("DylixAppearance") private var appearanceRaw = DylixAppearance.system.rawValue
-    @AppStorage("DylixLanguage") private var languageRaw = DylixLanguageOption.chinese.rawValue
-    @AppStorage("DylixBackgroundRun") private var backgroundRun = true
-    @AppStorage("DylixTaskNotifications") private var taskNotifications = true
+    @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
+    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
+    @AppStorage("TweakBoxBackgroundRun") private var backgroundRun = true
+    @AppStorage("TweakBoxTaskNotifications") private var taskNotifications = true
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 group("插件开发") {
-                    NavigationLink { DylixBuildPreferencesView() } label: {
+                    NavigationLink { TweakBoxBuildPreferencesView() } label: {
                         row(icon: "hammer", title: "构建设置",
                             subtitle: "SDK、优化等级与打包方式", chevron: true)
                     }
                     divider
                     NavigationLink {
-                        DylixClassDumpHostView()
+                        TweakBoxClassDumpHostView()
                             .navigationTitle("头文件导出")
                             .navigationBarTitleDisplayMode(.inline)
                     } label: {
@@ -175,7 +175,7 @@ struct TweakBoxSettingsView: View {
                     }
                     divider
                     NavigationLink {
-                        DylixStorageHostView()
+                        TweakBoxStorageHostView()
                             .navigationTitle("存储空间")
                             .navigationBarTitleDisplayMode(.inline)
                     } label: {
@@ -184,15 +184,15 @@ struct TweakBoxSettingsView: View {
                     }
                 }
                 group("通用") {
-                    NavigationLink { DylixAppearanceSettingsView() } label: {
+                    NavigationLink { TweakBoxAppearanceSettingsView() } label: {
                         row(icon: "paintpalette", title: "界面设置",
-                            subtitle: DylixAppearance(rawValue: appearanceRaw)?.title ?? "跟随系统",
+                            subtitle: TweakBoxAppearance(rawValue: appearanceRaw)?.title ?? "跟随系统",
                             chevron: true)
                     }
                     divider
-                    NavigationLink { DylixLanguageSettingsView() } label: {
+                    NavigationLink { TweakBoxLanguageSettingsView() } label: {
                         row(icon: "globe", title: "语言",
-                            subtitle: DylixLanguageOption(rawValue: languageRaw)?.title ?? "中文",
+                            subtitle: TweakBoxLanguageOption(rawValue: languageRaw)?.title ?? "中文",
                             chevron: true)
                     }
                     divider
@@ -208,36 +208,36 @@ struct TweakBoxSettingsView: View {
                         subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
                 }
             }
-            .padding(.horizontal, DylixTheme.pageInset)
+            .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.vertical, 12)
-            .frame(maxWidth: DylixTheme.contentMaxWidth)
+            .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
             .frame(maxWidth: .infinity)
         }
-        .background(DylixGlassBackground())
-        .dylixLargeTitle("设置")
+        .background(TweakBoxGlassBackground())
+        .tweakBoxLargeTitle("设置")
         .onChange(of: taskNotifications) { _, on in
-            if on { DylixRequestNotificationAuthorization() }
+            if on { TweakBoxRequestNotificationAuthorization() }
         }
     }
 
     private func toggleRow(icon: String, title: String, subtitle: String,
                            isOn: Binding<Bool>) -> some View {
-        HStack(spacing: DylixTheme.rowSpacing) {
-            DylixIconBadge(icon)
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxIconBadge(icon)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title.dylixLocalized)
-                    .font(DylixTheme.titleFont)
-                    .foregroundStyle(DylixTheme.primaryText)
-                Text(subtitle.dylixLocalized)
-                    .font(DylixTheme.secondaryFont)
-                    .foregroundStyle(DylixTheme.secondaryText)
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                Text(subtitle.tweakBoxLocalized)
+                    .font(TweakBoxTheme.secondaryFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
             }
             Spacer()
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .tint(DylixTheme.accent)
+                .tint(TweakBoxTheme.accent)
         }
-        .padding(.horizontal, DylixTheme.cardPadding)
+        .padding(.horizontal, TweakBoxTheme.cardPadding)
         .padding(.vertical, 12)
     }
 
@@ -248,56 +248,56 @@ struct TweakBoxSettingsView: View {
     private func group<Content: View>(_ title: String,
                                       @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title.dylixLocalized)
-                .font(DylixTheme.bodyFont.weight(.semibold))
-                .foregroundStyle(DylixTheme.secondaryText)
+            Text(title.tweakBoxLocalized)
+                .font(TweakBoxTheme.bodyFont.weight(.semibold))
+                .foregroundStyle(TweakBoxTheme.secondaryText)
                 .padding(.leading, 6)
             VStack(spacing: 0) { content() }
                 .padding(.vertical, 6)
-                .dylixGlassCard()
+                .tweakBoxGlassCard()
         }
     }
 
     private func row(icon: String, title: String, subtitle: String, chevron: Bool) -> some View {
-        HStack(spacing: DylixTheme.rowSpacing) {
-            DylixIconBadge(icon)
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxIconBadge(icon)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title.dylixLocalized)
-                    .font(DylixTheme.titleFont)
-                    .foregroundStyle(DylixTheme.primaryText)
-                Text(subtitle.dylixLocalized)
-                    .font(DylixTheme.secondaryFont)
-                    .foregroundStyle(DylixTheme.secondaryText)
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                Text(subtitle.tweakBoxLocalized)
+                    .font(TweakBoxTheme.secondaryFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
             }
             Spacer()
-            if chevron { DylixChevron() }
+            if chevron { TweakBoxChevron() }
         }
-        .padding(.horizontal, DylixTheme.cardPadding)
+        .padding(.horizontal, TweakBoxTheme.cardPadding)
         .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 }
 
 /// 界面设置子页：分组大卡片内竖着排列跟随系统 / 浅色模式 / 深色模式，选中打勾。
-struct DylixAppearanceSettingsView: View {
-    @AppStorage("DylixAppearance") private var appearanceRaw = DylixAppearance.system.rawValue
+struct TweakBoxAppearanceSettingsView: View {
+    @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ForEach(Array(DylixAppearance.allCases.enumerated()), id: \.element.id) { index, option in
+                ForEach(Array(TweakBoxAppearance.allCases.enumerated()), id: \.element.id) { index, option in
                     if index > 0 { Divider().padding(.leading, 68) }
                     Button { appearanceRaw = option.rawValue } label: {
-                        HStack(spacing: DylixTheme.rowSpacing) {
-                            DylixIconBadge(option.icon)
-                            Text(option.title.dylixLocalized)
-                                .font(DylixTheme.titleFont)
-                                .foregroundStyle(DylixTheme.primaryText)
+                        HStack(spacing: TweakBoxTheme.rowSpacing) {
+                            TweakBoxIconBadge(option.icon)
+                            Text(option.title.tweakBoxLocalized)
+                                .font(TweakBoxTheme.titleFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer()
                             if appearanceRaw == option.rawValue {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.system(size: 20))
-                                    .foregroundStyle(DylixTheme.accent)
+                                    .foregroundStyle(TweakBoxTheme.accent)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -308,42 +308,42 @@ struct DylixAppearanceSettingsView: View {
                 }
             }
             .padding(.vertical, 6)
-            .dylixGlassCard()
-            .padding(.horizontal, DylixTheme.pageInset)
+            .tweakBoxGlassCard()
+            .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.vertical, 12)
-            .frame(maxWidth: DylixTheme.contentMaxWidth)
+            .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
             .frame(maxWidth: .infinity)
         }
-        .background(DylixGlassBackground())
+        .background(TweakBoxGlassBackground())
         .navigationTitle("界面设置")
         .navigationBarTitleDisplayMode(.inline)
-        .dylixGlassNavigationBar()
+        .tweakBoxGlassNavigationBar()
     }
 }
 
 /// 语言子页：分组大卡片内竖着排列中文 / English，选中打勾，切换即时生效。
-struct DylixLanguageSettingsView: View {
-    @AppStorage("DylixLanguage") private var languageRaw = DylixLanguageOption.chinese.rawValue
+struct TweakBoxLanguageSettingsView: View {
+    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ForEach(Array(DylixLanguageOption.allCases.enumerated()), id: \.element.id) { index, option in
+                ForEach(Array(TweakBoxLanguageOption.allCases.enumerated()), id: \.element.id) { index, option in
                     if index > 0 { Divider().padding(.leading, 68) }
                     Button {
                         languageRaw = option.rawValue
-                        DylixSetLanguage(option.rawValue)
+                        TweakBoxSetLanguage(option.rawValue)
                     } label: {
-                        HStack(spacing: DylixTheme.rowSpacing) {
-                            DylixIconBadge("globe")
+                        HStack(spacing: TweakBoxTheme.rowSpacing) {
+                            TweakBoxIconBadge("globe")
                             Text(option.title)
-                                .font(DylixTheme.titleFont)
-                                .foregroundStyle(DylixTheme.primaryText)
+                                .font(TweakBoxTheme.titleFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer()
                             if languageRaw == option.rawValue {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.system(size: 20))
-                                    .foregroundStyle(DylixTheme.accent)
+                                    .foregroundStyle(TweakBoxTheme.accent)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -354,29 +354,29 @@ struct DylixLanguageSettingsView: View {
                 }
             }
             .padding(.vertical, 6)
-            .dylixGlassCard()
-            .padding(.horizontal, DylixTheme.pageInset)
+            .tweakBoxGlassCard()
+            .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.vertical, 12)
-            .frame(maxWidth: DylixTheme.contentMaxWidth)
+            .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
             .frame(maxWidth: .infinity)
         }
-        .background(DylixGlassBackground())
+        .background(TweakBoxGlassBackground())
         .navigationTitle("语言")
         .navigationBarTitleDisplayMode(.inline)
-        .dylixGlassNavigationBar()
+        .tweakBoxGlassNavigationBar()
     }
 }
 
-struct DylixClassDumpHostView: UIViewControllerRepresentable {
+struct TweakBoxClassDumpHostView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        DylixClassDumpController()
+        TweakBoxClassDumpController()
     }
     func updateUIViewController(_ vc: UIViewController, context: Context) {}
 }
 
-struct DylixStorageHostView: UIViewControllerRepresentable {
+struct TweakBoxStorageHostView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        DylixStorageController()
+        TweakBoxStorageController()
     }
     func updateUIViewController(_ vc: UIViewController, context: Context) {}
 }
