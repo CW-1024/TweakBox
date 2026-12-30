@@ -28,7 +28,6 @@ jobs:
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); fi
           sudo xcode-select -s "$XCODE/Contents/Developer"
-          xcodebuild -version
       - name: Checkout upstream
         uses: actions/checkout@v7
         with:
@@ -105,7 +104,6 @@ jobs:
           with open('Vendor/ClassDump/libtweakforge_classdump.xcframework/Info.plist','wb') as f:
               plistlib.dump(data, f)
           PY
-          ls -R $XCF
       - name: Build
         run: |
           set -o pipefail
@@ -116,9 +114,7 @@ jobs:
           name: build-log
           path: build.log
           if-no-files-found: ignore
-
       - name: Package IPA
-        if: success()
         run: |
           set -e
           APP=$(find DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name 'TweakBox.app' -print -quit 2>/dev/null || true)
@@ -129,7 +125,6 @@ jobs:
             APP=$(find . -name 'TweakBox.app' -print -quit)
           fi
           echo "Found app: $APP"
-          test -n "$APP"
           test -d "$APP"
           rm -rf Payload TweakBox.ipa
           mkdir Payload
@@ -137,7 +132,6 @@ jobs:
           zip -qr TweakBox.ipa Payload
           ls -lh TweakBox.ipa
       - name: Upload IPA
-        if: success()
         uses: actions/upload-artifact@v7
         with:
           name: TweakBox-IPA
