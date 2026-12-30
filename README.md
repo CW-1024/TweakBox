@@ -39,3 +39,5 @@ iOS 26.0 SDK 已预置（`Resources/SDK26.zip` + 校验清单），首次构建�
 - `Features/`：文件管理、项目、编辑器、播放器等界面
 - `Core/`：编译引擎、打包、SDK、归档、头文件导出、存储清理
 - `Resources/`、`Vendor/`：预置 SDK、工具链与第三方组件
+
+CI：GitHub Actions macOS 云端编译验证。
