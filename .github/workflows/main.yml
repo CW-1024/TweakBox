@@ -116,3 +116,30 @@ jobs:
           name: build-log
           path: build.log
           if-no-files-found: ignore
+
+    - name: Package IPA
+      if: success()
+      run: |
+        set -e
+        APP=$(find DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name 'TweakBox.app' -print -quit 2>/dev/null || true)
+        if [ -z "$APP" ]; then
+          APP=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path '*/Build/Products/*/TweakBox.app' -print -quit 2>/dev/null || true)
+        fi
+        if [ -z "$APP" ]; then
+          APP=$(find . -name 'TweakBox.app' -print -quit)
+        fi
+        echo "Found app: $APP"
+        test -n "$APP"
+        test -d "$APP"
+        rm -rf Payload TweakBox.ipa
+        mkdir Payload
+        cp -R "$APP" Payload/
+        zip -qr TweakBox.ipa Payload
+        ls -lh TweakBox.ipa
+    - name: Upload IPA
+      if: success()
+      uses: actions/upload-artifact@v7
+      with:
+        name: TweakBox-IPA
+        path: TweakBox.ipa
+        if-no-files-found: error
