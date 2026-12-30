@@ -162,8 +162,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project TweakBox.xcodeproj -scheme TweakBox \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee build.log
 
