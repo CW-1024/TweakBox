@@ -13,16 +13,18 @@ struct TweakBoxFileItem: Identifiable {
     var detailsLoaded = true
     var id: String { url.path }
     var name: String { url.lastPathComponent }
+    /// 可导入为项目的压缩包扩展名（ipa/pkg/deb 等安装包不算项目源码包）。
+    static let projectArchiveExtensions: Set<String> = [
+        "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
+    ]
     /// 可解压的压缩包（libarchive 实际支持的格式；ipa/pkg/jar 本质 zip/xar）。
     var isArchive: Bool {
-        ["zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz",
-         "7z", "rar", "cab", "cpio", "deb", "ipa", "pkg", "jar"]
+        Self.projectArchiveExtensions
+            .union(["cab", "cpio", "deb", "ipa", "pkg", "jar"])
             .contains(url.pathExtension.lowercased())
     }
-    /// 可导入为项目的压缩包（ipa/pkg/deb 等安装包不算项目源码包）。
     var canImportProject: Bool {
-        ["zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar"]
-            .contains(url.pathExtension.lowercased())
+        Self.projectArchiveExtensions.contains(url.pathExtension.lowercased())
     }
     var isDeb: Bool { url.pathExtension.lowercased() == "deb" }
     var isDylib: Bool { url.pathExtension.lowercased() == "dylib" }
@@ -131,7 +133,6 @@ struct TweakBoxFileManagerView: View {
     private var isPicking: Bool { onPick != nil }
     private var selectedItems: [TweakBoxFileItem] { items.filter { selection.contains($0.id) } }
 
-    private var visible: [TweakBoxFileItem] { visibleItems }
     /// 分页显示：先 200 条，滚动到底部行出现时加载下一批。
     private var paged: [TweakBoxFileItem] { Array(visibleItems.prefix(displayLimit)) }
 
@@ -172,28 +173,28 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
+    private var loadingRow: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+            Text("正在加载…").foregroundStyle(TweakBoxTheme.secondaryText)
+        }
+        .frame(maxWidth: .infinity)
+        .tweakBoxListRow(insets: nil)
+    }
+
     var body: some View {
         List {
             if isLoading && items.isEmpty {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("正在加载…").foregroundStyle(TweakBoxTheme.secondaryText)
-                }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            } else if visible.isEmpty {
+                loadingRow
+            } else if visibleItems.isEmpty {
                 TweakBoxEmptyState(icon: searchText.isEmpty ? "folder" : "magnifyingglass",
                                 title: searchText.isEmpty ? "文件夹是空的" : "没有匹配的文件")
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
+                    .tweakBoxListRow()
             }
             ForEach(paged) { item in
                 row(item)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if !selecting {
                             Button(role: .destructive) { deleteItems = [item] } label: {
@@ -209,19 +210,13 @@ struct TweakBoxFileManagerView: View {
                     }
                     .contextMenu { if !selecting { menu(item) } }
                     .onAppear {
-                        if item.id == paged.last?.id, displayLimit < visible.count {
+                        if item.id == paged.last?.id, displayLimit < visibleItems.count {
                             displayLimit += 200
                         }
                     }
             }
-            if displayLimit < visible.count {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("正在加载…").foregroundStyle(TweakBoxTheme.secondaryText)
-                }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+            if displayLimit < visibleItems.count {
+                loadingRow
             }
         }
         .listStyle(.plain)
@@ -291,8 +286,7 @@ struct TweakBoxFileManagerView: View {
                                 get: { !deleteItems.isEmpty }, set: { if !$0 { deleteItems = [] } })) {
             delete(deleteItems)
         }
-        .tweakBoxMessageDialog(title: "提示", message: message ?? "", isPresented: Binding(
-            get: { message != nil }, set: { if !$0 { message = nil } }))
+        .tweakBoxMessageDialog(title: "提示", message: $message)
         .tweakBoxTextDialog(title: "输入解压密码", placeholder: "密码", text: $passwordText,
                          confirmTitle: "解压", isPresented: Binding(
                             get: { passwordItem != nil },
@@ -306,8 +300,8 @@ struct TweakBoxFileManagerView: View {
     private var toolbar: some ToolbarContent {
         if selecting {
             ToolbarItem(placement: .topBarLeading) {
-                Button((selection.count == visible.count && !visible.isEmpty ? "取消全选" : "全选").tweakBoxLocalized) {
-                    selection = selection.count == visible.count ? [] : Set(visible.map(\.id))
+                Button((selection.count == visibleItems.count && !visibleItems.isEmpty ? "取消全选" : "全选").tweakBoxLocalized) {
+                    selection = selection.count == visibleItems.count ? [] : Set(visibleItems.map(\.id))
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -427,17 +421,18 @@ struct TweakBoxFileManagerView: View {
 
     @ViewBuilder
     private func row(_ item: TweakBoxFileItem) -> some View {
+        let style = iconStyle(item)
         let label = HStack(spacing: 12) {
             if selecting {
                 Image(systemName: selection.contains(item.id) ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 22))
                     .foregroundStyle(selection.contains(item.id) ? TweakBoxTheme.accent : Color.secondary)
             }
-            Image(systemName: icon(item))
+            Image(systemName: style.icon)
                 .font(.system(size: 19))
-                .foregroundStyle(iconColor(item))
+                .foregroundStyle(style.color)
                 .frame(width: TweakBoxTheme.fileIconBox, height: TweakBoxTheme.fileIconBox)
-                .background(iconColor(item).opacity(0.14))
+                .background(style.color.opacity(0.14))
                 .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name).font(TweakBoxTheme.bodyFont.weight(.medium)).lineLimit(1)
@@ -532,40 +527,31 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    private func icon(_ item: TweakBoxFileItem) -> String {
-        if item.isDirectory { return "folder.fill" }
+    /// 图标与分色：文件夹深绿、包橙黄、文本蓝、源码紫、图片粉、音视频红、其他灰。
+    private func iconStyle(_ item: TweakBoxFileItem) -> (icon: String, color: Color) {
+        if item.isDirectory { return ("folder.fill", TweakBoxTheme.accent) }
+        let package = Color(red: 0.85, green: 0.58, blue: 0.10)
+        let text = Color(red: 0.20, green: 0.45, blue: 0.85)
+        let source = Color(red: 0.52, green: 0.32, blue: 0.85)
+        let image = Color(red: 0.88, green: 0.35, blue: 0.55)
+        let media = Color(red: 0.85, green: 0.30, blue: 0.35)
+        let other = Color(red: 0.45, green: 0.45, blue: 0.48)
         switch item.url.pathExtension.lowercased() {
-        case "deb", "ipa", "dylib": return "shippingbox.fill"
-        case "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar", "cab", "cpio", "pkg", "jar": return "archivebox.fill"
-        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg": return "photo.fill"
-        case "pdf": return "doc.richtext.fill"
-        case "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "key", "rtf": return "doc.fill"
-        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf": return "music.note"
-        case "mp4", "mov", "m4v": return "film.fill"
-        case "m", "mm", "h", "swift", "xm", "x", "c", "cpp", "cc", "hpp": return "chevron.left.forwardslash.chevron.right"
-        case "plist": return "slider.horizontal.3"
-        case "txt", "md", "log", "srt": return "doc.text.fill"
-        default: return "doc.fill"
-        }
-    }
-
-    /// 图标分色：文件夹深绿、包橙黄、文本蓝、源码紫、图片粉、其他灰。
-    private func iconColor(_ item: TweakBoxFileItem) -> Color {
-        if item.isDirectory { return TweakBoxTheme.accent }
-        switch item.url.pathExtension.lowercased() {
-        case "deb", "ipa", "dylib", "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar", "cab", "cpio", "pkg", "jar":
-            return Color(red: 0.85, green: 0.58, blue: 0.10)
-        case "txt", "md", "log", "srt", "json", "plist", "xml":
-            return Color(red: 0.20, green: 0.45, blue: 0.85)
+        case "deb", "ipa", "dylib": return ("shippingbox.fill", package)
+        case "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
+             "cab", "cpio", "pkg", "jar": return ("archivebox.fill", package)
+        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif",
+             "svg": return ("photo.fill", image)
+        case "pdf": return ("doc.richtext.fill", other)
+        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf":
+            return ("music.note", media)
+        case "mp4", "mov", "m4v": return ("film.fill", media)
         case "m", "mm", "h", "swift", "xm", "x", "c", "cpp", "cc", "hpp":
-            return Color(red: 0.52, green: 0.32, blue: 0.85)
-        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg":
-            return Color(red: 0.88, green: 0.35, blue: 0.55)
-        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf",
-             "mp4", "mov", "m4v":
-            return Color(red: 0.85, green: 0.30, blue: 0.35)
-        default:
-            return Color(red: 0.45, green: 0.45, blue: 0.48)
+            return ("chevron.left.forwardslash.chevron.right", source)
+        case "plist": return ("slider.horizontal.3", text)
+        case "txt", "md", "log", "srt": return ("doc.text.fill", text)
+        case "json", "xml": return ("doc.fill", text)
+        default: return ("doc.fill", other)
         }
     }
 
@@ -749,11 +735,8 @@ struct TweakBoxFileManagerView: View {
                 selecting = false
                 selection.removeAll()
                 let text = ok ? "已压缩为 %@".tweakBoxFormat(destination.lastPathComponent) : "压缩失败".tweakBoxLocalized
-                taskState = TweakBoxTaskState(title: ok ? "压缩完成" : "压缩失败",
-                                           detail: text, result: ok)
-                TweakBoxTaskEnd(token, ok, text)
-                reload()
-                if ok { dismissTaskSoon() }
+                finishTask(token: token, ok: ok,
+                           title: ok ? "压缩完成" : "压缩失败", text: text)
             }
         }
     }
@@ -779,13 +762,18 @@ struct TweakBoxFileManagerView: View {
                 }
                 let text = ok ? "已解压到 %@".tweakBoxFormat(destination.lastPathComponent)
                               : "解压失败：%@".tweakBoxFormat(error?.localizedDescription ?? "未知错误".tweakBoxLocalized)
-                taskState = TweakBoxTaskState(title: ok ? "解压完成" : "解压失败",
-                                           detail: text, result: ok)
-                TweakBoxTaskEnd(token, ok, text)
-                reload()
-                if ok { dismissTaskSoon() }
+                finishTask(token: token, ok: ok,
+                           title: ok ? "解压完成" : "解压失败", text: text)
             }
         }
+    }
+
+    /// 长任务收尾：更新 HUD、发通知、刷新列表，成功提示短暂停留后自动消失。
+    private func finishTask(token: Any, ok: Bool, title: String, text: String) {
+        taskState = TweakBoxTaskState(title: title, detail: text, result: ok)
+        TweakBoxTaskEnd(token, ok, text)
+        reload()
+        if ok { dismissTaskSoon() }
     }
 
     /// 成功提示短暂停留后自动消失，失败保留等点按确认。
@@ -913,7 +901,7 @@ struct TweakBoxFilePropertiesView: View {
     }
 }
 
-// MARK: - 原生 zip 压缩（NSFileCoordinator forUploading，系统标准 zip 标准压缩级别）
+// MARK: - 原生 zip 压缩
 
 enum TweakBoxFileZip {
     /// 把一个或多个文件/文件夹压成 zip 写到 destination，成功返回 true。

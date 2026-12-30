@@ -1,17 +1,18 @@
+// TweakBoxTaskSupport.m — 长任务后台保活与完成通知实现。
 #import "TweakBoxTaskSupport.h"
 #import <UserNotifications/UserNotifications.h>
 
-NSString *const TweakBoxBackgroundRunKey = @"TweakBoxBackgroundRun";
-NSString *const TweakBoxTaskNotificationsKey = @"TweakBoxTaskNotifications";
+static NSString *const TweakBoxBackgroundRunKey = @"TweakBoxBackgroundRun";
+static NSString *const TweakBoxTaskNotificationsKey = @"TweakBoxTaskNotifications";
 
 static BOOL TweakBoxDefaultOn(NSString *key) {
     id value = [NSUserDefaults.standardUserDefaults objectForKey:key];
     return value ? [value boolValue] : YES;
 }
-BOOL TweakBoxBackgroundRunEnabled(void) {
+static BOOL TweakBoxBackgroundRunEnabled(void) {
     return TweakBoxDefaultOn(TweakBoxBackgroundRunKey);
 }
-BOOL TweakBoxTaskNotificationsEnabled(void) {
+static BOOL TweakBoxTaskNotificationsEnabled(void) {
     return TweakBoxDefaultOn(TweakBoxTaskNotificationsKey);
 }
 

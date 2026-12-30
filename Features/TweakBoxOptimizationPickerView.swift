@@ -1,5 +1,4 @@
-// 优化方案与符号策略选择。
-
+// TweakBox 优化方案与符号策略选择。
 import SwiftUI
 
 struct TweakBoxOptimizationPickerView: View {
@@ -120,12 +119,9 @@ struct TweakBoxOptimizationPickerView: View {
     }
 
     private func load() {
-        if let project {
-            selected = TweakBoxProjectStore.manifest(at: project.root)["optimization"] as? String ?? ""
-        } else {
-            selected = Self.globalValue()
-        }
-        if let project, let value = TweakBoxProjectStore.manifest(at: project.root)["symbolPolicy"] as? String {
+        let manifest = project.map { TweakBoxProjectStore.manifest(at: $0.root) }
+        selected = manifest?["optimization"] as? String ?? (project == nil ? Self.globalValue() : "")
+        if let project, let value = manifest?["symbolPolicy"] as? String {
             symbolPolicy = value
             symbolFollowGlobal = false
         } else {
@@ -141,26 +137,31 @@ struct TweakBoxOptimizationPickerView: View {
             if let project {
                 var manifest = TweakBoxProjectStore.manifest(at: project.root)
                 manifest["optimization"] = value
-                let data = try? JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
-                try? data?.write(to: project.root.appendingPathComponent("MobileCompiler.json"), options: .atomic)
-                TweakBoxProjectStore.markSaved(project.root)
+                writeManifest(manifest, project: project)
             } else {
                 UserDefaults.standard.set(value, forKey: "TweakBoxOptimization")
             }
         } label: {
-            HStack {
-                Image(systemName: icon).foregroundStyle(TweakBoxTheme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Self.name(for: value).tweakBoxLocalized).font(TweakBoxTheme.bodyFont)
-                    Text(detail.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
-                }
-                Spacer()
-                if Self.preset(for: selected) == value {
-                    Image(systemName: "checkmark").foregroundStyle(TweakBoxTheme.accent)
-                }
-            }
+            checkRow(icon: icon, title: Self.name(for: value), detail: detail,
+                     checked: Self.preset(for: selected) == value)
         }
         .buttonStyle(.plain)
+    }
+
+    private func checkRow(icon: String, title: String, detail: String,
+                          checked: Bool) -> some View {
+        HStack {
+            Image(systemName: icon).foregroundStyle(TweakBoxTheme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title.tweakBoxLocalized).font(TweakBoxTheme.bodyFont)
+                Text(detail.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+            }
+            Spacer()
+            if checked {
+                Image(systemName: "checkmark").foregroundStyle(TweakBoxTheme.accent)
+            }
+        }
     }
 
     private func symbolRow(value: String, title: String, detail: String, icon: String) -> some View {
@@ -184,24 +185,15 @@ struct TweakBoxOptimizationPickerView: View {
                 }
             }
         } label: {
-            HStack {
-                Image(systemName: icon).foregroundStyle(TweakBoxTheme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title.tweakBoxLocalized).font(TweakBoxTheme.bodyFont)
-                    Text(detail.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
-                }
-                Spacer()
-                if (value.isEmpty && symbolFollowGlobal) || (!value.isEmpty && !symbolFollowGlobal && symbolPolicy == value) {
-                    Image(systemName: "checkmark").foregroundStyle(TweakBoxTheme.accent)
-                }
-            }
+            checkRow(icon: icon, title: title, detail: detail,
+                     checked: (value.isEmpty && symbolFollowGlobal)
+                         || (!value.isEmpty && !symbolFollowGlobal && symbolPolicy == value))
         }
         .buttonStyle(.plain)
     }
 
     private func writeManifest(_ manifest: [String: Any], project: TweakBoxProject) {
-        let data = try? JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
-        try? data?.write(to: project.root.appendingPathComponent("MobileCompiler.json"), options: .atomic)
+        try? TweakBoxProjectStore.writeManifest(manifest, at: project.root)
         TweakBoxProjectStore.markSaved(project.root)
     }
 
@@ -210,8 +202,6 @@ struct TweakBoxOptimizationPickerView: View {
         selected = ""
         var manifest = TweakBoxProjectStore.manifest(at: project.root)
         manifest.removeValue(forKey: "optimization")
-        let data = try? JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
-        try? data?.write(to: project.root.appendingPathComponent("MobileCompiler.json"), options: .atomic)
-        TweakBoxProjectStore.markSaved(project.root)
+        writeManifest(manifest, project: project)
     }
 }

@@ -1,5 +1,4 @@
-// 项目列表与全部项目、回收站、创建、导入、分享。
-
+// TweakBox 项目列表与全部项目、回收站、创建、导入、分享。
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -27,17 +26,14 @@ struct TweakBoxProjectListView: View {
             if projects.isEmpty {
                 TweakBoxEmptyState(icon: "shippingbox", title: "还没有项目",
                                 detail: "点右上角 + 创建或导入第一个插件。")
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
+                    .tweakBoxListRow()
             } else {
                 ForEach(visibleProjects) { project in
                     TweakBoxProjectRow(project: project)
                         .contentShape(Rectangle())
                         .onTapGesture { path.append(TweakBoxProjectDestination.workspace(project)) }
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 6, leading: TweakBoxTheme.pageInset, bottom: 6, trailing: TweakBoxTheme.pageInset))
+                        .tweakBoxListRow(insets: EdgeInsets(top: 6, leading: TweakBoxTheme.pageInset,
+                                                             bottom: 6, trailing: TweakBoxTheme.pageInset))
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) { projectToDelete = project } label: {
                                 Label("删除", systemImage: "trash")
@@ -46,7 +42,7 @@ struct TweakBoxProjectListView: View {
                                 Label("编辑", systemImage: "pencil")
                             }
                             .tint(.orange)
-                            Button { shareProject(project) } label: {
+                            Button { path.append(TweakBoxProjectDestination.shareProject(project)) } label: {
                                 Label("分享", systemImage: "square.and.arrow.up")
                             }
                             .tint(TweakBoxTheme.accent)
@@ -115,15 +111,7 @@ struct TweakBoxProjectListView: View {
             reload()
             TweakBoxProjectDestination.open(root, in: &path)
         }.allowsHitTesting(false))
-        .tweakBoxConfirmDialog(title: "确认删除项目？",
-                            message: "项目“%@”将移入回收站保留 7 天，过期后永久删除。".tweakBoxFormat(projectToDelete?.name ?? ""),
-                            confirmTitle: "删除", destructive: true, isPresented: Binding(
-                                get: { projectToDelete != nil }, set: { if !$0 { projectToDelete = nil } })) {
-            if let project = projectToDelete,
-               let error = TweakBoxProjectStore.moveToTrash(project) {
-                errorMessage = error.localizedDescription
-            }
-            projectToDelete = nil
+        .tweakBoxDeleteProjectDialog($projectToDelete, errorMessage: $errorMessage) {
             reload()
         }
         .tweakBoxTextDialog(title: "重命名项目", placeholder: "新项目名称", text: $renameText,
@@ -136,8 +124,7 @@ struct TweakBoxProjectListView: View {
             projectToRename = nil
             reload()
         }
-        .tweakBoxMessageDialog(title: "操作未完成", message: errorMessage ?? "", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
+        .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
         .onAppear(perform: reload)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in reload() }
     }
@@ -149,16 +136,12 @@ struct TweakBoxProjectListView: View {
     /// 从文件 Tab 选中的文件导入：单个压缩包走解压导入，其余按源码导入。
     private func importPicked(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
-        if urls.count == 1, ["zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar"].contains(urls[0].pathExtension.lowercased()) {
+        if urls.count == 1,
+           TweakBoxFileItem.projectArchiveExtensions.contains(urls[0].pathExtension.lowercased()) {
             importer.importArchiveURL(urls[0])
         } else {
             importer.import(urls)
         }
-    }
-
-    /// 分享项目：源码 ZIP 与完整归档 ZIP 在分享页选择。
-    private func shareProject(_ project: TweakBoxProject) {
-        path.append(TweakBoxProjectDestination.shareProject(project))
     }
 }
 
@@ -254,7 +237,6 @@ struct TweakBoxAllProjectsView: View {
     @State private var selectionMode = false
     @State private var showDeleteConfirm = false
     @State private var projectToDelete: TweakBoxProject?
-    @State private var errorMessage: String?
     @Binding var path: NavigationPath
 
     private var visible: [TweakBoxProject] {
@@ -266,16 +248,13 @@ struct TweakBoxAllProjectsView: View {
             if visible.isEmpty {
                 TweakBoxEmptyState(icon: searchText.isEmpty ? "shippingbox" : "magnifyingglass",
                                 title: searchText.isEmpty ? "还没有项目" : "没有匹配的项目")
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
+                    .tweakBoxListRow()
             } else {
                 ForEach(visible) { project in
                     TweakBoxProjectRow(project: project)
                         .tag(project.id)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 6, leading: TweakBoxTheme.pageInset, bottom: 6, trailing: TweakBoxTheme.pageInset))
+                        .tweakBoxListRow(insets: EdgeInsets(top: 6, leading: TweakBoxTheme.pageInset,
+                                                             bottom: 6, trailing: TweakBoxTheme.pageInset))
                         .contentShape(Rectangle())
                         .onTapGesture {
                             if selectionMode {
@@ -337,14 +316,7 @@ struct TweakBoxAllProjectsView: View {
             selectionMode = false
             reload()
         }
-        .tweakBoxConfirmDialog(title: "确认删除项目？",
-                            message: "项目“%@”将移入回收站保留 7 天，过期后永久删除。".tweakBoxFormat(projectToDelete?.name ?? ""),
-                            confirmTitle: "删除", destructive: true, isPresented: Binding(
-                                get: { projectToDelete != nil }, set: { if !$0 { projectToDelete = nil } })) {
-            if let project = projectToDelete { _ = TweakBoxProjectStore.moveToTrash(project) }
-            projectToDelete = nil
-            reload()
-        }
+        .tweakBoxDeleteProjectDialog($projectToDelete) { reload() }
         .onAppear(perform: reload)
     }
 
@@ -360,9 +332,7 @@ struct TweakBoxTrashView: View {
         List {
             if entries.isEmpty {
                 TweakBoxEmptyState(icon: "trash", title: "回收站是空的")
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
+                    .tweakBoxListRow()
             } else {
                 ForEach(entries, id: \.project.id) { entry in
                     HStack {
@@ -385,8 +355,7 @@ struct TweakBoxTrashView: View {
         .tweakBoxPageStyle()
         .navigationTitle("项目回收站")
         .navigationBarTitleDisplayMode(.inline)
-        .tweakBoxMessageDialog(title: "恢复未完成", message: errorMessage ?? "", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
+        .tweakBoxMessageDialog(title: "恢复未完成", message: $errorMessage)
         .onAppear { entries = TweakBoxProjectStore.loadTrash() }
     }
 
@@ -453,8 +422,7 @@ struct TweakBoxCreateProjectView: View {
                 }
             }
         }
-        .tweakBoxMessageDialog(title: "创建失败", message: errorMessage ?? "", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
+        .tweakBoxMessageDialog(title: "创建失败", message: $errorMessage)
     }
 
     private func field(_ title: String, text: Binding<String>) -> some View {
@@ -475,7 +443,6 @@ struct TweakBoxProjectImportView: View {
     @State private var importer = TweakBoxCompilerController()
     @State private var showArchivePicker = false
     @State private var showSourcePicker = false
-    @State private var errorMessage: String?
 
     var body: some View {
         List {
@@ -511,8 +478,6 @@ struct TweakBoxProjectImportView: View {
                 showSourcePicker = false
             }
         }
-        .tweakBoxMessageDialog(title: "无法读取所选文件", message: errorMessage ?? "", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
     }
 }
 
@@ -569,8 +534,6 @@ struct TweakBoxDocumentImportPicker: UIViewControllerRepresentable {
 /// 项目 Tab 根视图：持有导航 path 并接好全部目的地。
 struct TweakBoxProjectsTabView: View {
     @State private var path = NavigationPath()
-    @State private var editorController = TweakBoxEditorController()
-    @State private var diagnosticJump: TweakBoxDiagnostic?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -578,8 +541,7 @@ struct TweakBoxProjectsTabView: View {
                 .navigationDestination(for: TweakBoxProjectDestination.self) { destination in
                     switch destination {
                     case .workspace(let project):
-                        TweakBoxEditorView(project: project, controller: editorController,
-                                        diagnosticJump: $diagnosticJump)
+                        TweakBoxEditorView(project: project)
                     case .allProjects:
                         TweakBoxAllProjectsView(path: $path)
                     case .trash:
@@ -619,8 +581,7 @@ struct TweakBoxProjectShareView: View {
         .navigationTitle("分享项目")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $share) { TweakBoxShareSheet(items: $0.urls) }
-        .tweakBoxMessageDialog(title: "分享失败", message: errorMessage ?? "", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
+        .tweakBoxMessageDialog(title: "分享失败", message: $errorMessage)
     }
 
     private func makeShare(sourceOnly: Bool) {
@@ -643,6 +604,28 @@ struct TweakBoxProjectShareView: View {
                 if ok { share = TweakBoxShareURLs(urls: [destination]) }
                 else { errorMessage = "压缩失败" }
             }
+        }
+    }
+}
+
+private extension View {
+    /// 删除项目确认：移入回收站保留 7 天，失败时把错误写入 errorMessage。
+    func tweakBoxDeleteProjectDialog(_ project: Binding<TweakBoxProject?>,
+                                     errorMessage: Binding<String?>? = nil,
+                                     onFinish: @escaping () -> Void) -> some View {
+        tweakBoxConfirmDialog(
+            title: "确认删除项目？",
+            message: "项目“%@”将移入回收站保留 7 天，过期后永久删除。"
+                .tweakBoxFormat(project.wrappedValue?.name ?? ""),
+            confirmTitle: "删除", destructive: true,
+            isPresented: Binding(get: { project.wrappedValue != nil },
+                                 set: { if !$0 { project.wrappedValue = nil } })) {
+            if let target = project.wrappedValue,
+               let error = TweakBoxProjectStore.moveToTrash(target) {
+                errorMessage?.wrappedValue = error.localizedDescription
+            }
+            project.wrappedValue = nil
+            onFinish()
         }
     }
 }

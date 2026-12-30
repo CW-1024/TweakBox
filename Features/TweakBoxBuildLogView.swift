@@ -1,5 +1,4 @@
-// 构建日志与结果查看。
-
+// TweakBox 构建日志与结果查看。
 import SwiftUI
 import UIKit
 
@@ -11,10 +10,10 @@ struct TweakBoxDiagnostic: Hashable {
     let severity: String
 }
 
-// MARK: - 分享d log loading
+// MARK: - 日志读取
 
 enum TweakBoxBuildLog {
-    /// Last build directory for a project (UserDefaults "TweakBoxBuild-<folder>").
+    /// 项目最近一次构建目录（UserDefaults 键 "TweakBoxBuild-<文件夹名>"）。
     static func buildDirectory(for project: TweakBoxProject) -> URL? {
         guard let saved = UserDefaults.standard.string(forKey: "TweakBoxBuild-\(project.folderName)") else { return nil }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
@@ -38,16 +37,21 @@ enum TweakBoxBuildLog {
         return value
     }
 
-    /// Diagnostics parsed from the log: "file:line:col: error:/warning: message".
+    /// 日志行是否报错；过滤时额外认 package error。
+    static func isErrorLine(_ line: String, includePackageError: Bool = false) -> Bool {
+        line.contains("error:") || line.contains("构建失败") || line.contains("BUILD FAILED")
+            || (includePackageError && line.contains("package error"))
+    }
+
+    /// 从日志解析诊断："文件:行:列: error:/warning: 信息"。
     static func diagnostics(for project: TweakBoxProject) -> [TweakBoxDiagnostic] {
         var out: [TweakBoxDiagnostic] = []
         for line in logText(for: project).components(separatedBy: "\n") {
             let severity: String
-            if line.contains("error:") || line.contains("构建失败") || line.contains("BUILD FAILED") { severity = "error" }
+            if isErrorLine(line) { severity = "error" }
             else if line.contains("warning:") { severity = "warning" }
             else { continue }
-            // file:line:col: message — file part may contain ":" on Windows paths;
-            // TweakBox logs are iOS paths, so split from the right on digit groups.
+            // 按冒号切分，行号/列号取倒数第二、第三段，文件路径里的冒号不受影响。
             let parts = line.components(separatedBy: ":")
             guard parts.count >= 4,
                   let lineNo = Int(parts[parts.count - 3].trimmingCharacters(in: .whitespaces)),
@@ -89,7 +93,7 @@ struct TweakBoxLogView: View {
             var context = 0
             for line in logText.components(separatedBy: "\n") {
                 let match = filter == .errors
-                    ? (line.contains("error:") || line.contains("构建失败") || line.contains("BUILD FAILED") || line.contains("package error"))
+                    ? TweakBoxBuildLog.isErrorLine(line, includePackageError: true)
                     : line.contains("warning:")
                 if match { context = 3 }
                 if context > 0 { lines.append(line); context -= 1 }
@@ -157,7 +161,7 @@ struct TweakBoxColoredLogText: View {
             let color: UIColor
             if line.contains("BUILD SUCCEEDED") || line.contains("构建成功") || line.contains("生成文件：") {
                 color = .systemGreen
-            } else if line.contains("BUILD FAILED") || line.contains("构建失败") || line.contains("error:") {
+            } else if TweakBoxBuildLog.isErrorLine(line) {
                 color = .systemRed
             } else if line.contains("warning:") {
                 color = .systemOrange
@@ -176,7 +180,7 @@ struct TweakBoxColoredLogText: View {
     }
 }
 
-// MARK: - Diagnostics list
+// MARK: - 诊断列表
 
 struct TweakBoxDiagnosticsView: View {
     let project: TweakBoxProject
@@ -189,9 +193,7 @@ struct TweakBoxDiagnosticsView: View {
             if diagnostics.isEmpty {
                 TweakBoxEmptyState(icon: "checkmark.circle", title: "当前没有诊断",
                                 detail: "构建后，错误与警告会列在这里。")
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
+                    .tweakBoxListRow()
             } else {
                 ForEach(diagnostics, id: \.self) { diagnostic in
                     Button {
@@ -225,7 +227,7 @@ struct TweakBoxDiagnosticsView: View {
     }
 }
 
-// MARK: - Build results
+// MARK: - 构建结果
 
 struct TweakBoxBuildResultsView: View {
     let project: TweakBoxProject
@@ -249,9 +251,7 @@ struct TweakBoxBuildResultsView: View {
                 if files.isEmpty {
                     TweakBoxEmptyState(icon: "shippingbox", title: "暂无构建结果",
                                     detail: "完成构建后，这里会列出产物、日志和报告。")
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets())
+                        .tweakBoxListRow()
                 } else {
                     ForEach(files, id: \.url) { file in
                         Button { openFile(file) } label: {
@@ -296,7 +296,7 @@ struct TweakBoxBuildResultsView: View {
                 .disabled(files.isEmpty)
             }
         }
-        .sheet(item: $shareItems) { items in TweakBoxMultiItemShareSheet(items: items.items) }
+        .sheet(item: $shareItems) { items in TweakBoxShareSheet(items: items.items) }
         .sheet(item: $preview) { preview in
             NavigationStack {
                 ScrollView {
@@ -370,8 +370,7 @@ struct TweakBoxBuildResultsView: View {
                 if url.lastPathComponent.hasPrefix(".") { enumerator.skipDescendants(); continue }
                 if url.pathExtension.lowercased() == "o" { continue }
                 let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey])
-                if values?.isDirectory == true { continue }
-                if values?.isDirectory == nil { continue }
+                guard values?.isDirectory == false else { continue }
                 let relative = url.path.replacingOccurrences(of: dir.path + "/", with: "")
                 found.append((name: relative, url: url,
                               bytes: Int64(values?.fileSize ?? 0),

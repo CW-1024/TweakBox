@@ -108,27 +108,22 @@ final class TweakBoxPlistNode: Identifiable, ObservableObject {
         switch newKind {
         case .string:
             stringValue = oldKind.isContainer ? "" : oldPreview
-            dictChildren = []; arrayChildren = []
         case .number:
             numberText = Double(oldPreview) != nil ? oldPreview : "0"
-            dictChildren = []; arrayChildren = []
         case .bool:
             boolValue = ["true", "1", "yes"].contains(oldPreview.lowercased())
-            dictChildren = []; arrayChildren = []
         case .data:
             dataValue = oldKind == .string ? Data(stringValue.utf8) : Data()
-            dictChildren = []; arrayChildren = []
         case .date:
             dateValue = Date()
-            dictChildren = []; arrayChildren = []
         case .array:
             arrayChildren = oldKind.isContainer ? [] : [TweakBoxPlistNode(object: oldObject)]
-            dictChildren = []
         case .dict:
             dictChildren = oldKind.isContainer ? []
                 : [("键".tweakBoxLocalized, TweakBoxPlistNode(object: oldObject))]
-            arrayChildren = []
         }
+        if newKind != .array { arrayChildren = [] }
+        if newKind != .dict { dictChildren = [] }
     }
 
     /// 给容器加一个子项（字典自动生成不重名的新键）。
@@ -210,8 +205,7 @@ struct TweakBoxPlistEditorView: View {
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
                                 confirmTitle: "放弃", destructive: true,
                                 isPresented: $confirmClose) { dismiss() }
-            .tweakBoxMessageDialog(title: "提示", message: message ?? "", isPresented: Binding(
-                get: { message != nil }, set: { if !$0 { message = nil } }))
+            .tweakBoxMessageDialog(title: "提示", message: $message)
             .onAppear { load() }
         }
     }
@@ -471,8 +465,7 @@ struct TweakBoxPlistNodeEditor: View {
                         .font(TweakBoxTheme.bodyFont.weight(.semibold))
                 }
             }
-            .tweakBoxMessageDialog(title: "提示", message: message ?? "", isPresented: Binding(
-                get: { message != nil }, set: { if !$0 { message = nil } }))
+            .tweakBoxMessageDialog(title: "提示", message: $message)
             .onAppear { load() }
             .onChange(of: kind) { newKind in adaptValue(to: newKind) }
         }

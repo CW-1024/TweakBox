@@ -1,8 +1,9 @@
+// TweakBoxTheosMakefile.m — Theos Makefile 解析实现。
 #import "TweakBoxTheosMakefile.h"
 #import <glob.h>
 #import <fnmatch.h>
 
-NSArray<NSString *> *TweakBoxMakeWords(NSString *value) {
+static NSArray<NSString *> *TweakBoxMakeWords(NSString *value) {
     NSMutableArray *words = [NSMutableArray new];
     NSMutableString *word = [NSMutableString new];
     unichar quote = 0;
@@ -95,8 +96,7 @@ static NSArray *Arguments(NSString *s) {
     name = Trim(name);
     NSString *value = self.values[name];
     if (!value) {
-        // Undefined ordinary Make variables expand to empty. Host/toolchain variables
-        // are deliberately unresolved rather than read from the process environment.
+        // 未定义变量展开为空；宿主/工具链变量不从进程环境读取。
         if ([name hasPrefix:@"THEOS"] || [@[ @"HOME", @"PATH", @"SDKROOT" ] containsObject:name])
             return nil;
         return @"";

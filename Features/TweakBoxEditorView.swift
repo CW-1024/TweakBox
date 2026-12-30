@@ -1,17 +1,10 @@
-// TweakBox — project editor.
-
+// TweakBox 项目编辑器：文件标签、代码编辑、构建入口；文件 Tab 文本编辑复用代码视图。
 import SwiftUI
 import UIKit
 
-// MARK: - 编辑器控制器
-
-/// Owns the dirty state so TweakBoxWorkspaceView can save-before-switch:
-/// leaving the editor saves; a failed save refuses the switch.
-final class TweakBoxEditorController: ObservableObject {
-    /// Set by the editor view; returns false when the save fails.
-    var saveIfDirty: () -> Bool = { true }
-    /// Asks the editor to jump to a diagnostic (file/line/column).
-    var jumpToDiagnostic: (TweakBoxDiagnostic) -> Void = { _ in }
+/// 编辑器字号：存储值为 0 时用默认 14。
+private func tweakBoxCodeFontSize(_ stored: Int) -> CGFloat {
+    CGFloat(stored == 0 ? 14 : stored)
 }
 
 // MARK: - 编辑器页面
@@ -19,8 +12,6 @@ final class TweakBoxEditorController: ObservableObject {
 struct TweakBoxEditorView: View {
     @AppStorage("TweakBoxFont") private var editorFontSize = 14
     let project: TweakBoxProject
-    @ObservedObject var controller: TweakBoxEditorController
-    @Binding var diagnosticJump: TweakBoxDiagnostic?
 
     @State private var files: [URL] = []
     @State private var sortNewestFirst = true
@@ -78,17 +69,13 @@ struct TweakBoxEditorView: View {
             }
             if let current = currentFile {
                 TweakBoxCodeTextView(text: $text, onChange: { isDirty = true },
-                                  fontSize: codeFontSize, pendingJump: pendingJump)
+                                  fontSize: tweakBoxCodeFontSize(editorFontSize),
+                                  pendingJump: pendingJump)
                 statusBar(for: current)
             } else {
                 // 文件列表兼作空状态。
                 fileList
             }
-        }
-        .onChange(of: diagnosticJump) { jump in
-            guard let jump else { return }
-            jumpToDiagnostic(jump)
-            diagnosticJump = nil
         }
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
@@ -147,16 +134,11 @@ struct TweakBoxEditorView: View {
                          confirmTitle: "创建", isPresented: $showNewFile) { createFile() }
         .tweakBoxTextDialog(title: "重命名当前文件", placeholder: "新文件名", text: $renameText,
                          confirmTitle: "保存", isPresented: $showRename) { renameCurrentFile() }
-        .tweakBoxMessageDialog(title: "操作未完成", message: errorMessage ?? "", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
+        .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
         .sheet(item: $shareItems) { items in
-            TweakBoxMultiItemShareSheet(items: items.items)
+            TweakBoxShareSheet(items: items.items)
         }
-        .onAppear {
-            controller.saveIfDirty = { save() }
-            controller.jumpToDiagnostic = { jumpToDiagnostic($0) }
-            reloadFiles()
-        }
+        .onAppear { reloadFiles() }
         .onDisappear { _ = save() }
     }
 
@@ -174,9 +156,7 @@ struct TweakBoxEditorView: View {
                 if visibleFiles.isEmpty {
                     TweakBoxEmptyState(icon: fileSearch.isEmpty ? "doc" : "magnifyingglass",
                                     title: fileSearch.isEmpty ? "项目里还没有文件" : "没有匹配的文件")
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets())
+                        .tweakBoxListRow()
                 }
                 ForEach(visibleFiles, id: \.self) { file in
                     HStack(spacing: 12) {
@@ -198,10 +178,6 @@ struct TweakBoxEditorView: View {
             .scrollContentBackground(.hidden)
             .searchable(text: $fileSearch, prompt: "搜索文件")
         }
-    }
-
-    private var codeFontSize: CGFloat {
-        CGFloat(editorFontSize == 0 ? 14 : editorFontSize)
     }
 
     private func statusBar(for file: URL) -> some View {
@@ -232,8 +208,7 @@ struct TweakBoxEditorView: View {
             for case let url as URL in enumerator {
                 if url.lastPathComponent.hasPrefix(".") { enumerator.skipDescendants(); continue }
                 let values = try? url.resourceValues(forKeys: [.isDirectoryKey])
-                if values?.isDirectory == true { continue }
-                found.append(url)
+                if values?.isDirectory != true { found.append(url) }
             }
             DispatchQueue.main.async { files = found }
         }
@@ -244,9 +219,10 @@ struct TweakBoxEditorView: View {
     }
 
     static func fileDetail(_ file: URL) -> String {
-        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        let date = (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
-        return "\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)) · \(TweakBoxProjectRow.savedLabel(date))"
+        let values = try? file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let size = ByteCountFormatter.string(fromByteCount: Int64(values?.fileSize ?? 0),
+                                             countStyle: .file)
+        return "\(size) · \(TweakBoxProjectRow.savedLabel(values?.contentModificationDate ?? Date()))"
     }
 
     private func open(_ file: URL) {
@@ -277,8 +253,7 @@ struct TweakBoxEditorView: View {
         }
     }
 
-    /// Saves the current file; returns false on failure (workspace then refuses
-    /// to switch away — ProjectWorkspace.inc changePage).
+    /// 保存当前文件；失败返回 false，调用方据此阻止切换。
     @discardableResult
     private func save() -> Bool {
         guard let file = currentFile, isDirty else { return true }
@@ -326,20 +301,16 @@ struct TweakBoxEditorView: View {
             return
         }
         do {
-            // Manifest references (sources / forcedIncludes / prefixHeader) move
+            // 配置里引用的路径（sources / forcedIncludes / prefixHeader）
             // 随文件一起改名，失败回滚。
             let oldRelative = file.path.replacingOccurrences(of: project.root.path + "/", with: "")
             let manifestURL = project.root.appendingPathComponent("MobileCompiler.json")
             var config = TweakBoxProjectStore.manifest(at: project.root)
             var changed = false
             for key in ["sources", "forcedIncludes"] {
-                if var paths = config[key] as? [String] {
-                    var updated: [String] = []
-                    for path in paths {
-                        if path == oldRelative { changed = true; updated.append(name) }
-                        else { updated.append(path) }
-                    }
-                    config[key] = updated
+                if let paths = config[key] as? [String] {
+                    if paths.contains(oldRelative) { changed = true }
+                    config[key] = paths.map { $0 == oldRelative ? name : $0 }
                 }
             }
             if (config["prefixHeader"] as? String) == oldRelative {
@@ -350,8 +321,7 @@ struct TweakBoxEditorView: View {
             try FileManager.default.moveItem(at: file, to: dest)
             if changed {
                 do {
-                    let data = try JSONSerialization.data(withJSONObject: config, options: .prettyPrinted)
-                    try data.write(to: manifestURL, options: .atomic)
+                    try TweakBoxProjectStore.writeManifest(config, at: project.root)
                 } catch {
                     try? FileManager.default.moveItem(at: dest, to: file)
                     if let old = oldManifest { try? old.write(to: manifestURL) }
@@ -372,8 +342,7 @@ struct TweakBoxEditorView: View {
         shareItems = TweakBoxShareItems(items: [file])
     }
 
-    /// Jump to a diagnostic: open the file (if inside the project) and place
-    /// the cursor at the Clang line/column (UTF-8 bytes → UTF-16 offset).
+    /// 跳到诊断处：打开项目内文件，光标定位到行/列（UTF-8 字节转 UTF-16 偏移）。
     private func jumpToDiagnostic(_ diagnostic: TweakBoxDiagnostic) {
         guard !diagnostic.file.isEmpty else { return }
         let url = project.root.appendingPathComponent(diagnostic.file)
@@ -384,7 +353,7 @@ struct TweakBoxEditorView: View {
     }
 }
 
-// MARK: - 分享 sheet helper
+// MARK: - 分享内容
 
 /// 分享内容包装，供 sheet(item:) 驱动。
 struct TweakBoxShareItems: Identifiable {
@@ -436,7 +405,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
     @Binding var text: String
     var onChange: () -> Void
     var fontSize: CGFloat
-    /// A diagnostic to jump to after the next layout (set by the editor).
+    /// 待跳转的诊断，下次布局后定位光标。
     var pendingJump: TweakBoxDiagnostic? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -458,15 +427,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         textView.autocorrectionType = .no
         textView.smartQuotesType = .no
         textView.smartDashesType = .no
-        // The outer UIScrollView does the scrolling; the text view sizes to
-        // its content so the stack (and the gutter) grow with the text.
+        // 外层 UIScrollView 负责滚动；文本视图按内容撑高，行号栏随之增长。
         textView.isScrollEnabled = false
         textView.backgroundColor = .clear
-        textView.tintColor = UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.37, green: 0.72, blue: 0.64, alpha: 1)
-                : UIColor(red: 0.09, green: 0.36, blue: 0.30, alpha: 1)
-        }
+        textView.tintColor = TweakBoxTheme.accentUIColor
         textView.inputAccessoryView = context.coordinator.makeAccessoryBar()
         textView.delegate = context.coordinator
         textView.translatesAutoresizingMaskIntoConstraints = false
@@ -488,8 +452,6 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         ])
         context.coordinator.gutter = gutter
         context.coordinator.textView = textView
-        context.coordinator.scrollView = scroll
-        scroll.delegate = context.coordinator
         return scroll
     }
 
@@ -506,19 +468,18 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 coordinator.updateGutter()
             }
         }
-        // Jump once per distinct diagnostic (updateUIView re-runs often).
+        // 同一诊断只跳一次（updateUIView 会频繁重跑）。
         if let jump = pendingJump, coordinator.lastJumped != jump {
             coordinator.lastJumped = jump
             coordinator.jump(to: jump)
         }
     }
 
-    final class Coordinator: NSObject, UITextViewDelegate, UIScrollViewDelegate {
+    final class Coordinator: NSObject, UITextViewDelegate {
         var parent: TweakBoxCodeTextView
         var lastJumped: TweakBoxDiagnostic?
         weak var gutter: UILabel?
         weak var textView: UITextView?
-        weak var scrollView: UIScrollView?
 
         init(_ parent: TweakBoxCodeTextView) { self.parent = parent }
 
@@ -527,11 +488,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             let bar = UIToolbar()
             bar.barStyle = .default
             bar.isTranslucent = true
-            bar.tintColor = UIColor { traits in
-                traits.userInterfaceStyle == .dark
-                    ? UIColor(red: 0.37, green: 0.72, blue: 0.64, alpha: 1)
-                    : UIColor(red: 0.09, green: 0.36, blue: 0.30, alpha: 1)
-            }
+            bar.tintColor = TweakBoxTheme.accentUIColor
             func symbol(_ title: String, _ insert: String) -> UIBarButtonItem {
                 let item = UIBarButtonItem(title: title, style: .plain,
                                            target: self, action: #selector(insertSymbol(_:)))
@@ -575,17 +532,13 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             parent.onChange()
         }
 
-        func scrollViewDidScroll(_ scrollView: UIScrollView) {
-            // Gutter is inside the same stack; numbers scroll with the text.
-        }
-
         func updateGutter() {
             guard let textView else { return }
             let lines = max(1, textView.text.components(separatedBy: "\n").count)
             gutter?.text = (1...lines).map(String.init).joined(separator: "\n")
         }
 
-        /// Clang columns count UTF-8 bytes; UITextView counts UTF-16 units.
+        /// Clang 列号按 UTF-8 字节计，UITextView 按 UTF-16 单元计。
         func jump(to diagnostic: TweakBoxDiagnostic) {
             guard let textView else { return }
             let text = textView.text ?? ""
@@ -665,31 +618,31 @@ struct TweakBoxFindReplaceView: View {
         }
     }
 
-    private func findNext() {
-        guard !query.isEmpty else { return }
+    /// 从当前位置向后找下一个匹配；找不到时重置位置并提示。
+    private func nextMatch() -> NSRange? {
         let ns = text as NSString
-        let range = ns.range(of: query, options: [], range: NSRange(location: min(searchOffset, ns.length), length: ns.length - min(searchOffset, ns.length)))
-        if range.location != NSNotFound {
-            searchOffset = range.location + range.length
-            message = "找到第 %@ 个字符处。".tweakBoxFormat("\(range.location + 1)")
-        } else {
+        let start = min(searchOffset, ns.length)
+        let range = ns.range(of: query, options: [],
+                             range: NSRange(location: start, length: ns.length - start))
+        guard range.location != NSNotFound else {
             searchOffset = 0
             message = "没有匹配内容。"
+            return nil
         }
+        return range
+    }
+
+    private func findNext() {
+        guard !query.isEmpty, let range = nextMatch() else { return }
+        searchOffset = range.location + range.length
+        message = "找到第 %@ 个字符处。".tweakBoxFormat("\(range.location + 1)")
     }
 
     private func replaceAndFindNext() {
-        guard !query.isEmpty else { return }
-        let ns = text as NSString
-        let range = ns.range(of: query, options: [], range: NSRange(location: min(searchOffset, ns.length), length: ns.length - min(searchOffset, ns.length)))
-        if range.location != NSNotFound {
-            text = ns.replacingCharacters(in: range, with: replacement)
-            searchOffset = range.location + (replacement as NSString).length
-            message = "已替换 1 处。"
-        } else {
-            searchOffset = 0
-            message = "没有匹配内容。"
-        }
+        guard !query.isEmpty, let range = nextMatch() else { return }
+        text = (text as NSString).replacingCharacters(in: range, with: replacement)
+        searchOffset = range.location + (replacement as NSString).length
+        message = "已替换 1 处。"
     }
 
     private func replaceAll() {
@@ -702,16 +655,7 @@ struct TweakBoxFindReplaceView: View {
     }
 }
 
-// MARK: - 分享 sheet helper
-
-/// 多项分享面板。
-struct TweakBoxMultiItemShareSheet: UIViewControllerRepresentable {
-    let items: [Any]
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
+// MARK: - 构建面板
 
 private struct TweakBoxProjectBuildSheet: View {
     let project: TweakBoxProject
@@ -813,7 +757,7 @@ struct TweakBoxTextFileEditorView: View {
             VStack(spacing: 0) {
                 if loaded {
                     TweakBoxCodeTextView(text: $text, onChange: { isDirty = true },
-                                      fontSize: CGFloat(editorFontSize == 0 ? 14 : editorFontSize))
+                                      fontSize: tweakBoxCodeFontSize(editorFontSize))
                 } else {
                     TweakBoxEmptyState(icon: "doc.text", title: "无法以文本打开“%@”。".tweakBoxFormat(item.name),
                                     detail: "文件不是 UTF-8 文本，请用预览查看。")
@@ -859,8 +803,7 @@ struct TweakBoxTextFileEditorView: View {
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
                                 confirmTitle: "放弃", destructive: true,
                                 isPresented: $showDiscardConfirm) { dismiss() }
-            .tweakBoxMessageDialog(title: "保存失败", message: errorMessage ?? "", isPresented: Binding(
-                get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
+            .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
             .onAppear { load() }
         }
     }

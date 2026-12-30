@@ -34,6 +34,8 @@ enum TweakBoxLoopMode: String, CaseIterable {
 
 /// 播放控制器：AVPlayer 加远程命令与锁屏信息，页面关闭时停止并清理。
 final class TweakBoxMediaPlayerController: ObservableObject {
+    static let rates: [Float] = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+
     let player = AVPlayer()
     @Published private(set) var urls: [URL] = []
     @Published private(set) var index = 0
@@ -57,8 +59,6 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
     private var started = false
     private var lastNowPlayingSecond = -1
-
-    var currentURL: URL? { urls.indices.contains(index) ? urls[index] : nil }
 
     init() {
         let defaults = UserDefaults.standard
@@ -212,9 +212,7 @@ final class TweakBoxMediaPlayerController: ObservableObject {
                     if seconds.isFinite, seconds > 0 { self.duration = seconds }
                     self.updateNowPlaying(force: true)
                 case .failed:
-                    self.isPlaying = false
-                    self.errorMessage = "播放失败：%@".tweakBoxFormat(
-                        item.error?.localizedDescription ?? "未知错误".tweakBoxLocalized)
+                    self.playbackFailed(item.error)
                     self.updateNowPlaying(force: true)
                 default:
                     break
@@ -238,10 +236,8 @@ final class TweakBoxMediaPlayerController: ObservableObject {
             forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main
         ) { [weak self] note in
             guard let self else { return }
-            self.isPlaying = false
-            let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
-            self.errorMessage = "播放失败：%@".tweakBoxFormat(
-                error?.localizedDescription ?? "未知错误".tweakBoxLocalized)
+            self.playbackFailed(
+                note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)
         }
         if timeObserver == nil {
             timeObserver = player.addPeriodicTimeObserver(
@@ -258,6 +254,12 @@ final class TweakBoxMediaPlayerController: ObservableObject {
                 self.updateNowPlaying()
             }
         }
+    }
+
+    private func playbackFailed(_ error: Error?) {
+        isPlaying = false
+        errorMessage = "播放失败：%@".tweakBoxFormat(
+            error?.localizedDescription ?? "未知错误".tweakBoxLocalized)
     }
 
     /// 异步读标题/艺人/封面与是否有视频轨，回来时确认还是当前曲目。
@@ -354,7 +356,7 @@ final class TweakBoxMediaPlayerController: ObservableObject {
             return .success
         }
         center.changePlaybackRateCommand.supportedPlaybackRates =
-            [0.5, 0.75, 1.0, 1.25, 1.5, 2.0].map { NSNumber(value: $0) }
+            Self.rates.map { NSNumber(value: $0) }
         add(center.changePlaybackRateCommand) { [weak self] event in
             guard let event = event as? MPChangePlaybackRateCommandEvent else { return .commandFailed }
             self?.setRate(event.playbackRate)
@@ -408,8 +410,6 @@ struct TweakBoxMediaPlayerView: View {
     @StateObject private var controller = TweakBoxMediaPlayerController()
     @State private var scrubValue: Double?
 
-    private static let rates: [Float] = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -436,43 +436,40 @@ struct TweakBoxMediaPlayerView: View {
         }
         .onAppear { controller.start(selection: selection) }
         .onDisappear { controller.stop() }
-        .tweakBoxMessageDialog(title: "提示", message: controller.errorMessage ?? "",
-                            isPresented: Binding(
-                                get: { controller.errorMessage != nil },
-                                set: { if !$0 { controller.errorMessage = nil } }))
+        .tweakBoxMessageDialog(title: "提示", message: Binding(
+            get: { controller.errorMessage },
+            set: { controller.errorMessage = $0 }))
     }
 
     /// 视频画面或音频封面（无封面时占位图）。
     @ViewBuilder
     private var stage: some View {
-        if controller.isVideo {
-            TweakBoxVideoLayerView(player: controller.player)
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .background(Color.black)
-                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous))
-                .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
-        } else if let artwork = controller.artwork {
-            Image(uiImage: artwork)
-                .resizable()
-                .scaledToFill()
+        Group {
+            if controller.isVideo {
+                TweakBoxVideoLayerView(player: controller.player)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .background(Color.black)
+            } else if let artwork = controller.artwork {
+                Image(uiImage: artwork)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: 300, maxHeight: 300)
+                    .aspectRatio(1, contentMode: .fit)
+            } else {
+                ZStack {
+                    LinearGradient(colors: [TweakBoxTheme.accent.opacity(0.85),
+                                            TweakBoxTheme.accent.opacity(0.45)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Image(systemName: "music.note")
+                        .font(.system(size: 84, weight: .light))
+                        .foregroundStyle(.white.opacity(0.92))
+                }
                 .frame(maxWidth: 300, maxHeight: 300)
                 .aspectRatio(1, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous))
-                .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
-        } else {
-            ZStack {
-                LinearGradient(colors: [TweakBoxTheme.accent.opacity(0.85),
-                                        TweakBoxTheme.accent.opacity(0.45)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                Image(systemName: "music.note")
-                    .font(.system(size: 84, weight: .light))
-                    .foregroundStyle(.white.opacity(0.92))
             }
-            .frame(maxWidth: 300, maxHeight: 300)
-            .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous))
-            .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
         }
+        .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
     }
 
     private var titleBlock: some View {
@@ -543,7 +540,7 @@ struct TweakBoxMediaPlayerView: View {
             controlButton("forward.end.fill", size: 24, label: "下一首") { controller.next() }
             Spacer()
             Menu {
-                ForEach(Self.rates, id: \.self) { value in
+                ForEach(TweakBoxMediaPlayerController.rates, id: \.self) { value in
                     Button { controller.setRate(value) } label: {
                         if controller.rate == value {
                             Label(Self.rateText(value), systemImage: "checkmark")

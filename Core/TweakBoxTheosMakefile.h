@@ -1,6 +1,5 @@
-// Theos Makefile 解析与生成。
+// TweakBoxTheosMakefile.h — Theos Makefile 解析。
 #import <Foundation/Foundation.h>
 
-// A bounded, in-process subset of Make syntax. Never executes recipes or shell.
+// 进程内解析 Make 语法子集，不执行配方或 shell。
 NSDictionary *TweakBoxReadTheosMakefile(NSString *root, NSError **error);
-NSArray<NSString *> *TweakBoxMakeWords(NSString *value);

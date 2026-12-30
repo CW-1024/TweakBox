@@ -1,5 +1,4 @@
-// 构建设置：全局默认与项目覆盖，打包开关联动。
-
+// TweakBox 构建设置：全局默认与项目覆盖，打包开关联动。
 import SwiftUI
 
 /// 构建设置：project 为 nil 时编辑全局默认，否则编辑该项目的覆盖配置。
@@ -20,8 +19,8 @@ struct TweakBoxBuildPreferencesView: View {
     @State private var inheritSchemes = false
     @State private var errorMessage: String?
     @State private var showMissingSDK: String?
-    @State private var sdk26Installed = false
     @State private var editingPattern: PatternKind?
+    @State private var pendingPicker: PickerKind?
 
     enum PatternKind: Identifiable {
         case deb, dylib
@@ -33,7 +32,6 @@ struct TweakBoxBuildPreferencesView: View {
     private var effective: [String: Any] {
         let defaults = UserDefaults.standard
         var base: [String: Any] = [
-            "sdkVersion": "26.0",
             "deploymentTarget": defaults.string(forKey: "TweakBoxDeploymentTarget") ?? "15.0",
             "cxxStandard": defaults.string(forKey: "TweakBoxCxxStandard") ?? "gnu++17",
             "package": defaults.object(forKey: "TweakBoxPackageEnabled") as? Bool ?? true,
@@ -134,7 +132,7 @@ struct TweakBoxBuildPreferencesView: View {
                 TweakBoxPatternEditor(kind: kind, debPattern: $debPattern, dylibPattern: $dylibPattern) { save() }
             }
         }
-        .sheet(item: $pendingPicker, onDismiss: { sdk26Installed = isSDKInstalled("26.0") }) { kind in
+        .sheet(item: $pendingPicker) { kind in
             NavigationStack {
                 List {
                     Section {
@@ -144,7 +142,6 @@ struct TweakBoxBuildPreferencesView: View {
                                     Text("iOS 26.0 SDK 已预置，离线可用。")
                                         .navigationTitle("iOS 编译 SDK")
                                         .navigationBarTitleDisplayMode(.inline)
-                                        .onDisappear { sdk26Installed = isSDKInstalled("26.0") }
                                 } label: {
                                     Label("iOS 26.0 SDK 已预置", systemImage: "checkmark.circle")
                                 }
@@ -166,7 +163,6 @@ struct TweakBoxBuildPreferencesView: View {
                         }
                     }
                 }
-                .onAppear { if kind == .sdk { sdk26Installed = isSDKInstalled("26.0") } }
                 .navigationTitle((kind == .sdk ? "编译 SDK" : kind == .deployment ? "最低系统版本" : "C++ 标准").tweakBoxLocalized)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -181,9 +177,8 @@ struct TweakBoxBuildPreferencesView: View {
                             message: "iOS %@ SDK 当前未安装。安装后可返回这里选择。".tweakBoxFormat(showMissingSDK ?? ""),
                             isPresented: Binding(
                                 get: { showMissingSDK != nil }, set: { if !$0 { showMissingSDK = nil } }))
-        .tweakBoxMessageDialog(title: "保存失败", message: errorMessage ?? "", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
-        .onAppear { load(); sdk26Installed = isSDKInstalled("26.0") }
+        .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
+        .onAppear { load() }
     }
 
     // MARK: - 设置行
@@ -250,43 +245,33 @@ struct TweakBoxBuildPreferencesView: View {
         var id: String { rawValue }
     }
 
-    private func showSDKPicker(kind: PickerKind) {
-        if kind == .sdk { sdk26Installed = isSDKInstalled("26.0") }
-        pendingPicker = kind
-    }
-
-    @State private var pendingPicker: PickerKind?
+    private func showSDKPicker(kind: PickerKind) { pendingPicker = kind }
 
     /// SDK 与 C++ 标准选项。
     /// 部署目标不超过所选 SDK。
     private func pickerChoices(for kind: PickerKind) -> [(label: String, value: String?)] {
+        var rows: [(String, String?)] = []
+        if project != nil {
+            rows.append((kind == .cxx ? "跟随全局（gnu++17）" : "跟随全局", nil))
+        }
         switch kind {
         case .sdk:
-            var rows: [(String, String?)] = []
-            if project != nil { rows.append(("跟随全局", nil)) }
-                        rows.append(("iOS 26.0", "26.0"))
-            return rows
+            rows.append(("iOS 26.0", "26.0"))
         case .deployment:
-            var rows: [(String, String?)] = []
-            if project != nil { rows.append(("跟随全局", nil)) }
-            for value in ["15.0", "16.0", "16.4", "17.0", "18.0", "26.0"] {
-                if value.compare(sdkVersion, options: .numeric) != .orderedDescending {
-                    rows.append(("iOS \(value)", value))
-                }
+            for value in ["15.0", "16.0", "16.4", "17.0", "18.0", "26.0"]
+            where value.compare(sdkVersion, options: .numeric) != .orderedDescending {
+                rows.append(("iOS \(value)", value))
             }
-            return rows
         case .cxx:
-            var rows: [(String, String?)] = []
-            if project != nil { rows.append(("跟随全局（gnu++17）", nil)) }
             for value in ["c++14", "gnu++14", "c++17", "gnu++17", "c++20", "gnu++20"] {
                 rows.append((value, value))
             }
-            return rows
         }
+        return rows
     }
 
     private func pickSDKValue(_ value: String?, kind: PickerKind) {
-        // nil = 跟随全局: clear the per-project override.
+        // value 为 nil 表示跟随全局：清除项目覆盖。
         if value == nil, let project {
             var manifest = TweakBoxProjectStore.manifest(at: project.root)
             let key: String
@@ -316,7 +301,6 @@ struct TweakBoxBuildPreferencesView: View {
     // MARK: - 读取与保存
 
     private func load() {
-        sdk26Installed = isSDKInstalled("26.0")
         let eff = effective
         sdkVersion = "26.0"
         deploymentTarget = eff["deploymentTarget"] as? String ?? "15.0"
@@ -326,12 +310,15 @@ struct TweakBoxBuildPreferencesView: View {
         if !exportDeb, !exportDylib { exportDylib = true }
         schemes = Set((eff["packageSchemes"] as? [String]) ?? ["rootless"])
         if schemes.isEmpty { schemes = ["rootless"] }
-        debPattern = (project == nil ? eff["outputPattern-deb"] as? String : TweakBoxProjectStore.manifest(at: project!.root)["outputPattern-deb"] as? String) ?? ""
-        dylibPattern = (project == nil ? eff["outputPattern-dylib"] as? String : TweakBoxProjectStore.manifest(at: project!.root)["outputPattern-dylib"] as? String) ?? ""
         if let project {
             let manifest = TweakBoxProjectStore.manifest(at: project.root)
+            debPattern = manifest["outputPattern-deb"] as? String ?? ""
+            dylibPattern = manifest["outputPattern-dylib"] as? String ?? ""
             inheritOutput = manifest["package"] == nil && manifest["exportDylib"] == nil
             inheritSchemes = manifest["packageSchemes"] == nil && manifest["packageScheme"] == nil
+        } else {
+            debPattern = eff["outputPattern-deb"] as? String ?? ""
+            dylibPattern = eff["outputPattern-dylib"] as? String ?? ""
         }
     }
 
@@ -356,8 +343,7 @@ struct TweakBoxBuildPreferencesView: View {
     private func writeManifest(_ manifest: [String: Any]) {
         guard let project else { return }
         do {
-            let data = try JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
-            try data.write(to: project.root.appendingPathComponent("MobileCompiler.json"), options: .atomic)
+            try TweakBoxProjectStore.writeManifest(manifest, at: project.root)
             TweakBoxProjectStore.markSaved(project.root)
         } catch {
             errorMessage = error.localizedDescription
@@ -392,7 +378,7 @@ struct TweakBoxBuildPreferencesView: View {
         else { manifest["outputPattern-deb"] = debPattern }
         if dylibPattern.isEmpty { manifest.removeValue(forKey: "outputPattern-dylib") }
         else { manifest["outputPattern-dylib"] = dylibPattern }
-        // Validate like ValidateProjectOptions: schemes valid + non-empty.
+        // 保存前校验包类型非空（合法值由开关保证）。
         if exportDeb, schemes.isEmpty {
             errorMessage = "packageSchemes 至少选择一项".tweakBoxLocalized
             return
@@ -413,25 +399,22 @@ struct TweakBoxBuildPreferencesView: View {
         let timeFmt = DateFormatter(); timeFmt.dateFormat = "HHmmss"
         let scheme = schemes.sorted().first ?? "rootless"
         let arch = scheme == "rootful" ? "arm" : scheme == "roothide" ? "arm64e" : "arm64"
-        return template
-            .replacingOccurrences(of: "{name}", with: name)
-            .replacingOccurrences(of: "{product}", with: product)
-            .replacingOccurrences(of: "{version}", with: version)
-            .replacingOccurrences(of: "{platform}", with: "iphoneos")
-            .replacingOccurrences(of: "{packageArch}", with: arch)
-            .replacingOccurrences(of: "{scheme}", with: scheme)
-            .replacingOccurrences(of: "{arch}", with: arch)
-            .replacingOccurrences(of: "{date}", with: dateFmt.string(from: now))
-            .replacingOccurrences(of: "{time}", with: timeFmt.string(from: now))
-            .replacingOccurrences(of: "{package}", with: "com.example.\(product.lowercased())")
-            .replacingOccurrences(of: "{author}", with: "Developer")
-            .replacingOccurrences(of: "{architecture}", with: arch)
-            + (kind == .deb ? ".deb" : ".dylib")
+        var result = template
+        for (key, value) in [("{name}", name), ("{product}", product),
+                             ("{version}", version), ("{platform}", "iphoneos"),
+                             ("{packageArch}", arch), ("{scheme}", scheme),
+                             ("{arch}", arch), ("{date}", dateFmt.string(from: now)),
+                             ("{time}", timeFmt.string(from: now)),
+                             ("{package}", "com.example.\(product.lowercased())"),
+                             ("{author}", "Developer"), ("{architecture}", arch)] {
+            result = result.replacingOccurrences(of: key, with: value)
+        }
+        return result + (kind == .deb ? ".deb" : ".dylib")
     }
 
     // MARK: - SDK 可用性
 
-    /// SDK 26.0 is preset in the bundle (SDK26.zip), always available offline.
+    /// SDK 26.0 预置在包内（SDK26.zip），离线可用。
     private func isSDKInstalled(_ version: String) -> Bool {
         version == "26.0" && Bundle.main.url(forResource: "SDK26", withExtension: "zip") != nil
     }
