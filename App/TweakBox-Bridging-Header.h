@@ -1,4 +1,5 @@
 #import "TweakBoxCompilerController.h"
+#import "TweakBoxCompilerEngine.h"
 #import "TweakBoxStorageSpace.h"
 #import "TweakBoxClassDump.h"
 #import "TweakBoxDependencies.h"
