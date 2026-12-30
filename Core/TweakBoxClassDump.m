@@ -543,89 +543,91 @@ static BOOL RegularInside(NSString *root, NSString *relative, BOOL directory) {
     }
     return YES;
 }
-if (![action isEqual:@"list"] && ![action isEqual:@"search"]) {
-    if (error)
-        *error = Error(NSLocalizedString(@"操作应为 list、read 或 search", nil));
-    return nil;
-}
-BOOL search = [action isEqual:@"search"];
-NSString *query = [args[@"query"] isKindOfClass:NSString.class] ? args[@"query"] : @"";
-if (search && (!query.length || query.length > 256)) {
-    if (error)
-        *error = Error(NSLocalizedString(@"搜索文字需要 1–256 个字符", nil));
-    return nil;
-}
-if (path.length && !RegularInside(root, path, YES)) {
-    if (error)
-        *error = Error(NSLocalizedString(@"目录不存在", nil));
-    return nil;
-}
-NSMutableArray *items = [NSMutableArray new];
-BOOL limited = NO;
-NSUInteger scanned = 0, offset = MIN(200000, MAX(0, [args[@"offset"] integerValue])), visited = 0, searchNextLine = 1;
-NSString *base = path.length ? [root stringByAppendingPathComponent:path] : root;
-NSDirectoryEnumerator *enumerator = [NSFileManager.defaultManager enumeratorAtPath:base];
-for (NSString *rel in enumerator) {
-    NSString *fullrel = path.length ? [path stringByAppendingPathComponent:rel] : rel;
-    NSDictionary *a = [NSFileManager.defaultManager attributesOfItemAtPath:[root stringByAppendingPathComponent:fullrel]
-                                                                     error:nil];
-    if ([a[NSFileType] isEqual:NSFileTypeSymbolicLink]) {
-        [enumerator skipDescendants];
-        continue;
+__attribute__((unused)) static NSDictionary *BrowseHeaders(NSString *action, NSDictionary *args, NSString *path, NSString *root,
+                                   NSString *jobID, NSError **error) {
+    if (![action isEqual:@"list"] && ![action isEqual:@"search"]) {
+        if (error)
+            *error = Error(NSLocalizedString(@"操作应为 list、read 或 search", nil));
+        return nil;
     }
-    if (![rel.pathExtension isEqual:@"h"] && ![fullrel isEqual:@"index.json"])
-        continue;
-    if (!RegularInside(root, fullrel, NO))
-        continue;
-    if (visited++ < offset)
-        continue;
-    if (++scanned > 5000) {
-        limited = YES;
-        visited--;
-        break;
+    BOOL search = [action isEqual:@"search"];
+    NSString *query = [args[@"query"] isKindOfClass:NSString.class] ? args[@"query"] : @"";
+    if (search && (!query.length || query.length > 256)) {
+        if (error)
+            *error = Error(NSLocalizedString(@"搜索文字需要 1–256 个字符", nil));
+        return nil;
     }
-    if (!search) {
-        [items addObject:@{@"path" : fullrel, @"bytes" : a[NSFileSize] ?: @0}];
-        if (items.count >= 1000) {
+    if (path.length && !RegularInside(root, path, YES)) {
+        if (error)
+            *error = Error(NSLocalizedString(@"目录不存在", nil));
+        return nil;
+    }
+    NSMutableArray *items = [NSMutableArray new];
+    BOOL limited = NO;
+    NSUInteger scanned = 0, offset = MIN(200000, MAX(0, [args[@"offset"] integerValue])), visited = 0, searchNextLine = 1;
+    NSString *base = path.length ? [root stringByAppendingPathComponent:path] : root;
+    NSDirectoryEnumerator *enumerator = [NSFileManager.defaultManager enumeratorAtPath:base];
+    for (NSString *rel in enumerator) {
+        NSString *fullrel = path.length ? [path stringByAppendingPathComponent:rel] : rel;
+        NSDictionary *a = [NSFileManager.defaultManager attributesOfItemAtPath:[root stringByAppendingPathComponent:fullrel]
+                                                                         error:nil];
+        if ([a[NSFileType] isEqual:NSFileTypeSymbolicLink]) {
+            [enumerator skipDescendants];
+            continue;
+        }
+        if (![rel.pathExtension isEqual:@"h"] && ![fullrel isEqual:@"index.json"])
+            continue;
+        if (!RegularInside(root, fullrel, NO))
+            continue;
+        if (visited++ < offset)
+            continue;
+        if (++scanned > 5000) {
             limited = YES;
+            visited--;
             break;
         }
-    } else {
-        NSString *text = [NSString stringWithContentsOfFile:[root stringByAppendingPathComponent:fullrel]
-                                                   encoding:NSUTF8StringEncoding
-                                                      error:nil];
-        NSUInteger line = 0;
-        for (NSString *s in [text componentsSeparatedByString:@"\n"]) {
-            line++;
-            if (visited == offset + 1 && line < MAX(1, [args[@"start_line"] integerValue]))
-                continue;
-            if ([s rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound) {
-                [items addObject:@{
-                    @"path" : fullrel,
-                    @"line" : @(line),
-                    @"text" : s.length > 500 ? [s substringToIndex:500] : s
-                }];
-                if (items.count >= 100) {
-                    limited = YES;
-                    visited--;
-                    searchNextLine = line + 1;
-                    break;
+        if (!search) {
+            [items addObject:@{@"path" : fullrel, @"bytes" : a[NSFileSize] ?: @0}];
+            if (items.count >= 1000) {
+                limited = YES;
+                break;
+            }
+        } else {
+            NSString *text = [NSString stringWithContentsOfFile:[root stringByAppendingPathComponent:fullrel]
+                                                       encoding:NSUTF8StringEncoding
+                                                          error:nil];
+            NSUInteger line = 0;
+            for (NSString *s in [text componentsSeparatedByString:@"\n"]) {
+                line++;
+                if (visited == offset + 1 && line < MAX(1, [args[@"start_line"] integerValue]))
+                    continue;
+                if ([s rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound) {
+                    [items addObject:@{
+                        @"path" : fullrel,
+                        @"line" : @(line),
+                        @"text" : s.length > 500 ? [s substringToIndex:500] : s
+                    }];
+                    if (items.count >= 100) {
+                        limited = YES;
+                        visited--;
+                        searchNextLine = line + 1;
+                        break;
+                    }
                 }
             }
+            if (limited)
+                break;
         }
-        if (limited)
-            break;
     }
-}
-return @{
-    @"jobID" : jobID,
-    @"items" : items,
-    @"limited" : @(limited),
-    @"scanned_files" : @(scanned),
-    @"next_offset" : @(visited),
-    @"next_line" : @(searchNextLine)
-};
-}
+    return @{
+        @"jobID" : jobID,
+        @"items" : items,
+        @"limited" : @(limited),
+        @"scanned_files" : @(scanned),
+        @"next_offset" : @(visited),
+        @"next_line" : @(searchNextLine)
+    };
+    }
 #if __has_include(<UIKit/UIKit.h>)
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "TweakBoxTaskSupport.h"
