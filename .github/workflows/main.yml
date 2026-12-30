@@ -1,42 +1,32 @@
 name: Build
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      - name: Checkout TweakBox
-        uses: actions/checkout@v4
-
-      - name: Assemble Localizable.xcstrings
+      - uses: actions/checkout@v4
+      - name: Assemble localization
         run: |
           python3 - <<'PY'
           import json, glob
-          merged = None
+          merged=None
           for f in sorted(glob.glob('App/Localizable.part*.xcstrings')):
-              d = json.load(open(f))
-              if merged is None: merged = d
-              else: merged['strings'].update(d['strings'])
-          json.dump(merged, open('App/Localizable.xcstrings', 'w'), ensure_ascii=False)
-          print(len(merged['strings']))
+              d=json.load(open(f))
+              merged=d if merged is None else merged
+              if merged is not d: merged['strings'].update(d['strings'])
+          json.dump(merged, open('App/Localizable.xcstrings','w'), ensure_ascii=False)
           PY
-
-      - name: Select Xcode 26
+      - name: Select Xcode
         run: |
-          ls /Applications | grep -i xcode || true
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1); fi
-          if [ -z "$XCODE" ]; then echo "Xcode not found"; exit 1; fi
-          echo "Using $XCODE"
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); fi
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
-
-      - name: Checkout upstream binaries
+      - name: Checkout upstream
         uses: actions/checkout@v4
         with:
           repository: yangokok886/Dylix-iOS
@@ -51,124 +41,49 @@ jobs:
             Vendor/MBProgressHUD/**
             Vendor/REipa/**
             Vendor/libarchive-headers/**
-            DylixResources/ClangInclude/**
-            DylixResources/Include/**
-            DylixResources/Perl/**
-            DylixResources/logos/**
-            DylixResources/commands.plist
-            DylixResources/SampleLogosGenerated/**
-            DylixResources/SampleMultiObjectiveC/**
-            DylixResources/SampleMultiProject/**
-            DylixResources/SampleObjectiveC/**
-            DylixResources/SampleProject/**
-            DylixResources/VendorFrameworks/**
-
-      - name: Assemble Vendor and Resources
+            DylixResources/**
+      - name: Assemble resources
         run: |
           set -e
           mkdir -p Vendor Resources
-          for d in clang.xcframework lld.xcframework libLLVM.xcframework perl.xcframework ios_system.xcframework MBProgressHUD REipa libarchive-headers; do
-            cp -R "upstream/Vendor/$d" Vendor/
-          done
-          for d in ClangInclude Include Perl logos SampleLogosGenerated SampleMultiObjectiveC SampleMultiProject SampleObjectiveC SampleProject VendorFrameworks; do
-            cp -R "upstream/DylixResources/$d" Resources/
-          done
+          for d in clang.xcframework lld.xcframework libLLVM.xcframework perl.xcframework ios_system.xcframework MBProgressHUD REipa libarchive-headers; do cp -R upstream/Vendor/$d Vendor/; done
+          for d in ClangInclude Include Perl logos SampleLogosGenerated SampleMultiObjectiveC SampleMultiProject SampleObjectiveC SampleProject VendorFrameworks; do cp -R upstream/DylixResources/$d Resources/; done
           cp upstream/DylixResources/commands.plist Resources/
-          # SDK26.zip is not in the upstream repo. Build a placeholder from the
-          # runner SDK so the resource exists; replace with the real trimmed
-          # SDK zip for a distributable build.
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          mkdir -p /tmp/sdkstage
-          cp "$SDK/SDKSettings.plist" /tmp/sdkstage/ || true
-          echo "Placeholder SDK26.zip generated in CI from runner SDK" > /tmp/sdkstage/README.txt
-          (cd /tmp/sdkstage && zip -qr "$GITHUB_WORKSPACE/Resources/SDK26.zip" .)
-          ls -la Vendor Resources
-
-      - name: Generate placeholder app icons
+          mkdir -p /tmp/sdkstage && cp $SDK/SDKSettings.plist /tmp/sdkstage/ || true
+          echo placeholder > /tmp/sdkstage/README.txt
+          (cd /tmp/sdkstage && zip -qr $GITHUB_WORKSPACE/Resources/SDK26.zip .)
+      - name: Icons
         run: |
           python3 - <<'PY'
-          import zlib, struct, os
-          def png(path, rgb):
-              w = h = 1024
-              raw = b''.join(b'\x00' + bytes(rgb) * w for _ in range(h))
-              def chunk(t, d):
-                  c = struct.pack('>I', len(d)) + t + d
-                  return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-              data = b'\x89PNG\r\n\x1a\n'
-              data += chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
-              data += chunk(b'IDAT', zlib.compress(raw))
-              data += chunk(b'IEND', b'')
-              open(path, 'wb').write(data)
-          base = 'App/Assets.xcassets/AppIcon.appiconset'
-          os.makedirs(base, exist_ok=True)
-          png(base + '/AppIcon-1024.png', (166, 229, 212))
-          png(base + '/AppIcon-1024-dark.png', (18, 46, 38))
-          png(base + '/AppIcon-1024-tinted.png', (128, 128, 128))
+          import zlib,struct,os
+          def png(p,rgb):
+              raw=b''.join(b'\x00'+bytes(rgb)*1024 for _ in range(1024))
+              def ch(t,d):
+                  return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+              open(p,'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',1024,1024,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b''))
+          b='App/Assets.xcassets/AppIcon.appiconset'; os.makedirs(b,exist_ok=True)
+          png(b+'/AppIcon-1024.png',(166,229,212)); png(b+'/AppIcon-1024-dark.png',(18,46,38)); png(b+'/AppIcon-1024-tinted.png',(128,128,128))
           PY
-
-      - name: Install Rust iOS targets
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim
-
-      - name: Build classdump xcframework
+      - name: Build classdump
         run: |
           set -e
           cargo build --release --manifest-path Vendor/REipa/Cargo.toml -p tweakforge-classdump --target aarch64-apple-ios
           cargo build --release --manifest-path Vendor/REipa/Cargo.toml -p tweakforge-classdump --target aarch64-apple-ios-sim
           XCF=Vendor/ClassDump/libtweakforge_classdump.xcframework
-          mkdir -p "$XCF/ios-arm64" "$XCF/ios-arm64-simulator"
-          cp Vendor/REipa/target/aarch64-apple-ios/release/libtweakforge_classdump.a "$XCF/ios-arm64/"
-          cp Vendor/REipa/target/aarch64-apple-ios-sim/release/libtweakforge_classdump.a "$XCF/ios-arm64-simulator/"
-          cat > "$XCF/Info.plist" <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-          	<key>AvailableLibraries</key>
-          	<array>
-          		<dict>
-          			<key>LibraryIdentifier</key>
-          			<string>ios-arm64</string>
-          			<key>LibraryPath</key>
-          			<string>libtweakforge_classdump.a</string>
-          			<key>SupportedArchitectures</key>
-          			<array><string>arm64</string></array>
-          			<key>SupportedPlatform</key>
-          			<string>ios</string>
-          		</dict>
-          		<dict>
-          			<key>LibraryIdentifier</key>
-          			<string>ios-arm64-simulator</string>
-          			<key>LibraryPath</key>
-          			<string>libtweakforge_classdump.a</string>
-          			<key>SupportedArchitectures</key>
-          			<array><string>arm64</string></array>
-          			<key>SupportedPlatform</key>
-          			<string>ios</string>
-          			<key>SupportedPlatformVariant</key>
-          			<string>simulator</string>
-          		</dict>
-          	</array>
-          	<key>CFBundlePackageType</key>
-          	<string>XFWK</string>
-          	<key>XCFrameworkFormatVersion</key>
-          	<string>1.0</string>
-          </dict>
-          </plist>
-          PLIST
-
-      - name: Build (simulator, unsigned)
+          mkdir -p $XCF/ios-arm64 $XCF/ios-arm64-simulator
+          cp Vendor/REipa/target/aarch64-apple-ios/release/libtweakforge_classdump.a $XCF/ios-arm64/
+          cp Vendor/REipa/target/aarch64-apple-ios-sim/release/libtweakforge_classdump.a $XCF/ios-arm64-simulator/
+          cp upstream/Vendor/ClassDump/libtweakforge_classdump.xcframework/Info.plist $XCF/ 2>/dev/null || true
+          ls -R $XCF
+      - name: Build
         run: |
           set -o pipefail
-          xcodebuild -project TweakBox.xcodeproj -scheme TweakBox \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee build.log
-
-      - name: Upload build log
-        if: always()
+          xcodebuild -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
