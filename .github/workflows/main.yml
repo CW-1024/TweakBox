@@ -3,12 +3,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Assemble localization
         run: |
           python3 - <<'PY'
@@ -27,7 +30,7 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
       - name: Checkout upstream
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: yangokok886/Dylix-iOS
           path: upstream
@@ -108,7 +111,7 @@ jobs:
           set -o pipefail
           xcodebuild -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-log
           path: build.log
