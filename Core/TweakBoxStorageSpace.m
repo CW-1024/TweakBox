@@ -854,7 +854,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     UIStackView *heading = [[UIStackView alloc] initWithArrangedSubviews:@[ title, badge, spacer ]];
     heading.spacing = 6;
     heading.alignment = UIStackViewAlignmentCenter;
-    NSNSDictionary *summaries = @{
+    NSDictionary *summaries = @{
         @"cache" : NSLocalizedString(@"清理后自动生成，首次构建稍慢", nil),
         @"temporary" : NSLocalizedString(@"仅删除超过 24 小时的临时文件", nil),
         @"builds" : NSLocalizedString(@"删除产物和日志，项目源码保留", nil),
