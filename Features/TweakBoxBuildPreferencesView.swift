@@ -6,6 +6,8 @@ import SwiftUI
 struct TweakBoxBuildPreferencesView: View {
     let project: TweakBoxProject?
 
+    init(project: TweakBoxProject? = nil) { self.project = project }
+
     @State private var sdkVersion = "26.0"
     @State private var deploymentTarget = "15.0"
     @State private var cxxStandard = "gnu++17"
