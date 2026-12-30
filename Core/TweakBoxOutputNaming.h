@@ -1,4 +1,4 @@
-// 产物命名模板展开。
+// TweakBoxOutputNaming.h — 产物命名模板展开。
 #import <Foundation/Foundation.h>
 
 FOUNDATION_EXPORT NSDictionary<NSString *, NSString *> *TweakBoxOutputContext(NSString *root, NSString *product,

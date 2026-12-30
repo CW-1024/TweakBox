@@ -1,3 +1,4 @@
+// TweakBoxOutputNaming.m — 产物命名与构建选项解析实现。
 #import "TweakBoxOutputNaming.h"
 #import "TweakBoxDebPackage.h"
 
@@ -69,8 +70,7 @@ NSString *TweakBoxOutputFilename(NSString *pattern, NSString *extension, NSDicti
                                                                            options:0
                                                                              error:nil];
     NSArray *matches = [regex matchesInString:pattern options:0 range:NSMakeRange(0, pattern.length)];
-    NSCharacterSet *bad = [[NSCharacterSet characterSetWithCharactersInString:@"/\\:"] mutableCopy];
-    NSMutableCharacterSet *unsafe = [bad mutableCopy];
+    NSMutableCharacterSet *unsafe = [[NSCharacterSet characterSetWithCharactersInString:@"/\\:"] mutableCopy];
     [unsafe formUnionWithCharacterSet:NSCharacterSet.controlCharacterSet];
     for (NSTextCheckingResult *match in matches.reverseObjectEnumerator) {
         NSString *key = [pattern substringWithRange:[match rangeAtIndex:1]], *value = context[key];

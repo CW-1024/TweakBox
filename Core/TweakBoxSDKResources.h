@@ -1,15 +1,7 @@
-// 内置 SDK 解压校验与可用性检查。
+// TweakBoxSDKResources.h — 内置 SDK 解压校验与构建设置。
 #import <Foundation/Foundation.h>
 
-// Call on the build worker. SDK data is extracted locally, never executed.
-NSString *TweakBoxPrepareSDK(NSBundle *bundle, NSString *cacheRoot, NSError **error);
-
-// Supported embedded SDK IDs and project overrides; nil settings means validation failed.
+// 校验 SDK 与最低系统版本设置，非法时返回 nil 并置 error。
 NSDictionary *TweakBoxSDKBuildSettings(NSDictionary *config, NSUserDefaults *defaults, NSError **error);
+// 在构建工作线程调用：解压校验内置 SDK，返回可用目录。
 NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSString *version, NSError **error);
-
-// Status only: never downloads or extracts on the UI thread.
-BOOL TweakBoxSDKIsInstalled(NSBundle *bundle, NSString *cacheRoot, NSString *version);
-
-// Available for selection: installed, bundled, or a locally verified pinned archive.
-BOOL TweakBoxSDKIsAvailable(NSBundle *bundle, NSString *cacheRoot, NSString *version);

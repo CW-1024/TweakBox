@@ -1,3 +1,4 @@
+// TweakBoxStorageSpace.m — 存储空间统计、安全清理与界面实现。
 #import "TweakBoxStorageSpace.h"
 #import <sys/stat.h>
 #import <CommonCrypto/CommonDigest.h>
@@ -52,8 +53,7 @@ static void ProjectRoots(NSString *projects, NSMutableArray *out) {
                 struct stat st;
                 if (lstat(entry.fileSystemRepresentation, &st) != 0 || S_ISLNK(st.st_mode))
                     continue;
-                // The publisher renames this private staging directory once all files are
-                // copied; only a stale leftover from an interrupted publish is cleanable.
+                // 发布完成后暂存目录会被改名；未过期的暂存目录不可清理。
                 if ([category isEqual:@"projectBuilds"] && [item hasPrefix:@".export-"] &&
                     [[NSUUID alloc] initWithUUIDString:[item substringFromIndex:@".export-".length]] &&
                     NSDate.date.timeIntervalSince1970 - LatestModification(entry, st) <= 86400)
@@ -195,8 +195,7 @@ static NSArray *Definitions(void) {
         }
     ];
 }
-// Physical blocks, never following symbolic links. Fingerprint includes descendants,
-// so a changed nested file invalidates a previously confirmed deletion plan.
+// 按物理块统计且不跟随符号链接；指纹含子项，内容变化即失效已确认的清理计划。
 static NSDictionary *Measure(NSString *path) {
     struct stat st;
     if (lstat(path.fileSystemRepresentation, &st) != 0 || S_ISLNK(st.st_mode))
@@ -218,7 +217,7 @@ static NSDictionary *Measure(NSString *path) {
         CC_SHA256_Update(&context, data.bytes, (CC_LONG)data.length);
         CC_SHA256_Final(hash, &context);
         memcpy(digest.mutableBytes, hash, 32);
-        // Only multiply-linked regular files need inode bookkeeping.
+        // 只有多链接普通文件需要记录 inode 去重。
         BOOL duplicate = NO;
         if (S_ISREG(s.st_mode) && s.st_nlink > 1) {
             NSString *inode =
@@ -381,64 +380,6 @@ static NSDictionary *StorageScan(NSString *documents, NSString *library, NSStrin
         @"bundle" : bundle ?: @""
     };
 }
-NSDictionary *TweakBoxStorageScan(NSString *documents, NSString *library, NSString *temporary, NSString *bundle) {
-    return StorageScan(documents, library, temporary, bundle, nil);
-}
-
-NSDictionary *TweakBoxStorageClean(NSDictionary *snapshot, NSSet<NSString *> *categories, NSError **error) {
-    NSMutableSet *allowed = [NSMutableSet new];
-    for (NSDictionary *d in Definitions())
-        if ([d[@"clear"] boolValue])
-            [allowed addObject:d[@"id"]];
-    if (!categories.count || ![categories isSubsetOfSet:allowed]) {
-        if (error)
-            *error = SE(NSLocalizedString(@"请选择可清理的类别", nil));
-        return nil;
-    }
-    // Resolve allowlisted roots again. UI-provided paths are never deletion authority.
-    NSDictionary *fresh =
-        TweakBoxStorageScan(snapshot[@"documents"], snapshot[@"library"], snapshot[@"temporary"], snapshot[@"bundle"]);
-    NSMutableDictionary *current = [NSMutableDictionary new];
-    for (NSDictionary *e in fresh[@"entries"])
-        current[e[@"path"]] = e;
-    NSMutableArray *plan = [NSMutableArray new];
-    for (NSDictionary *e in snapshot[@"entries"]) {
-        if (![categories containsObject:e[@"category"]])
-            continue;
-        NSDictionary *now = current[e[@"path"]];
-        if (!now || ![now[@"category"] isEqual:e[@"category"]] || ![now[@"signature"] isEqual:e[@"signature"]] ||
-            ![now[@"resolved"] isEqual:e[@"resolved"]]) {
-            if (error)
-                *error = SE(NSLocalizedString(@"所选文件在统计后发生变化，请刷新并重新确认清理", nil));
-            return nil;
-        }
-        [plan addObject:now];
-    }
-    unsigned long long removed = 0;
-    NSUInteger count = 0;
-    for (NSDictionary *e in plan) {
-        NSDictionary *now = Measure(e[@"path"]);
-        if ((IsProjectCleanup(e[@"category"]) &&
-             !ProjectBucket(Join(snapshot[@"documents"], @"Projects"), [e[@"path"] stringByDeletingLastPathComponent],
-                            e[@"category"])) ||
-            ![now[@"signature"] isEqual:e[@"signature"]] ||
-            ![[e[@"path"] stringByResolvingSymlinksInPath] isEqual:e[@"resolved"]]) {
-            if (error)
-                *error = SE(NSLocalizedString(@"清理期间文件发生变化，已停止剩余操作", nil));
-            break;
-        }
-        NSError *failure = nil;
-        if (![NSFileManager.defaultManager removeItemAtPath:e[@"path"] error:&failure]) {
-            if (error)
-                *error = failure;
-            break;
-        }
-        removed += [e[@"bytes"] unsignedLongLongValue];
-        count++;
-    }
-    return @{@"removed" : @(removed), @"items" : @(count)};
-}
-
 static NSDictionary *ItemRoot(NSDictionary *snapshot, NSString *category, NSString *path) {
     BOOL known = NO;
     for (NSDictionary *d in Definitions())
@@ -485,7 +426,7 @@ static NSDictionary *StorageItem(NSDictionary *snapshot, NSString *category, NSS
     item[@"resolved"] = path.stringByResolvingSymlinksInPath;
     return item;
 }
-NSArray *TweakBoxStorageChildren(NSDictionary *snapshot, NSString *category, NSString *directory, NSError **error) {
+static NSArray *TweakBoxStorageChildren(NSDictionary *snapshot, NSString *category, NSString *directory, NSError **error) {
     NSMutableArray *paths = [NSMutableArray new];
     if (directory) {
         if (!ItemRoot(snapshot, category, directory) || !RealDirectory(directory)) {
@@ -515,7 +456,7 @@ NSArray *TweakBoxStorageChildren(NSDictionary *snapshot, NSString *category, NSS
     }
     return items;
 }
-NSDictionary *TweakBoxStorageCleanItems(NSDictionary *snapshot, NSArray *items, NSError **error) {
+static NSDictionary *TweakBoxStorageCleanItems(NSDictionary *snapshot, NSArray *items, NSError **error) {
     if (!items.count) {
         if (error)
             *error = SE(NSLocalizedString(@"请选择文件或目录", nil));
@@ -551,7 +492,7 @@ NSDictionary *TweakBoxStorageCleanItems(NSDictionary *snapshot, NSArray *items, 
         }
         [plan addObject:item];
     }
-    // Parent selection subsumes children; never count or delete them twice.
+    // 选中父目录即包含子项，避免重复计数与删除。
     NSMutableArray *minimal = [NSMutableArray new];
     for (NSDictionary *item in plan) {
         BOOL covered = NO;
@@ -598,7 +539,7 @@ NSDictionary *TweakBoxStorageCleanItems(NSDictionary *snapshot, NSArray *items, 
 
 #if __has_include(<UIKit/UIKit.h>) && !defined(TWEAKBOX_STORAGE_TEST)
 #import "TweakBoxTaskSupport.h"
-extern BOOL TweakBoxClassDumpIsActive(void);
+#import "TweakBoxClassDump.h"
 static NSString *Bytes(unsigned long long size) {
     return size ? [NSByteCountFormatter stringFromByteCount:size countStyle:NSByteCountFormatterCountStyleFile]
                 : @"0 KB";
@@ -1123,7 +1064,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 }
 - (void)toggleSelection:(NSDictionary *)item {
     NSString *path = item[@"path"];
-    if ([self chosen:path]) { // Split selected ancestors into siblings before removing this child.
+    if ([self chosen:path]) { // 取消子项前，先把已选祖先拆成兄弟项。
         for (NSString *selected in self.selection.allKeys)
             if ([path isEqual:selected] || [path hasPrefix:[selected stringByAppendingString:@"/"]]) {
                 NSDictionary *parent = self.selection[selected];

@@ -1,4 +1,4 @@
-// Uses the bundled Mach-O linker. No external strip executable is required on iOS.
+// TweakBoxSymbolProcessing.inc — 发布符号裁剪（由构建引擎包含）。
 static BOOL TweakBoxProcessReleaseSymbols(NSArray *link, NSString *relative, NSString *scheme, NSString *build,
                                        FILE *input, FILE *log, NSMutableDictionary *indexes, NSMutableArray *records,
                                        NSError **error) {

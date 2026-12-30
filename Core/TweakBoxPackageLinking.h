@@ -1,10 +1,9 @@
-// 打包链接辅助：依赖与 rpath 处理。
+// TweakBoxPackageLinking.h — 打包链接辅助：依赖与 rpath 处理。
 #import <Foundation/Foundation.h>
 #import <mach-o/loader.h>
 
-// Native RootHide linkage follows roothide/Developer; this is not a rootless
-// package conversion and does not claim compatibility with arbitrary resources.
-static NSArray *TweakBoxPackageLinkArguments(NSArray *original, NSString *scheme, NSString *frameworks,
+// RootHide 按其原生链接方式处理，不做无根包转换。
+static inline NSArray *TweakBoxPackageLinkArguments(NSArray *original, NSString *scheme, NSString *frameworks,
                                           NSString *product) {
     NSMutableArray *args = [original mutableCopy];
     NSString *native = [frameworks stringByAppendingPathComponent:@"roothide"];
@@ -23,7 +22,7 @@ static NSArray *TweakBoxPackageLinkArguments(NSArray *original, NSString *scheme
         [args insertObjects:@[ @"-F", native, @"-L", native ]
                   atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(at, 4)]];
     }
-    // All schemes and standalone dylibs need a code signature, not only RootHide.
+    // 所有方案与独立 dylib 都需要代码签名。
     [args removeObject:@"-no_adhoc_codesign"];
     if (![args containsObject:@"-adhoc_codesign"])
         [args addObject:@"-adhoc_codesign"];
@@ -42,7 +41,7 @@ static NSArray *TweakBoxPackageLinkArguments(NSArray *original, NSString *scheme
     return args;
 }
 
-static BOOL TweakBoxNativeRootHideImage(NSData *data, NSError **error) {
+static inline BOOL TweakBoxNativeRootHideImage(NSData *data, NSError **error) {
     NSString * (^problem)(void) = ^NSString * {
         if (data.length < sizeof(struct mach_header_64))
             return NSLocalizedString(@"隐根产物不是完整的 Mach-O", nil);
