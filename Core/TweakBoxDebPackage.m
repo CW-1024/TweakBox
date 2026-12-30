@@ -141,7 +141,7 @@ NSData *TweakBoxMakeDebPackageForProject(NSData *dylib, NSString *name, NSString
                                       NSString *root, NSDictionary *config, NSError **error) {
     NSString *control = [NSString
         stringWithFormat:
-            @"Package: local.tweakbox.%@\nName: %@\nVersion: 1.0.0\nArchitecture: iphoneos-arm64\nMaintainer: TweakBox\nSection: Tweaks\nDepends: mobilesubstrate, firmware (>= 15.0)\nDescription: Built with TweakBox\n",
+            @"Package: local.tweakbox.%@\nName: %@\nVersion: 1.0.0\nArchitecture: iphoneos-arm64\nMaintainer: DD\nAuthor: DD\nSection: Tweaks\nDepends: mobilesubstrate, firmware (>= 15.0)\nDescription: Built with TweakBox\n",
             name.lowercaseString, name];
     NSDictionary *filter = @{@"Filter" : @{@"Bundles" : @[ bundleID ?: @"com.example.target" ]}};
     NSData *plist = [NSPropertyListSerialization dataWithPropertyList:filter

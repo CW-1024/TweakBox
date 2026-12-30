@@ -117,8 +117,8 @@ struct TweakBoxProjectSettingsView: View {
         }
         package = meta["Package"] ?? ""
         version = meta["Version"] ?? ""
-        author = meta["Author"] ?? ""
-        maintainer = meta["Maintainer"] ?? ""
+        author = meta["Author"] ?? "DD"
+        maintainer = meta["Maintainer"] ?? "DD"
         description = meta["Description"] ?? ""
         let fm = FileManager.default
         let plists = (try? fm.contentsOfDirectory(atPath: project.root.path).filter { $0.hasSuffix(".plist") }) ?? []

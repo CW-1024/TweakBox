@@ -53,7 +53,7 @@ NSDictionary<NSString *, NSString *> *TweakBoxOutputContext(NSString *root, NSSt
                           : @"unpackaged",
         @"author" : [meta[@"author"] length] ? meta[@"author"]
         : [meta[@"maintainer"] length]       ? meta[@"maintainer"]
-                                             : @"Unknown"
+                                             : @"DD"
     };
 }
 static NSString *InvalidOutput(NSError **error, NSString *message) {

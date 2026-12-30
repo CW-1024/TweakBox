@@ -375,7 +375,7 @@ struct TweakBoxCreateProjectView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = "HelloTweak"
     @State private var package = "com.example.hellotweak"
-    @State private var author = "Developer"
+    @State private var author = "DD"
     @State private var version = "1.0.0"
     @State private var target = "com.example.target"
     @State private var kind: TweakBoxProjectStore.ProjectKind = .objc

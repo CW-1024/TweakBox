@@ -406,7 +406,7 @@ struct TweakBoxBuildPreferencesView: View {
                              ("{arch}", arch), ("{date}", dateFmt.string(from: now)),
                              ("{time}", timeFmt.string(from: now)),
                              ("{package}", "com.example.\(product.lowercased())"),
-                             ("{author}", "Developer"), ("{architecture}", arch)] {
+                             ("{author}", "DD"), ("{architecture}", arch)] {
             result = result.replacingOccurrences(of: key, with: value)
         }
         return result + (kind == .deb ? ".deb" : ".dylib")
