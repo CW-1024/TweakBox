@@ -103,7 +103,7 @@
 		14BEFC3B22D8746D1A32DF77 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxTheosMakefile.m"; path = "Core/TweakBoxTheosMakefile.m"; sourceTree = "<group>";};
 		B269046A73E2A26D87E3B094 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxClassDump.m"; path = "Core/TweakBoxClassDump.m"; sourceTree = "<group>";};
 		7E6543DC9D4EED94008DCC4F /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "MBProgressHUD.m"; path = "MBProgressHUD.m"; sourceTree = "<group>";};
-		D59B301BE12A39FF7C501E5C /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Assets.xcassets"; path = "App/Assets.xcassets"; sourceTree = "<group>";};
+		D59B301BE12A39FF7C501E5C /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "App/Assets.xcassets"; sourceTree = "<group>";};
 		D11CCA11E000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = "Localizable.xcstrings"; path = "App/Localizable.xcstrings"; sourceTree = "<group>";};
 		8B3D866F16BE607E23D82B8B /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = "LaunchScreen.storyboard"; path = "App/LaunchScreen.storyboard"; sourceTree = "<group>";};
 		88F63BECBA75A00C1A8A8CB6 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "SDK26.zip"; path = "Resources/SDK26.zip"; sourceTree = "<group>";};
