@@ -1,8 +1,9 @@
 // !$*UTF8*$!
 {
 	archiveVersion = 1;
-	classes = { };
-	objectVersion = 56;
+	classes = {
+	};
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -38,7 +39,7 @@
 		B53C5E464EBA47DABA7A3128 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = C7201ADBA04E0E6AEEEBDCF5;};
 		B55FA258BADA109596CB1178 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 7E6543DC9D4EED94008DCC4F;};
 		621C5016E2A907740B617F68 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = D59B301BE12A39FF7C501E5C;};
-		D11XCA11E000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D11XCA11E000000000000002;};
+		D11CCA11E000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D11CCA11E000000000000002;};
 		51254BF19BE6C42C2FDF74D0 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 8B3D866F16BE607E23D82B8B;};
 		FF3FA184E03E38BCC0A50314 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 88F63BECBA75A00C1A8A8CB6;};
 		89D591DE4A38CA3838722233 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = E35237E8C163FBFE6286B031;};
@@ -110,7 +111,7 @@
 		C7201ADBA04E0E6AEEEBDCF5 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxClassDumpExecution.m"; path = "Core/TweakBoxClassDumpExecution.m"; sourceTree = "<group>";};
 		7E6543DC9D4EED94008DCC4F /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "MBProgressHUD.m"; path = "Vendor/MBProgressHUD/MBProgressHUD.m"; sourceTree = "<group>";};
 		D59B301BE12A39FF7C501E5C /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Assets.xcassets"; path = "App/Assets.xcassets"; sourceTree = "<group>";};
-		D11XCA11E000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = "Localizable.xcstrings"; path = "App/Localizable.xcstrings"; sourceTree = "<group>";};
+		D11CCA11E000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = "Localizable.xcstrings"; path = "App/Localizable.xcstrings"; sourceTree = "<group>";};
 		8B3D866F16BE607E23D82B8B /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = "LaunchScreen.storyboard"; path = "App/LaunchScreen.storyboard"; sourceTree = "<group>";};
 		88F63BECBA75A00C1A8A8CB6 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "SDK26.zip"; path = "Resources/SDK26.zip"; sourceTree = "<group>";};
 		E35237E8C163FBFE6286B031 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "SDK26Resource.plist"; path = "Resources/SDK26Resource.plist"; sourceTree = "<group>";};
@@ -199,7 +200,7 @@
 /* Begin PBXGroup section */
 		FD4B53768B1618CC75DD100A /* PBXGroup */ = {isa = PBXGroup; children = (
 				D59B301BE12A39FF7C501E5C,
-				D11XCA11E000000000000002,
+				D11CCA11E000000000000002,
 				EE2A823E289920EAB94F7F65,
 				339BF026B0BADFDEA00419D9,
 				D3D5812FE0A9E4B378BD5DE1,
@@ -352,17 +353,64 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		42AEFBAE01D2DFD981F7DA7D /* PBXNativeTarget */ = {isa = PBXNativeTarget; buildConfigurationList = 8CF598ACC897FE8648893EB5; buildPhases = (D8E2B34C6803A5DAEDA2CB7E, 804DB52E2955449D2F091C7E, 00513FA0CE487262D0410603, 90E7F3FD48853544E7A00781); buildRules = (); dependencies = (); name = TweakBox; packageProductDependencies = (); productName = TweakBox; productReference = F5BF48AA40CAD7891EB709FC; productType = "com.apple.product-type.application";};
+		42AEFBAE01D2DFD981F7DA7D /* TweakBox */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8CF598ACC897FE8648893EB5 /* Build configuration list for PBXNativeTarget "TweakBox" */;
+			buildPhases = (
+				D8E2B34C6803A5DAEDA2CB7E /* Sources */,
+				804DB52E2955449D2F091C7E /* Frameworks */,
+				00513FA0CE487262D0410603 /* Resources */,
+				90E7F3FD48853544E7A00781 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TweakBox;
+			packageProductDependencies = (
+			);
+			productName = TweakBox;
+			productReference = F5BF48AA40CAD7891EB709FC /* TweakBox.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		46F86FAA6BBF9AC94A7E4595 /* PBXProject */ = {isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = { 42AEFBAE01D2DFD981F7DA7D = { CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = AD8DC1A475C1871509FE9877; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; hasScannedForEncodings = 0; knownRegions = (en, "zh-Hans", Base); mainGroup = 7CB4F5C86BC1495BE5275A82; productRefGroup = 7CB4F5C86BC1495BE5275A82; projectDirPath = ""; projectRoot = ""; targets = (42AEFBAE01D2DFD981F7DA7D);};
+		46F86FAA6BBF9AC94A7E4595 /* PBXProject */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					42AEFBAE01D2DFD981F7DA7D = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = AD8DC1A475C1871509FE9877 /* Build configuration list for PBXProject "TweakBox" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				"zh-Hans",
+				Base,
+			);
+			mainGroup = 7CB4F5C86BC1495BE5275A82;
+			productRefGroup = 7CB4F5C86BC1495BE5275A82 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* TweakBox */,
+			);
+		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		00513FA0CE487262D0410603 /* PBXResourcesBuildPhase */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (
 				621C5016E2A907740B617F68,
-				D11XCA11E000000000000001,
+				D11CCA11E000000000000001,
 				51254BF19BE6C42C2FDF74D0,
 				FF3FA184E03E38BCC0A50314,
 				89D591DE4A38CA3838722233,
@@ -464,7 +512,7 @@
 				CODE_SIGN_ENTITLEMENTS = "App/TweakBox.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = ;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					$(inherited),
@@ -500,7 +548,7 @@
 				CODE_SIGN_ENTITLEMENTS = "App/TweakBox.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = ;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					$(inherited),
@@ -533,8 +581,24 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		AD8DC1A475C1871509FE9877 /* XCConfigurationList */ = {isa = XCConfigurationList; buildConfigurations = (8FA215508853DD1B15B42625, E179E762D6A9D7BDD641A952); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
-		8CF598ACC897FE8648893EB5 /* XCConfigurationList */ = {isa = XCConfigurationList; buildConfigurations = (4A1D9E22818FA131F404B95B, 41D1A0AF3B8476CC456C005B); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		AD8DC1A475C1871509FE9877 /* Build configuration list for PBXProject "TweakBox" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8FA215508853DD1B15B42625 /* Debug */,
+				E179E762D6A9D7BDD641A952 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8CF598ACC897FE8648893EB5 /* Build configuration list for PBXNativeTarget "TweakBox" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A1D9E22818FA131F404B95B /* Debug */,
+				41D1A0AF3B8476CC456C005B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 	};
 	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
