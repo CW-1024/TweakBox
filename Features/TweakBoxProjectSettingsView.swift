@@ -1,5 +1,4 @@
-// 项目设置：覆盖全局构建偏好。
-
+// TweakBox 项目设置：工程元数据、目标过滤，构建偏好覆盖全局。
 import SwiftUI
 
 struct TweakBoxProjectSettingsView: View {
@@ -62,27 +61,15 @@ struct TweakBoxProjectSettingsView: View {
                 }
             }
             Section("构建") {
-                NavigationLink {
-                    TweakBoxBuildPreferencesView(project: project)
-                } label: {
-                    HStack {
-                        Text("构建设置")
-                        Spacer()
-                        Text("SDK、最低系统与产物")
-                            .font(TweakBoxTheme.secondaryFont)
-                            .foregroundStyle(TweakBoxTheme.secondaryText)
-                    }
+                NavigationLink { TweakBoxBuildPreferencesView(project: project) } label: {
+                    buildRow(title: "构建设置", detail: "SDK、最低系统与产物".tweakBoxLocalized)
                 }
-                NavigationLink {
-                    TweakBoxOptimizationPickerView(project: project)
-                } label: {
-                    HStack {
-                        Text("优化方案")
-                        Spacer()
-                        Text(optimization.isEmpty ? "跟随全局 · %@".tweakBoxFormat(TweakBoxOptimizationPickerView.globalName()) : TweakBoxOptimizationPickerView.name(for: optimization))
-                            .font(TweakBoxTheme.secondaryFont)
-                            .foregroundStyle(TweakBoxTheme.secondaryText)
-                    }
+                NavigationLink { TweakBoxOptimizationPickerView(project: project) } label: {
+                    buildRow(title: "优化方案",
+                             detail: optimization.isEmpty
+                                 ? "跟随全局 · %@".tweakBoxFormat(
+                                     TweakBoxOptimizationPickerView.globalName())
+                                 : TweakBoxOptimizationPickerView.name(for: optimization))
                 }
             }
         }
@@ -98,9 +85,18 @@ struct TweakBoxProjectSettingsView: View {
                     .disabled(!canSave)
             }
         }
-        .tweakBoxMessageDialog(title: "保存失败", message: errorMessage ?? "", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }))
+        .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
         .onAppear(perform: load)
+    }
+
+    private func buildRow(title: String, detail: String) -> some View {
+        HStack {
+            Text(title.tweakBoxLocalized)
+            Spacer()
+            Text(detail)
+                .font(TweakBoxTheme.secondaryFont)
+                .foregroundStyle(TweakBoxTheme.secondaryText)
+        }
     }
 
     // MARK: - 读取与保存
@@ -139,9 +135,8 @@ struct TweakBoxProjectSettingsView: View {
         }
     }
 
-    /// ValidateProjectOptions (manifest-only, no source check): arrays must be
-    /// string arrays, string keys must be strings, bool keys must be bools,
-    /// packageSchemes non-empty and each one of rootless/rootful/roothide.
+    /// 校验 MobileCompiler.json：数组须为字符串数组，字符串/布尔键类型须对，
+    /// packageSchemes 非空且只能是 rootless/rootful/roothide。
     static func validate(manifest: [String: Any]) -> String? {
         for key in ["packageSchemes", "sources", "includeDirectories", "defines", "warningFlags", "frameworks", "libraries", "forcedIncludes"] {
             guard let value = manifest[key] else { continue }
@@ -178,9 +173,8 @@ struct TweakBoxProjectSettingsView: View {
             return
         }
         do {
-            let data = try JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
-            try data.write(to: project.root.appendingPathComponent("MobileCompiler.json"), options: .atomic)
-            // Rewrite the control file, preserving unknown lines.
+            try TweakBoxProjectStore.writeManifest(manifest, at: project.root)
+            // 重写 control 文件，未知行保留。
             let controlURL = project.root.appendingPathComponent("control")
             var lines = (try? String(contentsOf: controlURL, encoding: .utf8))?.components(separatedBy: "\n") ?? []
             let values: [String: String] = [

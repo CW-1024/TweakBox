@@ -1,5 +1,4 @@
-// 项目存储：扫描、创建、重命名、回收站、分享清单。
-
+// TweakBox 项目存储：扫描、创建、重命名、回收站、分享清单。
 import Foundation
 
 // MARK: - 模型
@@ -18,7 +17,6 @@ public struct TweakBoxProject: Identifiable, Hashable {
     public let fileCount: Int
 
     public var folderName: String { root.lastPathComponent }
-    var projectID: String { root.path }
     var container: URL? { TweakBoxProjectStore.container(for: root) }
 }
 
@@ -62,6 +60,12 @@ public enum TweakBoxProjectStore {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("MobileCompiler.json")),
               let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
         return value
+    }
+
+    /// 把配置写回 MobileCompiler.json（原子写）。
+    public static func writeManifest(_ manifest: [String: Any], at root: URL) throws {
+        let data = try JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
+        try data.write(to: root.appendingPathComponent("MobileCompiler.json"), options: .atomic)
     }
 
     public static func displayName(at root: URL) -> String {
@@ -247,8 +251,7 @@ public enum TweakBoxProjectStore {
             var isDir: ObjCBool = false
             guard fm.fileExists(atPath: root.path, isDirectory: &isDir), isDir.boolValue else { continue }
             var deletedAt: Date?; var originalName = name; var parent = "Projects"
-            if let data = try? Data(contentsOf: root.appendingPathComponent(".studio-trash.json")),
-               let entry = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let entry = trashEntry(at: root) {
                 if let stamp = entry["deletedAt"] as? Double { deletedAt = Date(timeIntervalSince1970: stamp) }
                 if let n = entry["originalName"] as? String { originalName = n }
                 if let p = entry["parent"] as? String { parent = p }
@@ -267,13 +270,17 @@ public enum TweakBoxProjectStore {
         let cutoff = Date().addingTimeInterval(-7 * 24 * 3600)
         for name in names {
             let root = trashURL.appendingPathComponent(name)
-            if let data = try? Data(contentsOf: root.appendingPathComponent(".studio-trash.json")),
-               let entry = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let stamp = entry["deletedAt"] as? Double,
+            if let stamp = trashEntry(at: root)?["deletedAt"] as? Double,
                Date(timeIntervalSince1970: stamp) < cutoff {
                 try? fm.removeItem(at: root)
             }
         }
+    }
+
+    private static func trashEntry(at root: URL) -> [String: Any]? {
+        guard let data = try? Data(contentsOf: root.appendingPathComponent(".studio-trash.json"))
+        else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
     // MARK: - 最近项目
@@ -345,8 +352,9 @@ public enum TweakBoxProjectStore {
         return realDirectory(source) ? source : nil
     }
 
-    private static func layoutError(_ message: String) -> NSError {
-        NSError(domain: "TweakBoxProject", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+    private static func layoutError(_ message: String, code: Int = 1) -> NSError {
+        NSError(domain: "TweakBoxProject", code: code,
+                userInfo: [NSLocalizedDescriptionKey: message])
     }
 
     private static func relocateContainer(_ container: URL, source: URL, destination: URL) throws {
@@ -377,8 +385,7 @@ public enum TweakBoxProjectStore {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         layoutLock.lock(); defer { layoutLock.unlock() }
         guard folderStem(trimmed, fallback: "") == trimmed else {
-            return NSError(domain: "TweakBoxProject", code: 1,
-                           userInfo: [NSLocalizedDescriptionKey: "项目名称不应包含路径字符"])
+            return layoutError("项目名称不应包含路径字符")
         }
         let fm = FileManager.default
         let container = project.container
@@ -392,8 +399,7 @@ public enum TweakBoxProjectStore {
         do {
             var config = manifest(at: project.root)
             config["name"] = trimmed
-            let data = try JSONSerialization.data(withJSONObject: config, options: .prettyPrinted)
-            try data.write(to: manifestURL, options: .atomic)
+            try writeManifest(config, at: project.root)
             if let control = oldControl {
                 var lines = control.components(separatedBy: "\n")
                 var found = false
@@ -446,8 +452,7 @@ public enum TweakBoxProjectStore {
                                      version: String, target: String,
                                      kind: ProjectKind) -> Result<URL, Error> {
         func fail(_ message: String) -> Result<URL, Error> {
-            .failure(NSError(domain: "TweakBoxProject", code: 2,
-                             userInfo: [NSLocalizedDescriptionKey: message]))
+            .failure(layoutError(message, code: 2))
         }
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard folderStem(trimmedName, fallback: "") == trimmedName else { return fail("请输入有效项目名称。") }
@@ -485,8 +490,7 @@ public enum TweakBoxProjectStore {
                 "optimization": UserDefaults.standard.string(forKey: "TweakBoxOptimization") ?? "release-speed",
             ]
             if isLib { config.removeValue(forKey: "package") }
-            let configData = try JSONSerialization.data(withJSONObject: config, options: .prettyPrinted)
-            try configData.write(to: temp.appendingPathComponent("MobileCompiler.json"), options: .atomic)
+            try writeManifest(config, at: temp)
             if !isLib {
                 let filter: [String: Any] = ["Filter": ["Bundles": [target]]]
                 let filterData = try PropertyListSerialization.data(fromPropertyList: filter, format: .xml, options: 0)
@@ -515,8 +519,9 @@ public enum TweakBoxProjectStore {
         let excluded: Set<String> = [".git", ".studio-state.json", ".studio-trash.json", "build", "DerivedData", ".DS_Store"]
         for case let url as URL in enumerator {
             let name = url.lastPathComponent
-            if sourceOnly && excluded.contains(name) { enumerator.skipDescendants(); continue }
-            if name.hasPrefix(".") && sourceOnly { enumerator.skipDescendants(); continue }
+            if sourceOnly && (excluded.contains(name) || name.hasPrefix(".")) {
+                enumerator.skipDescendants(); continue
+            }
             let values = try? url.resourceValues(forKeys: [.isDirectoryKey])
             if values?.isDirectory == true { continue }
             files.append(url)

@@ -35,7 +35,6 @@
 		FA8972A918ABE69556752F33 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 3EC9B7D41CEA375298201E18;};
 		F9788CDC5BA9A50B2CB49DAA /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 14BEFC3B22D8746D1A32DF77;};
 		F57725D8600B4E912D08276C /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = B269046A73E2A26D87E3B094;};
-		B53C5E464EBA47DABA7A3128 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = C7201ADBA04E0E6AEEEBDCF5;};
 		B55FA258BADA109596CB1178 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 7E6543DC9D4EED94008DCC4F;};
 		621C5016E2A907740B617F68 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = D59B301BE12A39FF7C501E5C;};
 		D11CCA11E000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D11CCA11E000000000000002;};
@@ -103,7 +102,6 @@
 		3EC9B7D41CEA375298201E18 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxStorageSpace.m"; path = "Core/TweakBoxStorageSpace.m"; sourceTree = "<group>";};
 		14BEFC3B22D8746D1A32DF77 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxTheosMakefile.m"; path = "Core/TweakBoxTheosMakefile.m"; sourceTree = "<group>";};
 		B269046A73E2A26D87E3B094 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxClassDump.m"; path = "Core/TweakBoxClassDump.m"; sourceTree = "<group>";};
-		C7201ADBA04E0E6AEEEBDCF5 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxClassDumpExecution.m"; path = "Core/TweakBoxClassDumpExecution.m"; sourceTree = "<group>";};
 		7E6543DC9D4EED94008DCC4F /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "MBProgressHUD.m"; path = "MBProgressHUD.m"; sourceTree = "<group>";};
 		D59B301BE12A39FF7C501E5C /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Assets.xcassets"; path = "App/Assets.xcassets"; sourceTree = "<group>";};
 		D11CCA11E000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = "Localizable.xcstrings"; path = "App/Localizable.xcstrings"; sourceTree = "<group>";};
@@ -147,7 +145,6 @@
 		90B890A1F06B9D791958BEAE /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxSymbolProcessing.inc"; path = "Core/TweakBoxSymbolProcessing.inc"; sourceTree = "<group>";};
 		18369A482932ECE56E065FC8 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxTheosMakefile.h"; path = "Core/TweakBoxTheosMakefile.h"; sourceTree = "<group>";};
 		6A806493EC129A85FE87C05A /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxClassDump.h"; path = "Core/TweakBoxClassDump.h"; sourceTree = "<group>";};
-		590D254CD417080FE9A0E1C6 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxClassDumpExecution.h"; path = "Core/TweakBoxClassDumpExecution.h"; sourceTree = "<group>";};
 		893EC55F3F97BBD45B36361B /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxClassDumpCore.h"; path = "Core/TweakBoxClassDumpCore.h"; sourceTree = "<group>";};
 		CFCA56B978848B5063BC83A9 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "MBProgressHUD.h"; path = "MBProgressHUD.h"; sourceTree = "<group>";};
 		66181479975F9809E88E1733 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "README.md"; path = "README.md"; sourceTree = "<group>";};
@@ -158,21 +155,21 @@
 		64ED8B92733D5D4AE2A39227 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = LICENSE; path = "LICENSE"; sourceTree = "<group>";};
 		AE90072E40D3C9F0901DA796 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "README-TweakForge.md"; path = "README-TweakForge.md"; sourceTree = "<group>";};
 		8295D3D8EC095CBD9EB2065F /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Cargo.toml"; path = "Cargo.toml"; sourceTree = "<group>";};
-		7E43F9296774314157617344 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "lib.rs"; path = "Vendor/REipa/bridge/src/lib.rs"; sourceTree = "<group>";};
+		7E43F9296774314157617344 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "lib.rs"; path = "lib.rs"; sourceTree = "<group>";};
 		B3D26353917C490F70F8A906 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Cargo.toml"; path = "Cargo.toml"; sourceTree = "<group>";};
-		FF8402BF007407850877D060 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "lib.rs"; path = "Vendor/REipa/crates/reipa-image/src/lib.rs"; sourceTree = "<group>";};
+		FF8402BF007407850877D060 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "lib.rs"; path = "lib.rs"; sourceTree = "<group>";};
 		C4975BF27DF867663A209C46 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Cargo.toml"; path = "Cargo.toml"; sourceTree = "<group>";};
-		DFAB0CC19FAFD36B05EB9527 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "chained_fixups.rs"; path = "Vendor/REipa/crates/reipa-macho/src/chained_fixups.rs"; sourceTree = "<group>";};
-		1FAB07143A41615A29549678 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "consts.rs"; path = "Vendor/REipa/crates/reipa-macho/src/consts.rs"; sourceTree = "<group>";};
-		3EE8D893DDE8B321C65CE05A /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "dyld_info.rs"; path = "Vendor/REipa/crates/reipa-macho/src/dyld_info.rs"; sourceTree = "<group>";};
-		66836D67D9236FCDBCB40F1E /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "fat.rs"; path = "Vendor/REipa/crates/reipa-macho/src/fat.rs"; sourceTree = "<group>";};
-		BC6C14ECAF87A982C4EC444F /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "header.rs"; path = "Vendor/REipa/crates/reipa-macho/src/header.rs"; sourceTree = "<group>";};
-		361033FB02CA147C7500C0B9 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "image.rs"; path = "Vendor/REipa/crates/reipa-macho/src/image.rs"; sourceTree = "<group>";};
-		9483B881821AA2662F07FFCE /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "lib.rs"; path = "Vendor/REipa/crates/reipa-macho/src/lib.rs"; sourceTree = "<group>";};
-		7998C2B87FDB122BD79BD3E8 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "linkedit.rs"; path = "Vendor/REipa/crates/reipa-macho/src/linkedit.rs"; sourceTree = "<group>";};
-		FE31001FE3232A99CAD58AF7 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "reader.rs"; path = "Vendor/REipa/crates/reipa-macho/src/reader.rs"; sourceTree = "<group>";};
-		79841BE9BCEE826D4BBFCD02 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "segment.rs"; path = "Vendor/REipa/crates/reipa-macho/src/segment.rs"; sourceTree = "<group>";};
-		B850FFE3397AFFF00C58DC6B /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "symtab.rs"; path = "Vendor/REipa/crates/reipa-macho/src/symtab.rs"; sourceTree = "<group>";};
+		DFAB0CC19FAFD36B05EB9527 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "chained_fixups.rs"; path = "chained_fixups.rs"; sourceTree = "<group>";};
+		1FAB07143A41615A29549678 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "consts.rs"; path = "consts.rs"; sourceTree = "<group>";};
+		3EE8D893DDE8B321C65CE05A /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "dyld_info.rs"; path = "dyld_info.rs"; sourceTree = "<group>";};
+		66836D67D9236FCDBCB40F1E /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "fat.rs"; path = "fat.rs"; sourceTree = "<group>";};
+		BC6C14ECAF87A982C4EC444F /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "header.rs"; path = "header.rs"; sourceTree = "<group>";};
+		361033FB02CA147C7500C0B9 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "image.rs"; path = "image.rs"; sourceTree = "<group>";};
+		9483B881821AA2662F07FFCE /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "lib.rs"; path = "lib.rs"; sourceTree = "<group>";};
+		7998C2B87FDB122BD79BD3E8 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "linkedit.rs"; path = "linkedit.rs"; sourceTree = "<group>";};
+		FE31001FE3232A99CAD58AF7 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "reader.rs"; path = "reader.rs"; sourceTree = "<group>";};
+		79841BE9BCEE826D4BBFCD02 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "segment.rs"; path = "segment.rs"; sourceTree = "<group>";};
+		B850FFE3397AFFF00C58DC6B /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "symtab.rs"; path = "symtab.rs"; sourceTree = "<group>";};
 		67740D28DC32C8046DBB2607 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "fixtures.rs"; path = "fixtures.rs"; sourceTree = "<group>";};
 		3A7181342E1A507E9AD07E22 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "malformed.rs"; path = "malformed.rs"; sourceTree = "<group>";};
 		8168C83BECBA0998DF5ECC63 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Cargo.toml"; path = "Cargo.toml"; sourceTree = "<group>";};
@@ -239,8 +236,6 @@
 				14BEFC3B22D8746D1A32DF77,
 				6A806493EC129A85FE87C05A,
 				B269046A73E2A26D87E3B094,
-				590D254CD417080FE9A0E1C6,
-				C7201ADBA04E0E6AEEEBDCF5,
 				893EC55F3F97BBD45B36361B,
 			); name = Core; sourceTree = "<group>";};
 		A85FCC147B2B72C8228E8B5E /* PBXGroup */ = {isa = PBXGroup; children = (
@@ -257,8 +252,6 @@
 				A1B2C3D4E5F60718293A4C02,
 			); name = Features; sourceTree = "<group>";};
 		7EE2C29B40E79C338C723C7D /* PBXGroup */ = {isa = PBXGroup; children = (
-				D59B301BE12A39FF7C501E5C,
-				8B3D866F16BE607E23D82B8B,
 				88F63BECBA75A00C1A8A8CB6,
 				E35237E8C163FBFE6286B031,
 				D89A82520D27E02D398F13FA,
@@ -286,13 +279,32 @@
 				E021E981B620A1C0AB7B74F2,
 				F2C8F73A90A3F2B8139F4CE0,
 			); name = src; path = "src"; sourceTree = "<group>";};
+		12E09CC1070E7F0A69CAD601 /* PBXGroup */ = {isa = PBXGroup; children = (
+				7E43F9296774314157617344,
+			); name = src; path = "src"; sourceTree = "<group>";};
+		12E09CC1070E7F0A69CAD602 /* PBXGroup */ = {isa = PBXGroup; children = (
+				FF8402BF007407850877D060,
+			); name = src; path = "src"; sourceTree = "<group>";};
+		12E09CC1070E7F0A69CAD603 /* PBXGroup */ = {isa = PBXGroup; children = (
+				DFAB0CC19FAFD36B05EB9527,
+				1FAB07143A41615A29549678,
+				3EE8D893DDE8B321C65CE05A,
+				66836D67D9236FCDBCB40F1E,
+				BC6C14ECAF87A982C4EC444F,
+				361033FB02CA147C7500C0B9,
+				9483B881821AA2662F07FFCE,
+				7998C2B87FDB122BD79BD3E8,
+				FE31001FE3232A99CAD58AF7,
+				79841BE9BCEE826D4BBFCD02,
+				B850FFE3397AFFF00C58DC6B,
+			); name = src; path = "src"; sourceTree = "<group>";};
 		B192801F7E9D59F8C4C5A7CF /* PBXGroup */ = {isa = PBXGroup; children = (
 				8295D3D8EC095CBD9EB2065F,
-				12E09CC1070E7F0A69CAD6EC,
+				12E09CC1070E7F0A69CAD601,
 			); name = bridge; path = "bridge"; sourceTree = "<group>";};
 		90C280ACBF350D25412C0E5B /* PBXGroup */ = {isa = PBXGroup; children = (
 				B3D26353917C490F70F8A906,
-				12E09CC1070E7F0A69CAD6EC,
+				12E09CC1070E7F0A69CAD602,
 			); name = "reipa-image"; path = "reipa-image"; sourceTree = "<group>";};
 		C966937502590E16BBB9E7D5 /* PBXGroup */ = {isa = PBXGroup; children = (
 				67740D28DC32C8046DBB2607,
@@ -300,7 +312,7 @@
 			); name = tests; path = "tests"; sourceTree = "<group>";};
 		80876849DE0501CC58AAF7F0 /* PBXGroup */ = {isa = PBXGroup; children = (
 				C4975BF27DF867663A209C46,
-				12E09CC1070E7F0A69CAD6EC,
+				12E09CC1070E7F0A69CAD603,
 				C966937502590E16BBB9E7D5,
 			); name = "reipa-macho"; path = "reipa-macho"; sourceTree = "<group>";};
 		CBD560478D1C4A6E81F68779 /* PBXGroup */ = {isa = PBXGroup; children = (
@@ -444,7 +456,6 @@
 				FA8972A918ABE69556752F33,
 				F9788CDC5BA9A50B2CB49DAA,
 				F57725D8600B4E912D08276C,
-				B53C5E464EBA47DABA7A3128,
 				B55FA258BADA109596CB1178,
 				AA11BB22CC33DD44EE55FF66,
 				B1A2C3D4E5F60718293A4B01,
