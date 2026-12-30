@@ -56,18 +56,6 @@ jobs:
           mkdir -p /tmp/sdkstage && cp $SDK/SDKSettings.plist /tmp/sdkstage/ || true
           echo placeholder > /tmp/sdkstage/README.txt
           (cd /tmp/sdkstage && zip -qr $GITHUB_WORKSPACE/Resources/SDK26.zip .)
-      - name: Icons
-        run: |
-          python3 - <<'PY'
-          import zlib,struct,os
-          def png(p,rgb):
-              raw=b''.join(b'\x00'+bytes(rgb)*1024 for _ in range(1024))
-              def ch(t,d):
-                  return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
-              open(p,'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',1024,1024,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b''))
-          b='App/Assets.xcassets/AppIcon.appiconset'; os.makedirs(b,exist_ok=True)
-          png(b+'/AppIcon-1024.png',(166,229,212)); png(b+'/AppIcon-1024-dark.png',(18,46,38)); png(b+'/AppIcon-1024-tinted.png',(128,128,128))
-          PY
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim
@@ -129,7 +117,7 @@ jobs:
           rm -rf Payload TweakBox.ipa
           mkdir Payload
           cp -R "$APP" Payload/
-          zip -qr TweakBox.ipa Payload
+          find Payload/TweakBox.app \( -name '*.dylib' -o -name '*.framework' \) -exec codesign --force --sign - {} \; || true; codesign --force --deep --sign - Payload/TweakBox.app; codesign --verify --deep Payload/TweakBox.app; zip -qr TweakBox.ipa Payload
           ls -lh TweakBox.ipa
       - name: Upload IPA
         uses: actions/upload-artifact@v7
