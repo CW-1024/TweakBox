@@ -25,13 +25,13 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     [self applyAppearance];
 }
 - (void)notifyWorkspaceNavigation {
-    [[NSNotificationCenter defaultCenter] postNotificationName:@"TweakBoxWorkspaceNavigationChanged" object:self];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"com.tweakbox.workspaceNavigationChanged" object:self];
     id<UIViewControllerTransitionCoordinator> transition = self.transitionCoordinator;
     if (transition)
         [transition animateAlongsideTransition:nil
                                     completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
                                         [[NSNotificationCenter defaultCenter]
-                                            postNotificationName:@"TweakBoxWorkspaceNavigationChanged"
+                                            postNotificationName:@"com.tweakbox.workspaceNavigationChanged"
                                                           object:self];
                                     }];
 }

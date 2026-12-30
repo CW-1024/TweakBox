@@ -180,7 +180,7 @@ static NSString *ProjectPath(NSString *root, NSString *relative) {
 }
 #include "TweakBoxSymbolProcessing.inc"
 NSDictionary *TweakBoxCompilerProjectConfig(NSString *root) {
-    NSData *data = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:@"MobileCompiler.json"]];
+    NSData *data = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:@"TweakBox.json"]];
     id value = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
     return [value isKindOfClass:NSDictionary.class] ? value : @{};
 }
@@ -870,7 +870,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                 }
                             } else
                                 error = [NSError
-                                    errorWithDomain:@"Compiler"
+                                    errorWithDomain:@"com.tweakbox.compiler"
                                                code:5
                                            userInfo:@{
                                                NSLocalizedDescriptionKey : NSLocalizedString(

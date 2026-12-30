@@ -3,7 +3,7 @@
 #import <sys/stat.h>
 #import <CommonCrypto/CommonDigest.h>
 static NSError *SE(NSString *text) {
-    return [NSError errorWithDomain:@"TweakBox.Storage" code:1 userInfo:@{NSLocalizedDescriptionKey : text}];
+    return [NSError errorWithDomain:@"com.tweakbox.storage" code:1 userInfo:@{NSLocalizedDescriptionKey : text}];
 }
 static NSString *Join(NSString *base, NSString *name) {
     return [base stringByAppendingPathComponent:name];
@@ -21,7 +21,7 @@ static BOOL ProjectBucket(NSString *projects, NSString *bucket, NSString *catego
         [@[ @"attachments", @"builds" ] containsObject:name.lowercaseString] || !RealDirectory(projects) ||
         !RealDirectory(container) || !RealDirectory(bucket) || !RealDirectory(Join(container, name)))
         return NO;
-    NSString *marker = Join(container, @".tweakBox-project-layout");
+    NSString *marker = Join(container, @".tweakbox-project-layout");
     struct stat st;
     return lstat(marker.fileSystemRepresentation, &st) == 0 && S_ISREG(st.st_mode) && st.st_size <= 1024 &&
            [[NSString stringWithContentsOfFile:marker encoding:NSUTF8StringEncoding error:nil] isEqual:name];
@@ -71,21 +71,18 @@ static NSString *Category(NSString *relative, BOOL documents) {
             return @"projects";
         if ([top isEqual:@".TweakBoxTrash"])
             return @"trash";
-        if ([top isEqual:@"AIClassDumpInputs"])
-            return @"ipa";
-        if ([top isEqual:@"ClassDumpExports"])
+        if ([top isEqual:@"HeaderExports"])
             return @"exports";
-        if ([top hasPrefix:@"ClassDump-"]) {
-            NSString *suffix = [top substringFromIndex:10];
+        if ([top hasPrefix:@"HeaderExport-"]) {
+            NSString *suffix = [top substringFromIndex:@"HeaderExport-".length];
             if (suffix.length >= 36 && [[NSUUID alloc] initWithUUIDString:[suffix substringToIndex:36]] &&
                 (suffix.length == 36 ||
                  (suffix.length == 82 && [[suffix substringFromIndex:36] hasPrefix:@".previous-"] &&
                   [[NSUUID alloc] initWithUUIDString:[suffix substringFromIndex:46]])))
                 return @"headers";
         }
-        for (NSString *prefix in @[ @"Build-", @"Snapshot-" ])
-            if ([top hasPrefix:prefix] && [[NSUUID alloc] initWithUUIDString:[top substringFromIndex:prefix.length]])
-                return @"builds";
+        if ([top hasPrefix:@"Build-"] && [[NSUUID alloc] initWithUUIDString:[top substringFromIndex:@"Build-".length]])
+            return @"builds";
     } else {
         if ([relative hasPrefix:@"Caches/TweakBoxSDK/"])
             return @"cache";
@@ -152,14 +149,6 @@ static NSArray *Definitions(void) {
             @"impact" : NSLocalizedString(@"导出的头文件目录将失效。需保留原 IPA 才能重新导出。", nil),
             @"clear" : @YES,
             @"symbol" : @"curlybraces"
-        },
-        @{
-            @"id" : @"ipa",
-            @"name" : NSLocalizedString(@"导入的 IPA 副本", nil),
-            @"level" : NSLocalizedString(@"重要输入", nil),
-            @"impact" : NSLocalizedString(@"删除后重新导出头文件需再次选择原 IPA。外部原文件保留。", nil),
-            @"clear" : @YES,
-            @"symbol" : @"app.badge"
         },
         @{
             @"id" : @"trash",
@@ -302,8 +291,8 @@ static NSDictionary *StorageScan(NSString *documents, NSString *library, NSStrin
             continue;
         BOOL known = NO;
         for (NSString *prefix in @[
-                 @"classdump-image-", @"TFAI-Extract-", @"ClassDump-", @"TweakBox-", @"TweakBoxDeb-",
-                 @"ArchiveImport-", @"TweakBoxZip-"
+                 @"TweakBoxClassDumpImage-", @"HeaderExport-", @"TweakBoxDeb-", @"TweakBoxArchiveImport-",
+                 @"TweakBoxZip-"
              ])
             if ([name hasPrefix:prefix])
                 known = YES;
@@ -440,7 +429,7 @@ static NSArray *TweakBoxStorageChildren(NSDictionary *snapshot, NSString *catego
         for (NSDictionary *root in snapshot[@"entries"])
             if ([root[@"category"] isEqual:category]) {
                 NSString *path = root[@"path"];
-                if ([@[ @"cache", @"exports", @"ipa", @"trash" ] containsObject:category] && RealDirectory(path)) {
+                if ([@[ @"cache", @"exports", @"trash" ] containsObject:category] && RealDirectory(path)) {
                     for (NSString *name in [NSFileManager.defaultManager contentsOfDirectoryAtPath:path error:error])
                         [paths addObject:Join(path, name)];
                 } else
@@ -603,7 +592,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         [self.cleanButton.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-12],
         [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:50]
     ]];
-    NSDictionary *cached = [NSUserDefaults.standardUserDefaults dictionaryForKey:@"StorageDisplaySummary-v2"];
+    NSDictionary *cached = [NSUserDefaults.standardUserDefaults dictionaryForKey:@"TweakBoxStorageSummary"];
     if ([cached[@"groups"] isKindOfClass:NSArray.class])
         self.snapshot = cached;
     if (!self.snapshot) {
@@ -682,8 +671,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
             [summary removeObjectForKey:@"entries"];
             for (NSString *key in @[ @"documents", @"library", @"temporary", @"bundle" ])
                 [summary removeObjectForKey:key];
-            [NSUserDefaults.standardUserDefaults removeObjectForKey:@"StorageDisplaySummary-v1"];
-            [NSUserDefaults.standardUserDefaults setObject:summary forKey:@"StorageDisplaySummary-v2"];
+            [NSUserDefaults.standardUserDefaults setObject:summary forKey:@"TweakBoxStorageSummary"];
             self.snapshot = data;
             self.working = NO;
             [self.selected removeAllObjects];
@@ -745,12 +733,12 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
             partial = YES;
     UIColor *color = !selectable                                       ? UIColor.secondaryLabelColor
                      : [key isEqual:@"trash"]                          ? UIColor.systemRedColor
-                     : [@[ @"headers", @"ipa" ] containsObject:key]    ? UIColor.systemOrangeColor
+                     : [key isEqual:@"headers"]                     ? UIColor.systemOrangeColor
                      : [@[ @"builds", @"exports" ] containsObject:key] ? UIColor.systemBlueColor
                                                                        : UIColor.systemGreenColor;
     NSString *badgeText = !selectable                                       ? NSLocalizedString(@"保留", nil)
                           : [key isEqual:@"trash"]                          ? NSLocalizedString(@"永久删除", nil)
-                          : [@[ @"headers", @"ipa" ] containsObject:key]    ? NSLocalizedString(@"重要文件", nil)
+                          : [key isEqual:@"headers"]                     ? NSLocalizedString(@"重要文件", nil)
                           : [@[ @"builds", @"exports" ] containsObject:key] ? NSLocalizedString(@"建议保留", nil)
                                                                             : NSLocalizedString(@"低重要性", nil);
     NSDictionary *names = @{
@@ -759,7 +747,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         @"builds" : NSLocalizedString(@"构建文件", nil),
         @"exports" : NSLocalizedString(@"头文件 ZIP", nil),
         @"headers" : NSLocalizedString(@"导出头文件", nil),
-        @"ipa" : NSLocalizedString(@"IPA 导入副本", nil)
     };
     cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     cell.separatorInset = UIEdgeInsetsMake(0, selectable ? 82 : 54, 0, 0);
@@ -801,7 +788,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         @"builds" : NSLocalizedString(@"删除产物和日志，项目源码保留", nil),
         @"exports" : NSLocalizedString(@"删除导出 ZIP，分享时需重新生成", nil),
         @"headers" : NSLocalizedString(@"删除头文件，需原 IPA 重新导出", nil),
-        @"ipa" : NSLocalizedString(@"删除本机副本，后续需重新添加", nil),
         @"trash" : NSLocalizedString(@"永久删除回收站项目，结束恢复期", nil),
         @"projects" : NSLocalizedString(@"保留项目源码", nil),
         @"application" : NSLocalizedString(@"TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除", nil),

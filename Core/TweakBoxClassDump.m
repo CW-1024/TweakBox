@@ -16,7 +16,7 @@ BOOL TweakBoxClassDumpIsActive(void) {
     return atomic_load(&StorageDumpCount) > 0;
 }
 static NSError *Error(NSString *s) {
-    return [NSError errorWithDomain:@"TweakBox.ClassDump" code:1 userInfo:@{NSLocalizedDescriptionKey : s}];
+    return [NSError errorWithDomain:@"com.tweakbox.classdump" code:1 userInfo:@{NSLocalizedDescriptionKey : s}];
 }
 static NSString *SafeName(NSString *s) {
     NSMutableString *name = [NSMutableString new];
@@ -198,7 +198,7 @@ static NSDictionary *Dump(NSData *data, NSString *relative, NSString *out, NSUIn
 }
 static NSData *ReadImage(struct archive *a, NSData *prefix, NSUInteger cap, NSProgress *cancel) {
     NSString *path = [NSTemporaryDirectory()
-        stringByAppendingPathComponent:[@"classdump-image-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+        stringByAppendingPathComponent:[@"TweakBoxClassDumpImage-" stringByAppendingString:NSUUID.UUID.UUIDString]];
     FILE *f = fopen(path.fileSystemRepresentation, "wb");
     if (!f)
         return nil;
@@ -529,7 +529,7 @@ static NSString *JobRoot(NSString *jobID) {
     if (!TweakBoxDocumentUUID(jobID))
         return nil;
     return [[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject]
-        stringByAppendingPathComponent:[@"ClassDump-" stringByAppendingString:jobID]];
+        stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:jobID]];
 }
 #if __has_include(<UIKit/UIKit.h>)
 @interface TweakBoxClassDumpViewController : UIViewController<UIDocumentPickerDelegate, UITableViewDataSource>
@@ -624,7 +624,7 @@ static NSString *JobRoot(NSString *jobID) {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         BOOL scoped = [url startAccessingSecurityScopedResource];
         NSString *temp = [NSTemporaryDirectory()
-            stringByAppendingPathComponent:[@"ClassDump-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+            stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:NSUUID.UUID.UUIDString]];
         __block NSError *error = nil;
         [NSFileManager.defaultManager createDirectoryAtPath:temp
                                 withIntermediateDirectories:YES
@@ -666,7 +666,7 @@ static NSString *JobRoot(NSString *jobID) {
                 writeToFile:[out stringByAppendingPathComponent:@".tweakbox-display-name.json"]
                  atomically:YES];
             NSString *docs = out.stringByDeletingLastPathComponent,
-                     *exports = [docs stringByAppendingPathComponent:@"ClassDumpExports"],
+                     *exports = [docs stringByAppendingPathComponent:@"HeaderExports"],
                      *zip = [exports stringByAppendingPathComponent:[jobID stringByAppendingPathExtension:@"zip"]];
             if (TweakBoxDocumentUserDirectory(exports, nil) && TweakBoxClassDumpZip(out, zip, nil))
                 TweakBoxDocumentPublishHeaders(docs, jobID, url.lastPathComponent ?: NSLocalizedString(@"应用", nil), zip,

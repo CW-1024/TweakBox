@@ -49,7 +49,7 @@ static NSString *Trim(NSString *s) {
     return [s stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
 static NSError *MakeError(NSString *s) {
-    return [NSError errorWithDomain:@"TweakBoxMakefile" code:1 userInfo:@{NSLocalizedDescriptionKey : s}];
+    return [NSError errorWithDomain:@"com.tweakbox.makefile" code:1 userInfo:@{NSLocalizedDescriptionKey : s}];
 }
 static NSString *Relative(NSString *s) {
     s = [s stringByStandardizingPath];

@@ -7,7 +7,7 @@ import Foundation
 public struct TweakBoxProject: Identifiable, Hashable {
     public let root: URL
     public var id: String { root.path }
-    /// 显示名优先级：control 的 Name > MobileCompiler.json 的 name > 文件夹名。
+    /// 显示名优先级：control 的 Name > TweakBox.json 的 name > 文件夹名。
     public let name: String
     /// 是否为导入项目目录。
     public let isImported: Bool
@@ -55,17 +55,17 @@ public enum TweakBoxProjectStore {
         return nil
     }
 
-    /// 解析后的 MobileCompiler.json，缺失或损坏时为空字典。
+    /// 解析后的 TweakBox.json，缺失或损坏时为空字典。
     public static func manifest(at root: URL) -> [String: Any] {
-        guard let data = try? Data(contentsOf: root.appendingPathComponent("MobileCompiler.json")),
+        guard let data = try? Data(contentsOf: root.appendingPathComponent("TweakBox.json")),
               let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
         return value
     }
 
-    /// 把配置写回 MobileCompiler.json（原子写）。
+    /// 把配置写回 TweakBox.json（原子写）。
     public static func writeManifest(_ manifest: [String: Any], at root: URL) throws {
         let data = try JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
-        try data.write(to: root.appendingPathComponent("MobileCompiler.json"), options: .atomic)
+        try data.write(to: root.appendingPathComponent("TweakBox.json"), options: .atomic)
     }
 
     public static func displayName(at root: URL) -> String {
@@ -78,7 +78,7 @@ public enum TweakBoxProjectStore {
     /// 最后保存时间与文件数。
     public static func lastSavedAndCount(at root: URL) -> (Date?, Int) {
         var latest: Date?
-        if let data = try? Data(contentsOf: root.appendingPathComponent(".studio-state.json")),
+        if let data = try? Data(contentsOf: root.appendingPathComponent(".tweakbox-state.json")),
            let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let stamp = state["lastSaved"] as? Double {
             latest = Date(timeIntervalSince1970: stamp)
@@ -101,8 +101,8 @@ public enum TweakBoxProjectStore {
 
     static let buildsDirectory = "Builds"
     static let attachmentsDirectory = "Attachments"
-    private static let layoutMarker = ".tweakBox-project-layout"
-    private static let migrationPrefix = ".tweakBox-project-migrate-"
+    private static let layoutMarker = ".tweakbox-project-layout"
+    private static let migrationPrefix = ".tweakbox-project-migrate-"
     private static let layoutLock = NSRecursiveLock()
 
     private static func realDirectory(_ url: URL) -> Bool {
@@ -125,7 +125,7 @@ public enum TweakBoxProjectStore {
         return name
     }
 
-    private static let attachmentOnlyMarker = ".tweakBox-project-attachment-owner"
+    private static let attachmentOnlyMarker = ".tweakbox-project-attachment-owner"
 
     /// 仅当源目录已移入暂存区时恢复事务；空暂存区不持有项目数据。
     private static func finishMigration(_ stage: URL) throws -> URL? {
@@ -278,7 +278,7 @@ public enum TweakBoxProjectStore {
     }
 
     private static func trashEntry(at root: URL) -> [String: Any]? {
-        guard let data = try? Data(contentsOf: root.appendingPathComponent(".studio-trash.json"))
+        guard let data = try? Data(contentsOf: root.appendingPathComponent(".tweakbox-trash.json"))
         else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
@@ -308,7 +308,7 @@ public enum TweakBoxProjectStore {
             let entry: [String: Any] = ["originalName": root.lastPathComponent, "parent": parentName,
                                         "deletedAt": Date().timeIntervalSince1970]
             let data = try JSONSerialization.data(withJSONObject: entry)
-            try data.write(to: root.appendingPathComponent(".studio-trash.json"), options: .atomic)
+            try data.write(to: root.appendingPathComponent(".tweakbox-trash.json"), options: .atomic)
             let dest = trashURL.appendingPathComponent(UUID().uuidString)
             try fm.moveItem(at: root, to: dest)
             var recent = UserDefaults.standard.stringArray(forKey: recentKey) ?? []
@@ -339,7 +339,7 @@ public enum TweakBoxProjectStore {
             } else {
                 try fm.moveItem(at: root, to: dest)
             }
-            try? fm.removeItem(at: dest.appendingPathComponent(".studio-trash.json"))
+            try? fm.removeItem(at: dest.appendingPathComponent(".tweakbox-trash.json"))
             recordRecent(prepareProjectRoot(dest))
             return nil
         } catch { return error }
@@ -379,7 +379,7 @@ public enum TweakBoxProjectStore {
 
     // MARK: - 重命名
 
-    /// 重命名项目显示名：同步写 MobileCompiler.json 与 control，失败回滚。
+    /// 重命名项目显示名：同步写 TweakBox.json 与 control，失败回滚。
     @discardableResult
     public static func rename(_ project: TweakBoxProject, to name: String) -> Error? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -392,7 +392,7 @@ public enum TweakBoxProjectStore {
         let destination = projectsURL.appendingPathComponent(trimmed, isDirectory: true)
         let move = container.map { $0.lastPathComponent != trimmed } ?? false
         if move, fm.fileExists(atPath: destination.path) { return layoutError("同名项目已存在") }
-        let manifestURL = project.root.appendingPathComponent("MobileCompiler.json")
+        let manifestURL = project.root.appendingPathComponent("TweakBox.json")
         let controlURL = project.root.appendingPathComponent("control")
         let oldManifest = try? Data(contentsOf: manifestURL)
         let oldControl = try? String(contentsOf: controlURL, encoding: .utf8)
@@ -436,7 +436,7 @@ public enum TweakBoxProjectStore {
 
     public static func markSaved(_ root: URL) {
         let data = try? JSONSerialization.data(withJSONObject: ["lastSaved": Date().timeIntervalSince1970])
-        try? data?.write(to: root.appendingPathComponent(".studio-state.json"), options: .atomic)
+        try? data?.write(to: root.appendingPathComponent(".tweakbox-state.json"), options: .atomic)
     }
 
     // MARK: - 创建
@@ -470,7 +470,7 @@ public enum TweakBoxProjectStore {
         let fm = FileManager.default
         let root = projectsURL.appendingPathComponent(trimmedName)
         guard !fm.fileExists(atPath: root.path) else { return fail("同名项目已存在，请使用其他名称，已有文件会保留。") }
-        let temp = projectsURL.appendingPathComponent(".creating-\(UUID().uuidString)")
+        let temp = projectsURL.appendingPathComponent(".tweakbox-creating-\(UUID().uuidString)")
         do {
             try fm.createDirectory(at: temp, withIntermediateDirectories: true)
             let isLogos = kind == .logos
@@ -478,7 +478,7 @@ public enum TweakBoxProjectStore {
             let source = isLogos ? "Tweak.xm" : "Tweak.m"
             let code = isLogos
                 ? "#import <UIKit/UIKit.h>\n\n%hook UIViewController\n- (void)viewDidAppear:(BOOL)animated {\n    %orig;\n    NSLog(@\"Built on iPhone\");\n}\n%end\n"
-                : "#import <Foundation/Foundation.h>\n\n@interface PocketGreeting : NSObject\n+ (NSString *)message;\n@end\n\n@implementation PocketGreeting\n+ (NSString *)message {\n    return @\"Hello from iPhone\";\n}\n@end\n"
+                : "#import <Foundation/Foundation.h>\n\n@interface TweakGreeting : NSObject\n+ (NSString *)message;\n@end\n\n@implementation TweakGreeting\n+ (NSString *)message {\n    return @\"Hello from iPhone\";\n}\n@end\n"
             try code.write(to: temp.appendingPathComponent(source), atomically: true, encoding: .utf8)
             let product = package.components(separatedBy: ".").last ?? package
             var config: [String: Any] = [
@@ -516,7 +516,7 @@ public enum TweakBoxProjectStore {
         let fm = FileManager.default
         guard let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { return [] }
         var files: [URL] = []
-        let excluded: Set<String> = [".git", ".studio-state.json", ".studio-trash.json", "build", "DerivedData", ".DS_Store"]
+        let excluded: Set<String> = [".git", ".tweakbox-state.json", ".tweakbox-trash.json", "build", "DerivedData", ".DS_Store"]
         for case let url as URL in enumerator {
             let name = url.lastPathComponent
             if sourceOnly && (excluded.contains(name) || name.hasPrefix(".")) {

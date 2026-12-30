@@ -95,6 +95,6 @@ static inline BOOL TweakBoxValidateDylibSignature(NSData *data, NSError **error)
     };
     NSString *message = problem();
     if (message && error)
-        *error = [NSError errorWithDomain:@"TweakBox.Signature" code:1 userInfo:@{NSLocalizedDescriptionKey : message}];
+        *error = [NSError errorWithDomain:@"com.tweakbox.signature" code:1 userInfo:@{NSLocalizedDescriptionKey : message}];
     return message == nil;
 }

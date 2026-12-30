@@ -68,7 +68,7 @@
     for (NSURL *url in urls) {
         NSDictionary *v = [url resourceValuesForKeys:@[ NSURLIsDirectoryKey, NSURLIsSymbolicLinkKey ] error:nil];
         NSString *name = url.lastPathComponent;
-        if ([v[NSURLIsSymbolicLinkKey] boolValue] || [name hasPrefix:@"Build-"] || [name hasPrefix:@"Snapshot-"])
+        if ([v[NSURLIsSymbolicLinkKey] boolValue] || [name hasPrefix:@"Build-"])
             continue;
         [items addObject:@{@"name" : name, @"directory" : v[NSURLIsDirectoryKey] ?: @NO}];
     }
@@ -238,7 +238,7 @@
     self.console.text = NSLocalizedString(
         @"TweakBox · 技术验证版\n\n导入多源码工程文件夹，或点击运行构建内置 Objective-C 样本。\n\n目标：arm64 · iOS 15+ · Rootless .deb\n所有构建步骤在 App 进程内执行。",
         nil);
-    NSString *savedSource = [NSUserDefaults.standardUserDefaults stringForKey:@"ImportedSourceRelativePath"];
+    NSString *savedSource = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxImportedSourcePath"];
     if (savedSource) {
         NSString *documents =
             NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
@@ -249,7 +249,7 @@
                 stringByAppendingFormat:NSLocalizedString(@"\n\n已恢复导入源码：%@", nil), restored.lastPathComponent];
         }
     }
-    NSString *savedProject = [NSUserDefaults.standardUserDefaults stringForKey:@"ImportedProject"];
+    NSString *savedProject = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxImportedProject"];
     if (savedProject) {
         NSString *path = [documents stringByAppendingPathComponent:savedProject];
         if ([NSFileManager.defaultManager fileExistsAtPath:path])
@@ -289,7 +289,7 @@
                     @"frameworks" : runs.count == 3 ? @[ @"MissingFixtureFramework" ] : @[]
                 };
                 [[NSJSONSerialization dataWithJSONObject:config options:0 error:nil]
-                    writeToFile:[fixture stringByAppendingPathComponent:@"MobileCompiler.json"]
+                    writeToFile:[fixture stringByAppendingPathComponent:@"TweakBox.json"]
                      atomically:YES];
                 controller.importedProject = fixture;
             } else
@@ -581,7 +581,7 @@
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
             NSFileManager *fm = NSFileManager.defaultManager;
             NSString *work = [NSTemporaryDirectory()
-                stringByAppendingPathComponent:[@"ArchiveImport-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+                stringByAppendingPathComponent:[@"TweakBoxArchiveImport-" stringByAppendingString:NSUUID.UUID.UUIDString]];
             NSString *leaf = url.lastPathComponent.length ? url.lastPathComponent : @"Project.archive";
             NSString *input = [[work stringByAppendingPathComponent:@"Source"] stringByAppendingPathComponent:leaf];
             NSError *error = nil;
@@ -606,7 +606,7 @@
                                                             error:&copyError];
                                         if (!copyError && isDirectory.boolValue)
                                             copyError = [NSError
-                                                errorWithDomain:@"TweakBoxArchive"
+                                                errorWithDomain:@"com.tweakbox.archive"
                                                            code:TweakBoxArchiveInvalid
                                                        userInfo:@{
                                                            NSLocalizedDescriptionKey : NSLocalizedString(
@@ -630,7 +630,7 @@
                     error = coordinationError;
                 else if (!accessorRan)
                     error = [NSError
-                        errorWithDomain:@"TweakBoxArchive"
+                        errorWithDomain:@"com.tweakbox.archive"
                                    code:TweakBoxArchiveInvalid
                                userInfo:@{
                                    NSLocalizedDescriptionKey : NSLocalizedString(@"无法从文件提供器读取压缩包。", nil)
@@ -694,7 +694,7 @@
             }
             if (!projects) {
                 [self hideArchiveHUD];
-                if ([error.domain isEqual:@"TweakBoxArchive"] && error.code == TweakBoxArchivePassword) {
+                if ([error.domain isEqual:@"com.tweakbox.archive"] && error.code == TweakBoxArchivePassword) {
                     [self requestArchivePassword:password.length > 0];
                     return;
                 }
@@ -803,7 +803,7 @@
                                     [NSFileManager.defaultManager fileExistsAtPath:readURL.path isDirectory:&directory];
                                     if (directory && urls.count != 1) {
                                         copyError = [NSError
-                                            errorWithDomain:@"TweakBoxImport"
+                                            errorWithDomain:@"com.tweakbox.import"
                                                        code:2
                                                    userInfo:@{
                                                        NSLocalizedDescriptionKey : NSLocalizedString(
@@ -837,7 +837,7 @@
             [url stopAccessingSecurityScopedResource];
         if (!copyError) {
             for (NSString *entry in [NSFileManager.defaultManager contentsOfDirectoryAtPath:dest error:nil])
-                if ([entry hasPrefix:@".studio-"])
+                if ([entry hasPrefix:@".tweakbox-"])
                     [NSFileManager.defaultManager removeItemAtPath:[dest stringByAppendingPathComponent:entry]
                                                              error:&copyError];
         }
@@ -872,16 +872,16 @@
             if (!configuredSources.count) {
                 [NSFileManager.defaultManager removeItemAtPath:dest error:nil];
                 [self showImportMessage:NSLocalizedString(
-                                            @"没有找到可编译的源码，请检查 MobileCompiler.json 中的 sources 配置。",
+                                            @"没有找到可编译的源码，请检查 TweakBox.json 中的 sources 配置。",
                                             nil)];
                 return;
             }
             [sources sortUsingSelector:@selector(compare:)];
             self.importedSource = configuredSources.firstObject;
             self.importedProject = dest;
-            [NSUserDefaults.standardUserDefaults setObject:dest.lastPathComponent forKey:@"ImportedProject"];
+            [NSUserDefaults.standardUserDefaults setObject:dest.lastPathComponent forKey:@"TweakBoxImportedProject"];
             [NSUserDefaults.standardUserDefaults setObject:[self.importedSource substringFromIndex:documents.length + 1]
-                                                    forKey:@"ImportedSourceRelativePath"];
+                                                    forKey:@"TweakBoxImportedSourcePath"];
             BOOL control = [files containsObject:@"control"];
             NSString *metadata =
                 (control && plists.count == 1)

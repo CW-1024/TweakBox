@@ -1025,22 +1025,6 @@
         }
       }
     },
-    "IPA 导入副本": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA Import Copy"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA 导入副本"
-          }
-        }
-      }
-    },
     "IPA 归档损坏，解析未完成": {
       "localizations": {
         "en": {
@@ -1201,18 +1185,18 @@
         }
       }
     },
-    "Makefile 包含多个构建目标，请分别导入并配置 MobileCompiler.json。": {
+    "Makefile 包含多个构建目标，请分别导入并配置 TweakBox.json。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Makefile contains multiple build targets; import them separately and configure MobileCompiler.json."
+            "value": "The Makefile contains multiple build targets; import them separately and configure TweakBox.json."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Makefile 包含多个构建目标，请分别导入并配置 MobileCompiler.json。"
+            "value": "Makefile 包含多个构建目标，请分别导入并配置 TweakBox.json。"
           }
         }
       }
@@ -1233,18 +1217,18 @@
         }
       }
     },
-    "Makefile 源列表含尚未支持的表达式，请在 MobileCompiler.json 中明确配置 sources；未执行 shell 或自定义命令。": {
+    "Makefile 源列表含尚未支持的表达式，请在 TweakBox.json 中明确配置 sources；未执行 shell 或自定义命令。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Makefile source list contains unsupported expressions; explicitly configure sources in MobileCompiler.json. No shell or custom commands were run."
+            "value": "The Makefile source list contains unsupported expressions; explicitly configure sources in TweakBox.json. No shell or custom commands were run."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Makefile 源列表含尚未支持的表达式，请在 MobileCompiler.json 中明确配置 sources；未执行 shell 或自定义命令。"
+            "value": "Makefile 源列表含尚未支持的表达式，请在 TweakBox.json 中明确配置 sources；未执行 shell 或自定义命令。"
           }
         }
       }
@@ -1281,18 +1265,18 @@
         }
       }
     },
-    "MobileCompiler.json 应为 JSON 对象": {
+    "TweakBox.json 应为 JSON 对象": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MobileCompiler.json must be a JSON object"
+            "value": "TweakBox.json must be a JSON object"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MobileCompiler.json 应为 JSON 对象"
+            "value": "TweakBox.json 应为 JSON 对象"
           }
         }
       }
@@ -2993,22 +2977,6 @@
         }
       }
     },
-    "删除后重新导出头文件需再次选择原 IPA。外部原文件保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After deletion, exporting headers again requires selecting the original IPA again. The external original file is kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除后重新导出头文件需再次选择原 IPA。外部原文件保留。"
-          }
-        }
-      }
-    },
     "删除头文件，需原 IPA 重新导出": {
       "localizations": {
         "en": {
@@ -3069,22 +3037,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除所选 %@ 项？"
-          }
-        }
-      }
-    },
-    "删除本机副本，后续需重新添加": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete the local copy; you will need to add it again later"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除本机副本，后续需重新添加"
           }
         }
       }
@@ -3997,6 +3949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发布产物更小，完整副本另存本机。"
+          }
+        }
+      }
+    },
+    "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code, runtime data, or exception unwinding sections after release stripping do not match the full copy; export and packaging have been stopped."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。"
           }
         }
       }

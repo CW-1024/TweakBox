@@ -96,7 +96,7 @@ NSDictionary *TweakBoxReleaseSymbolIndex(NSData *debug, NSData *release, NSError
     if (!a || ![a isEqual:b] || ![full[@"uuid"] length] || ![small[@"uuid"] length]) {
         if (error)
             *error = [NSError
-                errorWithDomain:@"TweakBox.Symbols"
+                errorWithDomain:@"com.tweakbox.symbols"
                            code:1
                        userInfo:@{
                            NSLocalizedDescriptionKey : NSLocalizedString(

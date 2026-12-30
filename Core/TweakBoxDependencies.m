@@ -22,7 +22,7 @@ NSString *TweakBoxProjectSourceRoot(NSString *container) {
     if (![[fm attributesOfItemAtPath:container error:nil][NSFileType] isEqual:NSFileTypeDirectory])
         return nil;
     NSString *name = container.lastPathComponent;
-    NSString *marker = [container stringByAppendingPathComponent:@".tweakBox-project-layout"];
+    NSString *marker = [container stringByAppendingPathComponent:@".tweakbox-project-layout"];
     if (![[fm attributesOfItemAtPath:marker error:nil][NSFileType] isEqual:NSFileTypeRegular])
         return nil;
     NSString *record = [NSString stringWithContentsOfFile:marker encoding:NSUTF8StringEncoding error:nil];

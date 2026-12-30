@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The code, runtime data, or exception unwinding sections after release stripping do not match the full copy; export and packaging have been stopped."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。"
-          }
-        }
-      }
-    },
     "发布裁剪失败": {
       "localizations": {
         "en": {
@@ -861,22 +845,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入源码"
-          }
-        }
-      }
-    },
-    "导入的 IPA 副本": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imported IPA Copy"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入的 IPA 副本"
           }
         }
       }

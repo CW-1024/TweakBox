@@ -72,21 +72,9 @@ static inline NSString *TweakBoxDocumentStamp(NSString *path) {
     return [f stringFromDate:date];
 }
 static inline NSString *TweakBoxDocumentInputName(NSString *docs, NSString *identifier) {
-    NSDictionary *meta = TweakBoxDocumentJSON([[[docs stringByAppendingPathComponent:@"AIClassDumpInputs"]
-        stringByAppendingPathComponent:identifier] stringByAppendingPathComponent:@"metadata.json"]);
-    NSString *name = meta[@"name"];
-    if ([name isKindOfClass:NSString.class] && name.length)
-        return name;
-    meta = TweakBoxDocumentJSON([[docs stringByAppendingPathComponent:[@"ClassDump-" stringByAppendingString:identifier]]
+    NSDictionary *meta = TweakBoxDocumentJSON([[docs stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:identifier]]
         stringByAppendingPathComponent:@".tweakbox-display-name.json"]);
-    name = meta[@"name"];
-    if ([name isKindOfClass:NSString.class] && name.length)
-        return name;
-    NSString *support =
-        NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
-    meta = TweakBoxDocumentJSON([[[support stringByAppendingPathComponent:@"TweakBox/Binaries"]
-        stringByAppendingPathComponent:identifier] stringByAppendingPathComponent:@"metadata.json"]);
-    name = meta[@"name"];
+    NSString *name = meta[@"name"];
     return [name isKindOfClass:NSString.class] && name.length ? name : NSLocalizedString(@"应用", nil);
 }
 static inline BOOL TweakBoxDocumentCopyOnce(NSString *source, NSString *target, NSError **error) {
@@ -96,7 +84,7 @@ static inline BOOL TweakBoxDocumentCopyOnce(NSString *source, NSString *target, 
     if ([fm fileExistsAtPath:target])
         return TweakBoxRegularDocument(target, NO);
     NSString *staging = [target.stringByDeletingLastPathComponent
-        stringByAppendingPathComponent:[@".tweakBox-export-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+        stringByAppendingPathComponent:[@".tweakbox-export-" stringByAppendingString:NSUUID.UUID.UUIDString]];
     if (![fm copyItemAtPath:source toPath:staging error:error]) {
         [fm removeItemAtPath:staging error:nil];
         return NO;
@@ -110,10 +98,10 @@ static inline BOOL TweakBoxDocumentPublishHeaders(NSString *docs, NSString *iden
                                                NSError **error) {
     @synchronized(NSFileManager.class) {
         if (!TweakBoxDocumentUUID(identifier) || !TweakBoxRegularDocument(zip, NO) ||
-            ![zip.stringByDeletingLastPathComponent isEqual:[docs stringByAppendingPathComponent:@"ClassDumpExports"]])
+            ![zip.stringByDeletingLastPathComponent isEqual:[docs stringByAppendingPathComponent:@"HeaderExports"]])
             return NO;
         TweakBoxDocumentHide(zip.stringByDeletingLastPathComponent);
-        TweakBoxDocumentHide([docs stringByAppendingPathComponent:[@"ClassDump-" stringByAppendingString:identifier]]);
+        TweakBoxDocumentHide([docs stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:identifier]]);
         NSString *parent = [docs stringByAppendingPathComponent:NSLocalizedString(@"头文件导出", nil)];
         if (!TweakBoxDocumentUserDirectory(parent, error))
             return NO;

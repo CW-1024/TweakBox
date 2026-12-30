@@ -107,6 +107,6 @@ static inline BOOL TweakBoxNativeRootHideImage(NSData *data, NSError **error) {
     };
     NSString *message = problem();
     if (message && error)
-        *error = [NSError errorWithDomain:@"Compiler" code:8 userInfo:@{NSLocalizedDescriptionKey : message}];
+        *error = [NSError errorWithDomain:@"com.tweakbox.compiler" code:8 userInfo:@{NSLocalizedDescriptionKey : message}];
     return message == nil;
 }

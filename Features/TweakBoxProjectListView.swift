@@ -373,8 +373,8 @@ struct TweakBoxTrashView: View {
 struct TweakBoxCreateProjectView: View {
     var onCreated: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var name = "HelloPocket"
-    @State private var package = "com.example.hellopocket"
+    @State private var name = "HelloTweak"
+    @State private var package = "com.example.hellotweak"
     @State private var author = "Developer"
     @State private var version = "1.0.0"
     @State private var target = "com.example.target"

@@ -753,7 +753,7 @@ struct TweakBoxFileManagerView: View {
                 : TweakBoxExtractArchive(item.url, destination, password, nil, nil, &error)
             DispatchQueue.main.async {
                 if !ok, !item.isDeb, let error,
-                   error.domain == "TweakBoxArchive", error.code == 2 {
+                   error.domain == "com.tweakbox.archive", error.code == 2 {
                     taskState = nil
                     passwordText = ""
                     passwordItem = item

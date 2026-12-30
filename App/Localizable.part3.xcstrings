@@ -833,18 +833,18 @@
         }
       }
     },
-    "没有找到可编译的源码，请检查 MobileCompiler.json 中的 sources 配置。": {
+    "没有找到可编译的源码，请检查 TweakBox.json 中的 sources 配置。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No compilable source files were found. Please check the sources configuration in MobileCompiler.json."
+            "value": "No compilable source files were found. Please check the sources configuration in TweakBox.json."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有找到可编译的源码，请检查 MobileCompiler.json 中的 sources 配置。"
+            "value": "没有找到可编译的源码，请检查 TweakBox.json 中的 sources 配置。"
           }
         }
       }

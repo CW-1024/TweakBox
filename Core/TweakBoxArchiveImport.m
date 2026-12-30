@@ -13,7 +13,7 @@ static const unsigned long long TweakBoxMaxFile = 1024ULL * 1024 * 1024;
 static const NSUInteger TweakBoxMaxEntries = 100000;
 
 static NSError *ImportError(TweakBoxArchiveErrorCode code, NSString *message) {
-    return [NSError errorWithDomain:@"TweakBoxArchive" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
+    return [NSError errorWithDomain:@"com.tweakbox.archive" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
 }
 static BOOL Fail(NSError **error, TweakBoxArchiveErrorCode code, NSString *message) {
     if (error)
@@ -372,7 +372,7 @@ static NSArray *SourceFiles(NSString *root, NSError **error) {
     return [sources sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
 }
 static NSDictionary *ReadManifest(NSString *root, NSError **error) {
-    NSData *data = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:@"MobileCompiler.json"]
+    NSData *data = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:@"TweakBox.json"]
                                           options:0
                                             error:error];
     if (!data)
@@ -381,7 +381,7 @@ static NSDictionary *ReadManifest(NSString *root, NSError **error) {
     if (![result isKindOfClass:NSDictionary.class]) {
         if (error)
             *error =
-                ImportError(TweakBoxArchiveProjectInvalid, NSLocalizedString(@"MobileCompiler.json 应为 JSON 对象", nil));
+                ImportError(TweakBoxArchiveProjectInvalid, NSLocalizedString(@"TweakBox.json 应为 JSON 对象", nil));
         return nil;
     }
     return result;
@@ -408,7 +408,7 @@ NSArray<NSDictionary *> *TweakBoxArchiveProjects(NSString *root, NSProgress *can
         NSArray *names = [fm contentsOfDirectoryAtPath:path error:error];
         if (!names)
             return nil;
-        BOOL manifest = [names containsObject:@"MobileCompiler.json"];
+        BOOL manifest = [names containsObject:@"TweakBox.json"];
         BOOL marker = manifest || [names containsObject:@"control"] || [names containsObject:@"Makefile"] ||
                       [names containsObject:@"makefile"];
         if (marker) {
@@ -475,7 +475,7 @@ NSArray<NSDictionary *> *TweakBoxArchiveProjects(NSString *root, NSProgress *can
 
 NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackName, NSError **error) {
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *manifest = [root stringByAppendingPathComponent:@"MobileCompiler.json"];
+    NSString *manifest = [root stringByAppendingPathComponent:@"TweakBox.json"];
     BOOL existing = [fm fileExistsAtPath:manifest];
     NSMutableDictionary *config = existing ? [ReadManifest(root, error) mutableCopy] : [NSMutableDictionary new];
     if (!config)
@@ -556,7 +556,7 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
             *error = ImportError(
                 TweakBoxArchiveProjectInvalid,
                 NSLocalizedString(
-                    @"Makefile 源列表含尚未支持的表达式，请在 MobileCompiler.json 中明确配置 sources；未执行 shell 或自定义命令。",
+                    @"Makefile 源列表含尚未支持的表达式，请在 TweakBox.json 中明确配置 sources；未执行 shell 或自定义命令。",
                     nil));
         return nil;
     }
@@ -564,7 +564,7 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
         if (error)
             *error = ImportError(
                 TweakBoxArchiveProjectInvalid,
-                NSLocalizedString(@"Makefile 包含多个构建目标，请分别导入并配置 MobileCompiler.json。", nil));
+                NSLocalizedString(@"Makefile 包含多个构建目标，请分别导入并配置 TweakBox.json。", nil));
         return nil;
     }
     NSArray *makeSources = sourceKey ? make[sourceKey] : nil;

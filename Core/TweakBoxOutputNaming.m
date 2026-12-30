@@ -17,7 +17,7 @@ NSDictionary<NSString *, NSString *> *TweakBoxOutputContext(NSString *root, NSSt
                 [[line substringFromIndex:colon.location + 1]
                     stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     }
-    NSData *data = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:@"MobileCompiler.json"]];
+    NSData *data = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:@"TweakBox.json"]];
     id value = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
     NSDictionary *config = TweakBoxEffectiveBuildOptions([value isKindOfClass:NSDictionary.class] ? value : @{},
                                                       NSUserDefaults.standardUserDefaults);
@@ -49,7 +49,7 @@ NSDictionary<NSString *, NSString *> *TweakBoxOutputContext(NSString *root, NSSt
         @"date" : day,
         @"time" : time,
         @"package" : [meta[@"package"] length] ? meta[@"package"]
-        : defaultMetadata ? [@"local.mobilecompiler." stringByAppendingString:product.lowercaseString]
+        : defaultMetadata ? [@"local.tweakbox." stringByAppendingString:product.lowercaseString]
                           : @"unpackaged",
         @"author" : [meta[@"author"] length] ? meta[@"author"]
         : [meta[@"maintainer"] length]       ? meta[@"maintainer"]
@@ -58,7 +58,7 @@ NSDictionary<NSString *, NSString *> *TweakBoxOutputContext(NSString *root, NSSt
 }
 static NSString *InvalidOutput(NSError **error, NSString *message) {
     if (error)
-        *error = [NSError errorWithDomain:@"OutputNaming" code:1 userInfo:@{NSLocalizedDescriptionKey : message}];
+        *error = [NSError errorWithDomain:@"com.tweakbox.output" code:1 userInfo:@{NSLocalizedDescriptionKey : message}];
     return nil;
 }
 NSString *TweakBoxOutputFilename(NSString *pattern, NSString *extension, NSDictionary<NSString *, NSString *> *context,

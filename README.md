@@ -12,6 +12,16 @@ iOS 上的离线插件开发与文件管理工具：编辑源码、本地编译�
 
 界面采用液态玻璃风格：iOS 26 使用真玻璃效果，旧系统使用毛玻璃；悬浮胶囊底栏，图标含浅色/深色/tinted 三种变体。
 
+## 沙盒目录
+
+手机「文件」App 中可见 TweakBox 的 Documents 目录，默认目录统一命名：
+
+- `Projects/<项目名>/`：项目源码，项目配置为 `TweakBox.json`；项目内含 `Builds/`（构建结果）与 `Attachments/`（附件）。
+- `头文件导出/`：头文件导出的具名 ZIP 副本。
+- `Build-<uuid>/`、`Imported-<uuid>/`、`HeaderExport-<uuid>/`、`HeaderExports/`：构建、导入与头文件导出的内部工作目录。
+- `.TweakBoxTrash/`：项目回收站（隐藏）。
+- `Library/Caches/TweakBoxSDK/`、`Library/Caches/TweakBoxBuildCheckpoints/`：SDK 与构建检查点缓存，可在设置 → 存储空间清理。
+
 ## SDK 与工具链
 
 iOS 26.0 SDK 已预置（`Resources/SDK26.zip` 及校验清单），首次构建时自动解压，之后纯离线使用；插件部署目标可选 iOS 15.0 起。工具链（clang、lld、libLLVM、perl、ios_system）与头文件导出库均以 xcframework 形式预置在 `Vendor/`，开箱可用。

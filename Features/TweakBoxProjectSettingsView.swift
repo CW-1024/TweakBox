@@ -135,7 +135,7 @@ struct TweakBoxProjectSettingsView: View {
         }
     }
 
-    /// 校验 MobileCompiler.json：数组须为字符串数组，字符串/布尔键类型须对，
+    /// 校验 TweakBox.json：数组须为字符串数组，字符串/布尔键类型须对，
     /// packageSchemes 非空且只能是 rootless/rootful/roothide。
     static func validate(manifest: [String: Any]) -> String? {
         for key in ["packageSchemes", "sources", "includeDirectories", "defines", "warningFlags", "frameworks", "libraries", "forcedIncludes"] {

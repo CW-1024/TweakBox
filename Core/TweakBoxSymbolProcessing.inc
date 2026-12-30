@@ -32,7 +32,7 @@ static BOOL TweakBoxProcessReleaseSymbols(NSArray *link, NSString *relative, NSS
     if (!index) {
         if (error && !*error)
             *error = [NSError
-                errorWithDomain:@"TweakBox.Symbols"
+                errorWithDomain:@"com.tweakbox.symbols"
                            code:status ?: 1
                        userInfo:@{
                            NSLocalizedDescriptionKey : @"发布符号裁剪失败，完整调试副本已保留；本次停止导出和打包。"
@@ -42,7 +42,7 @@ static BOOL TweakBoxProcessReleaseSymbols(NSArray *link, NSString *relative, NSS
     if (small.length > full.length) {
         if (error)
             *error = [NSError
-                errorWithDomain:@"TweakBox.Symbols"
+                errorWithDomain:@"com.tweakbox.symbols"
                            code:1
                        userInfo:@{NSLocalizedDescriptionKey : @"裁剪副本异常增大，已停止打包并保留完整副本。"}];
         return NO;

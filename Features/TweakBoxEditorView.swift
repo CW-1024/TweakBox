@@ -291,7 +291,7 @@ struct TweakBoxEditorView: View {
         guard let file = currentFile else { return }
         let name = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, !name.contains("/"), !name.contains("\\"),
-              name != "MobileCompiler.json", name != "control" else {
+              name != "TweakBox.json", name != "control" else {
             errorMessage = "此配置使用固定文件名，请保留名称并编辑内容。"
             return
         }
@@ -304,7 +304,7 @@ struct TweakBoxEditorView: View {
             // 配置里引用的路径（sources / forcedIncludes / prefixHeader）
             // 随文件一起改名，失败回滚。
             let oldRelative = file.path.replacingOccurrences(of: project.root.path + "/", with: "")
-            let manifestURL = project.root.appendingPathComponent("MobileCompiler.json")
+            let manifestURL = project.root.appendingPathComponent("TweakBox.json")
             var config = TweakBoxProjectStore.manifest(at: project.root)
             var changed = false
             for key in ["sources", "forcedIncludes"] {

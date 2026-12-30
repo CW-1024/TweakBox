@@ -4,7 +4,7 @@
 #import <CommonCrypto/CommonDigest.h>
 
 static NSError *SDKError(NSInteger code, NSString *message) {
-    return [NSError errorWithDomain:@"TweakBoxSDK" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
+    return [NSError errorWithDomain:@"com.tweakbox.sdk" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
 }
 NSDictionary *TweakBoxSDKBuildSettings(NSDictionary *config, NSUserDefaults *defaults, NSError **error) {
     id sdk = config[@"sdkVersion"] ?: [defaults objectForKey:@"TweakBoxSDKVersion"] ?: @"26.0";
@@ -57,7 +57,7 @@ NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSSt
                 *error = SDKError(1, NSLocalizedString(@"内置 SDK 清单损坏，请重新安装软件。", nil));
             return nil;
         }
-        NSString *root = [cacheRoot stringByAppendingPathComponent:@"TweakBoxSDK"];
+        NSString *root = [cacheRoot stringByAppendingPathComponent:@"com.tweakbox.sdk"];
         NSString *destination = [root stringByAppendingPathComponent:digest];
         NSString *marker = [destination stringByAppendingPathComponent:@".complete"];
         if ([[NSString stringWithContentsOfFile:marker encoding:NSUTF8StringEncoding error:nil] isEqual:digest] &&
@@ -79,7 +79,7 @@ NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSSt
         if (![fm createDirectoryAtPath:root withIntermediateDirectories:YES attributes:nil error:error])
             return nil;
         NSString *staging =
-            [root stringByAppendingPathComponent:[@"preparing-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+            [root stringByAppendingPathComponent:[@".preparing-" stringByAppendingString:NSUUID.UUID.UUIDString]];
         if (!TweakBoxExtractArchive([NSURL fileURLWithPath:archive], [NSURL fileURLWithPath:staging], nil, nil, nil,
                                  error)) {
             [fm removeItemAtPath:staging error:nil];
