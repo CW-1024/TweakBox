@@ -95,7 +95,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+          xcodebuild -configuration Release -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
       - if: always()
         uses: actions/upload-artifact@v7
         with:
