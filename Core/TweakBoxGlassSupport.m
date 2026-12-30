@@ -38,6 +38,20 @@ UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     bar.largeTitleTextAttributes = @{NSForegroundColorAttributeName : UIColor.labelColor};
     return bar;
 }
+@implementation TweakBoxNavigationController
+- (void)applyAppearance {
+    NSString *theme = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxAppearance"];
+    self.overrideUserInterfaceStyle = [theme isEqual:@"dark"]    ? UIUserInterfaceStyleDark
+                                      : [theme isEqual:@"light"] ? UIUserInterfaceStyleLight
+                                                                 : UIUserInterfaceStyleUnspecified;
+    UINavigationBarAppearance *bar = TweakBoxTransparentBarAppearance();
+    self.navigationBar.standardAppearance = bar;
+    self.navigationBar.scrollEdgeAppearance = bar;
+    self.navigationBar.compactAppearance = bar;
+}
+- (void)appearancePreferenceChanged:(NSNotification *)notification {
+    [self applyAppearance];
+}
 - (void)notifyWorkspaceNavigation {
     [[NSNotificationCenter defaultCenter] postNotificationName:@"TweakBoxWorkspaceNavigationChanged" object:self];
     id<UIViewControllerTransitionCoordinator> transition = self.transitionCoordinator;
