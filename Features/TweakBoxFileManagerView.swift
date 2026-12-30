@@ -294,9 +294,9 @@ struct TweakBoxFileManagerView: View {
         .tweakBoxMessageDialog(title: "提示", message: message ?? "", isPresented: Binding(
             get: { message != nil }, set: { if !$0 { message = nil } }))
         .tweakBoxTextDialog(title: "输入解压密码", placeholder: "密码", text: $passwordText,
-                         confirmTitle: "解压", secure: true, isPresented: Binding(
+                         confirmTitle: "解压", isPresented: Binding(
                             get: { passwordItem != nil },
-                            set: { if !$0 { passwordItem = nil } })) {
+                            set: { if !$0 { passwordItem = nil } }), secure: true) {
             if let item = passwordItem { unzip(item, password: passwordText) }
             passwordText = ""
         }
