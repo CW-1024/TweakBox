@@ -215,7 +215,7 @@ struct TweakBoxSettingsView: View {
         }
         .background(TweakBoxGlassBackground())
         .tweakBoxLargeTitle("设置")
-        .onChange(of: taskNotifications) { _, on in
+        .onChange(of: taskNotifications) { on in
             if on { TweakBoxRequestNotificationAuthorization() }
         }
     }
