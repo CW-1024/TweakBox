@@ -1,14 +1,14 @@
-// dylib ad-hoc 签名校验。
+// TweakBoxDylibSignature.h — dylib ad-hoc 签名校验。
 #import <Foundation/Foundation.h>
 #import <mach-o/loader.h>
 #import <CommonCrypto/CommonDigest.h>
 
-// 校验内置 LLD 输出的 thin ARM64 ad-hoc 签名，逐页核对代码页。
-// File-integrity validation does not imply device trustcache admission.
-static uint32_t TweakBoxSigBE32(const uint8_t *p) {
+// 校验内置 LLD 输出的 thin ARM64 ad-hoc 签名，逐页核对代码页；
+// 文件完整性校验不代表设备 trustcache 放行。
+static inline uint32_t TweakBoxSigBE32(const uint8_t *p) {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
 }
-static BOOL TweakBoxValidateDylibSignature(NSData *data, NSError **error) {
+static inline BOOL TweakBoxValidateDylibSignature(NSData *data, NSError **error) {
     NSString * (^problem)(void) = ^NSString * {
         if (data.length < sizeof(struct mach_header_64))
             return NSLocalizedString(@"动态库 Mach-O 头不完整", nil);

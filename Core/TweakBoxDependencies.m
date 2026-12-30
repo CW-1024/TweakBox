@@ -1,4 +1,4 @@
-// TweakBoxDependencies.m — 引擎依赖的精简实现。
+// TweakBoxDependencies.m — 构建引擎依赖实现。
 #import "TweakBoxDependencies.h"
 #import <UIKit/UIKit.h>
 

@@ -1,34 +1,6 @@
+// TweakBoxGlassSupport.m — 导航控制器外观实现。
 #import "TweakBoxGlassSupport.h"
-#import <objc/message.h>
-UIVisualEffect *TweakBoxGlassEffect(BOOL interactive) {
-    if (UIAccessibilityIsReduceTransparencyEnabled())
-        return nil;
-    if (@available(iOS 26.0, *)) {
-        Class cls = NSClassFromString(@"UIGlassEffect");
-        SEL factory = NSSelectorFromString(@"effectWithStyle:");
-        if ([cls respondsToSelector:factory]) {
-            UIVisualEffect *effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, factory, 0);
-            SEL setter = NSSelectorFromString(@"setInteractive:");
-            if ([effect respondsToSelector:setter])
-                ((void (*)(id, SEL, BOOL))objc_msgSend)(effect, setter,
-                                                        interactive && !UIAccessibilityIsReduceMotionEnabled());
-            return effect;
-        }
-    }
-    return [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterial];
-}
-UIButtonConfiguration *TweakBoxButtonConfiguration(BOOL prominent) {
-    if (@available(iOS 26.0, *))
-        if (!UIAccessibilityIsReduceTransparencyEnabled()) {
-            SEL factory =
-                NSSelectorFromString(prominent ? @"prominentGlassButtonConfiguration" : @"glassButtonConfiguration");
-            if ([UIButtonConfiguration respondsToSelector:factory])
-                return ((id (*)(id, SEL))objc_msgSend)(UIButtonConfiguration.class, factory);
-        }
-    return prominent ? UIButtonConfiguration.filledButtonConfiguration
-                     : UIButtonConfiguration.tintedButtonConfiguration;
-}
-UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
+static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
     [bar configureWithTransparentBackground];
     bar.backgroundEffect = nil;
@@ -96,7 +68,7 @@ UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
                                              selector:@selector(appearancePreferenceChanged:)
                                                  name:NSUserDefaultsDidChangeNotification
                                                object:nil];
-    // Semantic foreground stays legible in light/dark appearance and sheets.
+    // 前景色用语义色，深浅外观下都可读。
     self.navigationBar.tintColor = UIColor.labelColor;
 }
 @end

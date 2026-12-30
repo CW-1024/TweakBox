@@ -1,10 +1,10 @@
-// TweakBoxLanguage — 手动语言切换实现。
+// TweakBoxLanguage.m — 手动语言切换实现。
 #import "TweakBoxLanguage.h"
 #import <objc/runtime.h>
 
-NSString *const TweakBoxLanguageKey = @"TweakBoxLanguage";
+static NSString *const TweakBoxLanguageKey = @"TweakBoxLanguage";
 
-NSString *TweakBoxCurrentLanguage(void) {
+static NSString *TweakBoxCurrentLanguage(void) {
     NSString *code = [NSUserDefaults.standardUserDefaults stringForKey:TweakBoxLanguageKey];
     return [code isEqualToString:@"en"] ? @"en" : @"zh-Hans";
 }

@@ -1,6 +1,11 @@
+// TweakBoxDebPackage.m — deb 打包实现。
 #import "TweakBoxDebPackage.h"
 #import "archive.h"
 #import "archive_entry.h"
+
+static NSError *DebError(NSInteger code, NSString *message) {
+    return [NSError errorWithDomain:@"Compiler" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
+}
 
 static void Octal(char *field, size_t length, unsigned long long value) {
     snprintf(field, length, "%0*llo", (int)length - 1, value);
@@ -35,8 +40,7 @@ static void TarRecord(NSMutableData *tar, NSString *path, NSData *contents, BOOL
     [tar increaseLengthBy:padding];
 }
 static void TarEntry(NSMutableData *tar, NSString *path, NSData *contents, BOOL executable, NSMutableSet *directories) {
-    // Package managers and bundle importers need explicit parents, in parent-first order.
-    // Keep directory identity separate from file destinations so a parent is emitted once.
+    // 包管理器需要显式父目录条目（父在前）；目录去重，避免重复发出。
     NSString *parent = @".";
     if (![directories containsObject:parent]) {
         TarRecord(tar, @"./", NSData.data, NO, YES);
@@ -47,8 +51,7 @@ static void TarEntry(NSMutableData *tar, NSString *path, NSData *contents, BOOL 
             continue;
         parent = [parent stringByAppendingPathComponent:component];
         if (![directories containsObject:parent]) {
-            // Type '5' identifies a directory. Omit the optional trailing slash so
-            // TrollFools' TarReader sees resource roots ending exactly in ".bundle".
+            // 类型 '5' 为目录；不加尾随斜杠，保证资源根目录以 ".bundle" 结尾。
             TarRecord(tar, parent, NSData.data, NO, YES);
             [directories addObject:parent];
         }
@@ -60,7 +63,7 @@ static la_ssize_t GzipWrite(struct archive *archive, void *context, const void *
     return (la_ssize_t)length;
 }
 static NSData *GzipTar(NSData *tar, NSError **error) {
-    // Use the system libarchive already linked by TweakBox; no subprocess or new dependency.
+    // 用已链接的系统 libarchive 压缩，不起子进程。
     NSMutableData *compressed = [NSMutableData data];
     struct archive *writer = archive_write_new();
     struct archive_entry *entry = archive_entry_new();
@@ -92,10 +95,7 @@ static NSData *GzipTar(NSData *tar, NSError **error) {
             ok = archive_write_close(writer) == ARCHIVE_OK;
     }
     if (!ok && error)
-        *error = [NSError
-            errorWithDomain:@"Compiler"
-                       code:7
-                   userInfo:@{NSLocalizedDescriptionKey : NSLocalizedString(@"DEB gzip 压缩失败，未生成安装包", nil)}];
+        *error = DebError(7, NSLocalizedString(@"DEB gzip 压缩失败，未生成安装包", nil));
     if (entry)
         archive_entry_free(entry);
     if (writer)
@@ -137,13 +137,6 @@ NSString *TweakBoxControlForScheme(NSString *control, NSString *scheme) {
     [lines addObject:[@"Architecture: " stringByAppendingString:arch]];
     return [[lines componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"];
 }
-NSData *TweakBoxMakeDebPackage(NSData *dylib, NSString *name, NSString *bundleID, NSError **error) {
-    return TweakBoxMakeDebPackageForScheme(dylib, name, bundleID, @"rootless", error);
-}
-NSData *TweakBoxMakeDebPackageForScheme(NSData *dylib, NSString *name, NSString *bundleID, NSString *scheme,
-                                     NSError **error) {
-    return TweakBoxMakeDebPackageForProject(dylib, name, bundleID, scheme, nil, @{}, error);
-}
 NSData *TweakBoxMakeDebPackageForProject(NSData *dylib, NSString *name, NSString *bundleID, NSString *scheme,
                                       NSString *root, NSDictionary *config, NSError **error) {
     NSString *control = [NSString
@@ -158,10 +151,6 @@ NSData *TweakBoxMakeDebPackageForProject(NSData *dylib, NSString *name, NSString
     return TweakBoxMakeDebPackageWithResources(dylib, name, plist, TweakBoxControlForScheme(control, scheme), root, scheme,
                                             config, error);
 }
-NSData *TweakBoxMakeDebPackageWithMetadata(NSData *dylib, NSString *name, NSData *filterPlist, NSString *control,
-                                        NSError **error) {
-    return TweakBoxMakeDebPackageWithResources(dylib, name, filterPlist, control, nil, nil, @{}, error);
-}
 NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSData *filterPlist, NSString *control,
                                          NSString *root, NSString *scheme, NSDictionary *config, NSError **error) {
     NSCharacterSet *bad = [[NSCharacterSet
@@ -170,9 +159,7 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
     if (!dylib.length || !name.length || name.length > 64 ||
         [name rangeOfCharacterFromSet:bad].location != NSNotFound) {
         if (error)
-            *error = [NSError errorWithDomain:@"Compiler"
-                                         code:1
-                                     userInfo:@{NSLocalizedDescriptionKey : NSLocalizedString(@"包名或产物无效", nil)}];
+            *error = DebError(1, NSLocalizedString(@"包名或产物无效", nil));
         return nil;
     }
     id filter = filterPlist ? [NSPropertyListSerialization propertyListWithData:filterPlist
@@ -183,12 +170,7 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
     if (![filter isKindOfClass:NSDictionary.class] || ![filter[@"Filter"] isKindOfClass:NSDictionary.class] ||
         ![filter[@"Filter"] count]) {
         if (error)
-            *error = [NSError
-                errorWithDomain:@"Compiler"
-                           code:2
-                       userInfo:@{
-                           NSLocalizedDescriptionKey : NSLocalizedString(@"过滤 plist 需要非空的 Filter 字典", nil)
-                       }];
+            *error = DebError(2, NSLocalizedString(@"过滤 plist 需要非空的 Filter 字典", nil));
         return nil;
     }
     control = [control stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"];
@@ -204,25 +186,13 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
     for (NSString *key in @[ @"package", @"version", @"architecture", @"maintainer", @"description" ]) {
         if (![fields[key] length]) {
             if (error)
-                *error = [NSError errorWithDomain:@"Compiler"
-                                             code:3
-                                         userInfo:@{
-                                             NSLocalizedDescriptionKey : [NSLocalizedString(@"control 缺少字段：", nil)
-                                                 stringByAppendingString:key]
-                                         }];
+                *error = DebError(3, [NSLocalizedString(@"control 缺少字段：", nil) stringByAppendingString:key]);
             return nil;
         }
     }
     if (![@[ @"iphoneos-arm64", @"iphoneos-arm", @"iphoneos-arm64e" ] containsObject:fields[@"architecture"]]) {
         if (error)
-            *error = [NSError
-                errorWithDomain:@"Compiler"
-                           code:4
-                       userInfo:@{
-                           NSLocalizedDescriptionKey : NSLocalizedString(
-                               @"Architecture 需为 iphoneos-arm64（无根）、iphoneos-arm（有根）或 iphoneos-arm64e（隐根）",
-                               nil)
-                       }];
+            *error = DebError(4, NSLocalizedString(@"Architecture 需为 iphoneos-arm64（无根）、iphoneos-arm（有根）或 iphoneos-arm64e（隐根）", nil));
         return nil;
     }
     if (![control hasSuffix:@"\n"])
@@ -258,24 +228,14 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
     id resources = config[@"resources"];
     if (resources && ![resources isKindOfClass:NSArray.class]) {
         if (error)
-            *error = [NSError errorWithDomain:@"Compiler"
-                                         code:6
-                                     userInfo:@{
-                                         NSLocalizedDescriptionKey :
-                                             NSLocalizedString(@"resources 应为 source/destination 对象数组", nil)
-                                     }];
+            *error = DebError(6, NSLocalizedString(@"resources 应为 source/destination 对象数组", nil));
         return nil;
     }
     for (id resource in resources) {
         if (![resource isKindOfClass:NSDictionary.class] || ![resource[@"source"] isKindOfClass:NSString.class] ||
             ![resource[@"destination"] isKindOfClass:NSString.class]) {
             if (error)
-                *error = [NSError
-                    errorWithDomain:@"Compiler"
-                               code:6
-                           userInfo:@{
-                               NSLocalizedDescriptionKey : NSLocalizedString(@"资源需明确 source 和 destination", nil)
-                           }];
+                *error = DebError(6, NSLocalizedString(@"资源需明确 source 和 destination", nil));
             return nil;
         }
         NSString *source = resource[@"source"], *target = resource[@"destination"],
@@ -283,12 +243,7 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
         BOOL directory = NO;
         if (![NSFileManager.defaultManager fileExistsAtPath:full isDirectory:&directory]) {
             if (error)
-                *error = [NSError errorWithDomain:@"Compiler"
-                                             code:6
-                                         userInfo:@{
-                                             NSLocalizedDescriptionKey : [NSLocalizedString(@"资源不存在：", nil)
-                                                 stringByAppendingString:source]
-                                         }];
+                *error = DebError(6, [NSLocalizedString(@"资源不存在：", nil) stringByAppendingString:source]);
             return nil;
         }
         if (directory) {
@@ -316,12 +271,7 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
         NSDictionary *a = safe ? [NSFileManager.defaultManager attributesOfItemAtPath:full error:nil] : nil;
         if (!safe || ![a[NSFileType] isEqual:NSFileTypeRegular]) {
             if (error)
-                *error = [NSError
-                    errorWithDomain:@"Compiler"
-                               code:6
-                           userInfo:@{
-                               NSLocalizedDescriptionKey : NSLocalizedString(@"资源路径含链接、特殊文件或超出项目", nil)
-                           }];
+                *error = DebError(6, NSLocalizedString(@"资源路径含链接、特殊文件或超出项目", nil));
             return nil;
         }
         BOOL script = [destination hasPrefix:@"DEBIAN/"];
@@ -331,12 +281,7 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
             ![@[ @"preinst", @"postinst", @"prerm", @"postrm", @"extrainst_", @"config", @"triggers", @"conffiles" ]
                 containsObject:[destination substringFromIndex:7]]) {
             if (error)
-                *error = [NSError
-                    errorWithDomain:@"Compiler"
-                               code:6
-                           userInfo:@{
-                               NSLocalizedDescriptionKey : NSLocalizedString(@"DEBIAN 中含未支持的维护文件", nil)
-                           }];
+                *error = DebError(6, NSLocalizedString(@"DEBIAN 中含未支持的维护文件", nil));
             return nil;
         }
         if ([destination hasPrefix:@"var/jb/"])
@@ -362,14 +307,7 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
             [path.lastPathComponent lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 100 ||
             [path.stringByDeletingLastPathComponent lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 154) {
             if (error)
-                *error = [NSError
-                    errorWithDomain:@"Compiler"
-                               code:6
-                           userInfo:@{
-                               NSLocalizedDescriptionKey : NSLocalizedString(
-                                   @"资源重复、目录与文件冲突、路径过长或超过打包限制（单文件 64 MB / 总计 128 MB）",
-                                   nil)
-                           }];
+                *error = DebError(6, NSLocalizedString(@"资源重复、目录与文件冲突、路径过长或超过打包限制（单文件 64 MB / 总计 128 MB）", nil));
             return nil;
         }
         [destinations addObject:key];

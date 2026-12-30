@@ -1,9 +1,4 @@
-// TweakBoxCompilerEngine.m — 离线构建引擎：编译、链接、打包。
-//  - navigationItem/toolbar enable-disable deleted (controller owns UI state);
-//  - lastReport is recorded when report.json is written.
-// Everything else — dlopen/cc1/lld/Logos/SDK fallback/link/pack/sign-verify
-// order, flags, rpaths, failure paths — is verbatim. Do not "improve" it here;
-// behaviour changes belong in a new version with a regression run.
+// TweakBoxCompilerEngine.m — 离线构建引擎：编译、链接与打包。
 #import "TweakBoxCompilerEngine.h"
 #import <ios_system/ios_system.h>
 #import <mach-o/loader.h>
@@ -14,7 +9,6 @@
 #import "TweakBoxDebPackage.h"
 #import "TweakBoxPackageLinking.h"
 #import "TweakBoxOutputNaming.h"
-#import "TweakBoxArchiveImport.h"
 #import "TweakBoxRuntimeDiagnostics.h"
 #import "TweakBoxDependencies.h"
 
@@ -45,9 +39,8 @@ static void TweakBoxLog(FILE *stream, const char *format, ...) {
     fflush(stream);
 }
 
-// LLVM 14 ArrayRef<const char *> is a trivial pointer + size aggregate on both
-// supported ABIs. Call the exported cc1 entry directly to keep driver InitLLVM
-// teardown from invalidating LLVM's process-wide pass registry between sources.
+// LLVM 14 的 ArrayRef 为指针+长度聚合；直接调用 cc1 入口，避免 driver 的
+// InitLLVM 析构使进程级 pass 注册表在源码间失效。
 typedef struct {
     const char *const *data;
     size_t size;
@@ -111,8 +104,7 @@ BOOL TweakBoxBuildIsRunning(void) {
 
 static int RunToolOutput(NSArray<NSString *> *arguments, FILE *input, FILE *log, FILE *errors) {
 #if TARGET_OS_SIMULATOR
-    // Test the real per-source output/mapping pipeline with host-generated Logos
-    // fixtures. This branch is absent from device IPAs, which use embedded Perl.
+    // 模拟器用宿主生成的 Logos 样本走真实流水线；真机走内置 Perl。
     if ([arguments.firstObject isEqual:@"perl"] &&
         [NSProcessInfo.processInfo.arguments containsObject:@"--test-logos-preprocessed"]) {
         NSData *fixture =
@@ -351,7 +343,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
             FILE *output = fopen(generated.fileSystemRepresentation, "w");
             NSString *logos = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"logos/bin/logos.pl"];
             TweakBoxLog(log, "Perl runtime: 5.34.0; bundled iOS modules: %s\n", perlLib.UTF8String);
-            // Logos writes source to stdout; diagnostics use stderr. Keep a separate output file.
+            // Logos 源码走 stdout、诊断走 stderr，输出文件分开。
             NSMutableArray *arguments = [NSMutableArray arrayWithObjects:@"perl", logos, nil];
             NSString *generator = config[@"logosGenerator"];
             if ([@[ @"internal", @"MobileSubstrate", @"libhooker" ] containsObject:generator])
@@ -547,13 +539,11 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             @"-F",
                             [sdk stringByAppendingPathComponent:@"System/Library/Frameworks"]
                         ] mutableCopy];
-                        // Direct cc1 calls bypass Darwin driver defaults. Without a frame
-                        // pointer, ARM64 EH falls back to DWARF FDEs that bundled LLD 14
-                        // misrelocates. Preserve exceptions and emit normal Darwin unwind.
+                        // 直接调用 cc1 绕过 Darwin driver 默认值；保留帧指针与异常，
+                        // 避免内置 LLD 14 错置 DWARF FDE。
                         [arguments addObjectsFromArray:@[ @"-mframe-pointer=non-leaf", @"-funwind-tables=1" ]];
-                        // SDK 26 target autodetection differs from embedded Clang 14. Declare
-                        // our actual iOS device platform explicitly. SubFrameworks holds
-                        // UIUtilities headers imported by the SDK's UIKit public headers.
+                        // SDK 26 目标自动检测与内置 Clang 14 不同，显式声明 iOS 设备平台；
+                        // SubFrameworks 含 UIKit 公开头引用的 UIUtilities 头文件。
                         if ([sdkVersion isEqual:@"26.0"])
                             [arguments addObjectsFromArray:@[
                                 @"-DTARGET_OS_IPHONE=1", @"-DTARGET_OS_IOS=1", @"-DTARGET_OS_MAC=1",
@@ -697,7 +687,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                 break;
                         }
         }
-        // LLVM 14 LLD accepts -arch arm64e but emits ARM64_ALL. Reject it before packaging.
+        // 内置 LLD 接受 -arch arm64e 却生成 ARM64_ALL，打包前拒绝。
         if(!compileFailed&&[cpu isEqual:@"arm64e"]){
                         NSData *linked =
                             [NSData dataWithContentsOfFile:[build stringByAppendingPathComponent:dylibName]];
