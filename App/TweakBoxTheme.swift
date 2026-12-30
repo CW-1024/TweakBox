@@ -1,5 +1,4 @@
-// 主题与统一组件：液态玻璃、空状态、HUD、弹窗、本地化入口。
-
+// TweakBox 主题与统一组件：液态玻璃、空状态、HUD、弹窗、本地化入口。
 import SwiftUI
 
 /// 本地化：中文原文作键，Localizable.xcstrings 提供英文，
@@ -15,13 +14,14 @@ public extension String {
 public enum TweakBoxTheme {
 
     /// 深绿强调色。浅色 #175C4C，深色 #5FB8A2。
-    public static var accent: Color {
-        Color(UIColor { traits in
+    public static var accentUIColor: UIColor {
+        UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(red: 0.37, green: 0.72, blue: 0.64, alpha: 1)
                 : UIColor(red: 0.09, green: 0.36, blue: 0.30, alpha: 1)
-        })
+        }
     }
+    public static var accent: Color { Color(accentUIColor) }
 
     /// 白底卡片面，深色模式用次级分组底。
     public static var cardBackground: Color {
@@ -159,6 +159,12 @@ public extension View {
             .padding(.horizontal, 18)
             .padding(.bottom, 8)
     }
+    /// 列表行统一样式：透明底、无分隔线，insets 为 nil 时保留系统边距。
+    @ViewBuilder
+    func tweakBoxListRow(insets: EdgeInsets? = EdgeInsets()) -> some View {
+        let row = listRowBackground(Color.clear).listRowSeparator(.hidden)
+        if let insets { row.listRowInsets(insets) } else { row }
+    }
 }
 
 /// 全 App 统一空状态：图标加标题加可选说明，居中。
@@ -253,11 +259,7 @@ public extension TweakBoxTheme {
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
         bar.compactAppearance = appearance
-        bar.tintColor = UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.37, green: 0.72, blue: 0.64, alpha: 1)
-                : UIColor(red: 0.09, green: 0.36, blue: 0.30, alpha: 1)
-        }
+        bar.tintColor = accentUIColor
     }
 }
 
@@ -423,61 +425,65 @@ public struct TweakBoxDialogCard: View {
 }
 
 public extension View {
-    /// 输入弹窗（重命名、新建文件夹/空文件）。
-    func tweakBoxTextDialog(title: String, placeholder: String, text: Binding<String>,
-                         confirmTitle: String, isPresented: Binding<Bool>, secure: Bool = false,
-                         onConfirm: @escaping () -> Void) -> some View {
+    /// 弹窗统一浮层：淡遮罩加卡片，dismissOnTap 时点遮罩关闭。
+    private func tweakBoxDialogOverlay<Content: View>(
+        isPresented: Binding<Bool>, dismissOnTap: Bool,
+        @ViewBuilder content: @escaping () -> Content) -> some View {
         overlay {
             if isPresented.wrappedValue {
                 ZStack {
                     Color.black.opacity(0.22).ignoresSafeArea()
-                        .onTapGesture { isPresented.wrappedValue = false }
-                    TweakBoxDialogCard(title: title, text: text, placeholder: placeholder,
-                                    confirmTitle: confirmTitle, secure: secure,
-                                    onCancel: { isPresented.wrappedValue = false },
-                                    onConfirm: { onConfirm(); isPresented.wrappedValue = false })
+                        .onTapGesture {
+                            if dismissOnTap { isPresented.wrappedValue = false }
+                        }
+                    content()
                 }
                 .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
         .animation(.easeInOut(duration: 0.2), value: isPresented.wrappedValue)
+    }
+
+    /// 输入弹窗（重命名、新建文件夹/空文件）。
+    func tweakBoxTextDialog(title: String, placeholder: String, text: Binding<String>,
+                         confirmTitle: String, isPresented: Binding<Bool>, secure: Bool = false,
+                         onConfirm: @escaping () -> Void) -> some View {
+        tweakBoxDialogOverlay(isPresented: isPresented, dismissOnTap: true) {
+            TweakBoxDialogCard(title: title, text: text, placeholder: placeholder,
+                            confirmTitle: confirmTitle, secure: secure,
+                            onCancel: { isPresented.wrappedValue = false },
+                            onConfirm: { onConfirm(); isPresented.wrappedValue = false })
+        }
     }
 
     /// 确认弹窗（删除等，destructive 时确认按钮红色）。
     func tweakBoxConfirmDialog(title: String, message: String = "", confirmTitle: String,
                             destructive: Bool = false, isPresented: Binding<Bool>,
                             onConfirm: @escaping () -> Void) -> some View {
-        overlay {
-            if isPresented.wrappedValue {
-                ZStack {
-                    Color.black.opacity(0.22).ignoresSafeArea()
-                    TweakBoxDialogCard(title: title, message: message,
-                                    confirmTitle: confirmTitle, destructive: destructive,
-                                    onCancel: { isPresented.wrappedValue = false },
-                                    onConfirm: { onConfirm(); isPresented.wrappedValue = false })
-                }
-                .transition(.opacity.combined(with: .scale(scale: 0.96)))
-            }
+        tweakBoxDialogOverlay(isPresented: isPresented, dismissOnTap: false) {
+            TweakBoxDialogCard(title: title, message: message,
+                            confirmTitle: confirmTitle, destructive: destructive,
+                            onCancel: { isPresented.wrappedValue = false },
+                            onConfirm: { onConfirm(); isPresented.wrappedValue = false })
         }
-        .animation(.easeInOut(duration: 0.2), value: isPresented.wrappedValue)
     }
 
     /// 提示弹窗（错误/结果，单按钮）。
     func tweakBoxMessageDialog(title: String, message: String,
                             isPresented: Binding<Bool>) -> some View {
-        overlay {
-            if isPresented.wrappedValue {
-                ZStack {
-                    Color.black.opacity(0.22).ignoresSafeArea()
-                        .onTapGesture { isPresented.wrappedValue = false }
-                    TweakBoxDialogCard(title: title, message: message, confirmTitle: "好",
-                                    showCancel: false,
-                                    onCancel: { isPresented.wrappedValue = false },
-                                    onConfirm: { isPresented.wrappedValue = false })
-                }
-                .transition(.opacity.combined(with: .scale(scale: 0.96)))
-            }
+        tweakBoxDialogOverlay(isPresented: isPresented, dismissOnTap: true) {
+            TweakBoxDialogCard(title: title, message: message, confirmTitle: "好",
+                            showCancel: false,
+                            onCancel: { isPresented.wrappedValue = false },
+                            onConfirm: { isPresented.wrappedValue = false })
         }
-        .animation(.easeInOut(duration: 0.2), value: isPresented.wrappedValue)
+    }
+
+    /// 提示弹窗：message 非空时显示，关闭时清空。
+    func tweakBoxMessageDialog(title: String, message: Binding<String?>) -> some View {
+        tweakBoxMessageDialog(title: title, message: message.wrappedValue ?? "",
+                              isPresented: Binding(
+                                get: { message.wrappedValue != nil },
+                                set: { if !$0 { message.wrappedValue = nil } }))
     }
 }

@@ -1,29 +1,7 @@
-// TweakBoxClassDumpCore.h
-//
-// 头文件导出核心的 C ABI 声明（Rust 静态库）。
-//
-//   int tf_classdump_visit_bytes(const unsigned char *data, size_t len,
-//       void *context,
-//       int (*emit)(const unsigned char *chunk, size_t chunk_len, void *context),
-//       char **error);
-//     Streams one @interface/@end declaration per emit() call. Returns 1 on
-//     success, 0 on failure (with *error set; free with tf_classdump_free).
-//     emit() must return non-zero to continue, 0 to stop.
-//   char *tf_classdump_bytes(const unsigned char *data, size_t len,
-//       char **error);
-//     Whole-output variant. Returns NULL on failure (*error set).
-//     Caller frees a non-NULL return with tf_classdump_free.
-//   void tf_classdump_free(char *value);
-//     Frees strings returned by the two functions above (and *error).
-//     Safe to call with NULL.
-//
-// Limits enforced by the Rust side (bridge/src/lib.rs): input 32 bytes to
-// 4 GB; encrypted images rejected (cryptid != 0); at most 1,000,000
-// declarations; one declaration at most 4 MB; whole output at most 256 MB.
-// The parser only recovers Objective-C metadata; it never loads or executes
-// the image. Standalone protocol definitions and Swift-only declarations are
-// not emitted.
-
+// TweakBoxClassDumpCore.h — 头文件解析核心 C ABI（Rust 静态库）。
+// visit_bytes 逐条回调 @interface 声明，回调返回非零继续、0 停止；
+// 失败时 *error 置位，error 与返回值均用 tf_classdump_free 释放（可传 NULL）。
+// 解析仅恢复 ObjC 元数据，不加载或执行镜像；加密镜像会被拒绝。
 #ifndef TweakBoxClassDumpCore_h
 #define TweakBoxClassDumpCore_h
 
@@ -35,7 +13,6 @@ extern "C" {
 
 int tf_classdump_visit_bytes(const unsigned char *data, size_t len, void *context,
                              int (*emit)(const unsigned char *chunk, size_t chunk_len, void *context), char **error);
-char *tf_classdump_bytes(const unsigned char *data, size_t len, char **error);
 void tf_classdump_free(char *value);
 
 #ifdef __cplusplus

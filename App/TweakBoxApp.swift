@@ -220,8 +220,7 @@ struct TweakBoxSettingsView: View {
         }
     }
 
-    private func toggleRow(icon: String, title: String, subtitle: String,
-                           isOn: Binding<Bool>) -> some View {
+    private func rowLabel(icon: String, title: String, subtitle: String) -> some View {
         HStack(spacing: TweakBoxTheme.rowSpacing) {
             TweakBoxIconBadge(icon)
             VStack(alignment: .leading, spacing: 2) {
@@ -233,6 +232,13 @@ struct TweakBoxSettingsView: View {
                     .foregroundStyle(TweakBoxTheme.secondaryText)
             }
             Spacer()
+        }
+    }
+
+    private func toggleRow(icon: String, title: String, subtitle: String,
+                           isOn: Binding<Bool>) -> some View {
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
+            rowLabel(icon: icon, title: title, subtitle: subtitle)
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .tint(TweakBoxTheme.accent)
@@ -260,16 +266,7 @@ struct TweakBoxSettingsView: View {
 
     private func row(icon: String, title: String, subtitle: String, chevron: Bool) -> some View {
         HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxIconBadge(icon)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Text(subtitle.tweakBoxLocalized)
-                    .font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-            }
-            Spacer()
+            rowLabel(icon: icon, title: title, subtitle: subtitle)
             if chevron { TweakBoxChevron() }
         }
         .padding(.horizontal, TweakBoxTheme.cardPadding)
@@ -278,23 +275,30 @@ struct TweakBoxSettingsView: View {
     }
 }
 
-/// 界面设置子页：分组大卡片内竖着排列跟随系统 / 浅色模式 / 深色模式，选中打勾。
-struct TweakBoxAppearanceSettingsView: View {
-    @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
+/// 单选子页：分组大卡片内竖着排列选项，选中打勾。
+private struct TweakBoxOptionListView: View {
+    struct Option: Identifiable {
+        let id: String
+        let icon: String
+        let title: String
+        let selected: Bool
+        let action: () -> Void
+    }
+    let options: [Option]
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ForEach(Array(TweakBoxAppearance.allCases.enumerated()), id: \.element.id) { index, option in
+                ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                     if index > 0 { Divider().padding(.leading, 68) }
-                    Button { appearanceRaw = option.rawValue } label: {
+                    Button(action: option.action) {
                         HStack(spacing: TweakBoxTheme.rowSpacing) {
                             TweakBoxIconBadge(option.icon)
-                            Text(option.title.tweakBoxLocalized)
+                            Text(option.title)
                                 .font(TweakBoxTheme.titleFont)
                                 .foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer()
-                            if appearanceRaw == option.rawValue {
+                            if option.selected {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.system(size: 20))
                                     .foregroundStyle(TweakBoxTheme.accent)
@@ -315,55 +319,40 @@ struct TweakBoxAppearanceSettingsView: View {
             .frame(maxWidth: .infinity)
         }
         .background(TweakBoxGlassBackground())
-        .navigationTitle("界面设置")
         .navigationBarTitleDisplayMode(.inline)
         .tweakBoxGlassNavigationBar()
     }
 }
 
-/// 语言子页：分组大卡片内竖着排列中文 / English，选中打勾，切换即时生效。
+/// 界面设置子页：跟随系统 / 浅色模式 / 深色模式。
+struct TweakBoxAppearanceSettingsView: View {
+    @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
+
+    var body: some View {
+        TweakBoxOptionListView(options: TweakBoxAppearance.allCases.map { option in
+            .init(id: option.id, icon: option.icon,
+                  title: option.title.tweakBoxLocalized,
+                  selected: appearanceRaw == option.rawValue) {
+                appearanceRaw = option.rawValue
+            }
+        })
+        .navigationTitle("界面设置")
+    }
+}
+
+/// 语言子页：中文 / English，切换即时生效。
 struct TweakBoxLanguageSettingsView: View {
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                ForEach(Array(TweakBoxLanguageOption.allCases.enumerated()), id: \.element.id) { index, option in
-                    if index > 0 { Divider().padding(.leading, 68) }
-                    Button {
-                        languageRaw = option.rawValue
-                        TweakBoxSetLanguage(option.rawValue)
-                    } label: {
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge("globe")
-                            Text(option.title)
-                                .font(TweakBoxTheme.titleFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer()
-                            if languageRaw == option.rawValue {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(TweakBoxTheme.accent)
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
+        TweakBoxOptionListView(options: TweakBoxLanguageOption.allCases.map { option in
+            .init(id: option.id, icon: "globe", title: option.title,
+                  selected: languageRaw == option.rawValue) {
+                languageRaw = option.rawValue
+                TweakBoxSetLanguage(option.rawValue)
             }
-            .padding(.vertical, 6)
-            .tweakBoxGlassCard()
-            .padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.vertical, 12)
-            .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
-            .frame(maxWidth: .infinity)
-        }
-        .background(TweakBoxGlassBackground())
+        })
         .navigationTitle("语言")
-        .navigationBarTitleDisplayMode(.inline)
-        .tweakBoxGlassNavigationBar()
     }
 }
 

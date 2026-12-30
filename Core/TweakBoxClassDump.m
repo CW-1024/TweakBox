@@ -1,17 +1,20 @@
+// TweakBoxClassDump.m — IPA/Mach-O 头文件导出与 ZIP 打包实现。
 #import "TweakBoxDocumentPresentation.h"
 #import "TweakBoxClassDump.h"
-#import <math.h>
+#import "TweakBoxClassDumpCore.h"
 #import <stdatomic.h>
 #import <errno.h>
+#if __has_include(<UIKit/UIKit.h>)
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import "TweakBoxTaskSupport.h"
+#endif
+#import "archive.h"
+#import "archive_entry.h"
+
 static atomic_uint StorageDumpCount;
 BOOL TweakBoxClassDumpIsActive(void) {
     return atomic_load(&StorageDumpCount) > 0;
 }
-#import "archive.h"
-#import "archive_entry.h"
-extern int tf_classdump_visit_bytes(const unsigned char *, size_t, void *,
-                                    int (*)(const unsigned char *, size_t, void *), char **);
-extern void tf_classdump_free(char *);
 static NSError *Error(NSString *s) {
     return [NSError errorWithDomain:@"TweakBox.ClassDump" code:1 userInfo:@{NSLocalizedDescriptionKey : s}];
 }
@@ -464,7 +467,7 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
         progress(1, NSLocalizedString(@"头文件导出完成", nil));
     return index;
 }
-NSDictionary *TweakBoxClassDumpFile(NSString *input, NSString *output, NSProgress *cancel,
+static NSDictionary *TweakBoxClassDumpFile(NSString *input, NSString *output, NSProgress *cancel,
                                  void (^progress)(double, NSString *), NSError **error) {
     atomic_fetch_add(&StorageDumpCount, 1);
     @try {
@@ -477,7 +480,7 @@ NSDictionary *TweakBoxClassDumpFile(NSString *input, NSString *output, NSProgres
         atomic_fetch_sub(&StorageDumpCount, 1);
     }
 }
-BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **error) {
+static BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **error) {
     NSFileManager *fm = NSFileManager.defaultManager;
     if ([fm fileExistsAtPath:zip]) {
         if (error)
@@ -523,116 +526,13 @@ BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **error) {
     return ok;
 }
 static NSString *JobRoot(NSString *jobID) {
-    if (![jobID isKindOfClass:NSString.class] || ![[NSUUID alloc] initWithUUIDString:jobID])
+    if (!TweakBoxDocumentUUID(jobID))
         return nil;
     return [[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject]
         stringByAppendingPathComponent:[@"ClassDump-" stringByAppendingString:jobID]];
 }
-static BOOL RegularInside(NSString *root, NSString *relative, BOOL directory) {
-    NSString *clean = Clean(relative);
-    if (!clean.length || ![clean isEqual:relative])
-        return NO;
-    NSString *p = root;
-    NSArray *parts = clean.pathComponents;
-    for (NSUInteger i = 0; i < parts.count; i++) {
-        p = [p stringByAppendingPathComponent:parts[i]];
-        NSDictionary *a = [NSFileManager.defaultManager attributesOfItemAtPath:p error:nil];
-        NSString *expected = i + 1 == parts.count && !directory ? NSFileTypeRegular : NSFileTypeDirectory;
-        if (![a[NSFileType] isEqual:expected])
-            return NO;
-    }
-    return YES;
-}
-__attribute__((unused)) static NSDictionary *BrowseHeaders(NSString *action, NSDictionary *args, NSString *path, NSString *root,
-                                   NSString *jobID, NSError **error) {
-    if (![action isEqual:@"list"] && ![action isEqual:@"search"]) {
-        if (error)
-            *error = Error(NSLocalizedString(@"操作应为 list、read 或 search", nil));
-        return nil;
-    }
-    BOOL search = [action isEqual:@"search"];
-    NSString *query = [args[@"query"] isKindOfClass:NSString.class] ? args[@"query"] : @"";
-    if (search && (!query.length || query.length > 256)) {
-        if (error)
-            *error = Error(NSLocalizedString(@"搜索文字需要 1–256 个字符", nil));
-        return nil;
-    }
-    if (path.length && !RegularInside(root, path, YES)) {
-        if (error)
-            *error = Error(NSLocalizedString(@"目录不存在", nil));
-        return nil;
-    }
-    NSMutableArray *items = [NSMutableArray new];
-    BOOL limited = NO;
-    NSUInteger scanned = 0, offset = MIN(200000, MAX(0, [args[@"offset"] integerValue])), visited = 0, searchNextLine = 1;
-    NSString *base = path.length ? [root stringByAppendingPathComponent:path] : root;
-    NSDirectoryEnumerator *enumerator = [NSFileManager.defaultManager enumeratorAtPath:base];
-    for (NSString *rel in enumerator) {
-        NSString *fullrel = path.length ? [path stringByAppendingPathComponent:rel] : rel;
-        NSDictionary *a = [NSFileManager.defaultManager attributesOfItemAtPath:[root stringByAppendingPathComponent:fullrel]
-                                                                         error:nil];
-        if ([a[NSFileType] isEqual:NSFileTypeSymbolicLink]) {
-            [enumerator skipDescendants];
-            continue;
-        }
-        if (![rel.pathExtension isEqual:@"h"] && ![fullrel isEqual:@"index.json"])
-            continue;
-        if (!RegularInside(root, fullrel, NO))
-            continue;
-        if (visited++ < offset)
-            continue;
-        if (++scanned > 5000) {
-            limited = YES;
-            visited--;
-            break;
-        }
-        if (!search) {
-            [items addObject:@{@"path" : fullrel, @"bytes" : a[NSFileSize] ?: @0}];
-            if (items.count >= 1000) {
-                limited = YES;
-                break;
-            }
-        } else {
-            NSString *text = [NSString stringWithContentsOfFile:[root stringByAppendingPathComponent:fullrel]
-                                                       encoding:NSUTF8StringEncoding
-                                                          error:nil];
-            NSUInteger line = 0;
-            for (NSString *s in [text componentsSeparatedByString:@"\n"]) {
-                line++;
-                if (visited == offset + 1 && line < MAX(1, [args[@"start_line"] integerValue]))
-                    continue;
-                if ([s rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound) {
-                    [items addObject:@{
-                        @"path" : fullrel,
-                        @"line" : @(line),
-                        @"text" : s.length > 500 ? [s substringToIndex:500] : s
-                    }];
-                    if (items.count >= 100) {
-                        limited = YES;
-                        visited--;
-                        searchNextLine = line + 1;
-                        break;
-                    }
-                }
-            }
-            if (limited)
-                break;
-        }
-    }
-    return @{
-        @"jobID" : jobID,
-        @"items" : items,
-        @"limited" : @(limited),
-        @"scanned_files" : @(scanned),
-        @"next_offset" : @(visited),
-        @"next_line" : @(searchNextLine)
-    };
-    }
 #if __has_include(<UIKit/UIKit.h>)
-#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
-#import "TweakBoxTaskSupport.h"
 @interface TweakBoxClassDumpViewController : UIViewController<UIDocumentPickerDelegate, UITableViewDataSource>
-@property (nonatomic, copy) void (^completion)(NSDictionary *);
 @property (nonatomic, strong) NSProgress *operation;
 @property (nonatomic, strong) UIProgressView *bar;
 @property (nonatomic, strong) UILabel *status;
@@ -795,12 +695,6 @@ __attribute__((unused)) static NSDictionary *BrowseHeaders(NSString *action, NSD
                     : error.localizedDescription;
             strong.navigationItem.rightBarButtonItem.enabled = result != nil;
             [strong.table reloadData];
-            if (result && strong.completion) {
-                NSMutableDictionary *manifest = [result mutableCopy];
-                manifest[@"jobID"] = jobID;
-                manifest[@"outputDirectory"] = out;
-                strong.completion(manifest);
-            }
         });
     });
 }
@@ -859,12 +753,7 @@ __attribute__((unused)) static NSDictionary *BrowseHeaders(NSString *action, NSD
     });
 }
 @end
-UIViewController *TweakBoxClassDumpControllerWithCompletion(void (^completion)(NSDictionary *)) {
-    TweakBoxClassDumpViewController *controller = [TweakBoxClassDumpViewController new];
-    controller.completion = completion;
-    return controller;
-}
 UIViewController *TweakBoxClassDumpController(void) {
-    return TweakBoxClassDumpControllerWithCompletion(nil);
+    return [TweakBoxClassDumpViewController new];
 }
 #endif

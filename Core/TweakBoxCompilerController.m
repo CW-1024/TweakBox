@@ -1,7 +1,6 @@
-// TweakBoxCompilerController.m — 构建界面层：接线引擎与界面状态，构建流水线在 TweakBoxCompilerEngine。
+// TweakBoxCompilerController.m — 构建界面层：连接引擎与界面状态。
 #import "TweakBoxCompilerController.h"
 #import "TweakBoxCompilerEngine.h"
-#import "TweakBoxDocumentPresentation.h"
 #import "TweakBoxArchiveImport.h"
 #import "TweakBoxLinkSupport.h"
 #import "TweakBoxGlassSupport.h"
@@ -13,6 +12,28 @@
 @property (nonatomic, strong) TweakBoxCompilerEngine *engine;
 @property (nonatomic, strong) id archiveTask;
 @property (nonatomic, strong) id buildTask;
+@property (nonatomic) UITextView *console;
+@property (nonatomic) NSString *importedSource;
+@property (nonatomic) NSString *importedProject;
+@property (nonatomic) UIDocumentPickerViewController *activePicker;
+@property (nonatomic) BOOL importInProgress;
+@property (nonatomic) BOOL pickingArchive;
+@property (nonatomic) NSProgress *archiveProgress;
+@property (nonatomic) MBProgressHUD *archiveHUD;
+@property (nonatomic) NSString *archiveWorkRoot;
+@property (nonatomic) NSString *archiveInputPath;
+@property (nonatomic) NSString *archiveProjectName;
+@property (nonatomic) NSString *lastPackage;
+@property (nonatomic) NSString *lastBuild;
+@property (nonatomic) BOOL hasBuilt;
+@property (atomic) BOOL cancelRequested;
+@property (nonatomic) NSString *pendingImportedProject;
+@property (nonatomic, copy) void (^buildCompletion)(BOOL success);
+- (void)importSource;
+- (void)openFilePicker;
+- (void)openArchivePicker;
+- (void)runProof;
+- (void)exportResult;
 @end
 
 @interface TweakBoxLocalFolders : UITableViewController
@@ -176,7 +197,7 @@
 @end
 
 @implementation TweakBoxCompilerController
-@synthesize cancelRequested = _cancelRequested; // setter is overridden below to forward into the engine
+@synthesize cancelRequested = _cancelRequested; // setter 见下方，转发给引擎
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = NSLocalizedString(@"本地编译验证", nil);
@@ -361,7 +382,7 @@
     if (self.activePicker || self.importInProgress)
         return;
     self.pickingArchive = YES;
-    // A generic type also exposes providers' unregistered .7z/.rar types.
+    // 通用类型同时覆盖文件提供方未注册的 .7z/.rar 类型。
     UIDocumentPickerViewController *picker =
         [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeItem ] asCopy:YES];
     picker.allowsMultipleSelection = NO;
@@ -476,7 +497,7 @@
             [self importArchiveURL:urls.firstObject];
         return;
     }
-    // Acquire security scopes immediately; provider work stays on the worker queue.
+    // 立即取得安全作用域；提供方处理留在工作队列。
     [self importURLs:urls];
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentAtURL:(NSURL *)url {
@@ -552,9 +573,7 @@
     }
     self.importInProgress = YES;
     self.archiveTask = TweakBoxTaskBegin(NSLocalizedString(@"导入压缩包", nil));
-    // Keep the security scope alive until coordinated copying has completed.
-    // A false return is valid for URLs already inside the app sandbox; the
-    // coordinated read below remains the authoritative access check.
+    // 安全作用域保持到协调复制完成；沙盒内 URL 返回 false 属正常，以下协调读取为准。
     BOOL scoped = [url startAccessingSecurityScopedResource];
     self.archiveProgress = [NSProgress progressWithTotalUnitCount:1];
     [self afterImportPresentation:^{
@@ -983,7 +1002,6 @@
     TweakBoxCompilerEngine *engine = self.engine;
     engine.importedProject = self.importedProject;
     engine.importedSource = self.importedSource;
-    engine.checkpointCacheDirectory = self.checkpointCacheDirectory;
     self.cancelRequested = NO;
     self.buildTask = TweakBoxTaskBegin(NSLocalizedString(@"编译", nil));
     self.hasBuilt = YES;
@@ -992,17 +1010,10 @@
     engine.statusTextHandler = ^(NSString *text) {
         weakSelf.console.text = text;
     };
-    engine.buildProgress = ^(NSString *label, double fraction) {
-        if (weakSelf.buildProgress)
-            weakSelf.buildProgress(label, fraction);
-    };
-    NSString *projectID = self.projectOutputID;
     __weak TweakBoxCompilerEngine *weakEngine = engine;
     engine.buildCompletion = ^(BOOL success) {
         TweakBoxCompilerEngine *finishedEngine = weakEngine;
         NSString *build = finishedEngine.lastBuild;
-        if (projectID.length && build.length) {
-        }
         typeof(self) strongSelf = weakSelf;
         if (!strongSelf)
             return;
@@ -1023,8 +1034,7 @@
     self.navigationItem.leftBarButtonItem.enabled = NO;
     ((UIBarButtonItem *)self.toolbarItems.firstObject).enabled = NO;
     [engine build];
-    // The engine reserves its output directory synchronously. Callers need it
-    // for the running log and cache metadata, before buildCompletion fires.
+    // 引擎同步预留输出目录，构建完成回调前即可取 lastBuild。
     self.lastBuild = engine.lastBuild;
 }
 @end

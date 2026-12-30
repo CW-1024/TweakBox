@@ -1,25 +1,16 @@
-// TweakBoxCompiler.swift — Swift wrapper over TweakBoxCompilerEngine (ObjC).
-// Swift UI calls only this layer; engine internals and the dlopen
-// toolchain stay on the ObjC side.
-//
-// Threading:
-//  - build(project:options:) must be called from the main actor. It creates
-//    the engine and starts it; the engine itself moves the work onto a
-//    background queue and always calls progress/completion back on the main
-//    thread, so onProgress may update UI directly.
-//  - cancel() may be called from any thread; it only flips the engine's
-//    atomic cancelRequested flag, which the worker loop polls.
+// TweakBoxCompiler.swift — Swift 构建接口，封装 ObjC 构建引擎。
+// 界面只调用这一层；引擎内部与 dlopen 工具链留在 ObjC 侧。
+// 线程：build 在主 actor 调用，引擎在后台队列工作，进度/完成回调回主线程；
+// cancel 可在任意线程调用，只置引擎的 atomic 取消标志。
 
 import Foundation
 
-/// Options for one build. project is the imported project directory
-/// (MobileCompiler.json + sources); source overrides the entry source file
-/// project 为 nil 时作为入口源文件。
+/// 单次构建选项；sourceURL 覆盖入口源文件。
 public struct TweakBoxBuildOptions {
     public var sourceURL: URL?
-    /// nil keeps the manual-build checkpoint policy.
+    /// nil 使用手动构建的检查点命名空间。
     public var checkpointCacheDirectory: URL?
-    /// Called on the main thread (fraction = step / total commands).
+    /// 主线程回调，fraction 为已完成命令占比。
     public var onProgress: ((String, Double) -> Void)?
 
     public init(sourceURL: URL? = nil,
@@ -33,11 +24,11 @@ public struct TweakBoxBuildOptions {
 
 public struct TweakBoxBuildResult {
     public let success: Bool
-    /// Build-<uuid> directory (contains build.log, report.json, artifacts).
+    /// Build-<uuid> 目录，含 build.log、report.json 与产物。
     public let buildDirectory: URL?
-    /// .deb path of the primary scheme, nil when packaging was off.
+    /// 主方案 deb 路径，未打包时为 nil。
     public let packagePath: URL?
-    /// The exact dictionary written to report.json (nil on pre-build failure).
+    /// 写入 report.json 的同一字典，构建前失败时为 nil。
     public let report: [String: Any]?
 
     public init(success: Bool, buildDirectory: URL?, packagePath: URL?, report: [String: Any]?) {
@@ -54,9 +45,7 @@ public final class TweakBoxCompiler {
 
     public init() {}
 
-    /// Builds the project. Returns when the engine calls buildCompletion.
-    /// If a build is already running, returns success=false immediately
-    /// without starting another one.
+    /// 构建项目，引擎完成回调后返回；已有构建在执行时立即返回失败。
     public func build(project: URL, options: TweakBoxBuildOptions = TweakBoxBuildOptions()) async -> TweakBoxBuildResult {
         if TweakBoxBuildIsRunning() {
             return TweakBoxBuildResult(success: false, buildDirectory: nil, packagePath: nil, report: nil)
@@ -70,13 +59,11 @@ public final class TweakBoxCompiler {
         }
         let onProgress = options.onProgress
         engine.buildProgress = { label, fraction in
-            // Already on the main thread (engine dispatches here); calling
-            // the handler directly keeps UI updates on the main actor.
+            // 引擎已切回主线程，可直接更新界面。
             onProgress?(label ?? "", fraction)
         }
-        engine.statusTextHandler = { _ in /* console text stays with the UI shell */ }
-        // Guard against a double resume: the engine calls buildCompletion
-        // exactly once per build, but never trust a callback contract twice.
+        engine.statusTextHandler = { _ in /* 控制台文本由界面层处理 */ }
+        // 防重复 resume：完成回调只应触发一次。
         final class ResumedBox: @unchecked Sendable { var value = false }
         let resumed = ResumedBox()
         let result = await withCheckedContinuation { (continuation: CheckedContinuation<TweakBoxBuildResult, Never>) in
@@ -95,7 +82,7 @@ public final class TweakBoxCompiler {
         return result
     }
 
-    /// Requests cancellation of a running build. Safe from any thread.
+    /// 请求取消正在执行的构建，任意线程可调用。
     public nonisolated func cancel() {
         Task { @MainActor in
             self.engine?.cancelRequested = true

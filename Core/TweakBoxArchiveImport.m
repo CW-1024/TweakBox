@@ -1,3 +1,4 @@
+// TweakBoxArchiveImport.m — 压缩包解压与项目导入实现。
 #import "TweakBoxArchiveImport.h"
 #import "TweakBoxTheosMakefile.h"
 #import "archive.h"
@@ -11,10 +12,10 @@ static const unsigned long long TweakBoxMaxExpanded = 4ULL * 1024 * 1024 * 1024;
 static const unsigned long long TweakBoxMaxFile = 1024ULL * 1024 * 1024;
 static const NSUInteger TweakBoxMaxEntries = 100000;
 
-static NSError *ImportError(NSInteger code, NSString *message) {
+static NSError *ImportError(TweakBoxArchiveErrorCode code, NSString *message) {
     return [NSError errorWithDomain:@"TweakBoxArchive" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
 }
-static BOOL Fail(NSError **error, NSInteger code, NSString *message) {
+static BOOL Fail(NSError **error, TweakBoxArchiveErrorCode code, NSString *message) {
     if (error)
         *error = ImportError(code, message);
     return NO;
@@ -70,7 +71,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
     if (![fm createDirectoryAtURL:destination withIntermediateDirectories:YES attributes:nil error:outError])
         return NO;
     struct archive *reader = archive_read_new();
-    // Only in-process filters: never let libarchive fall back to a child process.
+    // 只用进程内过滤器，不让 libarchive 回退到子进程。
     archive_read_support_filter_none(reader);
     archive_read_support_filter_gzip(reader);
     archive_read_support_filter_bzip2(reader);
@@ -96,7 +97,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
     NSMutableSet *seen = [NSMutableSet new];
     if (archive_read_open_filename(reader, input.path.fileSystemRepresentation, 65536) != ARCHIVE_OK) {
         NSString *message = ArchiveFailure(reader);
-        NSInteger code = ([message.lowercaseString containsString:@"passphrase"] ||
+        TweakBoxArchiveErrorCode code = ([message.lowercaseString containsString:@"passphrase"] ||
                           [message.lowercaseString containsString:@"password"])
                              ? TweakBoxArchivePassword
                              : TweakBoxArchiveInvalid;
@@ -250,7 +251,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             if (close(fd) != 0 && ok)
                 ok = Fail(&failure, TweakBoxArchiveInvalid, NSLocalizedString(@"保存解压文件失败", nil));
             if (ok) {
-                // File data is inert; the app never executes extracted scripts.
+                // 解压出的文件只作数据，不执行其中脚本。
                 [fm setAttributes:@{
                     NSFilePosixPermissions : @(archive_entry_perm(entry) & 0111 ? 0700 : 0600),
                     NSFileModificationDate : [NSDate dateWithTimeIntervalSince1970:archive_entry_mtime(entry)]
@@ -448,7 +449,7 @@ NSArray<NSDictionary *> *TweakBoxArchiveProjects(NSString *root, NSProgress *can
                                  NSLocalizedString(@"压缩包中没有识别到 Objective-C、C/C++ 或 Logos 源码工程", nil));
         return nil;
     }
-    // Remove only a common wrapper directory; keep headers/resources beside sources.
+    // 只去掉共同的包裹目录，源码旁的头文件与资源保留。
     NSString *project = root;
     while (YES) {
         NSMutableArray *useful = [NSMutableArray new];
@@ -705,7 +706,7 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
                     [notes addObject:[NSLocalizedString(@"待手动补充的 Make 变量：", nil) stringByAppendingString:key]];
             config[@"importNotes"] = notes;
         }
-        // Keep metadata as provided. Plain source archives build a dylib by default.
+        // 元数据原样保留；纯源码包默认构建 dylib。
         NSUInteger filterCount = 0;
         for (NSString *file in [fm contentsOfDirectoryAtPath:root error:nil])
             if ([file.pathExtension.lowercaseString isEqual:@"plist"])
