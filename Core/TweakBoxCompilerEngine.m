@@ -412,11 +412,15 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                         : nil;
         NSString *cppSDK = sdk;
         if (sdk && [sdkVersion isEqual:@"26.0"]) {
-            for (NSString *source in projectSources)
+            for (NSString *source in projectSources) {
                 if ([@[ @"mm", @"cpp" ] containsObject:source.pathExtension.lowercaseString]) {
-                    cppSDK = sdk;TweakBoxLog(log,@"C++ headers: SDK 26.0
-");break;}}
-        if(!sdk){
+                    cppSDK = sdk;
+                    TweakBoxLog(log, "C++ headers: SDK 26.0\n");
+                    break;
+                }
+            }
+        }
+        if (!sdk) {
                         TweakBoxLog(log, "BUILD FAILED — SDK: %s\n", sdkError.localizedDescription.UTF8String);
                         NSDictionary *failure = @{
                             @"success" : @NO,
@@ -977,20 +981,19 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
         NSString *text = [NSString stringWithContentsOfFile:logPath encoding:NSUTF8StringEncoding error:nil] ?: @"No log";
         fclose(input); fclose(log);
         dispatch_async(dispatch_get_main_queue(), ^{
-                        TweakBoxScreenAwakeSet(@"build", NO);
-                        if (self.statusTextHandler)
-                            self.statusTextHandler([NSString
-                                stringWithFormat:NSLocalizedString(
-                                                     @"%@ · %lu 个源码\n日志与产物已保存，可导出完整文件。", nil),
-                                                 [report[@"success"] boolValue] ? NSLocalizedString(@"构建成功", nil)
-                                                                                : NSLocalizedString(@"构建失败", nil),
-                                                 (unsigned long)projectSources.count]);
-
-                        self.hasBuilt = NO;
-                        TweakBoxBuildRunning = NO;
-                        if (self.buildCompletion)
-                            self.buildCompletion([report[@"success"] boolValue]);
+            TweakBoxScreenAwakeSet(@"build", NO);
+            if (self.statusTextHandler) {
+                self.statusTextHandler([NSString
+                    stringWithFormat:NSLocalizedString(@"%@ · %lu 个源码\n日志与产物已保存，可导出完整文件。", nil),
+                                     [report[@"success"] boolValue] ? NSLocalizedString(@"构建成功", nil)
+                                                                    : NSLocalizedString(@"构建失败", nil),
+                                     (unsigned long)projectSources.count]);
+            }
+            self.hasBuilt = NO;
+            TweakBoxBuildRunning = NO;
+            if (self.buildCompletion)
+                self.buildCompletion([report[@"success"] boolValue]);
         });
-                });
-        }
-    @end
+    });
+}
+@end
