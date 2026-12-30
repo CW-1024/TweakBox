@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - name: Checkout TweakBox
@@ -30,7 +30,9 @@ jobs:
         run: |
           ls /Applications | grep -i xcode || true
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then echo "Xcode 26 not found"; exit 1; fi
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1); fi
+          if [ -z "$XCODE" ]; then echo "Xcode not found"; exit 1; fi
+          echo "Using $XCODE"
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
 
