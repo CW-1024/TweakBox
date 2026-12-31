@@ -43,7 +43,7 @@ static void ProjectRoots(NSString *projects, NSMutableArray *out) {
                 NSString *entry = Join(container, item);
                 struct stat st;
                 if (lstat(entry.fileSystemRepresentation, &st) == 0 && !S_ISLNK(st.st_mode))
-                    [out addObject:@{@\"path\" : entry, @\"category\" : @\"builds\"}];
+                    [out addObject:@{@"path" : entry, @"category" : @"builds"}];
             }
             continue;
         }
