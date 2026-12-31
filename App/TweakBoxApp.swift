@@ -196,7 +196,7 @@ struct TweakBoxSettingsView: View {
                             chevron: true)
                     }
                     divider
-                    toggleRow(icon: "moon.zzz", title: "后台运行",
+                    toggleRow(icon: "bolt", title: "后台运行",
                               subtitle: "编译、解压、压缩、导出切后台继续", isOn: $backgroundRun)
                     divider
                     toggleRow(icon: "bell", title: "任务通知",
