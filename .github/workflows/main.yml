@@ -52,42 +52,32 @@ jobs:
           mkdir -p Vendor/ios_system.xcframework/ios-arm64/dSYMs
           for d in ClangInclude Include Perl logos SampleLogosGenerated SampleMultiObjectiveC SampleMultiProject SampleObjectiveC SampleProject VendorFrameworks; do cp -R upstream/DylixResources/$d Resources/; done
           cp upstream/DylixResources/commands.plist Resources/
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          mkdir -p /tmp/sdkstage && cp $SDK/SDKSettings.plist /tmp/sdkstage/ || true
-          echo placeholder > /tmp/sdkstage/README.txt
-          (cd /tmp/sdkstage && zip -qr $GITHUB_WORKSPACE/Resources/SDK26.zip .)
+          curl -fL https://github.com/CW-1024/TweakBox/releases/download/sdk26/SDK26.zip -o Resources/SDK26.zip
+          ls -lh Resources/SDK26.zip
+          test "$(stat -f%z Resources/SDK26.zip)" -gt 40000000
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+          targets: aarch64-apple-ios
       - name: Build classdump
         run: |
           set -e
           cargo build --release --manifest-path Vendor/REipa/Cargo.toml -p tweakforge-classdump --target aarch64-apple-ios
-          cargo build --release --manifest-path Vendor/REipa/Cargo.toml -p tweakforge-classdump --target aarch64-apple-ios-sim
           XCF=Vendor/ClassDump/libtweakforge_classdump.xcframework
-          mkdir -p $XCF/ios-arm64 $XCF/ios-arm64-simulator
+          mkdir -p $XCF/ios-arm64
           cp Vendor/REipa/target/aarch64-apple-ios/release/libtweakforge_classdump.a $XCF/ios-arm64/
-          cp Vendor/REipa/target/aarch64-apple-ios-sim/release/libtweakforge_classdump.a $XCF/ios-arm64-simulator/
           python3 - <<'PY'
           import plistlib
           data={
-              'AvailableLibraries': [
-                  {
-                      'LibraryIdentifier': 'ios-arm64',
-                      'LibraryPath': 'libtweakforge_classdump.a',
-                      'SupportedArchitectures': ['arm64'],
-                      'SupportedPlatform': 'ios',
-                  },
-                  {
-                      'LibraryIdentifier': 'ios-arm64-simulator',
-                      'LibraryPath': 'libtweakforge_classdump.a',
-                      'SupportedArchitectures': ['arm64'],
-                      'SupportedPlatform': 'ios',
-                      'SupportedPlatformVariant': 'simulator',
-                  },
-              ],
-              'CFBundlePackageType': 'XFWK',
-              'XCFrameworkFormatVersion': '1.0',
+          'AvailableLibraries': [
+          {
+          'LibraryIdentifier': 'ios-arm64',
+          'LibraryPath': 'libtweakforge_classdump.a',
+          'SupportedArchitectures': ['arm64'],
+          'SupportedPlatform': 'ios',
+          },
+          ],
+          'CFBundlePackageType': 'XFWK',
+          'XCFrameworkFormatVersion': '1.0',
           }
           with open('Vendor/ClassDump/libtweakforge_classdump.xcframework/Info.plist','wb') as f:
               plistlib.dump(data, f)
@@ -95,7 +85,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild -configuration Release -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+          xcodebuild -configuration Release -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -derivedDataPath DerivedData build 2>&1 | tee build.log
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -105,9 +95,9 @@ jobs:
       - name: Package IPA
         run: |
           set -e
-          APP=$(find DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name 'TweakBox.app' -print -quit 2>/dev/null || true)
+          APP=$(find DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name 'TweakBox.app' -print -quit)
           if [ -z "$APP" ]; then
-            APP=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path '*/Build/Products/*/TweakBox.app' -print -quit 2>/dev/null || true)
+            APP=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path '*/Build/Products/*/TweakBox.app' -print -quit)
           fi
           if [ -z "$APP" ]; then
             APP=$(find . -name 'TweakBox.app' -print -quit)
@@ -117,7 +107,9 @@ jobs:
           rm -rf Payload TweakBox.ipa
           mkdir Payload
           cp -R "$APP" Payload/
-          find Payload/TweakBox.app \( -name '*.dylib' -o -name '*.framework' \) -exec codesign --force --sign - {} \; || true; codesign --force --deep --sign - Payload/TweakBox.app; codesign --verify --deep Payload/TweakBox.app; zip -qr TweakBox.ipa Payload
+          codesign --force --deep --sign - Payload/TweakBox.app
+          codesign --verify --deep --verbose=2 Payload/TweakBox.app
+          zip -qr TweakBox.ipa Payload
           ls -lh TweakBox.ipa
       - name: Upload IPA
         uses: actions/upload-artifact@v7
