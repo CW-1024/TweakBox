@@ -175,7 +175,7 @@ struct TweakBoxBuildPreferencesView: View {
         }
     }
 
-    private func cxxTile(_ choice: (label: String, value: String?)) -> some View {
+    private func cxxTile(_ choice: (label: String, value: String)) -> some View {
         Button {
             TweakBoxHaptics.selection()
             pickCxxStandard(choice.value)
