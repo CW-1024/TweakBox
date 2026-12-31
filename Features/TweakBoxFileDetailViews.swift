@@ -341,19 +341,121 @@ extension Notification.Name {
 // MARK: - 分享导入一次性诊断（定位后整块删除）
 
 /// 一次性诊断：接收链路每步追加写 Documents 根目录日志，
-/// 用户分享一次后在文件页打开日志即可定位断在哪一环；
-/// 同时记录 Info.plist 三个文件共享键的实际值，
-/// 判断签名工具开关是否改写。定位完成后整块删除，
-/// 并删各入口的 log 调用。
+/// 用户分享一次后在文件页打开日志即可定位断在哪一环。
+/// 启动时记录签名后实际生效的配置：三个文件共享键、bundle id、
+/// 文档类型、URL scheme、包内扩展是否还在、App Group 容器
+/// 是否可达可写、Documents/Inbox/ShareInbox 实际内容——
+/// 对比签名工具开/关文件访问两次启动的日志，即可看出
+/// 开关改写了什么、沙盒为何只在开启时出现在系统文件 App。
+/// 分享扩展把自己的日志写进共享容器，主 App 扫到时合并进来。
+/// 定位完成后整块删除，并删各入口的 log 调用与扩展侧日志。
 enum TweakBoxIncomingDiag {
+    private static let lock = NSLock()
+
     static func logLaunch() {
+        let fm = FileManager.default
         let info = Bundle.main.infoDictionary ?? [:]
-        log("App 启动；UIFileSharingEnabled=\(String(describing: info["UIFileSharingEnabled"])) "
-            + "LSSupportsOpeningDocumentsInPlace=\(String(describing: info["LSSupportsOpeningDocumentsInPlace"])) "
-            + "UISupportsDocumentBrowser=\(String(describing: info["UISupportsDocumentBrowser"]))")
+        log("App 启动；bundleId=\(Bundle.main.bundleIdentifier ?? "无") "
+            + "显示名=\(info["CFBundleDisplayName"] ?? info["CFBundleName"] ?? "无") "
+            + "版本=\(info["CFBundleShortVersionString"] ?? "?")(\(info["CFBundleVersion"] ?? "?"))")
+        log("三键实际值 UIFileSharingEnabled=\(describe(info["UIFileSharingEnabled"])) "
+            + "LSSupportsOpeningDocumentsInPlace=\(describe(info["LSSupportsOpeningDocumentsInPlace"])) "
+            + "UISupportsDocumentBrowser=\(describe(info["UISupportsDocumentBrowser"]))")
+        // 签名工具可能增删/改写共享相关键：把沾边的键全列出来对比。
+        let related = info.keys.filter {
+            $0.contains("File") || $0.contains("Document")
+                || $0.contains("Supports") || $0.contains("InPlace")
+                || $0.contains("Browser") || $0.contains("Sharing")
+        }.sorted()
+        log("共享相关键: " + (related.isEmpty ? "无" : related.map {
+            "\($0)=\(describe(info[$0]))"
+        }.joined(separator: " ")))
+        if let types = info["CFBundleDocumentTypes"] as? [[String: Any]] {
+            for type in types {
+                log("文档类型 内容=\(type["LSItemContentTypes"] ?? "无") "
+                    + "角色=\(type["CFBundleTypeRole"] ?? "无") "
+                    + "rank=\(type["LSHandlerRank"] ?? "无")")
+            }
+        } else {
+            log("文档类型: 无（CFBundleDocumentTypes 缺失）")
+        }
+        let schemes = (info["CFBundleURLTypes"] as? [[String: Any]] ?? [])
+            .flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        log("URL scheme: \(schemes.isEmpty ? "无" : schemes.joined(separator: ","))")
+        // 包内扩展与描述文件：签名工具剥掉扩展/换描述文件时这里看得出。
+        let bundle = Bundle.main.bundleURL
+        log("包内 PlugIns: \(listing(bundle.appendingPathComponent("PlugIns")))")
+        log("embedded.mobileprovision 存在="
+            + "\(fm.fileExists(atPath: bundle.appendingPathComponent("embedded.mobileprovision").path))")
+        let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        log("Documents=\(documents.path)")
+        log("Documents 内容: \(listing(documents))")
+        log("Inbox 内容: \(listing(documents.appendingPathComponent("Inbox")))")
+        logGroupContainer()
+        mergeExtensionLog()
+    }
+
+    /// App Group 容器可达性：entitlement 被签名剥掉、或签名
+    /// 改了 bundle id 与 group 前缀对不上时 containerURL 为 nil，
+    /// 分享扩展写的文件主 App 就取不到。
+    static func logGroupContainer() {
+        let fm = FileManager.default
+        guard let container = fm.containerURL(
+            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")
+        else {
+            log("App Group 容器: 不可达（containerURL=nil，entitlement 缺失或被剥）")
+            return
+        }
+        let probe = container.appendingPathComponent(".tweakbox-diag-probe")
+        var writable = "可写"
+        do {
+            try Data("probe".utf8).write(to: probe)
+            try fm.removeItem(at: probe)
+        } catch {
+            writable = "不可写: \(error.localizedDescription)"
+        }
+        log("App Group 容器: \(container.path) \(writable)")
+        log("ShareInbox 内容: \(listing(container.appendingPathComponent("ShareInbox")))")
+    }
+
+    /// 分享扩展日志在共享容器根目录：合并进主日志后删源文件，
+    /// 扩展没运行/容器不可达时这里没有新行，本身就是证据。
+    static func mergeExtensionLog() {
+        let fm = FileManager.default
+        guard let container = fm.containerURL(
+            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")
+        else { return }
+        let file = container.appendingPathComponent("TweakBox诊断日志-扩展.txt")
+        guard let text = try? String(contentsOf: file, encoding: .utf8),
+              !text.isEmpty else { return }
+        for line in text.split(separator: "\n") {
+            log("[扩展] \(line)")
+        }
+        try? fm.removeItem(at: file)
+    }
+
+    /// 目录内容清单（最多 30 项）：不存在与为空分开记录。
+    static func listing(_ url: URL) -> String {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: url.path) else { return "不存在" }
+        guard let items = try? fm.contentsOfDirectory(atPath: url.path)
+        else { return "存在但读不了" }
+        if items.isEmpty { return "空" }
+        let names = items.sorted().prefix(30).joined(separator: ", ")
+        return "\(items.count) 项: \(names)"
+    }
+
+    private static func describe(_ value: Any?) -> String {
+        guard let value else { return "缺失" }
+        if let number = value as? NSNumber {
+            return number.boolValue ? "true" : "false"
+        }
+        return String(describing: value)
     }
 
     static func log(_ line: String) {
+        lock.lock()
+        defer { lock.unlock() }
         let documents = FileManager.default.urls(
             for: .documentDirectory, in: .userDomainMask)[0]
         let file = documents.appendingPathComponent("TweakBox诊断日志.txt")
@@ -393,10 +495,12 @@ final class TweakBoxIncomingCenter: ObservableObject {
             .appendingPathComponent("Inbox")
         guard let items = try? fm.contentsOfDirectory(
             at: inbox, includingPropertiesForKeys: nil) else {
-            TweakBoxIncomingDiag.log("扫 Inbox：无 Inbox 或为空")
+            TweakBoxIncomingDiag.log(
+                "扫 Inbox：\(TweakBoxIncomingDiag.listing(inbox))")
             return
         }
-        TweakBoxIncomingDiag.log("扫 Inbox：\(items.count) 项")
+        TweakBoxIncomingDiag.log("扫 Inbox：\(items.count) 项 "
+            + items.map(\.lastPathComponent).joined(separator: ", "))
         for item in items {
             // 系统附带的 .DS_Store 不是用户分享的文件，清掉不导入。
             if item.lastPathComponent == ".DS_Store" {
@@ -412,13 +516,23 @@ final class TweakBoxIncomingCenter: ObservableObject {
     /// 不重复导入。无 App Group 权限时容器为空，静默跳过。
     private func sweepShareInbox() {
         let fm = FileManager.default
-        guard let inbox = fm.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")?
-            .appendingPathComponent("ShareInbox"),
-              let items = try? fm.contentsOfDirectory(
-                at: inbox, includingPropertiesForKeys: nil),
-              !items.isEmpty else { return }
-        TweakBoxIncomingDiag.log("扫 ShareInbox：\(items.count) 项")
+        TweakBoxIncomingDiag.mergeExtensionLog()
+        guard let container = fm.containerURL(
+            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")
+        else {
+            TweakBoxIncomingDiag.log("扫 ShareInbox：容器不可达（containerURL=nil）")
+            return
+        }
+        let inbox = container.appendingPathComponent("ShareInbox")
+        guard let items = try? fm.contentsOfDirectory(
+            at: inbox, includingPropertiesForKeys: nil), !items.isEmpty
+        else {
+            TweakBoxIncomingDiag.log(
+                "扫 ShareInbox：\(TweakBoxIncomingDiag.listing(inbox))")
+            return
+        }
+        TweakBoxIncomingDiag.log("扫 ShareInbox：\(items.count) 项 "
+            + items.map(\.lastPathComponent).joined(separator: ", "))
         for item in items {
             if item.lastPathComponent == ".DS_Store" {
                 try? fm.removeItem(at: item)

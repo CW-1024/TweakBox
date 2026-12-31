@@ -313,11 +313,21 @@ struct TweakBoxApp: App {
 /// 外部文件接收的场景入口：冷启动 URL 在连接选项里，
 /// 热启动走 openURLContexts；Inbox 扫描由根视图启动/回前台统一做。
 final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
+    override init() {
+        super.init()
+        // 诊断：SwiftUI 生命周期下场景代理是否真被实例化，看这行。
+        TweakBoxIncomingDiag.log("入口 scene 代理已实例化")
+    }
+
     func scene(
         _ scene: UIScene, willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
-        TweakBoxIncomingDiag.log("入口 scene willConnect urlContexts=\(connectionOptions.urlContexts.count)")
+        TweakBoxIncomingDiag.log("入口 scene willConnect urlContexts="
+            + "\(connectionOptions.urlContexts.count) "
+            + "userActivities=\(connectionOptions.userActivities.count) urls="
+            + connectionOptions.urlContexts.map(\.url.absoluteString)
+                .joined(separator: ", "))
         for context in connectionOptions.urlContexts {
             TweakBoxIncomingCenter.shared.receive(context.url)
         }
@@ -326,7 +336,8 @@ final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(
         _ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>
     ) {
-        TweakBoxIncomingDiag.log("入口 scene openURLContexts=\(URLContexts.count)")
+        TweakBoxIncomingDiag.log("入口 scene openURLContexts=\(URLContexts.count) urls="
+            + URLContexts.map(\.url.absoluteString).joined(separator: ", "))
         for context in URLContexts {
             TweakBoxIncomingCenter.shared.receive(context.url)
         }
