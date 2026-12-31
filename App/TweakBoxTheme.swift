@@ -1221,7 +1221,7 @@ public extension TweakBoxTheme {
         bar.compactScrollEdgeAppearance = appearance
         bar.tintColor = accentUIColor
         // 剩余 UIKit 控件统一：开关深轨白钮开、灰轨关，分段选中浅灰底，
-        // 进度/滑杆炭黑，工具栏毛玻璃，覆盖 UIKit 托管页与系统键盘工具栏，
+        // 进度/滑杆炭黑，工具栏毛玻璃，覆盖 UIKit 托管页的系统工具栏，
         // 与自绘玻璃组件同一效果，全系统同效果。
         let toggle = UISwitch.appearance()
         toggle.onTintColor = switchOnUIColor
