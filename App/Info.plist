@@ -75,7 +75,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true/>
+	<false/>
 	<key>MinimumOSVersion</key>
 	<string>16.0</string>
 	<key>NSAccentColorName</key>
