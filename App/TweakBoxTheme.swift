@@ -35,31 +35,16 @@ public enum TweakBoxHaptics {
     }
     private static let selectionGenerator = UISelectionFeedbackGenerator()
     private static let lightGenerator = UIImpactFeedbackGenerator(style: .light)
-    private static let mediumGenerator = UIImpactFeedbackGenerator(style: .medium)
-    private static let notificationGenerator = UINotificationFeedbackGenerator()
 
     /// 选择变化：底栏、菜单项、选项、开关、多选勾选。
     public static func selection() {
         guard enabled else { return }
         selectionGenerator.selectionChanged()
     }
-    /// 轻确认：弹窗确认按钮。
+    /// 标准轻反馈：长按菜单、弹窗确认、长任务出结果，别太重。
     public static func light() {
         guard enabled else { return }
         lightGenerator.impactOccurred()
-    }
-    /// 较强提示：长按菜单弹出、破坏性操作确认。
-    public static func medium() {
-        guard enabled else { return }
-        mediumGenerator.impactOccurred()
-    }
-    public static func success() {
-        guard enabled else { return }
-        notificationGenerator.notificationOccurred(.success)
-    }
-    public static func error() {
-        guard enabled else { return }
-        notificationGenerator.notificationOccurred(.error)
     }
 }
 
@@ -757,10 +742,10 @@ public struct TweakBoxTaskHUD: View {
     public init(state: TweakBoxTaskState, onDismiss: (() -> Void)? = nil) {
         self.state = state; self.onDismiss = onDismiss
     }
-    /// 长任务出结果时震动：成功/失败各一次。
+    /// 长任务出结果时轻震一次。
     private func notifyResult(_ result: Bool?) {
-        guard let result else { return }
-        if result { TweakBoxHaptics.success() } else { TweakBoxHaptics.error() }
+        guard result != nil else { return }
+        TweakBoxHaptics.light()
     }
     public var body: some View {
         VStack(spacing: 12) {
@@ -904,9 +889,9 @@ public struct TweakBoxDialogCard: View {
         .onAppear { if text != nil { focused = true } }
     }
 
-    /// 确认时触感反馈：普通确认轻震，破坏性确认较强。
+    /// 确认时标准轻反馈。
     private func confirm() {
-        if destructive { TweakBoxHaptics.medium() } else { TweakBoxHaptics.light() }
+        TweakBoxHaptics.light()
         onConfirm()
     }
 }
@@ -1039,8 +1024,7 @@ public struct TweakBoxGlassMenuCard: View {
                             Divider().padding(.leading, 50).padding(.vertical, 3)
                         }
                         Button {
-                            if item.destructive { TweakBoxHaptics.medium() }
-                            else { TweakBoxHaptics.selection() }
+                            TweakBoxHaptics.selection()
                             onDismiss()
                             DispatchQueue.main.async { item.action() }
                         } label: {
@@ -1129,7 +1113,7 @@ public extension View {
                 .onEnded { _ in
                     guard enabled else { return }
                     TweakBoxLongPressSuppressor.begin()
-                    TweakBoxHaptics.medium()
+                    TweakBoxHaptics.light()
                     action()
                 })
     }
