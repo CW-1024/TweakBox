@@ -396,8 +396,13 @@ final class TweakBoxIncomingCenter: ObservableObject {
             return
         }
         TweakBoxIncomingDiag.log("扫 Inbox：\(items.count) 项")
-        for item in items where item.lastPathComponent != ".DS_Store" {
-            receive(item)
+        for item in items {
+            // 系统附带的 .DS_Store 不是用户分享的文件，清掉不导入。
+            if item.lastPathComponent == ".DS_Store" {
+                try? fm.removeItem(at: item)
+            } else {
+                receive(item)
+            }
         }
     }
 
@@ -417,11 +422,33 @@ final class TweakBoxIncomingCenter: ObservableObject {
         // 文件已被另一路移走时符号链接解析不再生效，
         // 只靠 resolvingSymlinksInPath 会对不上、重复处理并误报失败。
         let sourcePath = Self.canonicalPath(url)
+        let documentsPath = Self.canonicalPath(documents)
+        let inboxPath = Self.canonicalPath(
+            documents.appendingPathComponent("Inbox"))
+        let inInbox = sourcePath.hasPrefix(inboxPath + "/")
         let now = Date()
         handled = handled.filter { now.timeIntervalSince($0.value.date) < 10 }
-        guard handled[sourcePath] == nil else {
-            TweakBoxIncomingDiag.log("判定：去重跳过 \(sourcePath)")
-            return
+        if let previous = handled[sourcePath] {
+            // Inbox 里的文件处理成功后已被移走：同路径又出现
+            // 文件只能是刚分享进来的新一份（同名连发），
+            // 不能按重复送达吞掉，否则文件卡在 Inbox 无提示。
+            let isNewArrival = inInbox && previous.ok
+                && fm.fileExists(atPath: url.path)
+            guard isNewArrival else {
+                TweakBoxIncomingDiag.log("判定：去重跳过 \(sourcePath)")
+                // 上次处理失败的文件还留在 Inbox：去重窗口
+                // 过后自动再扫一次重试，不等下次回前台。
+                if inInbox, !previous.ok,
+                   fm.fileExists(atPath: url.path) {
+                    let wait = 10.5 - now.timeIntervalSince(previous.date)
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + max(wait, 0.5)) { [weak self] in
+                        self?.sweepInbox()
+                    }
+                }
+                return
+            }
+            handled[sourcePath] = nil
         }
         let name = url.lastPathComponent
         TweakBoxIncomingDiag.log("源路径=\(sourcePath) 存在=\(fm.fileExists(atPath: url.path)) 安全作用域=\(scoped)")
@@ -438,13 +465,9 @@ final class TweakBoxIncomingCenter: ObservableObject {
             }
             return
         }
-        let documentsPath = Self.canonicalPath(documents)
-        // 已在 Documents 里（原地打开，含子文件夹）不复制一份副本；
+        // 已在 Documents 里（含子文件夹）不复制一份副本；
         // 系统分享落的 Inbox 副本除外，移到根目录不留双份。
-        let inboxPath = Self.canonicalPath(
-            documents.appendingPathComponent("Inbox"))
-        if sourcePath.hasPrefix(documentsPath + "/"),
-           !sourcePath.hasPrefix(inboxPath + "/") {
+        if sourcePath.hasPrefix(documentsPath + "/"), !inInbox {
             TweakBoxIncomingDiag.log("判定：已在 Documents 内，不拷贝")
             handled[sourcePath] = (now, name, true)
             NotificationCenter.default.post(
@@ -457,10 +480,10 @@ final class TweakBoxIncomingCenter: ObservableObject {
             in: documents, name: name)
         do {
             // 文件、文件夹、包目录同走 copy/move，不按扩展名过滤格式。
-            if sourcePath.hasPrefix(inboxPath + "/") {
+            if inInbox {
                 try fm.moveItem(at: url, to: destination)
             } else {
-                // 原地打开的沙盒外文件/文件夹/包：安全作用域内拷贝进来。
+                // 沙盒外文件/文件夹/包：安全作用域内拷贝进来。
                 // 直拷失败先走文件协调读（等对方写完/物化，
                 // 有沙盒的 App 的 Documents 内文件常需协调），
                 // 再逐项递归拷贝兜底，不只打开 App 没文件。

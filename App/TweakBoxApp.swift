@@ -208,7 +208,12 @@ struct TweakBoxApp: App {
                 TweakBoxIncomingDiag.log("入口 onOpenURL: \(url.path)")
                 TweakBoxIncomingCenter.shared.receive(url)
             }
-            .onAppear { drainIncoming() }
+            // 冷启动先扫 Inbox 再排空提示：分享冷启动时
+            // scenePhase 初值不触发 onChange，只靠它会漏扫。
+            .onAppear {
+                TweakBoxIncomingCenter.shared.sweepInbox()
+                drainIncoming()
+            }
             .onChange(of: incomingCenter.messages) { _ in drainIncoming() }
             .onChange(of: scenePhase) { phase in
                 if phase == .active {
@@ -295,12 +300,11 @@ struct TweakBoxApp: App {
 
 // MARK: - 外部文件接收兜底
 
-/// 场景生命周期下原地打开的文件 URL 只送达场景回调：
-/// SwiftUI onOpenURL 收不到原地打开（有沙盒的 App 分享过来
-/// 静默无提示的根源），AppDelegate 的 open url 也不会被调用。
-/// 场景代理在 Info.plist 的 UIApplicationSceneManifest 里
-/// 注册（configurationForConnecting 在 SwiftUI 下不生效），
-/// 与 onOpenURL、Inbox 扫描在接收中心按源路径去重。
+/// 场景回调是外部文件接收的其中一路：原地打开关闭，
+/// 分享文件由系统先拷进 Documents/Inbox，送达的 URL
+/// 指向 Inbox 副本。场景代理在 Info.plist 的
+/// UIApplicationSceneManifest 里注册，与 onOpenURL、
+/// Inbox 扫描在接收中心按源路径去重，任一路送达即可。
 /// 外部文件接收的场景入口：冷启动 URL 在连接选项里，
 /// 热启动走 openURLContexts，回前台再扫一遍 Inbox。
 final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
