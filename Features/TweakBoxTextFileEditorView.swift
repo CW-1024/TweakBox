@@ -14,15 +14,22 @@ struct TweakBoxFindReplaceView: View {
     @State private var replacement = ""
     @State private var message: String?
     @State private var searchOffset = 0
+    @FocusState private var fieldFocused: Bool
 
     var body: some View {
         Form {
             Section {
                 TextField("查找", text: $query).tweakBoxGlassField()
+                    .submitLabel(.search)
+                    .focused($fieldFocused)
+                    .onSubmit { findNext() }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .tweakBoxListRow(vertical: 5)
                 TextField("替换为", text: $replacement).tweakBoxGlassField()
+                    .submitLabel(.done)
+                    .focused($fieldFocused)
+                    .onSubmit { fieldFocused = false }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .tweakBoxListRow(vertical: 5)

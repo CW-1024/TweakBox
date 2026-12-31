@@ -562,7 +562,7 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 + (void)dialogDismissed;
 @end
 
-@interface TweakBoxGlassDialogController : UIViewController <UIGestureRecognizerDelegate>
+@interface TweakBoxGlassDialogController : UIViewController <UIGestureRecognizerDelegate, UITextFieldDelegate>
 @property (nonatomic, copy) NSString *dialogTitle;
 @property (nonatomic, copy) NSString *dialogMessage;
 @property (nonatomic, copy) NSString *placeholder;
@@ -648,6 +648,9 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
         UITextField *field = [UITextField new];
         field.placeholder = self.placeholder;
         field.secureTextEntry = self.secure;
+        // 键盘回车键「完成」直接确认，与 SwiftUI 弹窗一致。
+        field.returnKeyType = UIReturnKeyDone;
+        field.delegate = self;
         field.font = [UIFont systemFontOfSize:15];
         field.textColor = UIColor.labelColor;
         field.tintColor = TweakBoxAccentColor();
@@ -801,6 +804,11 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
             cancel();
     }];
 }
+- (BOOL)textFieldShouldReturn:(UITextField *)textField {
+    [self confirmTapped];
+    return YES;
+}
+
 - (void)confirmTapped {
     void (^confirm)(NSString *) = self.confirmHandler;
     NSString *text = self.textField.text ?: @"";

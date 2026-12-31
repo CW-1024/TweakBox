@@ -491,6 +491,9 @@ struct TweakBoxPlistNodeEditor: View {
     @State private var dateValue = Date()
     @State private var message: String?
     @State private var showKindMenu = false
+    /// 单行字段（键名/数字值）键盘回车「完成」收键盘，保存走顶栏保存按钮；
+    /// 字符串/Base64 为多行输入，回车换行不动。
+    @FocusState private var fieldFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -530,6 +533,9 @@ struct TweakBoxPlistNodeEditor: View {
     private var keySection: some View {
         Section {
             TextField("键名", text: $keyText).tweakBoxGlassField()
+                .submitLabel(.done)
+                .focused($fieldFocused)
+                .onSubmit { fieldFocused = false }
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .tweakBoxListRow(vertical: 5)
@@ -581,6 +587,9 @@ struct TweakBoxPlistNodeEditor: View {
                 .tweakBoxListRow(vertical: 5)
         case .number:
             TextField("数字值", text: $valueText).tweakBoxGlassField()
+                .submitLabel(.done)
+                .focused($fieldFocused)
+                .onSubmit { fieldFocused = false }
                 .keyboardType(.numbersAndPunctuation)
                 .tweakBoxListRow(vertical: 5)
         case .bool:

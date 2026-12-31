@@ -52,12 +52,6 @@ struct TweakBoxBuildPreferencesView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .fullScreenCover(isPresented: $showCxxPicker) { cxxPicker }
                 .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
-                // 模板输入完成条自绘悬浮，不用系统键盘工具条（其底色无法隐藏）；
-                // safeAreaInset 随键盘升降，聚焦任一模板框时出现，切换焦点不闪烁。
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if focusedPattern != nil { patternDoneBar }
-                }
-                .animation(.easeInOut(duration: 0.25), value: focusedPattern == nil)
                 .onChange(of: focusedPattern) { new in
                     // 失焦时去掉首尾空白并保存；聚焦时滚动到输入框，避免键盘遮挡。
                     if new == nil { trimPattern(.deb); trimPattern(.dylib) }
@@ -182,25 +176,6 @@ struct TweakBoxBuildPreferencesView: View {
         }
     }
 
-    /// 模板输入完成条：与编辑器符号条同款悬浮玻璃胶囊
-    /// （左右留边 18、高 44、圆角 22、栏体渐变加毛玻璃加细白描边加投影），
-    /// 浮在键盘上方，完成在右侧，点击收键盘并保存（失焦去空白保存）。
-    private var patternDoneBar: some View {
-        HStack {
-            Spacer()
-            Button("完成") { focusedPattern = nil }
-                .tweakBoxGlassBarTextButton(prominent: true)
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, 4)
-        .padding(.vertical, 4)
-        .tweakBoxGlassBarSurface(radius: 22)
-        .padding(.horizontal, 18)
-        .padding(.top, 4)
-        .padding(.bottom, 8)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
-    }
-
     // MARK: - C++ 标准选择页
 
     private var cxxPicker: some View {
@@ -302,7 +277,8 @@ struct TweakBoxBuildPreferencesView: View {
         ("roothide", "隐根 · iphoneos-arm64e"),
     ]
 
-    /// 产物文件名模板：框内直接输入，预览实时更新，输入即自动保存。
+    /// 产物文件名模板：框内直接输入，预览实时更新，输入即自动保存；
+    /// 键盘回车键为「完成」，点完成收键盘（失焦去空白保存）。
     private func patternRow(kind: PatternKind, title: String, pattern: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.tweakBoxLocalized)
@@ -312,13 +288,12 @@ struct TweakBoxBuildPreferencesView: View {
                       prompt: Text(placeholder(for: kind))
                           // prompt 要 Text，foregroundStyle 的 Text 版是 iOS 17+，
                           // 部署目标 iOS 16 用 foregroundColor。
-                          .foregroundColor(TweakBoxTheme.secondaryText),
-                      axis: .vertical)
+                          .foregroundColor(TweakBoxTheme.secondaryText))
                 .font(TweakBoxTheme.codeFont)
                 .foregroundStyle(TweakBoxTheme.primaryText)
-                .lineLimit(2)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .submitLabel(.done)
                 .focused($focusedPattern, equals: kind)
                 .onSubmit { focusedPattern = nil }
                 .tweakBoxGlassField()

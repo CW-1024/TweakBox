@@ -475,13 +475,13 @@ struct TweakBoxCreateProjectView: View {
     var body: some View {
         Form {
             Section {
-                field("项目名称", text: $name)
-                field("包标识", text: $package)
+                field("项目名称", text: $name, focus: .name, next: .package)
+                field("包标识", text: $package, focus: .package, next: .author)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                field("作者", text: $author)
-                field("版本", text: $version)
-                field("目标 Bundle ID", text: $target)
+                field("作者", text: $author, focus: .author, next: .version)
+                field("版本", text: $version, focus: .version, next: .target)
+                field("目标 Bundle ID", text: $target, focus: .target, next: nil)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             } header: {
@@ -521,13 +521,22 @@ struct TweakBoxCreateProjectView: View {
         .tweakBoxMessageDialog(title: "创建失败", message: $errorMessage)
     }
 
-    private func field(_ title: String, text: Binding<String>) -> some View {
+    /// 单行字段焦点链：键盘回车「下一个」逐项下移，末项「完成」收键盘
+    /// （创建仍走顶栏创建按钮，回车不直接创建）。
+    private enum Field: Hashable { case name, package, author, version, target }
+    @FocusState private var focusedField: Field?
+
+    private func field(_ title: String, text: Binding<String>,
+                       focus: Field, next: Field?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.tweakBoxLocalized)
                 .font(TweakBoxTheme.secondaryFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
                 .accessibilityHidden(true)
             TextField(title, text: text)
+                .focused($focusedField, equals: focus)
+                .submitLabel(next == nil ? .done : .next)
+                .onSubmit { focusedField = next }
                 .tweakBoxGlassField()
                 .accessibilityLabel(title)
         }

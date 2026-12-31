@@ -20,7 +20,13 @@ struct TweakBoxProjectSettingsView: View {
     @State private var errorMessage: String?
     @State private var loaded = false
     @State private var destination: Destination?
+    @FocusState private var focusedField: Field?
     private enum Destination: Hashable { case build, optimization }
+    /// 单行字段焦点链：键盘回车「下一个」逐项下移，末项「完成」收键盘
+    /// （保存仍走顶栏保存按钮，回车不直接保存）。
+    private enum Field: Hashable {
+        case name, productName, package, version, author, maintainer, description, filterBundles
+    }
 
     private var canSave: Bool { validationError == nil }
 
@@ -41,20 +47,41 @@ struct TweakBoxProjectSettingsView: View {
             }
             Section {
                 TextField("项目名称", text: $name).tweakBoxGlassField()
+                    .focused($focusedField, equals: .name)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .productName }
                     .tweakBoxListRow(vertical: 5)
                 TextField("产物名称", text: $productName).tweakBoxGlassField()
+                    .focused($focusedField, equals: .productName)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .package }
                     .tweakBoxListRow(vertical: 5)
                 TextField("包标识", text: $package).tweakBoxGlassField()
+                    .focused($focusedField, equals: .package)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .version }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .tweakBoxListRow(vertical: 5)
                 TextField("版本", text: $version).tweakBoxGlassField()
+                    .focused($focusedField, equals: .version)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .author }
                     .tweakBoxListRow(vertical: 5)
                 TextField("作者", text: $author).tweakBoxGlassField()
+                    .focused($focusedField, equals: .author)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .maintainer }
                     .tweakBoxListRow(vertical: 5)
                 TextField("维护者", text: $maintainer).tweakBoxGlassField()
+                    .focused($focusedField, equals: .maintainer)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .description }
                     .tweakBoxListRow(vertical: 5)
                 TextField("描述", text: $description).tweakBoxGlassField()
+                    .focused($focusedField, equals: .description)
+                    .submitLabel(ambiguousFilter ? .done : .next)
+                    .onSubmit { focusedField = ambiguousFilter ? nil : .filterBundles }
                     .tweakBoxListRow(vertical: 5)
             } header: {
                 TweakBoxSectionTitle("工程元数据")
@@ -69,6 +96,9 @@ struct TweakBoxProjectSettingsView: View {
                     .tweakBoxListRow(vertical: 5)
                 } else {
                     TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles)
+                        .focused($focusedField, equals: .filterBundles)
+                        .submitLabel(.done)
+                        .onSubmit { focusedField = nil }
                         .tweakBoxGlassField()
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
