@@ -166,12 +166,12 @@ struct TweakBoxApp: App {
                 .tag(TweakBoxTab.settings)
                 .toolbar(.hidden, for: .tabBar)
             }
-            // 悬浮胶囊底栏叠在各 Tab 预留的底部留白里；
-            // 自绘菜单/弹窗/HUD 呈现或键盘弹起时隐藏，
-            // 不盖菜单底部、不浮在键盘上方。
+            // 悬浮胶囊底栏固定叠在各 Tab 预留的底部留白里：
+            // 菜单面板排在底栏上方、弹窗/HUD 居中，底栏不躲开；
+            // 只在键盘弹起时隐藏，不浮在键盘上方。
             .overlay(alignment: .bottom) {
-                // 底栏常驻层级只做显隐：退场动画期间关掉点按，
-                // 不让贴底菜单的点按穿到底栏切 Tab。
+                // 底栏常驻固定：浮层期间关掉点按，
+                // 不让菜单/弹窗的点按穿到底栏切 Tab。
                 TweakBoxFloatingTabBar(selection: $selection) { tab in
                     // 点当前 Tab 回该 Tab 主界面。
                     switch tab {
@@ -182,9 +182,11 @@ struct TweakBoxApp: App {
                 }
                 .opacity(overlayState.hidesTabBar ? 0 : 1)
                 .offset(y: overlayState.hidesTabBar ? 90 : 0)
-                .allowsHitTesting(!overlayState.hidesTabBar)
+                .allowsHitTesting(!overlayState.hidesTabBar && !overlayState.locksTabBar)
             }
             .animation(TweakBoxTheme.glassFade, value: overlayState.hidesTabBar)
+            // 左滑展开后点任意空白处（列表、搜索栏、工具栏、底栏）自动还原。
+            .tweakBoxCloseSwipeOnTap()
             .onOpenURL { url in
                 guard url.isFileURL else { return }
                 // 先接收文件（receive 内发通知刷新列表），

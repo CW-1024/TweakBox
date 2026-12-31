@@ -3,13 +3,16 @@ import SwiftUI
 
 // MARK: - 浮层状态与触感
 
-/// 全局浮层状态：自绘菜单 / 弹窗 / HUD 呈现或键盘弹起时隐藏悬浮底栏，
-/// 避免底栏盖住菜单底部、浮在键盘上方。浮层出现/消失时计数增减，
-/// 嵌套浮层（如菜单里再弹确认框）全部关闭后才恢复底栏。
+/// 全局浮层状态：悬浮底栏固定不动，自绘菜单面板排在底栏上方，
+/// 弹窗 / HUD 居中呈现，底栏只在键盘弹起时隐藏（不浮在键盘上方）。
+/// 浮层期间底栏关掉点按，菜单点按不穿到底栏切 Tab；
+/// 浮层出现/消失时计数增减，嵌套浮层全部关闭后才恢复点按。
 public final class TweakBoxOverlayState: ObservableObject {
     @Published public private(set) var presentedCount = 0
     @Published public private(set) var keyboardVisible = false
-    public var hidesTabBar: Bool { presentedCount > 0 || keyboardVisible }
+    public var hidesTabBar: Bool { keyboardVisible }
+    /// 浮层呈现期间底栏保持可见但不可点。
+    public var locksTabBar: Bool { presentedCount > 0 }
 
     public init() {
         let center = NotificationCenter.default
@@ -34,7 +37,7 @@ public final class TweakBoxOverlayState: ObservableObject {
 
     /// 自绘浮层只盖页面内容，系统导航栏在它之上仍可点：
     /// 浮层期间锁住所有导航栏与侧滑返回，避免返回/工具栏
-    /// 在浮层下再开一层或把浮层留在旧页。底栏由 hidesTabBar 处理。
+    /// 在浮层下再开一层或把浮层留在旧页。底栏固定可见、由 locksTabBar 关点按。
     private func applyNavigationLock() {
         let locked = presentedCount > 0
         DispatchQueue.main.async {
@@ -82,7 +85,7 @@ public enum TweakBoxHaptics {
     }
 }
 
-/// 浮层登记：出现时计数加一、消失时减一，底栏据此隐藏/恢复。
+/// 浮层登记：出现时计数加一、消失时减一，底栏据此关/恢复点按。
 private struct TweakBoxOverlayTracker: ViewModifier {
     @EnvironmentObject private var overlay: TweakBoxOverlayState
     var resignKeyboard = false

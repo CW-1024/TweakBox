@@ -283,11 +283,14 @@ public struct TweakBoxGlassMenuCard: View {
     var subtitle: String = ""
     let items: [TweakBoxGlassMenuItem]
     let onDismiss: () -> Void
+    /// 行区最大高度，由浮层按可用空间传入。
+    var maxHeight: CGFloat = 400
     @Environment(\.colorScheme) private var scheme
     public init(title: String, subtitle: String = "",
-                items: [TweakBoxGlassMenuItem], onDismiss: @escaping () -> Void) {
+                items: [TweakBoxGlassMenuItem], maxHeight: CGFloat = 400,
+                onDismiss: @escaping () -> Void) {
         self.title = title; self.subtitle = subtitle
-        self.items = items; self.onDismiss = onDismiss
+        self.items = items; self.maxHeight = maxHeight; self.onDismiss = onDismiss
     }
     public var body: some View {
         VStack(spacing: 0) {
@@ -356,7 +359,10 @@ public struct TweakBoxGlassMenuCard: View {
                 }
                 .padding(.vertical, 6)
             }
-            .frame(maxHeight: 400)
+            .scrollIndicators(.visible)
+            // 行区限高随可用空间：长屏多露几行，横屏/小屏不把标题顶出屏幕；
+            // 超出部分在卡内滚动，滚动条提示还有更多项（如底部删除）。
+            .frame(maxHeight: maxHeight)
         }
         .frame(maxWidth: 430)
         .background {
@@ -383,25 +389,36 @@ private struct TweakBoxGlassMenuRowStyle: ButtonStyle {
 }
 
 public extension View {
-    /// 自绘玻璃菜单浮层：淡遮罩点外关闭，卡片贴底弹出，
+    /// 自绘玻璃菜单浮层：淡遮罩点外关闭，卡片从底部弹出，
     /// 与弹窗、通知 HUD 同一套毛玻璃风格，全系统同效果。
+    /// aboveTabBar 时卡片排在固定悬浮底栏上方（底栏不躲开）；
+    /// 全屏页没有底栏，卡片贴安全区底部。
+    /// 不忽略底部安全区：忽略后浮层整体下移，
+    /// 卡片底部会被推出屏幕、最后一项被裁切。
     func tweakBoxGlassMenu(isPresented: Binding<Bool>, title: String,
-                           subtitle: String = "",
+                           subtitle: String = "", aboveTabBar: Bool = true,
                            items: [TweakBoxGlassMenuItem]) -> some View {
         overlay {
             if isPresented.wrappedValue {
-                ZStack(alignment: .bottom) {
-                    Color.black.opacity(0.24).ignoresSafeArea()
-                        .onTapGesture { isPresented.wrappedValue = false }
-                    TweakBoxGlassMenuCard(title: title, subtitle: subtitle, items: items) {
-                        isPresented.wrappedValue = false
+                GeometryReader { geometry in
+                    ZStack(alignment: .bottom) {
+                        Color.black.opacity(0.24).ignoresSafeArea()
+                            .onTapGesture { isPresented.wrappedValue = false }
+                        TweakBoxGlassMenuCard(
+                            title: title, subtitle: subtitle, items: items,
+                            maxHeight: min(560, max(192, geometry.size.height
+                                - (aboveTabBar ? TweakBoxTheme.tabBarClearance : 0)
+                                - 150))) {
+                            isPresented.wrappedValue = false
+                        }
+                        .padding(.bottom, aboveTabBar
+                                 ? TweakBoxTheme.tabBarClearance + 2 : 18)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                    .padding(.bottom, 18)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
                 .tweakBoxTrackOverlay(resignKeyboard: true)
                 .zIndex(10)
-                .ignoresSafeArea(.container, edges: .bottom)
                 .onDisappear { TweakBoxLongPressSuppressor.clear() }
             }
         }
@@ -534,6 +551,14 @@ public struct TweakBoxSwipeAction: Identifiable {
 }
 
 public extension View {
+    /// 左滑展开后点列表空白处（或任意行）自动还原：
+    /// 与行点按并行识别，不拦截行本身的点按与操作块按钮。
+    func tweakBoxCloseSwipeOnTap() -> some View {
+        simultaneousGesture(TapGesture().onEnded {
+            NotificationCenter.default.post(name: .tweakBoxSwipeOpened, object: "")
+        })
+    }
+
     /// 自绘左滑：行卡左移露出圆角玻璃操作块，替代系统 swipeActions
     /// 的全高方块色块（与玻璃行卡圆角、边距、语义色都不搭，
     /// 且根 tint 会把删除的红色盖成蓝色）。id 区分行，展开一行收起其他行；
@@ -609,7 +634,11 @@ private struct TweakBoxSwipeActions: ViewModifier {
                     // 在已展开行上竖滑滚动时顺手收起。
                     horizontal = abs(value.translation.width) >= abs(value.translation.height)
                     dragBase = offset
-                    if horizontal == false { close() }
+                    if horizontal == false {
+                        // 任意行竖滑滚动都收起已展开的左滑，与系统列表一致。
+                        NotificationCenter.default.post(
+                            name: .tweakBoxSwipeOpened, object: "")
+                    }
                 }
                 guard horizontal == true, let base = dragBase else { return }
                 let proposed = base + value.translation.width

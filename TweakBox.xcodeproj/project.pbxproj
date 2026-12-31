@@ -41,6 +41,8 @@
 		FF3FA184E03E38BCC0A50314 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 88F63BECBA75A00C1A8A8CB6;};
 		89D591DE4A38CA3838722233 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = E35237E8C163FBFE6286B031;};
 		FC557ECEA65AF28E70BF2DBF /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = D89A82520D27E02D398F13FA;};
+		A41D63F067C99C7E68E26C03 /* extraCommandsDictionary.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4533DFA8E16EDB55C4DCB759;};
+		F75296C0C9689AF6092684AB /* commandDictionary.plist in Resources */ = {isa = PBXBuildFile; fileRef = 1C546DC8CE08980E89B507CD;};
 		BC6A0012EA5B4C654FAC7427 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = DF731B5A226B4EB119C013B6;};
 		B32288AC6050AF27FC56323A /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = B743A1127B90756638355DDB;};
 		426C43448346D22E16BDC05D /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 84B05EBBF902CD6C5852875B;};
@@ -103,6 +105,8 @@
 		88F63BECBA75A00C1A8A8CB6 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = file; name = "SDK26.zip"; path = "Resources/SDK26.zip"; sourceTree = "<group>";};
 		E35237E8C163FBFE6286B031 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "SDK26Resource.plist"; path = "Resources/SDK26Resource.plist"; sourceTree = "<group>";};
 		D89A82520D27E02D398F13FA /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "commands.plist"; path = "Resources/commands.plist"; sourceTree = "<group>";};
+		4533DFA8E16EDB55C4DCB759 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "extraCommandsDictionary.plist"; path = "Resources/extraCommandsDictionary.plist"; sourceTree = "<group>";};
+		1C546DC8CE08980E89B507CD /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "commandDictionary.plist"; path = "Resources/commandDictionary.plist"; sourceTree = "<group>";};
 		DF731B5A226B4EB119C013B6 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ClangInclude; path = "Resources/ClangInclude"; sourceTree = "<group>";};
 		B743A1127B90756638355DDB /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Include; path = "Resources/Include"; sourceTree = "<group>";};
 		84B05EBBF902CD6C5852875B /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Perl; path = "Resources/Perl"; sourceTree = "<group>";};
@@ -247,6 +251,8 @@
 				88F63BECBA75A00C1A8A8CB6,
 				E35237E8C163FBFE6286B031,
 				D89A82520D27E02D398F13FA,
+				1C546DC8CE08980E89B507CD,
+				4533DFA8E16EDB55C4DCB759,
 				DF731B5A226B4EB119C013B6,
 				B743A1127B90756638355DDB,
 				84B05EBBF902CD6C5852875B,
@@ -403,6 +409,8 @@
 				FF3FA184E03E38BCC0A50314,
 				89D591DE4A38CA3838722233,
 				FC557ECEA65AF28E70BF2DBF,
+				F75296C0C9689AF6092684AB,
+				A41D63F067C99C7E68E26C03,
 				BC6A0012EA5B4C654FAC7427,
 				B32288AC6050AF27FC56323A,
 				426C43448346D22E16BDC05D,

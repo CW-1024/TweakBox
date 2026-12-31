@@ -14,6 +14,9 @@
 
 #pragma mark - 工具进程
 
+/// 日志 %s 参数判空：Darwin printf 遇 NULL 直接崩，错误对象未赋值时也不能带走构建。
+#define TBUTF8(text) ((text).UTF8String ?: "unknown")
+
 static void TweakBoxLog(FILE *stream, const char *format, ...) {
     if (!stream)
         return;
@@ -128,7 +131,7 @@ static int RunToolOutput(NSArray<NSString *> *arguments, FILE *input, FILE *log,
         stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.framework/%@", name, name]];
     void *handle = dlopen(path.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
     if (!handle) {
-        TweakBoxLog(log, "%s\n", dlerror());
+        TweakBoxLog(log, "%s\n", dlerror() ?: "unknown error");
         return 127;
     }
     ToolInvocation call = {.entry = dlsym(handle, "main"),
@@ -140,7 +143,7 @@ static int RunToolOutput(NSArray<NSString *> *arguments, FILE *input, FILE *log,
     if ([name isEqualToString:@"clang"]) {
         call.cc1 = dlsym(handle, "_Z8cc1_mainN4llvm8ArrayRefIPKcEES2_Pv");
         if (!call.cc1) {
-            fprintf(errors, "Missing LLVM 14 cc1 entry: %s\n", dlerror());
+            fprintf(errors, "Missing LLVM 14 cc1 entry: %s\n", dlerror() ?: "unknown error");
             return 127;
         }
         fprintf(errors, "clang entry: cc1_main (preserve LLVM global state)\n");
@@ -158,14 +161,20 @@ static int RunToolOutput(NSArray<NSString *> *arguments, FILE *input, FILE *log,
         fprintf(errors, "lld entry: macho::link (canExitEarly=false)\n");
     }
     if (!call.entry) {
-        fprintf(errors, "Missing compiler entry: %s\n", dlerror());
+        fprintf(errors, "Missing compiler entry: %s\n", dlerror() ?: "unknown error");
         return 127;
     }
     call.argv = calloc(arguments.count + 1, sizeof(char *));
     for (NSUInteger i = 0; i < arguments.count; i++)
         call.argv[i] = strdup(arguments[i].UTF8String);
+    // 内嵌 clang/lld/perl 递归深，次线程默认栈（约 512 KB）容易溢出闪退；
+    // 工具线程单独给大栈，虚拟内存按需提交，不常驻占用。
+    pthread_attr_t attributes;
+    pthread_attr_init(&attributes);
+    pthread_attr_setstacksize(&attributes, 64 * 1024 * 1024);
     pthread_t worker;
-    int creation = pthread_create(&worker, NULL, InvokeTool, &call);
+    int creation = pthread_create(&worker, &attributes, InvokeTool, &call);
+    pthread_attr_destroy(&attributes);
     if (creation == 0)
         pthread_join(worker, NULL);
     else
@@ -179,6 +188,15 @@ static int RunTool(NSArray<NSString *> *arguments, FILE *input, FILE *log) {
     return RunToolOutput(arguments, input, log, log);
 }
 
+/// 项目内相对路径：标准化后按前缀截取，不在项目内时退回文件名，
+/// 避免根目录带尾斜杠或含符号链接时按长度截取越界。
+static NSString *RelativeProjectPath(NSString *root, NSString *path) {
+    NSString *base = root.stringByStandardizingPath;
+    NSString *full = path.stringByStandardizingPath;
+    if ([full hasPrefix:[base stringByAppendingString:@"/"]])
+        return [full substringFromIndex:base.length + 1];
+    return path.lastPathComponent;
+}
 static NSString *ProjectPath(NSString *root, NSString *relative) {
     if (![relative isKindOfClass:NSString.class] || relative.isAbsolutePath)
         return nil;
@@ -349,6 +367,12 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
             else if (![config[@"libraries"] containsObject:@"blackjack"])
                 config[@"libraries"] = [(config[@"libraries"] ?: @[]) arrayByAddingObject:@"blackjack"];
         }
+        // ios_system 初始化必读命令字典，缺失会让命令表为 nil 并在日志处抛异常闪退；
+        // 资源不全时在编译前明确报错，不进工具链。
+        if (!preflightError &&
+            (![NSBundle.mainBundle pathForResource:@"commandDictionary" ofType:@"plist"] ||
+             ![NSBundle.mainBundle pathForResource:@"commands" ofType:@"plist"]))
+            preflightError = NSLocalizedString(@"构建资源不完整，请重新安装应用后再试。", nil);
         if (!preflightError && [config[@"package"] boolValue]) {
             NSUInteger plistCount = 0;
             for (NSString *file in [NSFileManager.defaultManager contentsOfDirectoryAtPath:projectDirectory
@@ -398,14 +422,19 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
         ios_setStreams(input, log, log);
         NSError *registrationError = addCommandList([[NSBundle mainBundle] pathForResource:@"commands"
                                                                                     ofType:@"plist"]);
-        TweakBoxLog(log, "registration: %s\n", registrationError.description.UTF8String ?: "OK");
+        TweakBoxLog(log, "registration: %s\n",
+                    registrationError ? TBUTF8(registrationError.description) : "OK");
         for (NSString *name in @[ @"libLLVM", @"clang", @"lld" ]) {
             NSString *path = [NSBundle.mainBundle.privateFrameworksPath
                 stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.framework/%@", name, name]];
             void *handle = dlopen(path.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
-            TweakBoxLog(log, "%s: %s\n", name.UTF8String, handle ? "loaded" : dlerror());
+            TweakBoxLog(log, "%s: %s\n", name.UTF8String, handle ? "loaded" : (dlerror() ?: "unknown error"));
         }
-        TweakBoxLog(log, "commands=%s\n", commandsAsString().UTF8String);
+        @try {
+            TweakBoxLog(log, "commands=%s\n", TBUTF8(commandsAsString()));
+        } @catch (NSException *exception) {
+            TweakBoxLog(log, "commands=(unavailable: %s)\n", TBUTF8(exception.reason));
+        }
         fflush(log);
         for (NSUInteger logosIndex = 0; logosIndex < originalSources.count; logosIndex++) {
             if (self.cancelRequested) {
@@ -433,7 +462,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
             if (output)
                 fclose(output);
             TweakBoxLog(log, "Logos exit=%d\n", status);
-            NSString *originalRelative = [original substringFromIndex:projectDirectory.length + 1];
+            NSString *originalRelative = RelativeProjectPath(projectDirectory, original);
             [logosResults addObject:@{
                 @"source" : originalRelative,
                 @"generated" : generated.lastPathComponent,
@@ -501,7 +530,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                 "not guaranteed.\n");
         }
         if (!sdk) {
-                        TweakBoxLog(log, "BUILD FAILED — SDK: %s\n", sdkError.localizedDescription.UTF8String);
+                        TweakBoxLog(log, "BUILD FAILED — SDK: %s\n", TBUTF8(sdkError.localizedDescription));
                         NSDictionary *failure = @{
                             @"success" : @NO,
                             @"execution" : @"embedded iOS frameworks",
@@ -545,7 +574,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                         debName = TweakBoxVariantOutputFilename(debPattern, @"deb", namingContext, packageSchemes,
                                                              packageScheme, &namingError);}
         if(!dylibName||!debName){
-                        TweakBoxLog(log, "output naming error: %s\n", namingError.localizedDescription.UTF8String);
+                        TweakBoxLog(log, "output naming error: %s\n", TBUTF8(namingError.localizedDescription));
                         TweakBoxLog(log, "BUILD FAILED — output naming; duration=%.2fs\n",
                                  NSProcessInfo.processInfo.systemUptime - startedUptime);
                         fflush(log);
@@ -699,7 +728,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                         [commands addObject:arguments];
                         [objects addObject:object];
                         [compileSources
-                            addObject:[originalSources[index] substringFromIndex:projectDirectory.length + 1]];
+                            addObject:RelativeProjectPath(projectDirectory, originalSources[index])];
         }
         NSMutableArray *link = [@[@"ld64.lld", @"-dylib", @"-arch", cpu, @"-platform_version", @"ios", minimum, sdkVersion, @"-syslibroot", sdk, @"-lSystem", @"-lobjc", @"-lc++", @"-framework", @"Foundation", @"-framework", @"UIKit", @"-F", projectDirectory, @"-F", vendorFrameworks, @"-F", [sdk stringByAppendingPathComponent:@"System/Library/Frameworks"], @"-F", [sdk stringByAppendingPathComponent:@"System/Library/PrivateFrameworks"], @"-L", projectDirectory, @"-L", [sdk stringByAppendingPathComponent:@"usr/lib"], @"-rpath", [packageScheme isEqual:@"rootless"]?@"/var/jb/Library/Frameworks":[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/Frameworks":@"/Library/Frameworks", @"-undefined", @"dynamic_lookup", @"-install_name", [NSString stringWithFormat:[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/%@.dylib":@"@rpath/%@.dylib", tweakName]] mutableCopy];
         link = [TweakBoxPackageLinkArguments(link, packageScheme, vendorFrameworks, tweakName) mutableCopy];
@@ -819,7 +848,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
         if(toolSuccess && !TweakBoxValidateDylibSignature([NSData dataWithContentsOfFile:[build stringByAppendingPathComponent:dylibName]], &symbolError)) {
                         toolSuccess = NO;
                         TweakBoxLog(log, NSLocalizedString(@"签名验证失败：%s\n", nil).UTF8String,
-                                 symbolError.localizedDescription.UTF8String);
+                                 TBUTF8(symbolError.localizedDescription));
                         [NSFileManager.defaultManager removeItemAtPath:[build stringByAppendingPathComponent:dylibName]
                                                                  error:nil]; }
         NSMutableDictionary *report = [@{@"execution": @"embedded iOS frameworks", @"commands": results, @"logos":logosResults, @"sourceCount":@(projectSources.count), @"success":@NO, @"projectName":tweakName,@"packageScheme":packageScheme,@"cpuArchitecture":cpu,@"sdkVersion":sdkVersion,@"deploymentTarget":minimum} mutableCopy];
@@ -884,6 +913,14 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                 NSUInteger pathIndex = [variantLink indexOfObject:@"-rpath"],
                                            installIndex = [variantLink indexOfObject:@"-install_name"],
                                            outputIndex = [variantLink indexOfObject:@"-o"];
+                                if (pathIndex == NSNotFound || installIndex == NSNotFound ||
+                                    outputIndex == NSNotFound ||
+                                    MAX(MAX(pathIndex, installIndex), outputIndex) + 1 >= variantLink.count) {
+                                    allPassed = NO;
+                                    report[@"packageError"] =
+                                        NSLocalizedString(@"链接参数不完整", nil);
+                                    break;
+                                }
                                 variantLink[pathIndex + 1] =
                                     [scheme isEqual:@"rootless"]   ? @"/var/jb/Library/Frameworks"
                                     : [scheme isEqual:@"roothide"] ? @"@loader_path/.jbroot/Library/Frameworks"
@@ -928,7 +965,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                 allPassed = NO;
                                 report[@"packageError"] = error.localizedDescription;
                                 TweakBoxLog(log, NSLocalizedString(@"签名验证失败：%s\n", nil).UTF8String,
-                                         error.localizedDescription.UTF8String);
+                                         TBUTF8(error.localizedDescription));
                                 [NSFileManager.defaultManager
                                     removeItemAtPath:[build stringByAppendingPathComponent:variantDylib]
                                                error:nil];
@@ -937,7 +974,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             if ([scheme isEqual:@"roothide"] && !TweakBoxNativeRootHideImage(dylib, &error)) {
                                 allPassed = NO;
                                 report[@"packageError"] = error.localizedDescription;
-                                TweakBoxLog(log, "package error: %s\n", error.localizedDescription.UTF8String);
+                                TweakBoxLog(log, "package error: %s\n", TBUTF8(error.localizedDescription));
                                 break;
                             }
                             if (dylib && [scheme isEqual:packageScheme])

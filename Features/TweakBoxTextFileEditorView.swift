@@ -290,7 +290,7 @@ struct TweakBoxTextFileEditorView: View {
                 dismiss()
             }
             .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
-            .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", items:
+            .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", aboveTabBar: false, items:
                 TweakBoxTextEncoding.allCases.map { option in
                     TweakBoxGlassMenuItem(option.rawValue, icon: "character",
                                           selected: option.kind == encoding.kind) {

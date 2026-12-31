@@ -305,6 +305,22 @@
         }
       }
     },
+    "构建资源不完整，请重新安装应用后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build resources are incomplete; reinstall the app and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建资源不完整，请重新安装应用后再试。"
+          }
+        }
+      }
+    },
     "构建通过 · 运行待验证": {
       "localizations": {
         "en": {
@@ -3437,6 +3453,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重要文件"
+          }
+        }
+      }
+    },
+    "链接参数不完整": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link arguments are incomplete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接参数不完整"
           }
         }
       }

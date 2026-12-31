@@ -217,6 +217,8 @@ struct TweakBoxFileManagerView: View {
     @State private var showCreateMenu = false
     /// 复制/剪切待粘贴内容（跨文件夹共享，粘贴按钮据此显隐）。
     @ObservedObject private var clipboard = TweakBoxFileClipboard.shared
+    /// 菜单/弹窗/HUD 呈现时隐藏多选/粘贴栏，不与面板叠在一起。
+    @EnvironmentObject private var overlayState: TweakBoxOverlayState
     /// 多选分享面板关闭后才清选择，取消分享不丢勾选。
     @State private var shareClearsSelection = false
 
@@ -416,8 +418,10 @@ struct TweakBoxFileManagerView: View {
             get: { menuItem != nil }, set: { if !$0 { menuItem = nil } }),
             title: menuItem?.name ?? "",
             subtitle: menuItem.map { subtitle($0) } ?? "",
+            aboveTabBar: !isPicking,
             items: menuItem.map { menuItems($0) } ?? [])
-        .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建", items: createMenuItems)
+        .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建",
+                           aboveTabBar: !isPicking, items: createMenuItems)
     }
 
     @ToolbarContentBuilder
@@ -453,7 +457,9 @@ struct TweakBoxFileManagerView: View {
     /// 两者都在悬浮底栏上方同一位置。选择模式（导入项目）只给导入按钮。
     @ViewBuilder
     private var bottomBar: some View {
-        if selecting {
+        if overlayState.presentedCount > 0 {
+            EmptyView()
+        } else if selecting {
             selectionBar
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if !isPicking, !clipboard.urls.isEmpty {

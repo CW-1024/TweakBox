@@ -350,7 +350,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                 break;
             }
             unsigned long long fileBytes = 0;
-            char buffer[262144];
+            char buffer[65536];
             la_ssize_t length;
             while ((length = archive_read_data(reader, buffer, sizeof(buffer))) > 0) {
                 if (cancellation.cancelled) {
@@ -605,7 +605,7 @@ BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *re
     NSError *failure = nil;
     NSUInteger files = 0;
     unsigned long long bytes = 0;
-    char buffer[262144];
+    char buffer[65536];
     for (TweakBoxZipEntry entry in entries) {
         @autoreleasepool {
             if (!ok)

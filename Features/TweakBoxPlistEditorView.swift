@@ -342,7 +342,7 @@ struct TweakBoxPlistRow: View {
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .tweakBoxGlassMenu(isPresented: $showMenu, title: label,
-                           subtitle: node.preview, items: menuItems)
+                           subtitle: node.preview, aboveTabBar: false, items: menuItems)
         .fullScreenCover(isPresented: $editing) {
             TweakBoxPlistNodeEditor(label: label, node: node, onRename: onRename,
                                  existingKeys: existingKeys, onDelete: onDelete,
@@ -531,7 +531,7 @@ struct TweakBoxPlistNodeEditor: View {
                 }
             }
             .tweakBoxMessageDialog(title: "提示", message: $message)
-            .tweakBoxGlassMenu(isPresented: $showKindMenu, title: "类型",
+            .tweakBoxGlassMenu(isPresented: $showKindMenu, title: "类型", aboveTabBar: false,
                                items: TweakBoxPlistKind.allCases.map { option in
                 TweakBoxGlassMenuItem(option.rawValue, icon: "slider.horizontal.3",
                                       selected: kind == option) { kind = option }

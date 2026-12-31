@@ -487,7 +487,7 @@ struct TweakBoxMediaPlayerView: View {
         .tweakBoxMessageDialog(title: "提示", message: Binding(
             get: { controller.errorMessage },
             set: { controller.errorMessage = $0 }))
-        .tweakBoxGlassMenu(isPresented: $showRateMenu, title: "倍速",
+        .tweakBoxGlassMenu(isPresented: $showRateMenu, title: "倍速", aboveTabBar: false,
                            items: TweakBoxMediaPlayerController.rates.map { value in
             TweakBoxGlassMenuItem(Self.rateText(value), icon: "gauge.with.dots.needle.33percent",
                                   selected: controller.rate == value) {
