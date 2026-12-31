@@ -55,11 +55,11 @@ jobs:
           curl -fL https://github.com/CW-1024/TweakBox/releases/download/sdk26/SDK26.zip -o Resources/SDK26.zip
           ls -lh Resources/SDK26.zip
           test "$(stat -f%z Resources/SDK26.zip)" -gt 40000000
-- name: Bundle source snapshot
-        run: |
-          mkdir -p /tmp/tbsrc/TweakBox Resources
-          cp -R App Core Features TweakBox.xcodeproj LICENSE README.md .clang-format .swift-format /tmp/tbsrc/TweakBox/
-          (cd /tmp/tbsrc && zip -qr "$GITHUB_WORKSPACE/Resources/TweakBoxSource.zip" TweakBox)
+    - name: Bundle source snapshot
+          run: |
+            mkdir -p /tmp/tbsrc/TweakBox Resources
+            cp -R App Core Features TweakBox.xcodeproj LICENSE README.md .clang-format .swift-format /tmp/tbsrc/TweakBox/
+            (cd /tmp/tbsrc && zip -qr "$GITHUB_WORKSPACE/Resources/TweakBoxSource.zip" TweakBox)
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
