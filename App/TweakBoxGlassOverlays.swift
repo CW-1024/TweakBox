@@ -450,8 +450,8 @@ public struct TweakBoxGlassMenuCard: View {
                 .padding(.vertical, 10)
             }
         }
-        // 收窄到吸附下拉菜单宽度，不再接近整屏宽。
-        .frame(maxWidth: 260)
+        // 吸附下拉菜单窄卡宽度，长按与顶栏菜单共用。
+        .frame(maxWidth: 236)
         .background {
             let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
                                          style: .continuous)
