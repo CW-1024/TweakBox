@@ -268,11 +268,11 @@ struct TweakBoxFloatingTabBar: View {
                         Image(systemName: tab.icon)
                             .font(.system(size: 19))
                         Text(tab.title.tweakBoxLocalized)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(TweakBoxTheme.footnoteFont.weight(.medium))
                     }
                     .foregroundStyle(selection == tab
                                      ? TweakBoxTheme.primaryText
-                                     : Color(.secondaryLabel))
+                                     : TweakBoxTheme.secondaryText)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .background {
@@ -357,7 +357,7 @@ struct TweakBoxSettingsView: View {
                                 editorFontSize = max((editorFontSize == 0 ? 14 : editorFontSize) - 1, 10)
                             } label: {
                                 Image(systemName: "minus")
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(TweakBoxTheme.barTitleFont)
                                     .frame(width: 44, height: 36)
                                     .contentShape(Rectangle())
                             }
@@ -370,7 +370,7 @@ struct TweakBoxSettingsView: View {
                                 editorFontSize = min((editorFontSize == 0 ? 14 : editorFontSize) + 1, 24)
                             } label: {
                                 Image(systemName: "plus")
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(TweakBoxTheme.barTitleFont)
                                     .frame(width: 44, height: 36)
                                     .contentShape(Rectangle())
                             }

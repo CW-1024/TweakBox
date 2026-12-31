@@ -17,6 +17,7 @@ struct TweakBoxPreviewTarget: Identifiable {
 struct TweakBoxGlassPreviewView: View {
     let url: URL
     let onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
     @State private var share: TweakBoxShareItems?
     var body: some View {
         VStack(spacing: 0) {
@@ -25,9 +26,12 @@ struct TweakBoxGlassPreviewView: View {
                 share = TweakBoxShareItems(items: [url])
             }
             TweakBoxQuickLookContent(url: url)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                            style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                          style: .continuous)
+                    .strokeBorder(TweakBoxTheme.glassStroke(dark: scheme == .dark),
+                                  lineWidth: 0.8))
                 .padding(TweakBoxTheme.pageInset)
         }
         .background(TweakBoxGlassBackground())
@@ -67,6 +71,7 @@ struct TweakBoxFolderPickerView: View {
     let onSelect: (URL) -> Void
     @AppStorage("TweakBoxShowHiddenFiles") private var showHidden = false
     @State private var folders: [URL] = []
+    @State private var didLoad = false
     /// 各子文件夹直属内容个数（不含隐藏项，与选择器可见口径一致）。
     @State private var itemCounts: [String: Int] = [:]
 
@@ -97,12 +102,17 @@ struct TweakBoxFolderPickerView: View {
                         .foregroundStyle(TweakBoxTheme.primaryText)
                     Spacer()
                 }
-                .tweakBoxGlassRow(selected: true)
+                .tweakBoxGlassRow()
             }
             .buttonStyle(.plain)
             .disabled(isExcluded)
             .opacity(isExcluded ? 0.45 : 1)
             .tweakBoxListRow(vertical: 5)
+            if didLoad && folders.isEmpty {
+                TweakBoxEmptyState(icon: "folder", title: "没有子文件夹",
+                                detail: "可直接选择当前文件夹。")
+                    .tweakBoxListRow()
+            }
             ForEach(folders, id: \.path) { folder in
                 NavigationLink {
                     TweakBoxFolderPickerView(directory: folder, excluded: excluded,
@@ -156,7 +166,7 @@ struct TweakBoxFolderPickerView: View {
                     counts[folder.path] = hidden ? names.count
                         : names.filter { !$0.hasPrefix(".") }.count
                 }
-                DispatchQueue.main.async { folders = loaded; itemCounts = counts }
+                DispatchQueue.main.async { folders = loaded; itemCounts = counts; didLoad = true }
             }
         }
     }
@@ -176,29 +186,63 @@ struct TweakBoxFilePropertiesView: View {
     var body: some View {
         NavigationStack {
             Form {
-                LabeledContent("名称".tweakBoxLocalized, value: item.name).tweakBoxGlassListRow()
-                LabeledContent("类型".tweakBoxLocalized, value: item.isDirectory ? "文件夹".tweakBoxLocalized
-                    : (UTType(filenameExtension: item.url.pathExtension)?.localizedDescription ?? "文件".tweakBoxLocalized))
-                    .tweakBoxGlassListRow()
+                // 文件图标头：类型底块加名称与类型。
+                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxGlassFileIcon(path: item.name, isDirectory: item.isDirectory)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.name)
+                            .font(TweakBoxTheme.titleFont)
+                            .foregroundStyle(TweakBoxTheme.primaryText)
+                            .lineLimit(2)
+                        Text(item.isDirectory ? "文件夹".tweakBoxLocalized
+                            : (UTType(filenameExtension: item.url.pathExtension)?
+                                .localizedDescription ?? "文件".tweakBoxLocalized))
+                            .font(TweakBoxTheme.secondaryFont)
+                            .foregroundStyle(TweakBoxTheme.secondaryText)
+                    }
+                    Spacer()
+                }
+                .tweakBoxGlassRow()
+                .tweakBoxListRow(vertical: 5)
+                propertyRow(icon: "textformat", title: "名称", value: item.name)
+                propertyRow(icon: "doc", title: "类型",
+                            value: item.isDirectory ? "文件夹".tweakBoxLocalized
+                                : (UTType(filenameExtension: item.url.pathExtension)?
+                                    .localizedDescription ?? "文件".tweakBoxLocalized))
                 if item.isDirectory {
-                    LabeledContent("大小".tweakBoxLocalized, value: folderSize.map {
-                        ByteCountFormatter.string(fromByteCount: $0, countStyle: .file)
-                    } ?? "计算中…".tweakBoxLocalized).tweakBoxGlassListRow()
-                    LabeledContent("包含".tweakBoxLocalized, value: fileCount.map { "%@ 个文件".tweakBoxFormat("\($0)") } ?? "计算中…".tweakBoxLocalized).tweakBoxGlassListRow()
+                    propertyRow(icon: "internaldrive", title: "大小",
+                                value: folderSize.map {
+                                    ByteCountFormatter.string(fromByteCount: $0,
+                                                              countStyle: .file)
+                                } ?? "计算中…".tweakBoxLocalized)
+                    propertyRow(icon: "folder", title: "包含",
+                                value: fileCount.map {
+                                    "%@ 个文件".tweakBoxFormat("\($0)")
+                                } ?? "计算中…".tweakBoxLocalized)
                 } else {
-                    LabeledContent("大小".tweakBoxLocalized,
-                        value: ByteCountFormatter.string(
-                            fromByteCount: freshSize ?? item.size, countStyle: .file))
-                        .tweakBoxGlassListRow()
+                    propertyRow(icon: "internaldrive", title: "大小",
+                                value: ByteCountFormatter.string(
+                                    fromByteCount: freshSize ?? item.size,
+                                    countStyle: .file))
                 }
-                LabeledContent("修改日期".tweakBoxLocalized,
-                    value: (freshModified ?? item.modified)
-                        .formatted(date: .long, time: .shortened)).tweakBoxGlassListRow()
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("路径").foregroundStyle(TweakBoxTheme.secondaryText)
-                    Text(item.url.path).font(TweakBoxTheme.captionFont).textSelection(.enabled)
+                propertyRow(icon: "calendar", title: "修改日期",
+                            value: (freshModified ?? item.modified)
+                                .formatted(date: .long, time: .shortened))
+                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxIconBadge("link")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("路径".tweakBoxLocalized)
+                            .font(TweakBoxTheme.bodyFont)
+                            .foregroundStyle(TweakBoxTheme.primaryText)
+                        Text(item.url.path)
+                            .font(TweakBoxTheme.captionFont)
+                            .foregroundStyle(TweakBoxTheme.secondaryText)
+                            .textSelection(.enabled)
+                    }
+                    Spacer()
                 }
-                .tweakBoxGlassListRow()
+                .tweakBoxGlassRow()
+                .tweakBoxListRow(vertical: 5)
             }
             .scrollContentBackground(.hidden)
             .background(TweakBoxGlassBackground())
@@ -212,6 +256,23 @@ struct TweakBoxFilePropertiesView: View {
             }
             .onAppear { computeFolderSize() }
         }
+    }
+
+    /// 属性行：行首底块加名称与值。
+    private func propertyRow(icon: String, title: String, value: String) -> some View {
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxIconBadge(icon)
+            Text(title.tweakBoxLocalized)
+                .font(TweakBoxTheme.bodyFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
+            Spacer()
+            Text(value)
+                .font(TweakBoxTheme.bodyFont)
+                .foregroundStyle(TweakBoxTheme.secondaryText)
+                .multilineTextAlignment(.trailing)
+        }
+        .tweakBoxGlassRow()
+        .tweakBoxListRow(vertical: 5)
     }
 
     private func computeFolderSize() {

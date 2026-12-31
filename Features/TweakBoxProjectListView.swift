@@ -64,7 +64,7 @@ struct TweakBoxProjectListView: View {
                                 projectToDelete = project
                             },
                         ])
-                        .tweakBoxListRow(vertical: 6)
+                        .tweakBoxListRow(vertical: 5)
                 }
             }
         }
@@ -81,14 +81,12 @@ struct TweakBoxProjectListView: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button { showListMenu = true } label: {
                     Image(systemName: "list.bullet")
-                        .font(.system(size: 16, weight: .semibold))
                         .tweakBoxGlassBarButton()
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showCreateMenu = true } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .semibold))
                         .tweakBoxGlassBarButton()
                 }
             }
@@ -248,16 +246,12 @@ struct TweakBoxProjectRow: View {
                 if selected {
                     TweakBoxSelectionCheck()
                 } else {
-                    Circle().strokeBorder(Color.secondary, lineWidth: 1.5)
+                    Circle().strokeBorder(TweakBoxTheme.secondaryText, lineWidth: 1.5)
                         .frame(width: 24, height: 24)
                 }
             }
-            Image(systemName: "shippingbox.fill")
-                .font(.system(size: 22))
-                .foregroundStyle(TweakBoxTheme.onAccent)
-                .frame(width: TweakBoxTheme.projectIconBox, height: TweakBoxTheme.projectIconBox)
-                .background(TweakBoxTheme.accent)
-                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius + 3, style: .continuous))
+            TweakBoxGlassFileIcon(icon: "shippingbox.fill",
+                                  color: TweakBoxTheme.iconColor)
             VStack(alignment: .leading, spacing: 2) {
                 Text(project.name)
                     .font(TweakBoxTheme.titleFont)
@@ -362,7 +356,7 @@ struct TweakBoxAllProjectsView: View {
                                 projectToDelete = project
                             },
                         ])
-                        .tweakBoxListRow(vertical: 6)
+                        .tweakBoxListRow(vertical: 5)
                 }
             }
         }
@@ -478,8 +472,9 @@ struct TweakBoxTrashView: View {
                     .tweakBoxListRow()
             } else {
                 ForEach(entries, id: \.project.id) { entry in
-                    HStack {
-                        TweakBoxIconBadge("shippingbox")
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        TweakBoxGlassFileIcon(icon: "shippingbox.fill",
+                                              color: TweakBoxTheme.iconColor)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(entry.originalName).font(TweakBoxTheme.titleFont)
                                 .foregroundStyle(TweakBoxTheme.primaryText)
@@ -539,7 +534,7 @@ struct TweakBoxCreateProjectView: View {
 
     var body: some View {
         Form {
-            Section("项目信息") {
+            Section {
                 field("项目名称", text: $name)
                 field("包标识", text: $package)
                     .textInputAutocapitalization(.never)
@@ -549,15 +544,18 @@ struct TweakBoxCreateProjectView: View {
                 field("目标 Bundle ID", text: $target)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+            } header: {
+                TweakBoxSectionTitle("项目信息")
             }
-            Section("类型") {
-                Picker("类型", selection: $kind) {
-                    ForEach(TweakBoxProjectStore.ProjectKind.allCases, id: \.self) { kind in
-                        Text(kind.rawValue.tweakBoxLocalized).tag(kind)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .tweakBoxGlassSegmented()
+            Section {
+                TweakBoxGlassSegmentedPicker(
+                    options: TweakBoxProjectStore.ProjectKind.allCases.map {
+                        ($0, $0.rawValue)
+                    },
+                    selection: $kind)
+                    .tweakBoxListRow(vertical: 5)
+            } header: {
+                TweakBoxSectionTitle("类型")
             }
         }
         .tweakBoxPageStyle()
@@ -585,13 +583,16 @@ struct TweakBoxCreateProjectView: View {
 
     private func field(_ title: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
+            Text(title.tweakBoxLocalized)
+                .font(TweakBoxTheme.secondaryFont)
+                .foregroundStyle(TweakBoxTheme.secondaryText)
                 .accessibilityHidden(true)
             TextField(title, text: text)
                 .tweakBoxGlassField()
                 .accessibilityLabel(title)
         }
         .padding(.vertical, 4)
+        .tweakBoxListRow(vertical: 5)
     }
 }
 
@@ -733,8 +734,17 @@ struct TweakBoxProjectShareView: View {
         List {
             TweakBoxGlassActionRow("分享源码 ZIP", icon: "doc.text") { makeShare(sourceOnly: true) }
             TweakBoxGlassActionRow("分享完整归档 ZIP", icon: "archivebox") { makeShare(sourceOnly: false) }
-            if working { ProgressView("正在压缩…").tint(TweakBoxTheme.accent)
-                .tweakBoxListRow() }
+            if working {
+                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    ProgressView().tint(TweakBoxTheme.accent)
+                    Text("正在压缩…".tweakBoxLocalized)
+                        .font(TweakBoxTheme.bodyFont)
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                    Spacer()
+                }
+                .tweakBoxGlassRow()
+                .tweakBoxListRow(vertical: 5)
+            }
         }
         .listStyle(.plain)
         .tweakBoxPageStyle()

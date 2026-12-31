@@ -26,52 +26,85 @@ struct TweakBoxProjectSettingsView: View {
         Form {
             if let validationError {
                 Section {
-                    Text(validationError.tweakBoxLocalized)
-                        .foregroundStyle(Color.red)
-                        .font(TweakBoxTheme.bodyFont)
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        TweakBoxGlassFileIcon(icon: "exclamationmark.triangle.fill",
+                                              color: Color.red)
+                        Text(validationError.tweakBoxLocalized)
+                            .foregroundStyle(Color.red)
+                            .font(TweakBoxTheme.bodyFont)
+                        Spacer()
+                    }
+                    .tweakBoxGlassRow()
+                    .tweakBoxListRow(vertical: 5)
                 } header: {
-                    Text("请先修正工程配置")
+                    TweakBoxSectionTitle("请先修正工程配置")
                 }
             }
-            Section("工程元数据") {
+            Section {
                 TextField("项目名称", text: $name).tweakBoxGlassField()
+                    .tweakBoxListRow(vertical: 5)
                 TextField("产物名称", text: $productName).tweakBoxGlassField()
+                    .tweakBoxListRow(vertical: 5)
                 TextField("包标识", text: $package).tweakBoxGlassField()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .tweakBoxListRow(vertical: 5)
                 TextField("版本", text: $version).tweakBoxGlassField()
+                    .tweakBoxListRow(vertical: 5)
                 TextField("作者", text: $author).tweakBoxGlassField()
+                    .tweakBoxListRow(vertical: 5)
                 TextField("维护者", text: $maintainer).tweakBoxGlassField()
+                    .tweakBoxListRow(vertical: 5)
                 TextField("描述", text: $description).tweakBoxGlassField()
+                    .tweakBoxListRow(vertical: 5)
+            } header: {
+                TweakBoxSectionTitle("工程元数据")
             }
-            Section("目标过滤") {
+            Section {
                 if ambiguousFilter {
-                    Text("发现多个 .plist 文件，无法确定目标过滤文件。")
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                        .font(TweakBoxTheme.bodyFont)
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        TweakBoxGlassFileIcon(icon: "exclamationmark.triangle.fill",
+                                              color: Color.orange)
+                        Text("发现多个 .plist 文件，无法确定目标过滤文件。".tweakBoxLocalized)
+                            .foregroundStyle(TweakBoxTheme.primaryText)
+                            .font(TweakBoxTheme.bodyFont)
+                        Spacer()
+                    }
+                    .tweakBoxGlassRow()
+                    .tweakBoxListRow(vertical: 5)
                 } else {
-                    TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles).tweakBoxGlassField()
+                    TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles)
+                        .tweakBoxGlassField()
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .tweakBoxListRow(vertical: 5)
+                }
+            } header: {
+                TweakBoxSectionTitle("目标过滤")
+            } footer: {
+                if !ambiguousFilter {
                     Text(filterName.map { "过滤文件：%@".tweakBoxFormat($0) }
                             ?? "未找到 .plist 过滤文件，保存时将按产物名称生成。".tweakBoxLocalized)
                         .font(TweakBoxTheme.captionFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                 }
             }
-            Section("构建") {
+            Section {
                 NavigationLink { TweakBoxBuildPreferencesView(project: project) } label: {
-                    buildRow(title: "构建设置", detail: "SDK、最低系统与产物".tweakBoxLocalized)
+                    buildRow(icon: "hammer", title: "构建设置",
+                             detail: "SDK、最低系统与产物".tweakBoxLocalized)
                 }
                 .tweakBoxListRow(vertical: 5)
                 NavigationLink { TweakBoxOptimizationPickerView(project: project) } label: {
-                    buildRow(title: "优化方案",
+                    buildRow(icon: "slider.horizontal.3", title: "优化方案",
                              detail: optimization.isEmpty
                                  ? "跟随全局 · %@".tweakBoxFormat(
                                      TweakBoxOptimizationPickerView.globalName())
                                  : TweakBoxOptimizationPickerView.name(for: optimization))
                 }
                 .tweakBoxListRow(vertical: 5)
+            } header: {
+                TweakBoxSectionTitle("构建")
             }
         }
         .tweakBoxPageStyle()
@@ -90,13 +123,18 @@ struct TweakBoxProjectSettingsView: View {
         .onAppear(perform: load)
     }
 
-    private func buildRow(title: String, detail: String) -> some View {
-        HStack {
-            Text(title.tweakBoxLocalized)
+    private func buildRow(icon: String, title: String, detail: String) -> some View {
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxIconBadge(icon)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                Text(detail)
+                    .font(TweakBoxTheme.secondaryFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+            }
             Spacer()
-            Text(detail)
-                .font(TweakBoxTheme.secondaryFont)
-                .foregroundStyle(TweakBoxTheme.secondaryText)
             TweakBoxChevron()
         }
         .tweakBoxGlassRow()

@@ -32,9 +32,10 @@ public struct TweakBoxTaskHUD: View {
             if let result = state.result {
                 Image(systemName: result ? "checkmark" : "exclamationmark")
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(result ? Color.primary : Color(.darkGray)))
+                    .foregroundStyle(result ? TweakBoxTheme.onAccent : Color.white)
+                    .frame(width: TweakBoxTheme.fileIconBox,
+                           height: TweakBoxTheme.fileIconBox)
+                    .background(Circle().fill(result ? TweakBoxTheme.accent : Color.red))
             } else if let progress = state.progress {
                 ProgressView(value: min(max(progress, 0), 1))
                     .progressViewStyle(.linear)
@@ -56,23 +57,32 @@ public struct TweakBoxTaskHUD: View {
                     .multilineTextAlignment(.center)
             }
             if state.result == false, let onDismiss {
-                Button("好", action: onDismiss)
-                    .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                    .foregroundStyle(TweakBoxTheme.accent)
+                hudButton("好", action: onDismiss)
             }
             if state.result == nil, let onCancel {
-                Button("取消", action: onCancel)
-                    .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                    .foregroundStyle(TweakBoxTheme.accent)
+                hudButton("取消", action: onCancel)
             }
         }
         .padding(20)
         .frame(maxWidth: 300)
-        .tweakBoxGlassCard(radius: 26)
-        .shadow(color: .black.opacity(0.16), radius: 24, y: 8)
+        .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+        .shadow(color: .black.opacity(0.18), radius: 24, y: 8)
         .onTapGesture { if state.result != nil { onDismiss?() } }
         .onAppear { notifyResult(state.result) }
         .onChange(of: state.result) { notifyResult($0) }
+    }
+
+    /// HUD 操作按钮：玻璃胶囊底加半粗主色字，与顶栏文字按钮同一效果。
+    private func hudButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title.tweakBoxLocalized)
+                .font(TweakBoxTheme.bodyFont.weight(.semibold))
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .padding(.horizontal, 18)
+                .frame(height: 36)
+                .tweakBoxGlassCapsule()
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -111,6 +121,7 @@ public struct TweakBoxDialogCard: View {
     let onCancel: () -> Void
     let onConfirm: () -> Void
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var scheme
 
     public init(title: String, message: String = "", text: Binding<String>? = nil,
                 placeholder: String = "", confirmTitle: String,
@@ -147,7 +158,6 @@ public struct TweakBoxDialogCard: View {
                         TextField(placeholder.tweakBoxLocalized, text: text)
                     }
                 }
-                    .font(TweakBoxTheme.bodyFont)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .focused($focused)
@@ -158,25 +168,38 @@ public struct TweakBoxDialogCard: View {
             }
             HStack(spacing: 12) {
                 if showCancel {
-                    Button("取消", action: onCancel)
-                        .font(TweakBoxTheme.bodyFont.weight(.medium))
-                        .foregroundStyle(TweakBoxTheme.primaryText)
-                        .frame(maxWidth: .infinity).frame(height: 44)
-                        .background(Color.primary.opacity(0.08))
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    Button(action: onCancel) {
+                        Text("取消".tweakBoxLocalized)
+                            .font(TweakBoxTheme.bodyFont.weight(.medium))
+                            .foregroundStyle(TweakBoxTheme.primaryText)
+                            .frame(maxWidth: .infinity).frame(height: 44)
+                            .background {
+                                let shape = RoundedRectangle(
+                                    cornerRadius: TweakBoxTheme.tileRadius,
+                                    style: .continuous)
+                                shape.fill(.ultraThinMaterial)
+                                    .overlay(shape.fill(TweakBoxTheme.cardTint(
+                                        dark: scheme == .dark)))
+                                    .overlay(shape.strokeBorder(
+                                        TweakBoxTheme.glassStroke(dark: scheme == .dark),
+                                        lineWidth: 0.8))
+                            }
+                    }
+                    .buttonStyle(.plain)
                 }
                 Button(confirmTitle.tweakBoxLocalized, action: confirm)
                     .font(TweakBoxTheme.bodyFont.weight(.semibold))
                     .foregroundStyle(destructive ? Color.white : TweakBoxTheme.onAccent)
                     .frame(maxWidth: .infinity).frame(height: 44)
                     .background(destructive ? Color.red : TweakBoxTheme.accent)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
+                                                style: .continuous))
             }
         }
         .padding(20)
         .frame(maxWidth: 340)
-        .tweakBoxGlassCard(radius: 26)
-        .shadow(color: .black.opacity(0.18), radius: 28, y: 10)
+        .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+        .shadow(color: .black.opacity(0.18), radius: 24, y: 8)
         .padding(.horizontal, 28)
         .onAppear { if text != nil { focused = true } }
     }
@@ -317,7 +340,7 @@ public struct TweakBoxGlassMenuCard: View {
                 VStack(spacing: 0) {
                     ForEach(items) { item in
                         if item.separatorBefore {
-                            Divider().padding(.leading, 50).padding(.vertical, 3)
+                            Divider().padding(.leading, 60).padding(.vertical, 3)
                         }
                         Button {
                             TweakBoxHaptics.selection()
@@ -326,7 +349,7 @@ public struct TweakBoxGlassMenuCard: View {
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: item.icon)
-                                    .font(.system(size: 17))
+                                    .font(.system(size: 19))
                                     .frame(width: 26)
                                 Text(item.title.tweakBoxLocalized)
                                     .lineLimit(1)
@@ -340,13 +363,15 @@ public struct TweakBoxGlassMenuCard: View {
                             .frame(height: 48)
                             .background {
                                 if item.selected {
-                                    let shape = RoundedRectangle(cornerRadius: 18,
-                                                                 style: .continuous)
+                                    let shape = RoundedRectangle(
+                                        cornerRadius: TweakBoxTheme.tileRadius,
+                                        style: .continuous)
                                     shape.fill(Color.primary.opacity(
                                         TweakBoxTheme.selectionFillOpacity(
                                             dark: scheme == .dark)))
                                         .overlay(shape.strokeBorder(
-                                            TweakBoxTheme.accent, lineWidth: 1.2))
+                                            TweakBoxTheme.accent,
+                                            lineWidth: TweakBoxTheme.selectedStrokeWidth))
                                         .padding(.horizontal, 8)
                                 }
                             }
@@ -366,13 +391,14 @@ public struct TweakBoxGlassMenuCard: View {
         }
         .frame(maxWidth: 430)
         .background {
-            let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                         style: .continuous)
             shape.fill(.ultraThinMaterial)
-                .overlay(shape.fill(Color.primary.opacity(scheme == .dark ? 0.12 : 0.06)))
+                .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
                 .overlay(shape.strokeBorder(
-                    Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+                    TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
         }
-        .shadow(color: .black.opacity(0.20), radius: 28, y: 12)
+        .shadow(color: .black.opacity(0.18), radius: 24, y: 8)
         .padding(.horizontal, 14)
     }
 }
@@ -382,7 +408,7 @@ private struct TweakBoxGlassMenuRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius, style: .continuous)
                     .fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0))
                     .padding(.horizontal, 8))
     }
@@ -402,7 +428,7 @@ public extension View {
             if isPresented.wrappedValue {
                 GeometryReader { geometry in
                     ZStack(alignment: .bottom) {
-                        Color.black.opacity(0.24).ignoresSafeArea()
+                        Color.black.opacity(0.22).ignoresSafeArea()
                             .onTapGesture { isPresented.wrappedValue = false }
                         TweakBoxGlassMenuCard(
                             title: title, subtitle: subtitle, items: items,
@@ -468,7 +494,6 @@ public struct TweakBoxGlassChromeBar: View {
         HStack(spacing: 12) {
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
                     .tweakBoxGlassBarButton()
             }
             .accessibilityLabel("关闭".tweakBoxLocalized)
@@ -476,7 +501,6 @@ public struct TweakBoxGlassChromeBar: View {
             if let trailingIcon, let onTrailing {
                 Button(action: onTrailing) {
                     Image(systemName: trailingIcon)
-                        .font(.system(size: 16, weight: .semibold))
                         .tweakBoxGlassBarButton()
                 }
             }
@@ -690,15 +714,17 @@ private struct TweakBoxSwipeActions: ViewModifier {
             .foregroundStyle(color)
             .frame(width: Self.tileSize, height: Self.tileSize)
             .background {
-                let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
+                                             style: .continuous)
                 shape.fill(.ultraThinMaterial)
                     .overlay(shape.fill(action.kind == .normal
                         ? TweakBoxTheme.cardTint(dark: scheme == .dark)
                         : color.opacity(scheme == .dark ? 0.24 : 0.14)))
                     .overlay(shape.strokeBorder(
-                        Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+                        TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
             }
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
+                                           style: .continuous))
         }
         .buttonStyle(.plain)
     }

@@ -3169,6 +3169,22 @@
         }
       }
     },
+    "刷新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新"
+          }
+        }
+      }
+    },
     "前进 10 秒": {
       "localizations": {
         "en": {
@@ -4173,6 +4189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发布裁剪失败"
+          }
+        }
+      }
+    },
+    "发现多个 .plist 文件，无法确定目标过滤文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple .plist files were found, so the target filter file could not be determined."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现多个 .plist 文件，无法确定目标过滤文件。"
           }
         }
       }

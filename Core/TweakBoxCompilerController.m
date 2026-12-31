@@ -26,23 +26,28 @@
 @property (copy) void (^selected)(NSString *);
 @end
 @implementation TweakBoxLocalFolders
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    TweakBoxGlassApplyAppearancePreference(self);
+}
 - (void)viewDidLoad {
     [super viewDidLoad];
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
+    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 24, 0);
+    self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 24, 0);
+    self.tableView.rowHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight = 60;
     self.title = [self.directory isEqual:self.boundary] ? NSLocalizedString(@"TweakBox 本机目录", nil)
                                                         : self.directory.lastPathComponent;
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"打开", nil)
-                                                                              style:UIBarButtonItemStyleDone
-                                                                             target:self
-                                                                             action:@selector(choose)];
+    self.navigationItem.rightBarButtonItem = TweakBoxGlassBarTextButtonItem(
+        NSLocalizedString(@"打开", nil), YES, NO, self, @selector(choose));
     self.navigationItem.rightBarButtonItem.accessibilityLabel = NSLocalizedString(@"打开当前工程文件夹", nil);
-    self.navigationItem.rightBarButtonItem.enabled = ![self.directory isEqual:self.boundary];
+    TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem,
+                                     ![self.directory isEqual:self.boundary]);
     if ([self.directory isEqual:self.boundary])
-        self.navigationItem.leftBarButtonItem =
-            [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-                                                          target:self
-                                                          action:@selector(cancel)];
+        self.navigationItem.leftBarButtonItem = TweakBoxGlassBarTextButtonItem(
+            NSLocalizedString(@"取消", nil), NO, NO, self, @selector(cancel));
     NSMutableArray *items = [NSMutableArray new];
     NSError *error = nil;
     NSArray *urls =
@@ -65,7 +70,9 @@
     self.entries = items;
     if (error || !items.count) {
         self.tableView.backgroundView = TweakBoxGlassEmptyBackgroundView(
-            error.localizedDescription ?: NSLocalizedString(@"此文件夹为空。请先在“文件”App 中复制工程到 TweakBox。", nil));
+            error.localizedDescription
+                ?: NSLocalizedString(@"此文件夹为空。请先在“文件”App 中复制工程到 TweakBox。", nil),
+            @"folder");
     }
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
@@ -80,15 +87,17 @@
     UITableViewCell *cell = TweakBoxGlassSubtitleCell();
     cell.textLabel.text = item[@"name"];
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    cell.imageView.image = [UIImage systemImageNamed:directory ? @"folder" : @"doc.text"];
-    cell.imageView.tintColor = directory ? UIColor.labelColor : UIColor.secondaryLabelColor;
+    cell.imageView.image = TweakBoxGlassBadgeImage(directory ? @"folder.fill" : @"doc.text.fill",
+                                                   directory ? UIColor.labelColor
+                                                             : UIColor.secondaryLabelColor,
+                                                   self.traitCollection);
     cell.accessoryType = directory ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
     cell.selectionStyle = directory ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
     cell.detailTextLabel.text = directory ? NSLocalizedString(@"点击进入", nil) : NSLocalizedString(@"工程文件", nil);
     return cell;
 }
 - (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
-    TweakBoxGlassStyleHeaderFooter(view);
+    TweakBoxGlassStyleHeaderView(view);
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)index {
     [tableView deselectRowAtIndexPath:index animated:YES];
@@ -121,16 +130,22 @@
 @property BOOL completed;
 @end
 @implementation TweakBoxArchiveProjectList
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    TweakBoxGlassApplyAppearancePreference(self);
+}
 - (void)viewDidLoad {
     [super viewDidLoad];
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
+    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 24, 0);
+    self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 24, 0);
+    self.tableView.rowHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight = 60;
     self.title =
         [NSString stringWithFormat:NSLocalizedString(@"选择工程（%lu）", nil), (unsigned long)self.projects.count];
-    self.navigationItem.leftBarButtonItem =
-        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-                                                      target:self
-                                                      action:@selector(cancel)];
+    self.navigationItem.leftBarButtonItem = TweakBoxGlassBarTextButtonItem(
+        NSLocalizedString(@"取消", nil), NO, NO, self, @selector(cancel));
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     return NSLocalizedString(@"压缩包中发现多个工程，选择一个导入", nil);
@@ -145,13 +160,13 @@
     cell.detailTextLabel.text = [NSString
         stringWithFormat:NSLocalizedString(@"%@ · %@ 个源码", nil), project[@"relative"], project[@"sources"]];
     cell.detailTextLabel.numberOfLines = 2;
-    cell.imageView.image = [UIImage systemImageNamed:@"folder"];
-    cell.imageView.tintColor = UIColor.labelColor;
+    cell.imageView.image =
+        TweakBoxGlassBadgeImage(@"folder.fill", UIColor.labelColor, self.traitCollection);
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     return cell;
 }
 - (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
-    TweakBoxGlassStyleHeaderFooter(view);
+    TweakBoxGlassStyleHeaderView(view);
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)index {
     [tableView deselectRowAtIndexPath:index animated:YES];
@@ -257,6 +272,7 @@
                                                }];
     };
     UINavigationController *nav = [[TweakBoxNavigationController alloc] initWithRootViewController:folders];
+    nav.modalPresentationStyle = UIModalPresentationFullScreen;
     [host presentViewController:nav animated:YES completion:nil];
 }
 - (void)afterImportPresentation:(void (^)(void))completion {
@@ -275,17 +291,45 @@
     MBProgressHUD *hud = [MBProgressHUD showHUDAddedTo:view animated:YES];
     self.archiveHUD = hud;
     hud.removeFromSuperViewOnHide = YES;
-    // 液态玻璃风格：毛玻璃底、深炭黑强调色、大圆角，深浅自适应。
+    // 与 SwiftUI 长任务 HUD 同形：毛玻璃加灰绿透色、细白描边、投影，
+    // 圆角 24、最大宽 300、内边距 20、遮罩 α0.18。
+    hud.margin = 20;
+    hud.backgroundView.style = MBProgressHUDBackgroundStyleSolidColor;
+    hud.backgroundView.color = [UIColor.blackColor colorWithAlphaComponent:0.18];
     hud.bezelView.style = MBProgressHUDBackgroundStyleBlur;
     hud.bezelView.blurEffectStyle = UIBlurEffectStyleSystemUltraThinMaterial;
+    hud.bezelView.color = TweakBoxGlassCardTintColor();
     hud.bezelView.layer.cornerRadius = 24;
+    hud.bezelView.layer.cornerCurve = kCACornerCurveContinuous;
+    hud.bezelView.layer.borderWidth = 0.8;
+    hud.bezelView.layer.borderColor =
+        [TweakBoxGlassBorderColor() resolvedColorWithTraitCollection:view.traitCollection].CGColor;
+    // 投影与裁剪分离：bezel 不裁剪，内部毛玻璃面自己裁圆角，
+    // 透色移到毛玻璃面内容层，避免方形底色露角。
+    hud.bezelView.clipsToBounds = NO;
+    hud.bezelView.backgroundColor = UIColor.clearColor;
+    for (UIView *subview in hud.bezelView.subviews)
+        if ([subview isKindOfClass:UIVisualEffectView.class]) {
+            subview.layer.cornerRadius = 24;
+            subview.layer.cornerCurve = kCACornerCurveContinuous;
+            subview.layer.masksToBounds = YES;
+            ((UIVisualEffectView *)subview).contentView.backgroundColor = TweakBoxGlassCardTintColor();
+        }
+    hud.bezelView.layer.shadowColor = UIColor.blackColor.CGColor;
+    hud.bezelView.layer.shadowOpacity = 0.16;
+    hud.bezelView.layer.shadowRadius = 24;
+    hud.bezelView.layer.shadowOffset = CGSizeMake(0, 8);
+    [hud.bezelView.widthAnchor constraintLessThanOrEqualToConstant:300].active = YES;
     hud.contentColor = TweakBoxAccentColor();
     hud.label.textColor = UIColor.labelColor;
     hud.detailsLabel.textColor = UIColor.secondaryLabelColor;
-    hud.button.tintColor = TweakBoxAccentColor();
-    hud.label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    hud.label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
     hud.label.text = NSLocalizedString(@"正在读取压缩包…", nil);
-    hud.detailsLabel.font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightMedium];
+    hud.detailsLabel.font = [UIFont systemFontOfSize:13];
+    // 取消无边框炭黑字 15pt 半粗，与 SwiftUI HUD 一致。
+    hud.button.layer.borderWidth = 0;
+    hud.button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    [hud.button setTitleColor:TweakBoxAccentColor() forState:UIControlStateNormal];
     [hud.button setTitle:NSLocalizedString(@"取消", nil) forState:UIControlStateNormal];
     [hud.button addTarget:self action:@selector(cancelArchive) forControlEvents:UIControlEventTouchUpInside];
 }
@@ -459,9 +503,10 @@
                 weakSelf.importInProgress = NO;
                 [weakSelf cleanupArchive];
             };
-            [[self importHost] presentViewController:[[TweakBoxNavigationController alloc] initWithRootViewController:list]
-                                            animated:YES
-                                          completion:nil];
+            UINavigationController *nav =
+                [[TweakBoxNavigationController alloc] initWithRootViewController:list];
+            nav.modalPresentationStyle = UIModalPresentationFullScreen;
+            [[self importHost] presentViewController:nav animated:YES completion:nil];
         });
     });
 }

@@ -105,13 +105,9 @@ struct TweakBoxLogView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("过滤", selection: $filter) {
-                ForEach(LogFilter.allCases, id: \.self) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .tweakBoxGlassSegmented()
+            TweakBoxGlassSegmentedPicker(
+                options: LogFilter.allCases.map { ($0, $0.label) },
+                selection: $filter)
             .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.top, 8)
             .padding(.bottom, 4)
@@ -156,6 +152,11 @@ struct TweakBoxColoredLogText: View {
                 .padding(TweakBoxTheme.pageInset)
                 .textSelection(.enabled)
         }
+        .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+        .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                    style: .continuous))
+        .padding(.horizontal, TweakBoxTheme.pageInset)
+        .padding(.vertical, 8)
         .onAppear { attributed = Self.makeAttributed(text) }
         .onChange(of: text) { attributed = Self.makeAttributed($0) }
     }
@@ -205,17 +206,26 @@ struct TweakBoxDiagnosticsView: View {
                         dismiss()
                         onJump(diagnostic)
                     } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(diagnostic.message.isEmpty ? diagnostic.severity : diagnostic.message)
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(diagnostic.severity == "error" ? Color.red : TweakBoxTheme.secondaryText)
-                            if !diagnostic.file.isEmpty {
-                                Text("\(diagnostic.file):\(diagnostic.line):\(diagnostic.column)")
-                                    .font(TweakBoxTheme.logFont)
-                                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                        HStack(spacing: TweakBoxTheme.rowSpacing) {
+                            // 诊断等级用语义色图标区分：错误红、警告橙。
+                            TweakBoxGlassFileIcon(
+                                icon: diagnostic.severity == "error"
+                                    ? "xmark.octagon.fill" : "exclamationmark.triangle.fill",
+                                color: diagnostic.severity == "error" ? Color.red : Color.orange)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(diagnostic.message.isEmpty ? diagnostic.severity : diagnostic.message)
+                                    .font(TweakBoxTheme.titleFont)
+                                    .foregroundStyle(diagnostic.severity == "error"
+                                        ? Color.red : TweakBoxTheme.primaryText)
+                                if !diagnostic.file.isEmpty {
+                                    Text("\(diagnostic.file):\(diagnostic.line):\(diagnostic.column)")
+                                        .font(TweakBoxTheme.logFont)
+                                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                                }
                             }
+                            Spacer()
+                            TweakBoxChevron()
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                         .tweakBoxGlassRow()
                     }
                     .buttonStyle(.plain)
@@ -248,7 +258,7 @@ struct TweakBoxBuildResultsView: View {
 
     var body: some View {
         List {
-            Section("本次构建") {
+            Section {
                 ForEach(summary, id: \.0) { row in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.0.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
@@ -259,6 +269,8 @@ struct TweakBoxBuildResultsView: View {
                     .tweakBoxGlassRow()
                     .tweakBoxListRow(vertical: 5)
                 }
+            } header: {
+                TweakBoxSectionTitle("本次构建")
             }
             Section {
                 if files.isEmpty {
@@ -269,9 +281,10 @@ struct TweakBoxBuildResultsView: View {
                     ForEach(files, id: \.url) { file in
                         Button { openFile(file) } label: {
                             HStack(spacing: 12) {
-                                TweakBoxGlassFileIcon(path: file.name, size: 38)
+                                TweakBoxGlassFileIcon(path: file.name)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(file.name).font(TweakBoxTheme.bodyFont).lineLimit(2)
+                                    Text(file.name).font(TweakBoxTheme.titleFont)
+                                        .foregroundStyle(TweakBoxTheme.primaryText).lineLimit(2)
                                     Text("%@ · %@\n修改于 %@".tweakBoxFormat(file.name.pathExtension.uppercased(), ByteCountFormatter.string(fromByteCount: file.bytes, countStyle: .file), Self.dateString(file.date)))
                                         .font(TweakBoxTheme.secondaryFont)
                                         .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -291,10 +304,12 @@ struct TweakBoxBuildResultsView: View {
                     }
                 }
             } header: {
-                Text("产物与构建记录")
+                TweakBoxSectionTitle("产物与构建记录")
             } footer: {
                 if !files.isEmpty {
-                    Text("显示产物、日志、报告及修改时间。文本可打开阅读，长按文件可分享；清理构建缓存会同时移除这些结果。")
+                    Text("显示产物、日志、报告及修改时间。文本可打开阅读，长按文件可分享；清理构建缓存会同时移除这些结果。".tweakBoxLocalized)
+                        .font(TweakBoxTheme.captionFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
                 }
             }
         }
@@ -319,9 +334,10 @@ struct TweakBoxBuildResultsView: View {
                 ScrollView {
                     Text(preview.content)
                         .font(TweakBoxTheme.codeFont)
+                        .foregroundStyle(TweakBoxTheme.primaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(TweakBoxTheme.pageInset)
-                        .tweakBoxGlassRow()
+                        .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
                         .padding(.horizontal, TweakBoxTheme.pageInset)
                         .padding(.vertical, 12)
                         .textSelection(.enabled)

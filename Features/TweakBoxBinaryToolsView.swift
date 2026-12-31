@@ -6,6 +6,7 @@ import SwiftUI
 
 struct TweakBoxHexEditorView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     let item: TweakBoxFileItem
     var onSaved: () -> Void = {}
 
@@ -34,6 +35,7 @@ struct TweakBoxHexEditorView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if fileSize == 0 && bytes.isEmpty {
+                    Spacer()
                     TweakBoxEmptyState(icon: "doc", title: "文件为空")
                     Spacer()
                 } else {
@@ -57,6 +59,11 @@ struct TweakBoxHexEditorView: View {
                             proxy.scrollTo(target, anchor: .top)
                         }
                     }
+                    .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+                    .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                                style: .continuous))
+                    .padding(.horizontal, TweakBoxTheme.pageInset)
+                    .padding(.vertical, 8)
                 }
                 bottomBar
             }
@@ -81,7 +88,6 @@ struct TweakBoxHexEditorView: View {
                     }
                     Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                         .disabled(edits.isEmpty || saving)
-                        .fontWeight(.semibold)
                 }
             }
             .onAppear { loadWindow(start: 0) }
@@ -125,13 +131,22 @@ struct TweakBoxHexEditorView: View {
                     showEdit = true
                 } label: {
                     Text(String(format: "%02X", byte(at: offset)))
-                        .font(TweakBoxTheme.logFont)
-                        .foregroundStyle(edits[offset] != nil || selected == offset
-                            ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
+                        .font(selected == offset
+                            ? TweakBoxTheme.logFont.weight(.semibold)
+                            : TweakBoxTheme.logFont)
+                        // 已改字节橙色，选中字节浅灰底加炭黑描边，两者可区分。
+                        .foregroundStyle(edits[offset] != nil
+                            ? Color.orange : TweakBoxTheme.primaryText)
                         .frame(width: 26, height: 22)
                         .background(selected == offset
-                            ? TweakBoxTheme.accent.opacity(0.16) : Color.clear)
-                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                            ? Color.primary.opacity(TweakBoxTheme.selectionFillOpacity(
+                                dark: scheme == .dark))
+                            : Color.clear)
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .strokeBorder(selected == offset
+                                ? TweakBoxTheme.accent : Color.clear,
+                                lineWidth: TweakBoxTheme.selectedStrokeWidth))
                 }
                 .buttonStyle(.plain)
             }
@@ -165,7 +180,7 @@ struct TweakBoxHexEditorView: View {
             if !edits.isEmpty {
                 Text("%@ 处修改".tweakBoxFormat("\(edits.count)"))
                     .font(TweakBoxTheme.captionFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                    .foregroundStyle(Color.orange)
             }
             Spacer()
             Button { loadWindow(start: targetStart + pageSize) } label: {
@@ -173,10 +188,12 @@ struct TweakBoxHexEditorView: View {
             }
             .disabled(targetStart + pageSize >= fileSize)
         }
-        .font(TweakBoxTheme.secondaryFont.weight(.medium))
-        .foregroundStyle(TweakBoxTheme.accent)
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 10)
+        .tweakBoxGlassBarSurface(radius: 24)
+        .padding(.horizontal, 18)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
     }
 
     /// 窗口加载：只读当前页字节，大文件不全读。
@@ -509,47 +526,74 @@ struct TweakBoxMachOEditorView: View {
         NavigationStack {
             Group {
                 if loaded && slices.isEmpty {
-                    TweakBoxEmptyState(icon: "shippingbox", title: "不是有效的 Mach-O 文件")
+                    VStack {
+                        Spacer()
+                        TweakBoxEmptyState(icon: "shippingbox", title: "不是有效的 Mach-O 文件")
+                        Spacer()
+                    }
                 } else {
                     List {
                         Section {
-                            Text("点击条目修改路径，只能在预留空间内改名。")
-                                .font(TweakBoxTheme.secondaryFont)
-                                .foregroundStyle(TweakBoxTheme.secondaryText)
+                            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                                TweakBoxIconBadge("link")
+                                Text("点击条目修改路径，只能在预留空间内改名。".tweakBoxLocalized)
+                                    .font(TweakBoxTheme.bodyFont)
+                                    .foregroundStyle(TweakBoxTheme.primaryText)
+                                Spacer()
+                            }
+                            .tweakBoxGlassRow()
+                            .tweakBoxListRow(vertical: 5)
                             if anySigned {
-                                Label("已签名，修改后签名失效，需重新签名。",
-                                      systemImage: "exclamationmark.triangle")
-                                    .font(TweakBoxTheme.secondaryFont)
-                                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                                    TweakBoxGlassFileIcon(
+                                        icon: "exclamationmark.triangle.fill",
+                                        color: Color.orange)
+                                    Text("已签名，修改后签名失效，需重新签名。".tweakBoxLocalized)
+                                        .font(TweakBoxTheme.bodyFont)
+                                        .foregroundStyle(Color.orange)
+                                    Spacer()
+                                }
+                                .tweakBoxGlassRow()
+                                .tweakBoxListRow(vertical: 5)
                             }
                         }
-                        .listRowBackground(Color.clear)
                         ForEach(Array(slices.enumerated()), id: \.offset) { _, slice in
-                            Section("架构 %@".tweakBoxFormat(slice.arch)) {
+                            Section {
                                 ForEach(slice.entries) { entry in
                                     Button {
                                         editing = entry
                                         editText = edits[entry.id] ?? entry.value
                                     } label: {
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(entry.kind.tweakBoxLocalized)
-                                                .font(TweakBoxTheme.captionFont)
-                                                .foregroundStyle(TweakBoxTheme.accent)
-                                            Text(edits[entry.id] ?? entry.value)
-                                                .font(TweakBoxTheme.logFont)
-                                                .foregroundStyle(edits[entry.id] != nil
-                                                    ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
-                                                .multilineTextAlignment(.leading)
-                                            Text("最多 %@ 字节".tweakBoxFormat("\(entry.capacity)"))
-                                                .font(TweakBoxTheme.footnoteFont)
-                                                .foregroundStyle(TweakBoxTheme.secondaryText)
+                                        HStack(spacing: TweakBoxTheme.rowSpacing) {
+                                            TweakBoxIconBadge(
+                                                entry.kind == "运行路径"
+                                                    ? "arrow.triangle.branch"
+                                                    : entry.kind == "安装名"
+                                                        ? "shippingbox" : "link")
+                                            VStack(alignment: .leading, spacing: 3) {
+                                                Text(entry.kind.tweakBoxLocalized)
+                                                    .font(TweakBoxTheme.captionFont.weight(.semibold))
+                                                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                                                Text(edits[entry.id] ?? entry.value)
+                                                    .font(TweakBoxTheme.logFont)
+                                                    .foregroundStyle(edits[entry.id] != nil
+                                                        ? Color.orange : TweakBoxTheme.primaryText)
+                                                    .multilineTextAlignment(.leading)
+                                                Text("最多 %@ 字节".tweakBoxFormat("\(entry.capacity)"))
+                                                    .font(TweakBoxTheme.footnoteFont)
+                                                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                                            }
+                                            Spacer()
+                                            TweakBoxChevron()
                                         }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
                                         .tweakBoxGlassRow()
                                     }
                                     .buttonStyle(.plain)
                                     .tweakBoxListRow(vertical: 5)
                                 }
+                            } header: {
+                                TweakBoxSectionTitle(
+                                    "架构 %@".tweakBoxFormat(slice.arch))
                             }
                         }
                     }
@@ -575,7 +619,6 @@ struct TweakBoxMachOEditorView: View {
                     }
                     .tweakBoxGlassBarTextButton(prominent: true)
                     .disabled(edits.isEmpty || saving)
-                    .fontWeight(.semibold)
                 }
             }
             .onAppear { reload() }

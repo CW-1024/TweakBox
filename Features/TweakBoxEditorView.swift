@@ -100,6 +100,11 @@ struct TweakBoxEditorView: View {
                                   highlight: editorHighlight,
                                   autoIndent: editorAutoIndent,
                                   showLineNumbers: editorLineNumbers)
+                    .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+                    .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                                style: .continuous))
+                    .padding(.horizontal, TweakBoxTheme.pageInset)
+                    .padding(.vertical, 8)
                 statusBar(for: current)
             } else {
                 // 文件列表兼作空状态。
@@ -231,12 +236,9 @@ struct TweakBoxEditorView: View {
 
     private var fileList: some View {
         VStack(spacing: 0) {
-            Picker("排序", selection: $sortNewestFirst) {
-                Text("最近修改").tag(true)
-                Text("名称 A–Z").tag(false)
-            }
-            .pickerStyle(.segmented)
-            .tweakBoxGlassSegmented()
+            TweakBoxGlassSegmentedPicker(
+                options: [(true, "最近修改"), (false, "名称 A–Z")],
+                selection: $sortNewestFirst)
             .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.top, TweakBoxTheme.pageInset)
             .padding(.bottom, 8)
@@ -250,10 +252,12 @@ struct TweakBoxEditorView: View {
                         .tweakBoxListRow()
                 }
                 ForEach(visibleFiles, id: \.self) { file in
-                    HStack(spacing: 12) {
-                        TweakBoxGlassFileIcon(path: file.path, size: 38)
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        TweakBoxGlassFileIcon(path: file.path)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(file.lastPathComponent).font(TweakBoxTheme.bodyFont)
+                            Text(file.lastPathComponent)
+                                .font(TweakBoxTheme.titleFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
                             Text(Self.fileDetail(file))
                                 .font(TweakBoxTheme.secondaryFont)
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -279,9 +283,11 @@ struct TweakBoxEditorView: View {
     }
 
     private func statusBar(for file: URL) -> some View {
-        HStack {
+        HStack(spacing: 12) {
             Text(file.lastPathComponent)
                 .font(TweakBoxTheme.secondaryFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .lineLimit(1)
             Spacer()
             Button(encoding.rawValue) { showEncodingMenu = true }
                 .tweakBoxGlassBarTextButton()
@@ -294,7 +300,10 @@ struct TweakBoxEditorView: View {
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 8)
-        .background(.ultraThinMaterial)
+        .tweakBoxGlassBarSurface(radius: 24)
+        .padding(.horizontal, 18)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
     }
 
     // MARK: - 文件操作
@@ -620,6 +629,7 @@ struct TweakBoxEditorView: View {
 // MARK: - 编辑器标签
 
 struct TweakBoxEditorTab: View {
+    @Environment(\.colorScheme) private var scheme
     let file: URL
     let isCurrent: Bool
     let isDirty: Bool
@@ -629,10 +639,10 @@ struct TweakBoxEditorTab: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: TweakBoxTheme.fileSymbol(for: file.path))
-                .font(.system(size: 11))
+                .font(.system(size: 13))
                 .foregroundStyle(TweakBoxTheme.fileColor(for: file.path))
             Text(file.lastPathComponent)
-                .font(TweakBoxTheme.secondaryFont)
+                .font(TweakBoxTheme.secondaryFont.weight(isCurrent ? .semibold : .regular))
                 .lineLimit(1)
             if isDirty {
                 Circle().fill(TweakBoxTheme.accent).frame(width: 6, height: 6)
@@ -647,12 +657,17 @@ struct TweakBoxEditorTab: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .foregroundStyle(isCurrent ? TweakBoxTheme.accent : TweakBoxTheme.secondaryText)
-        .background(isCurrent ? TweakBoxTheme.accent.opacity(0.12) : Color.clear)
+        // 选中标签：浅灰底加炭黑描边加主色半粗，与选择行同一套选中态。
+        .foregroundStyle(isCurrent ? TweakBoxTheme.primaryText : TweakBoxTheme.secondaryText)
+        .background(isCurrent
+            ? Color.primary.opacity(TweakBoxTheme.selectionFillOpacity(
+                dark: scheme == .dark))
+            : Color.clear)
         .clipShape(Capsule())
         .overlay(Capsule().strokeBorder(
-            isCurrent ? TweakBoxTheme.accent.opacity(0.35) : Color.primary.opacity(0.10),
-            lineWidth: 0.8))
+            isCurrent ? TweakBoxTheme.accent
+                      : TweakBoxTheme.glassStroke(dark: scheme == .dark),
+            lineWidth: isCurrent ? TweakBoxTheme.selectedStrokeWidth : 0.8))
         .onTapGesture(perform: onSelect)
     }
 }
@@ -681,6 +696,12 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         scroll.backgroundColor = .clear
         let gutter = UILabel()
         gutter.backgroundColor = TweakBoxTheme.cardTintUIColor
+        // 行号栏细描边，与代码玻璃卡描边同色。
+        gutter.layer.borderWidth = 0.8
+        gutter.layer.borderColor = UIColor { traits in
+            UIColor(TweakBoxTheme.glassStroke(
+                dark: traits.userInterfaceStyle == .dark))
+        }.cgColor
         gutter.numberOfLines = 0
         gutter.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
         gutter.textColor = .secondaryLabel

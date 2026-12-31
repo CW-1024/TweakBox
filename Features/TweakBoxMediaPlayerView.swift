@@ -453,6 +453,7 @@ enum TweakBoxMediaKind {
 struct TweakBoxMediaPlayerView: View {
     let selection: TweakBoxMediaSelection
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @StateObject private var controller = TweakBoxMediaPlayerController()
     @State private var scrubValue: Double?
     @State private var showRateMenu = false
@@ -512,18 +513,28 @@ struct TweakBoxMediaPlayerView: View {
                     .aspectRatio(1, contentMode: .fit)
             } else {
                 ZStack {
-                    LinearGradient(colors: [Color(.darkGray).opacity(0.85),
-                                            Color(.gray).opacity(0.55)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    // 音频占位与页面同色系：暖米到灰绿渐变，主色图标。
+                    LinearGradient(
+                        colors: scheme == .dark
+                            ? [Color(red: 0.45, green: 0.40, blue: 0.32).opacity(0.55),
+                               Color(red: 0.35, green: 0.42, blue: 0.35).opacity(0.55)]
+                            : [Color(red: 0.93, green: 0.87, blue: 0.79),
+                               Color(red: 0.78, green: 0.84, blue: 0.76)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing)
                     Image(systemName: "music.note")
                         .font(.system(size: 84, weight: .light))
-                        .foregroundStyle(.white.opacity(0.92))
+                        .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.85))
                 }
                 .frame(maxWidth: 300, maxHeight: 300)
                 .aspectRatio(1, contentMode: .fit)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                    style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                  style: .continuous)
+            .strokeBorder(TweakBoxTheme.glassStroke(dark: scheme == .dark),
+                          lineWidth: 0.8))
         .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
     }
 
@@ -580,6 +591,8 @@ struct TweakBoxMediaPlayerView: View {
                     .foregroundStyle(controller.loopMode == .off
                         ? TweakBoxTheme.secondaryText : TweakBoxTheme.accent)
                     .frame(width: 44, height: 44)
+                    .tweakBoxGlassCard(radius: 22)
+                    .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
             }
             .accessibilityLabel(controller.loopMode.title.tweakBoxLocalized)
             Spacer()
@@ -591,7 +604,7 @@ struct TweakBoxMediaPlayerView: View {
                         .font(.system(size: 62))
                         .foregroundStyle(TweakBoxTheme.accent)
                     if controller.isBuffering {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(TweakBoxTheme.onAccent)
                     }
                 }
             }
@@ -615,6 +628,8 @@ struct TweakBoxMediaPlayerView: View {
                 .font(.system(size: size))
                 .foregroundStyle(TweakBoxTheme.primaryText)
                 .frame(width: 48, height: 48)
+                .tweakBoxGlassCard(radius: 24)
+                .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
         }
         .accessibilityLabel(label.tweakBoxLocalized)
     }
@@ -625,18 +640,16 @@ struct TweakBoxMediaPlayerView: View {
             TweakBoxSectionTitle("播放列表")
             ForEach(Array(controller.urls.enumerated()), id: \.offset) { offset, url in
                 Button { controller.select(index: offset) } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: offset == controller.index && controller.isPlaying
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        // 选中只靠行卡描边与浅灰底，图标文字保持主色不叠强调。
+                        TweakBoxGlassFileIcon(
+                            icon: offset == controller.index && controller.isPlaying
                                 ? "speaker.wave.2.fill"
-                                : TweakBoxMediaKind.isVideo(url) ? "film.fill" : "music.note")
-                            .font(.system(size: 16))
-                            .foregroundStyle(offset == controller.index
-                                ? TweakBoxTheme.accent : TweakBoxTheme.secondaryText)
-                            .frame(width: 28)
+                                : TweakBoxMediaKind.isVideo(url) ? "film.fill" : "music.note",
+                            color: TweakBoxTheme.iconColor)
                         Text(url.lastPathComponent)
-                            .font(TweakBoxTheme.bodyFont)
-                            .foregroundStyle(offset == controller.index
-                                ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
+                            .font(TweakBoxTheme.titleFont)
+                            .foregroundStyle(TweakBoxTheme.primaryText)
                             .lineLimit(1)
                         Spacer()
                     }

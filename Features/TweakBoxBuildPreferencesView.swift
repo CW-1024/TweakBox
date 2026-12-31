@@ -3,7 +3,6 @@ import SwiftUI
 
 /// 构建设置：project 为 nil 时编辑全局默认，否则编辑该项目的覆盖配置。
 struct TweakBoxBuildPreferencesView: View {
-    @Environment(\.colorScheme) private var scheme
     let project: TweakBoxProject?
 
     init(project: TweakBoxProject? = nil) { self.project = project }
@@ -52,25 +51,25 @@ struct TweakBoxBuildPreferencesView: View {
             VStack(alignment: .leading, spacing: 18) {
                 group("SDK 与兼容系统",
                       footer: "SDK 决定可使用的接口；最低系统版本决定产物运行要求。选择后自动保存。新 API 请用 @available 判断。最低支持 iOS 15.0；SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。") {
-                    sdkRow(title: "编译 SDK", value: sdkVersion) { showSDKPicker(kind: .sdk) }
+                    sdkRow(icon: "shippingbox", title: "编译 SDK", value: sdkVersion) { showSDKPicker(kind: .sdk) }
                     TweakBoxGlassDivider()
-                    sdkRow(title: "最低系统", value: deploymentTarget) { showSDKPicker(kind: .deployment) }
+                    sdkRow(icon: "iphone", title: "最低系统", value: deploymentTarget) { showSDKPicker(kind: .deployment) }
                     TweakBoxGlassDivider()
-                    sdkRow(title: "C++ 标准", value: cxxStandard) { showSDKPicker(kind: .cxx) }
+                    sdkRow(icon: "chevron.left.forwardslash.chevron.right", title: "C++ 标准", value: cxxStandard) { showSDKPicker(kind: .cxx) }
                 }
                 group("构建产物", footer: "dylib 是可单独导出的动态库；deb 是包含动态库的安装包。至少选择一项。") {
                     if project != nil {
-                        toggleRow("输出跟随全局", isOn: $inheritOutput)
+                        toggleRow(icon: "arrow.triangle.branch", "输出跟随全局", isOn: $inheritOutput)
                             .onChange(of: inheritOutput) { _ in applyOutputInheritance() }
                         TweakBoxGlassDivider()
                     }
-                    toggleRow("动态库 (.dylib)", isOn: Binding(
+                    toggleRow(icon: "shippingbox", "动态库 (.dylib)", isOn: Binding(
                         get: { exportDylib },
                         set: { if $0 || exportDeb { exportDylib = $0 } }))
                         .onChange(of: exportDylib) { _ in outputChanged() }
                         .disabled(inheritOutput)
                     TweakBoxGlassDivider()
-                    toggleRow("Debian 包 (.deb)", isOn: Binding(
+                    toggleRow(icon: "archivebox", "Debian 包 (.deb)", isOn: Binding(
                         get: { exportDeb },
                         set: { if $0 || exportDylib { exportDeb = $0 } }))
                         .onChange(of: exportDeb) { _ in outputChanged() }
@@ -78,7 +77,7 @@ struct TweakBoxBuildPreferencesView: View {
                 }
                 group("DEB 类型 · 可多选", footer: "开启 deb 后启用包类型，首次开启默认无根。可同时构建多种包。") {
                     if project != nil {
-                        toggleRow("包类型跟随全局", isOn: $inheritSchemes)
+                        toggleRow(icon: "arrow.triangle.branch", "包类型跟随全局", isOn: $inheritSchemes)
                             .onChange(of: inheritSchemes) { on in
                                 if on {
                                     schemes = Set((UserDefaults.standard.stringArray(forKey: "TweakBoxPackageSchemes") ?? ["rootless"]))
@@ -195,12 +194,18 @@ struct TweakBoxBuildPreferencesView: View {
 
     // MARK: - 设置行
 
-    private func sdkRow(title: String, value: String, action: @escaping () -> Void) -> some View {
+    private func sdkRow(icon: String, title: String, value: String,
+                        action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
+            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                TweakBoxIconBadge(icon)
                 Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
                 Spacer(minLength: 12)
-                Text(value).foregroundStyle(TweakBoxTheme.secondaryText)
+                Text(value)
+                    .font(TweakBoxTheme.bodyFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
                 TweakBoxChevron()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,10 +228,11 @@ struct TweakBoxBuildPreferencesView: View {
         }
     }
 
-    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        HStack {
+    private func toggleRow(icon: String, _ title: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxIconBadge(icon)
             Text(title.tweakBoxLocalized)
-                .font(TweakBoxTheme.bodyFont)
+                .font(TweakBoxTheme.titleFont)
                 .foregroundStyle(TweakBoxTheme.primaryText)
             Spacer()
             Toggle("", isOn: isOn).labelsHidden().tweakBoxGlassToggle()
@@ -244,24 +250,20 @@ struct TweakBoxBuildPreferencesView: View {
     private func patternRow(kind: PatternKind, title: String, pattern: String) -> some View {
         Button { editingPattern = kind } label: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(title.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont.weight(.semibold))
-                HStack {
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                HStack(spacing: TweakBoxTheme.rowSpacing) {
                     Text(pattern.isEmpty ? placeholder(for: kind) : pattern)
-                        .font(.system(size: 14, design: .monospaced))
+                        .font(TweakBoxTheme.codeFont)
                         .foregroundStyle(pattern.isEmpty ? TweakBoxTheme.secondaryText : TweakBoxTheme.primaryText)
                         .lineLimit(2)
                     Spacer()
                     Image(systemName: "pencil")
-                        .foregroundStyle(TweakBoxTheme.accent)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
                 }
-                .padding(10)
-                .background {
-                    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    shape.fill(.ultraThinMaterial)
-                        .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
-                        .overlay(shape.strokeBorder(
-                            Color.white.opacity(scheme == .dark ? 0.16 : 0.55), lineWidth: 0.8))
-                }
+                .tweakBoxGlassField()
                 Text(preview(for: kind))
                     .font(TweakBoxTheme.captionFont)
                     .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -311,7 +313,17 @@ struct TweakBoxBuildPreferencesView: View {
     }
 
     private func isPickerChoiceSelected(_ value: String?, kind: PickerKind) -> Bool {
-        guard let value else { return false }
+        // 跟随全局瓷砖：项目未写覆盖键时选中。
+        guard let value else {
+            guard let project else { return false }
+            let key: String
+            switch kind {
+            case .sdk: key = "sdkVersion"
+            case .deployment: key = "deploymentTarget"
+            case .cxx: key = "cxxStandard"
+            }
+            return TweakBoxProjectStore.manifest(at: project.root)[key] == nil
+        }
         switch kind {
         case .sdk: return value == sdkVersion
         case .deployment: return value == deploymentTarget
@@ -480,15 +492,15 @@ struct TweakBoxPatternEditor: View {
                 .font(TweakBoxTheme.captionFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
             TextEditor(text: $text)
-                .font(.system(size: 15, design: .monospaced))
+                .font(TweakBoxTheme.codeFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .padding(EdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12))
                 .scrollContentBackground(.hidden)
-                .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                            style: .continuous))
             Spacer()
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)

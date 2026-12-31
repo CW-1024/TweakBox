@@ -21,9 +21,13 @@ struct TweakBoxFindReplaceView: View {
                 TextField("查找", text: $query).tweakBoxGlassField()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .tweakBoxListRow(vertical: 5)
                 TextField("替换为", text: $replacement).tweakBoxGlassField()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .tweakBoxListRow(vertical: 5)
+            } header: {
+                TweakBoxSectionTitle("查找与替换")
             }
             Section {
                 TweakBoxGlassActionRow("查找下一个", icon: "magnifyingglass") { findNext() }
@@ -31,7 +35,17 @@ struct TweakBoxFindReplaceView: View {
                 TweakBoxGlassActionRow("全部替换", icon: "arrow.triangle.2.circlepath") { replaceAll() }
             }
             if let message {
-                Section { Text(message.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText) }
+                Section {
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        TweakBoxIconBadge("info.circle")
+                        Text(message.tweakBoxLocalized)
+                            .font(TweakBoxTheme.bodyFont)
+                            .foregroundStyle(TweakBoxTheme.primaryText)
+                        Spacer()
+                    }
+                    .tweakBoxGlassRow()
+                    .tweakBoxListRow(vertical: 5)
+                }
             }
         }
         .tweakBoxPageStyle()
@@ -118,9 +132,21 @@ struct TweakBoxProjectBuildSheet: View {
 
     var body: some View {
         List {
-            Section(project.name) {
-                if building { ProgressView(value: progress).tweakBoxGlassProgress() }
-                Text(status.tweakBoxLocalized).accessibilityIdentifier("project.build.status")
+            Section {
+                if building {
+                    ProgressView(value: progress).tweakBoxGlassProgress()
+                        .tweakBoxListRow(vertical: 5)
+                }
+                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxIconBadge("hammer")
+                    Text(status.tweakBoxLocalized)
+                        .font(TweakBoxTheme.bodyFont)
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                        .accessibilityIdentifier("project.build.status")
+                    Spacer()
+                }
+                .tweakBoxGlassRow()
+                .tweakBoxListRow(vertical: 5)
                 if building {
                     Button("取消构建", role: .destructive) {
                         cancelling = true
@@ -128,20 +154,33 @@ struct TweakBoxProjectBuildSheet: View {
                     }
                     .tweakBoxGlassBarTextButton(destructive: true)
                     .disabled(cancelling)
+                    .tweakBoxListRow(vertical: 5)
                 }
+            } header: {
+                TweakBoxSectionTitle(project.name)
             }
             if hasOutput {
                 Section {
                     NavigationLink { TweakBoxLogView(project: project) } label: {
-                        HStack { TweakBoxIconBadge("scroll")
-                            Text("构建日志").foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer(); TweakBoxChevron() }.tweakBoxGlassRow()
+                        HStack(spacing: TweakBoxTheme.rowSpacing) {
+                            TweakBoxIconBadge("scroll")
+                            Text("构建日志".tweakBoxLocalized)
+                                .font(TweakBoxTheme.bodyFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
+                            Spacer(); TweakBoxChevron()
+                        }.tweakBoxGlassRow()
                     }.tweakBoxListRow(vertical: 5)
                     NavigationLink { TweakBoxBuildResultsView(project: project) } label: {
-                        HStack { TweakBoxIconBadge("shippingbox")
-                            Text("查看构建结果").foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer(); TweakBoxChevron() }.tweakBoxGlassRow()
+                        HStack(spacing: TweakBoxTheme.rowSpacing) {
+                            TweakBoxIconBadge("shippingbox")
+                            Text("查看构建结果".tweakBoxLocalized)
+                                .font(TweakBoxTheme.bodyFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
+                            Spacer(); TweakBoxChevron()
+                        }.tweakBoxGlassRow()
                     }.tweakBoxListRow(vertical: 5)
+                } header: {
+                    TweakBoxSectionTitle("构建输出")
                 }
             }
         }
@@ -234,13 +273,20 @@ struct TweakBoxTextFileEditorView: View {
                                       highlight: editorHighlight,
                                       autoIndent: editorAutoIndent,
                                       showLineNumbers: editorLineNumbers)
+                    .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+                    .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                                style: .continuous))
+                    .padding(.horizontal, TweakBoxTheme.pageInset)
+                    .padding(.vertical, 8)
                 } else {
+                    Spacer()
                     TweakBoxEmptyState(icon: "doc.text", title: "无法以文本打开“%@”。".tweakBoxFormat(item.name),
                                     detail: "文件不是可识别的文本编码，请用预览查看。")
                     Spacer()
                 }
-                HStack {
-                    Text(item.name).font(TweakBoxTheme.secondaryFont).lineLimit(1)
+                HStack(spacing: 12) {
+                    Text(item.name).font(TweakBoxTheme.secondaryFont)
+                        .foregroundStyle(TweakBoxTheme.primaryText).lineLimit(1)
                     Spacer()
                     Button(encoding.rawValue) { showEncodingMenu = true }
                         .tweakBoxGlassBarTextButton()
@@ -251,6 +297,10 @@ struct TweakBoxTextFileEditorView: View {
                 }
                 .padding(.horizontal, TweakBoxTheme.pageInset)
                 .padding(.vertical, 8)
+                .tweakBoxGlassBarSurface(radius: 24)
+                .padding(.horizontal, 18)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
             }
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
@@ -270,7 +320,6 @@ struct TweakBoxTextFileEditorView: View {
                     .accessibilityLabel("查找与替换")
                     .disabled(!loaded)
                     Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
-                        .font(TweakBoxTheme.bodyFont.weight(.semibold))
                         .disabled(!loaded || !isDirty)
                 }
             }

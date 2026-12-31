@@ -1,38 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "构建": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建"
-          }
-        }
-      }
-    },
-    "构建产物": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Artifacts"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建产物"
-          }
-        }
-      }
-    },
     "构建包类型未包含当前目标": {
       "localizations": {
         "en": {
@@ -317,6 +285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建资源不完整，请重新安装应用后再试。"
+          }
+        }
+      }
+    },
+    "构建输出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build output"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建输出"
           }
         }
       }
@@ -877,6 +861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有可清理文件"
+          }
+        }
+      }
+    },
+    "没有子文件夹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No subfolders"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有子文件夹"
           }
         }
       }

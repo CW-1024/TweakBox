@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "发现多个 .plist 文件，无法确定目标过滤文件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Multiple .plist files were found, so the target filter file could not be determined."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发现多个 .plist 文件，无法确定目标过滤文件。"
-          }
-        }
-      }
-    },
     "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试": {
       "localizations": {
         "en": {
@@ -109,6 +93,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只读"
+          }
+        }
+      }
+    },
+    "可直接选择当前文件夹。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can select the current folder directly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可直接选择当前文件夹。"
           }
         }
       }
@@ -4173,6 +4173,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "极限体积 · -Oz"
+          }
+        }
+      }
+    },
+    "构建": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建"
+          }
+        }
+      }
+    },
+    "构建产物": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Artifacts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建产物"
           }
         }
       }

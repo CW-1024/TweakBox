@@ -259,12 +259,15 @@ struct TweakBoxFileManagerView: View {
     }
 
     private var loadingRow: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
             ProgressView().tint(TweakBoxTheme.accent)
-            Text("正在加载…").foregroundStyle(TweakBoxTheme.secondaryText)
+            Text("正在加载…".tweakBoxLocalized)
+                .font(TweakBoxTheme.bodyFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
+            Spacer()
         }
-        .frame(maxWidth: .infinity)
-        .tweakBoxListRow(insets: nil)
+        .tweakBoxGlassRow()
+        .tweakBoxListRow(vertical: 5)
     }
 
     var body: some View {
@@ -446,7 +449,6 @@ struct TweakBoxFileManagerView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showCreateMenu = true } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .semibold))
                         .tweakBoxGlassBarButton()
                 }
             }
@@ -517,7 +519,7 @@ struct TweakBoxFileManagerView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selection.isEmpty ? Color.secondary
+            .foregroundStyle(selection.isEmpty ? TweakBoxTheme.secondaryText
                 : destructive ? Color.red : TweakBoxTheme.accent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
@@ -558,14 +560,14 @@ struct TweakBoxFileManagerView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
                         .frame(width: 34, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("取消粘贴".tweakBoxLocalized)
             }
-            .tweakBoxGlassBarSurface(radius: 22)
+            .tweakBoxGlassBarSurface(radius: 24)
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 8)
@@ -641,19 +643,23 @@ struct TweakBoxFileManagerView: View {
 
     @ViewBuilder
     private func row(_ item: TweakBoxFileItem) -> some View {
-        let style = iconStyle(item)
         let label = HStack(spacing: TweakBoxTheme.rowSpacing) {
             if selecting {
                 if selection.contains(item.id) {
                     TweakBoxSelectionCheck()
                 } else {
-                    Circle().strokeBorder(Color.secondary, lineWidth: 1.5)
+                    Circle().strokeBorder(TweakBoxTheme.secondaryText, lineWidth: 1.5)
                         .frame(width: 24, height: 24)
                 }
             }
-            TweakBoxGlassFileIcon(icon: style.icon, color: style.color)
+            // 图标分类走主题 fileSymbol/fileColor；应用包按包名取 shippingbox。
+            TweakBoxGlassFileIcon(path: item.name,
+                                  isDirectory: item.isDirectory && !item.isBundleDirectory)
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.name).font(TweakBoxTheme.bodyFont.weight(.medium)).lineLimit(1)
+                Text(item.name)
+                    .font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                    .lineLimit(1)
                 Text(subtitle(item)).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
             }
             Spacer()
@@ -786,43 +792,6 @@ struct TweakBoxFileManagerView: View {
             showHidden.toggle(); reload()
         })
         return items
-    }
-
-    /// 图标单色：文件夹与文本黑/深灰，包深灰，图片音视频灰，其他次级灰。
-    private func iconStyle(_ item: TweakBoxFileItem) -> (icon: String, color: Color) {
-        if item.isBundleDirectory { return ("shippingbox.fill", Color(.darkGray)) }
-        if item.isDirectory { return ("folder.fill", TweakBoxTheme.iconColor) }
-        let package = Color(.darkGray)
-        let text = Color(.label)
-        let source = Color(.label)
-        let image = Color(.gray)
-        let media = Color(.gray)
-        let other = Color(.secondaryLabel)
-        switch item.url.pathExtension.lowercased() {
-        case "deb", "ipa", "tipa", "dylib": return ("shippingbox.fill", package)
-        case _ where item.isArchive: return ("archivebox.fill", package)
-        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif",
-             "svg": return ("photo.fill", image)
-        case "pdf": return ("doc.richtext.fill", other)
-        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf":
-            return ("music.note", media)
-        case "mp4", "mov", "m4v": return ("film.fill", media)
-        case "m", "mm", "h", "swift", "xm", "x", "c", "cpp", "cc", "hpp",
-             "tbd", "swiftinterface", "mk", "hxx", "hh":
-            return ("chevron.left.forwardslash.chevron.right", source)
-        case "plist": return ("slider.horizontal.3", text)
-        case "txt", "md", "log", "srt": return ("doc.text.fill", text)
-        case "json", "xml", "xcstrings", "entitlements": return ("slider.horizontal.3", text)
-        case "doc", "docx", "pages", "rtf": return ("doc.richtext.fill", text)
-        case "xls", "xlsx", "numbers", "csv", "tsv": return ("tablecells.fill", Color(.label))
-        case "ppt", "pptx", "key": return ("rectangle.on.rectangle.angled.fill", Color(.label))
-        case "epub": return ("book.fill", text)
-        case "ttf", "otf", "woff", "woff2": return ("textformat", other)
-        case "cer", "crt", "p12", "pem", "key", "mobileprovision": return ("lock.fill", other)
-        case "dmg", "xcarchive": return ("archivebox.fill", package)
-        case "app", "framework", "appex", "bundle": return ("shippingbox.fill", package)
-        default: return ("doc.fill", other)
-        }
     }
 
     private func subtitle(_ item: TweakBoxFileItem) -> String {

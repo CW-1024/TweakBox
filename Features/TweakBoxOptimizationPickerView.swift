@@ -52,9 +52,15 @@ struct TweakBoxOptimizationPickerView: View {
                     Button {
                         clearProjectOverride()
                     } label: {
-                        HStack {
-                            Text("跟随全局").font(TweakBoxTheme.titleFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
+                        HStack(spacing: TweakBoxTheme.rowSpacing) {
+                            TweakBoxIconBadge("arrow.triangle.branch")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("跟随全局").font(TweakBoxTheme.titleFont)
+                                    .foregroundStyle(TweakBoxTheme.primaryText)
+                                Text(Self.globalName().tweakBoxLocalized)
+                                    .font(TweakBoxTheme.secondaryFont)
+                                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                            }
                             Spacer()
                         }
                         .tweakBoxGlassRow(selected: selected.isEmpty)
@@ -69,17 +75,20 @@ struct TweakBoxOptimizationPickerView: View {
                 Button {
                     advancedExpanded.toggle()
                 } label: {
-                    HStack {
-                        Image(systemName: advancedExpanded ? "chevron.up" : "chevron.down")
-                            .foregroundStyle(TweakBoxTheme.accent)
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        TweakBoxIconBadge("slider.horizontal.3")
                         VStack(alignment: .leading, spacing: 2) {
                             Text("高级选项").font(TweakBoxTheme.titleFont)
                                 .foregroundStyle(TweakBoxTheme.primaryText)
-                            Text(advancedExpanded ? "收起其他编译参数" : "-O1、-O3、-Oz")
+                            Text((advancedExpanded ? "收起其他编译参数" : "-O1、-O3、-Oz")
+                                    .tweakBoxLocalized)
                                 .font(TweakBoxTheme.secondaryFont)
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                         }
                         Spacer()
+                        Image(systemName: advancedExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(TweakBoxTheme.secondaryText)
                     }
                     .tweakBoxGlassRow()
                 }

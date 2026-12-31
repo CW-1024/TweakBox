@@ -1,38 +1,91 @@
-// TweakBoxGlassSupport.m — 导航控制器外观实现。
+// TweakBoxGlassSupport.m — 液态玻璃基础层、导航外观与玻璃弹窗实现。
 #import "TweakBoxGlassSupport.h"
 #import "TweakBoxTaskSupport.h"
 
-#pragma mark - UIKit 页玻璃样式
+CGFloat const TweakBoxGlassSeparatorLeadingInset = 70;
 
-/// 页面渐变底：暖米加灰绿光晕，与 SwiftUI 的 TweakBoxGlassBackground 一致，
-/// 深浅模式切换时按当前 trait 重新取色。
+UIColor *TweakBoxGlassCardTintColor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return [UIColor colorWithRed:0.55
+                               green:0.60
+                                blue:0.55
+                               alpha:traits.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.14 : 0.12];
+    }];
+}
+
+UIColor *TweakBoxGlassBorderColor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return [UIColor.whiteColor
+            colorWithAlphaComponent:traits.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.18 : 0.60];
+    }];
+}
+
+UIUserInterfaceStyle TweakBoxGlassPreferredInterfaceStyle(void) {
+    NSString *theme = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxAppearance"];
+    return [theme isEqual:@"dark"]    ? UIUserInterfaceStyleDark
+           : [theme isEqual:@"light"] ? UIUserInterfaceStyleLight
+                                      : UIUserInterfaceStyleUnspecified;
+}
+
+void TweakBoxGlassApplyAppearancePreference(UIViewController *controller) {
+    controller.overrideUserInterfaceStyle = TweakBoxGlassPreferredInterfaceStyle();
+}
+
+#pragma mark - 页面渐变底
+
+/// 页面渐变底：暖米（深色深灰绿）底色上叠两层线性渐变光晕——
+/// 左上暖沙到右下灰绿的对角层，加自上而下渐强的灰绿层，
+/// 与 SwiftUI 背景同一套数值，深浅切换时按 trait 重新取色。
 @interface TweakBoxGlassBackgroundView : UIView
+@property (nonatomic, strong) CAGradientLayer *diagonal;
+@property (nonatomic, strong) CAGradientLayer *vertical;
 @end
+
 @implementation TweakBoxGlassBackgroundView
-+ (Class)layerClass { return CAGradientLayer.class; }
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
-        CAGradientLayer *gradient = (CAGradientLayer *)self.layer;
-        gradient.startPoint = CGPointMake(0, 0);
-        gradient.endPoint = CGPointMake(1, 1);
+        self.diagonal = [CAGradientLayer layer];
+        self.diagonal.startPoint = CGPointMake(0, 0);
+        self.diagonal.endPoint = CGPointMake(1, 1);
+        self.diagonal.locations = @[ @0, @0.5, @1 ];
+        [self.layer addSublayer:self.diagonal];
+        self.vertical = [CAGradientLayer layer];
+        self.vertical.startPoint = CGPointMake(0.5, 0);
+        self.vertical.endPoint = CGPointMake(0.5, 1);
+        [self.layer addSublayer:self.vertical];
         [self refreshColors];
     }
     return self;
 }
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.diagonal.frame = self.bounds;
+    self.vertical.frame = self.bounds;
+    [CATransaction commit];
+}
 - (void)refreshColors {
     BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    NSArray<UIColor *> *colors = dark
-        ? @[ [UIColor colorWithRed:0.13 green:0.12 blue:0.10 alpha:1],
-             [UIColor colorWithRed:0.09 green:0.10 blue:0.09 alpha:1],
-             [UIColor colorWithRed:0.10 green:0.13 blue:0.10 alpha:1] ]
-        : @[ [UIColor colorWithRed:0.96 green:0.93 blue:0.89 alpha:1],
-             [UIColor colorWithRed:0.95 green:0.94 blue:0.90 alpha:1],
-             [UIColor colorWithRed:0.87 green:0.90 blue:0.84 alpha:1] ];
-    NSMutableArray *cgColors = [NSMutableArray new];
-    for (UIColor *color in colors)
-        [cgColors addObject:(id)color.CGColor];
-    ((CAGradientLayer *)self.layer).colors = cgColors;
-    self.backgroundColor = colors[1];
+    self.backgroundColor = dark ? [UIColor colorWithRed:0.09 green:0.10 blue:0.09 alpha:1]
+                                : [UIColor colorWithRed:0.96 green:0.94 blue:0.91 alpha:1];
+    NSArray<UIColor *> *diagonal = dark
+        ? @[ [UIColor colorWithRed:0.45 green:0.40 blue:0.32 alpha:0.16], UIColor.clearColor,
+             [UIColor colorWithRed:0.35 green:0.42 blue:0.35 alpha:0.18] ]
+        : @[ [UIColor colorWithRed:0.93 green:0.87 blue:0.79 alpha:0.55], UIColor.clearColor,
+             [UIColor colorWithRed:0.78 green:0.84 blue:0.76 alpha:0.55] ];
+    NSArray<UIColor *> *vertical = @[
+        UIColor.clearColor,
+        [UIColor colorWithRed:0.62 green:0.68 blue:0.60 alpha:dark ? 0.10 : 0.16]
+    ];
+    NSMutableArray *diagonalCG = [NSMutableArray new];
+    for (UIColor *color in diagonal)
+        [diagonalCG addObject:(id)color.CGColor];
+    self.diagonal.colors = diagonalCG;
+    NSMutableArray *verticalCG = [NSMutableArray new];
+    for (UIColor *color in vertical)
+        [verticalCG addObject:(id)color.CGColor];
+    self.vertical.colors = verticalCG;
 }
 - (void)traitCollectionDidChange:(UITraitCollection *)previous {
     [super traitCollectionDidChange:previous];
@@ -47,60 +100,337 @@ UIView *TweakBoxGlassPageBackgroundView(void) {
     return view;
 }
 
-UIView *TweakBoxGlassEmptyBackgroundView(NSString *text) {
-    UIView *background = TweakBoxGlassPageBackgroundView();
-    UILabel *empty = [UILabel new];
-    empty.text = text;
-    empty.numberOfLines = 0;
-    empty.textAlignment = NSTextAlignmentCenter;
-    empty.textColor = UIColor.secondaryLabelColor;
-    empty.font = [UIFont systemFontOfSize:15];
-    empty.translatesAutoresizingMaskIntoConstraints = NO;
-    [background addSubview:empty];
-    [NSLayoutConstraint activateConstraints:@[
-        [empty.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
-        [empty.centerYAnchor constraintEqualToAnchor:background.centerYAnchor],
-        [empty.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:24],
-        [empty.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-24]
-    ]];
-    return background;
-}
-
 void TweakBoxGlassInstallPageBackground(UIView *view) {
     UIView *background = TweakBoxGlassPageBackgroundView();
     background.frame = view.bounds;
     [view insertSubview:background atIndex:0];
 }
 
-UIVisualEffectView *TweakBoxGlassCardView(CGFloat radius) {
-    UIVisualEffectView *card = [[UIVisualEffectView alloc]
-        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
-    card.layer.cornerRadius = radius;
-    card.layer.cornerCurve = kCACornerCurveContinuous;
-    card.layer.masksToBounds = YES;
-    card.layer.borderWidth = 0.8;
-    card.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:0.45].CGColor;
-    card.contentView.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.045];
+#pragma mark - 毛玻璃面与卡片
+
+/// 毛玻璃面：ultraThinMaterial 加灰绿透色加细白描边，
+/// 描边色随深浅外观刷新（图层颜色不吃动态色）。
+@interface TweakBoxGlassSurfaceView : UIVisualEffectView
+@property (nonatomic) CGFloat glassRadius;
+- (instancetype)initWithRadius:(CGFloat)radius;
+@end
+
+@implementation TweakBoxGlassSurfaceView
+- (instancetype)initWithRadius:(CGFloat)radius {
+    self = [super initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+    if (self) {
+        _glassRadius = radius;
+        self.contentView.backgroundColor = TweakBoxGlassCardTintColor();
+        [self refreshBorder];
+    }
+    return self;
+}
+- (void)refreshBorder {
+    self.layer.cornerRadius = self.glassRadius;
+    self.layer.cornerCurve = kCACornerCurveContinuous;
+    self.layer.masksToBounds = YES;
+    self.layer.borderWidth = 0.8;
+    self.layer.borderColor =
+        [TweakBoxGlassBorderColor() resolvedColorWithTraitCollection:self.traitCollection].CGColor;
+}
+- (void)traitCollectionDidChange:(UITraitCollection *)previous {
+    [super traitCollectionDidChange:previous];
+    [self refreshBorder];
+}
+@end
+
+UIVisualEffectView *TweakBoxGlassBlurView(CGFloat radius) {
+    return [[TweakBoxGlassSurfaceView alloc] initWithRadius:radius];
+}
+
+/// 玻璃卡容器：投影在容器层、裁剪在毛玻璃面层，两者分离，
+/// 圆角投影完整露出；内容加在容器上、位于毛玻璃面之上。
+@interface TweakBoxGlassCardContainerView : UIView
+@property (nonatomic, strong) TweakBoxGlassSurfaceView *surface;
+@property (nonatomic) CGFloat glassRadius;
+@property (nonatomic) BOOL customShadow;
+@property (nonatomic) CGFloat shadowOpacityValue;
+@property (nonatomic) CGFloat shadowRadiusValue;
+@property (nonatomic) CGFloat shadowYOffsetValue;
+- (instancetype)initWithRadius:(CGFloat)radius;
+- (void)refreshShadow;
+@end
+
+@implementation TweakBoxGlassCardContainerView
+- (instancetype)initWithRadius:(CGFloat)radius {
+    if ((self = [super initWithFrame:CGRectZero])) {
+        _glassRadius = radius;
+        _surface = [[TweakBoxGlassSurfaceView alloc] initWithRadius:radius];
+        _surface.translatesAutoresizingMaskIntoConstraints = NO;
+        _surface.userInteractionEnabled = NO;
+        [self addSubview:_surface];
+        [NSLayoutConstraint activateConstraints:@[
+            [_surface.topAnchor constraintEqualToAnchor:self.topAnchor],
+            [_surface.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+            [_surface.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+            [_surface.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
+        ]];
+        self.layer.shadowColor = UIColor.blackColor.CGColor;
+        [self refreshShadow];
+    }
+    return self;
+}
+- (void)refreshShadow {
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    self.layer.shadowOpacity = self.customShadow ? (float)self.shadowOpacityValue : (dark ? 0.30f : 0.10f);
+    self.layer.shadowRadius = self.customShadow ? self.shadowRadiusValue : 14;
+    self.layer.shadowOffset = CGSizeMake(0, self.customShadow ? self.shadowYOffsetValue : 5);
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    self.layer.shadowPath =
+        [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:self.glassRadius].CGPath;
+}
+- (void)traitCollectionDidChange:(UITraitCollection *)previous {
+    [super traitCollectionDidChange:previous];
+    [self refreshShadow];
+}
+@end
+
+UIView *TweakBoxGlassCardView(CGFloat radius) {
+    return [[TweakBoxGlassCardContainerView alloc] initWithRadius:radius];
+}
+
+void TweakBoxGlassSetCardShadow(UIView *card, CGFloat opacity, CGFloat radius, CGFloat yOffset) {
+    if (![card isKindOfClass:TweakBoxGlassCardContainerView.class])
+        return;
+    TweakBoxGlassCardContainerView *container = (TweakBoxGlassCardContainerView *)card;
+    container.customShadow = YES;
+    container.shadowOpacityValue = opacity;
+    container.shadowRadiusValue = radius;
+    container.shadowYOffsetValue = yOffset;
+    [container refreshShadow];
+}
+
+UIView *TweakBoxGlassEmptyBackgroundView(NSString *text, NSString *symbol) {
+    UIView *background = TweakBoxGlassPageBackgroundView();
+    UIView *card = TweakBoxGlassCardView(24);
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [background addSubview:card];
+    UIImageView *icon = [[UIImageView alloc]
+        initWithImage:[UIImage systemImageNamed:symbol ?: @"tray"
+                              withConfiguration:[UIImageSymbolConfiguration
+                                                    configurationWithPointSize:30
+                                                                        weight:UIImageSymbolWeightRegular]]];
+    icon.tintColor = [UIColor.secondaryLabelColor colorWithAlphaComponent:0.75];
+    icon.contentMode = UIViewContentModeScaleAspectFit;
+    UILabel *label = [UILabel new];
+    label.text = text;
+    label.numberOfLines = 0;
+    label.textAlignment = NSTextAlignmentCenter;
+    label.textColor = UIColor.secondaryLabelColor;
+    label.font = [UIFont systemFontOfSize:15];
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[ icon, label ]];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.alignment = UIStackViewAlignmentCenter;
+    stack.spacing = 8;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:stack];
+    NSLayoutConstraint *width = [card.widthAnchor constraintLessThanOrEqualToConstant:560];
+    NSLayoutConstraint *preferredWidth =
+        [card.widthAnchor constraintEqualToAnchor:background.widthAnchor constant:-32];
+    preferredWidth.priority = UILayoutPriorityDefaultHigh;
+    [NSLayoutConstraint activateConstraints:@[
+        [card.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
+        [card.centerYAnchor constraintEqualToAnchor:background.centerYAnchor],
+        [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:16],
+        [card.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-16],
+        width, preferredWidth,
+        [stack.topAnchor constraintEqualToAnchor:card.topAnchor constant:20],
+        [stack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
+        [stack.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
+        [stack.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-20],
+    ]];
+    return background;
+}
+
+UIView *TweakBoxGlassSpinnerView(void) {
+    UIView *card = TweakBoxGlassCardView(18);
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    UIActivityIndicatorView *spinner =
+        [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+    spinner.color = TweakBoxAccentColor();
+    [spinner startAnimating];
+    spinner.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:spinner];
+    [NSLayoutConstraint activateConstraints:@[
+        [card.widthAnchor constraintEqualToConstant:36],
+        [card.heightAnchor constraintEqualToConstant:36],
+        [spinner.centerXAnchor constraintEqualToAnchor:card.centerXAnchor],
+        [spinner.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+    ]];
     return card;
 }
+
+#pragma mark - 图标底块
+
+NSString *TweakBoxGlassFilledSymbolName(NSString *symbol) {
+    if (!symbol.length || [symbol hasSuffix:@".fill"])
+        return symbol;
+    NSString *filled = [symbol stringByAppendingString:@".fill"];
+    return [UIImage systemImageNamed:filled] ? filled : symbol;
+}
+
+UIImage *TweakBoxGlassBadgeImage(NSString *symbol, UIColor *color, UITraitCollection *traits) {
+    traits = traits ?: UITraitCollection.currentTraitCollection;
+    BOOL dark = traits.userInterfaceStyle == UIUserInterfaceStyleDark;
+    UIColor *resolved = [(color ?: UIColor.labelColor) resolvedColorWithTraitCollection:traits];
+    static NSCache<NSString *, UIImage *> *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        cache = [NSCache new];
+    });
+    NSString *key = [NSString stringWithFormat:@"%@|%d|%.0f|%@", symbol ?: @"", dark,
+                                               traits.displayScale, resolved];
+    UIImage *cached = [cache objectForKey:key];
+    if (cached)
+        return cached;
+    UIImageSymbolConfiguration *configuration =
+        [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightMedium];
+    UIImage *glyph = [UIImage systemImageNamed:symbol withConfiguration:configuration]
+                         ?: [UIImage systemImageNamed:@"doc.fill" withConfiguration:configuration];
+    glyph = [glyph imageWithTintColor:resolved renderingMode:UIImageRenderingModeAlwaysOriginal];
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
+    format.opaque = NO;
+    if (traits.displayScale > 0)
+        format.scale = traits.displayScale;
+    UIGraphicsImageRenderer *renderer =
+        [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(42, 42) format:format];
+    UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(CGRectMake(0, 0, 42, 42), 0.4, 0.4)
+                                                        cornerRadius:12.6];
+        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.06 : 0.28] setFill];
+        [path fill];
+        [[TweakBoxGlassCardTintColor() resolvedColorWithTraitCollection:traits] setFill];
+        [path fill];
+        [[TweakBoxGlassBorderColor() resolvedColorWithTraitCollection:traits] setStroke];
+        path.lineWidth = 0.8;
+        [path stroke];
+        CGSize size = glyph.size;
+        [glyph drawInRect:CGRectMake((42 - size.width) / 2, (42 - size.height) / 2, size.width, size.height)];
+    }];
+    image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    [cache setObject:image forKey:key];
+    return image;
+}
+
+#pragma mark - 顶栏玻璃按钮
+
+/// 顶栏玻璃按钮：毛玻璃胶囊或圆底加单色文字/符号，
+/// 按下时底面变淡、禁用时整体变淡，与 SwiftUI 顶栏按钮一致。
+@interface TweakBoxGlassBarButton : UIButton
+@property (nonatomic, strong) UIVisualEffectView *backdrop;
+@end
+
+@implementation TweakBoxGlassBarButton
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.translatesAutoresizingMaskIntoConstraints = NO;
+        _backdrop = TweakBoxGlassBlurView(18);
+        _backdrop.userInteractionEnabled = NO;
+        _backdrop.translatesAutoresizingMaskIntoConstraints = NO;
+        [self addSubview:_backdrop];
+        [NSLayoutConstraint activateConstraints:@[
+            [_backdrop.topAnchor constraintEqualToAnchor:self.topAnchor],
+            [_backdrop.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+            [_backdrop.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+            [_backdrop.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
+            [self.heightAnchor constraintEqualToConstant:36],
+        ]];
+        self.layer.shadowColor = UIColor.blackColor.CGColor;
+        self.layer.shadowOpacity = 0.10;
+        self.layer.shadowRadius = 8;
+        self.layer.shadowOffset = CGSizeMake(0, 3);
+        self.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    }
+    return self;
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    [self sendSubviewToBack:self.backdrop];
+    self.layer.shadowPath =
+        [UIBezierPath bezierPathWithRoundedRect:self.bounds cornerRadius:18].CGPath;
+}
+- (CGSize)intrinsicContentSize {
+    CGSize size = [super intrinsicContentSize];
+    // 文字按钮左右各留 14pt 胶囊内边距，图标按钮由宽度约束定为 36。
+    if ([self titleForState:UIControlStateNormal].length)
+        size.width += 28;
+    size.height = 36;
+    return size;
+}
+- (void)setHighlighted:(BOOL)highlighted {
+    [super setHighlighted:highlighted];
+    self.backdrop.alpha = highlighted ? 0.6 : 1;
+}
+- (void)setEnabled:(BOOL)enabled {
+    [super setEnabled:enabled];
+    self.alpha = enabled ? 1 : 0.4;
+}
+@end
+
+UIBarButtonItem *TweakBoxGlassBarTextButtonItem(NSString *title, BOOL prominent, BOOL destructive,
+                                                id target, SEL action) {
+    TweakBoxGlassBarButton *button = [TweakBoxGlassBarButton buttonWithType:UIButtonTypeCustom];
+    [button setTitle:title forState:UIControlStateNormal];
+    [button setTitleColor:destructive ? UIColor.systemRedColor
+                         : prominent   ? TweakBoxAccentColor()
+                                       : UIColor.labelColor
+                 forState:UIControlStateNormal];
+    [button addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
+    return [[UIBarButtonItem alloc] initWithCustomView:button];
+}
+
+UIBarButtonItem *TweakBoxGlassBarIconButtonItem(NSString *symbol, id target, SEL action) {
+    TweakBoxGlassBarButton *button = [TweakBoxGlassBarButton buttonWithType:UIButtonTypeCustom];
+    UIImage *image = [UIImage systemImageNamed:symbol
+                             withConfiguration:[UIImageSymbolConfiguration
+                                                   configurationWithPointSize:15
+                                                                       weight:UIImageSymbolWeightSemibold]];
+    [button setImage:image forState:UIControlStateNormal];
+    button.tintColor = UIColor.labelColor;
+    [button.widthAnchor constraintEqualToConstant:36].active = YES;
+    [button addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
+    return [[UIBarButtonItem alloc] initWithCustomView:button];
+}
+
+void TweakBoxGlassSetBarButtonEnabled(UIBarButtonItem *item, BOOL enabled) {
+    item.enabled = enabled;
+    if ([item.customView isKindOfClass:UIControl.class])
+        ((UIControl *)item.customView).enabled = enabled;
+}
+
+#pragma mark - 列表样式
 
 void TweakBoxGlassStyleTableView(UITableView *tableView) {
     tableView.backgroundColor = UIColor.clearColor;
     tableView.separatorColor = [UIColor.labelColor colorWithAlphaComponent:0.10];
-    tableView.tintColor = UIColor.labelColor;
+    tableView.separatorInset = UIEdgeInsetsMake(0, TweakBoxGlassSeparatorLeadingInset, 0, 0);
+    tableView.tintColor = TweakBoxAccentColor();
 }
 
 void TweakBoxGlassStyleCell(UITableViewCell *cell) {
-    // 半透明行底透出页面渐变，与 SwiftUI 玻璃组卡同效果；
+    // 灰绿透色行底透出页面渐变，与玻璃组卡同一色系、白度压低；
     // 分组圆角仍由表格绘制，不用 backgroundView 以免切掉圆角。
     cell.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
-        return traits.userInterfaceStyle == UIUserInterfaceStyleDark
-                   ? [UIColor.whiteColor colorWithAlphaComponent:0.07]
-                   : [UIColor.whiteColor colorWithAlphaComponent:0.55];
+        return [UIColor colorWithRed:0.55
+                               green:0.60
+                                blue:0.55
+                               alpha:traits.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.18 : 0.22];
     }];
     UIView *selected = [UIView new];
-    selected.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.16];
+    selected.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return [UIColor.labelColor
+            colorWithAlphaComponent:traits.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.18 : 0.10];
+    }];
     cell.selectedBackgroundView = selected;
+    cell.separatorInset = UIEdgeInsetsMake(0, TweakBoxGlassSeparatorLeadingInset, 0, 0);
+    cell.tintColor = TweakBoxAccentColor();
     cell.textLabel.font = [UIFont systemFontOfSize:15];
     cell.textLabel.textColor = UIColor.labelColor;
     cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
@@ -114,20 +444,30 @@ UITableViewCell *TweakBoxGlassSubtitleCell(void) {
     return cell;
 }
 
-void TweakBoxGlassStyleHeaderFooter(UIView *view) {
+static void TweakBoxGlassStyleHeaderFooter(UIView *view, BOOL footer) {
     if (![view isKindOfClass:UITableViewHeaderFooterView.class])
         return;
     UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *)view;
     header.contentView.backgroundColor = UIColor.clearColor;
     header.backgroundView = [UIView new];
-    header.textLabel.font = [UIFont systemFontOfSize:13];
-    header.textLabel.textColor = UIColor.secondaryLabelColor;
+    header.textLabel.font = footer ? [UIFont systemFontOfSize:12]
+                                   : [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    header.textLabel.textColor =
+        footer ? UIColor.secondaryLabelColor : [UIColor.labelColor colorWithAlphaComponent:0.72];
+}
+
+void TweakBoxGlassStyleHeaderView(UIView *view) {
+    TweakBoxGlassStyleHeaderFooter(view, NO);
+}
+
+void TweakBoxGlassStyleFooterView(UIView *view) {
+    TweakBoxGlassStyleHeaderFooter(view, YES);
 }
 
 #pragma mark - 导航栏外观
 
 /// 导航栏与悬浮底栏同一效果：毛玻璃模糊加暖米灰绿透色（底栏渐变同色系），
-/// 无底部分隔线；与 SwiftUI 页的自绘垫底一致。
+/// 无底部分隔线；标题居中小字 15pt 半粗，与顶栏文字按钮同一效果。
 static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
     [bar configureWithDefaultBackground];
@@ -138,8 +478,6 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
             : [UIColor colorWithRed:0.90 green:0.90 blue:0.84 alpha:0.45];
     }];
     bar.shadowColor = UIColor.clearColor;
-    // 与 SwiftUI 页同一套标题：居中小字，15pt 半粗、主文字色，
-    // 与顶栏文字按钮同一效果，按当前动态字体档位缩放。
     bar.titleTextAttributes = @{
         NSForegroundColorAttributeName : UIColor.labelColor,
         NSFontAttributeName : [[UIFontMetrics metricsForTextStyle:UIFontTextStyleHeadline]
@@ -147,17 +485,16 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     };
     return bar;
 }
+
 @implementation TweakBoxNavigationController
 - (void)applyAppearance {
-    NSString *theme = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxAppearance"];
-    self.overrideUserInterfaceStyle = [theme isEqual:@"dark"]    ? UIUserInterfaceStyleDark
-                                      : [theme isEqual:@"light"] ? UIUserInterfaceStyleLight
-                                                                 : UIUserInterfaceStyleUnspecified;
+    self.overrideUserInterfaceStyle = TweakBoxGlassPreferredInterfaceStyle();
     UINavigationBarAppearance *bar = TweakBoxGlassBarAppearance();
     self.navigationBar.standardAppearance = bar;
     self.navigationBar.scrollEdgeAppearance = bar;
     self.navigationBar.compactAppearance = bar;
     self.navigationBar.compactScrollEdgeAppearance = bar;
+    self.navigationBar.tintColor = TweakBoxAccentColor();
 }
 - (void)appearancePreferenceChanged:(NSNotification *)notification {
     [self applyAppearance];
@@ -206,8 +543,6 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
                                              selector:@selector(appearancePreferenceChanged:)
                                                  name:NSUserDefaultsDidChangeNotification
                                                object:nil];
-    // 前景色用语义色，深浅外观下都可读。
-    self.navigationBar.tintColor = UIColor.labelColor;
 }
 @end
 
@@ -239,19 +574,14 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.24];
+    self.view.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.22];
     UITapGestureRecognizer *tap =
         [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(cancelTapped)];
     tap.delegate = self;
     [self.view addGestureRecognizer:tap];
 
-    UIVisualEffectView *card = [[UIVisualEffectView alloc]
-        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
-    card.layer.cornerRadius = 26;
-    card.layer.cornerCurve = kCACornerCurveContinuous;
-    card.layer.masksToBounds = YES;
-    card.layer.borderWidth = 0.8;
-    card.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:0.45].CGColor;
+    UIView *card = TweakBoxGlassCardView(24);
+    TweakBoxGlassSetCardShadow(card, 0.18, 28, 10);
     card.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:card];
     self.card = card;
@@ -259,20 +589,9 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 
     UIStackView *stack = [UIStackView new];
     stack.axis = UILayoutConstraintAxisVertical;
-    stack.spacing = 8;
+    stack.spacing = 12;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [card.contentView addSubview:stack];
-
-    UIView *grabber = [UIView new];
-    grabber.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.22];
-    grabber.layer.cornerRadius = 2.5;
-    grabber.translatesAutoresizingMaskIntoConstraints = NO;
-    [stack addArrangedSubview:grabber];
-    [NSLayoutConstraint activateConstraints:@[
-        [grabber.widthAnchor constraintEqualToConstant:40],
-        [grabber.heightAnchor constraintEqualToConstant:5],
-        [grabber.centerXAnchor constraintEqualToAnchor:stack.centerXAnchor],
-    ]];
+    [card addSubview:stack];
 
     if (self.dialogTitle.length) {
         UILabel *title = [UILabel new];
@@ -284,29 +603,62 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
         [stack addArrangedSubview:title];
     }
     if (self.dialogMessage.length) {
+        // 消息居中，长错误信息限高滚动，按钮不被顶出屏幕。
         UILabel *message = [UILabel new];
         message.text = self.dialogMessage;
         message.font = [UIFont systemFontOfSize:13];
         message.textColor = UIColor.secondaryLabelColor;
-        message.textAlignment = NSTextAlignmentLeft;
+        message.textAlignment = NSTextAlignmentCenter;
         message.numberOfLines = 0;
-        [stack addArrangedSubview:message];
+        message.translatesAutoresizingMaskIntoConstraints = NO;
+        UIScrollView *scroll = [UIScrollView new];
+        scroll.showsVerticalScrollIndicator = NO;
+        scroll.translatesAutoresizingMaskIntoConstraints = NO;
+        [scroll addSubview:message];
+        [NSLayoutConstraint activateConstraints:@[
+            [message.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor],
+            [message.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor],
+            [message.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor],
+            [message.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor],
+            [message.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor],
+            [scroll.heightAnchor constraintLessThanOrEqualToConstant:220],
+        ]];
+        NSLayoutConstraint *fitHeight =
+            [scroll.heightAnchor constraintEqualToAnchor:message.heightAnchor];
+        fitHeight.priority = UILayoutPriorityDefaultHigh;
+        fitHeight.active = YES;
+        [stack addArrangedSubview:scroll];
     }
 
     if (self.textMode) {
+        // 输入框毛玻璃底：灰绿透色加细白描边，圆角 14。
+        UIView *fieldBox = [UIView new];
+        fieldBox.translatesAutoresizingMaskIntoConstraints = NO;
+        UIVisualEffectView *fieldGlass = TweakBoxGlassBlurView(14);
+        fieldGlass.translatesAutoresizingMaskIntoConstraints = NO;
+        [fieldBox addSubview:fieldGlass];
         UITextField *field = [UITextField new];
         field.placeholder = self.placeholder;
         field.secureTextEntry = self.secure;
         field.font = [UIFont systemFontOfSize:15];
-        field.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.06];
-        field.layer.cornerRadius = 16;
-        field.layer.cornerCurve = kCACornerCurveContinuous;
-        field.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 14, 1)];
-        field.leftViewMode = UITextFieldViewModeAlways;
+        field.textColor = UIColor.labelColor;
+        field.tintColor = TweakBoxAccentColor();
+        field.backgroundColor = UIColor.clearColor;
+        field.borderStyle = UITextBorderStyleNone;
         field.translatesAutoresizingMaskIntoConstraints = NO;
-        [field.heightAnchor constraintEqualToConstant:44].active = YES;
+        [fieldBox addSubview:field];
+        [NSLayoutConstraint activateConstraints:@[
+            [fieldBox.heightAnchor constraintEqualToConstant:44],
+            [fieldGlass.topAnchor constraintEqualToAnchor:fieldBox.topAnchor],
+            [fieldGlass.leadingAnchor constraintEqualToAnchor:fieldBox.leadingAnchor],
+            [fieldGlass.trailingAnchor constraintEqualToAnchor:fieldBox.trailingAnchor],
+            [fieldGlass.bottomAnchor constraintEqualToAnchor:fieldBox.bottomAnchor],
+            [field.leadingAnchor constraintEqualToAnchor:fieldBox.leadingAnchor constant:12],
+            [field.trailingAnchor constraintEqualToAnchor:fieldBox.trailingAnchor constant:-12],
+            [field.centerYAnchor constraintEqualToAnchor:fieldBox.centerYAnchor],
+        ]];
         self.textField = field;
-        [stack addArrangedSubview:field];
+        [stack addArrangedSubview:fieldBox];
     }
 
     UIStackView *buttons = [UIStackView new];
@@ -316,34 +668,38 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     if (self.cancelHandler) {
         UIButton *cancel = [self dialogButton:NSLocalizedString(@"取消", nil)
                                    background:[UIColor.labelColor colorWithAlphaComponent:0.08]
+                          highlightedBackground:[UIColor.labelColor colorWithAlphaComponent:0.16]
                                         color:UIColor.labelColor
+                                       weight:UIFontWeightMedium
                                      selector:@selector(cancelTapped)];
         [buttons addArrangedSubview:cancel];
     }
     UIButton *confirm = [self dialogButton:self.confirmTitle ?: NSLocalizedString(@"好", nil)
                                 background:self.destructive ? UIColor.systemRedColor
                                                             : TweakBoxAccentColor()
+                       highlightedBackground:self.destructive
+                                                 ? [UIColor.systemRedColor colorWithAlphaComponent:0.85]
+                                                 : [TweakBoxAccentColor() colorWithAlphaComponent:0.85]
                                      color:self.destructive ? UIColor.whiteColor
                                                             : TweakBoxOnAccentColor()
+                                    weight:UIFontWeightSemibold
                                   selector:@selector(confirmTapped)];
     [buttons addArrangedSubview:confirm];
     [stack addArrangedSubview:buttons];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-    NSLayoutConstraint *leading =
-        [card.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14];
-    leading.priority = UILayoutPriorityDefaultHigh;
-    NSLayoutConstraint *trailing =
-        [card.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14];
-    trailing.priority = UILayoutPriorityDefaultHigh;
+    NSLayoutConstraint *preferredWidth = [card.widthAnchor constraintEqualToConstant:340];
+    preferredWidth.priority = UILayoutPriorityDefaultHigh;
     [NSLayoutConstraint activateConstraints:@[
-        leading, trailing,
-        [card.widthAnchor constraintLessThanOrEqualToConstant:430],
         [card.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
-        [stack.leadingAnchor constraintEqualToAnchor:card.contentView.leadingAnchor constant:20],
-        [stack.trailingAnchor constraintEqualToAnchor:card.contentView.trailingAnchor constant:-20],
-        [stack.topAnchor constraintEqualToAnchor:card.contentView.topAnchor constant:10],
-        [stack.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-14],
+        [card.widthAnchor constraintLessThanOrEqualToConstant:340],
+        preferredWidth,
+        [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:safe.leadingAnchor constant:28],
+        [card.trailingAnchor constraintLessThanOrEqualToAnchor:safe.trailingAnchor constant:-28],
+        [stack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:20],
+        [stack.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-20],
+        [stack.topAnchor constraintEqualToAnchor:card.topAnchor constant:20],
+        [stack.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-20],
         [card.heightAnchor constraintLessThanOrEqualToAnchor:safe.heightAnchor multiplier:0.82],
     ]];
     self.centerY = [card.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor];
@@ -384,15 +740,31 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 
 - (UIButton *)dialogButton:(NSString *)title
                 background:(UIColor *)background
+     highlightedBackground:(UIColor *)highlightedBackground
                      color:(UIColor *)color
+                    weight:(UIFontWeight)weight
                   selector:(SEL)selector {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    [button setTitle:title forState:UIControlStateNormal];
-    [button setTitleColor:color forState:UIControlStateNormal];
-    button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-    button.backgroundColor = background;
-    button.layer.cornerRadius = 18;
-    button.layer.cornerCurve = kCACornerCurveContinuous;
+    UIButtonConfiguration *configuration = [UIButtonConfiguration filledButtonConfiguration];
+    configuration.baseBackgroundColor = background;
+    configuration.baseForegroundColor = color;
+    configuration.background.cornerRadius = 18;
+    configuration.cornerStyle = UIButtonConfigurationCornerStyleFixed;
+    configuration.contentInsets = NSDirectionalEdgeInsetsMake(0, 12, 0, 12);
+    configuration.title = title;
+    configuration.titleTextAttributesTransformer =
+        ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *attributes) {
+            NSMutableDictionary *result = [attributes mutableCopy];
+            result[NSFontAttributeName] = [UIFont systemFontOfSize:15 weight:weight];
+            return result;
+        };
+    button.configuration = configuration;
+    // 按下时底色加深，与 SwiftUI 弹窗按钮的按压反馈一致。
+    button.configurationUpdateHandler = ^(UIButton *sender) {
+        UIButtonConfiguration *updated = sender.configuration;
+        updated.baseBackgroundColor = sender.highlighted ? highlightedBackground : background;
+        sender.configuration = updated;
+    };
     [button addTarget:self action:selector forControlEvents:UIControlEventTouchUpInside];
     button.translatesAutoresizingMaskIntoConstraints = NO;
     [button.heightAnchor constraintEqualToConstant:44].active = YES;
