@@ -757,7 +757,7 @@ struct TweakBoxFileManagerView: View {
         return items
     }
 
-    /// 工具栏 + 自绘菜单：新建、排序（选中对勾）、显示隐藏文件。
+    /// 工具栏 + 自绘菜单：新建、排序（选中态）、显示隐藏文件。
     private var createMenuItems: [TweakBoxGlassMenuItem] {
         var items: [TweakBoxGlassMenuItem] = [
             TweakBoxGlassMenuItem("文件夹", icon: "folder.badge.plus") {

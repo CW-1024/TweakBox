@@ -96,7 +96,6 @@ struct TweakBoxFolderPickerView: View {
                         .font(TweakBoxTheme.titleFont)
                         .foregroundStyle(TweakBoxTheme.primaryText)
                     Spacer()
-                    TweakBoxSelectionCheck()
                 }
                 .tweakBoxGlassRow(selected: true)
             }

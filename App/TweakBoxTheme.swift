@@ -157,6 +157,11 @@ public enum TweakBoxTheme {
                 : UIColor(red: 0.00, green: 0.48, blue: 1.00, alpha: 1)
         }
     }
+    /// 选中底色透明度：单选与多选共用同一档，轻灰底加蓝色描边。
+    public static func selectionFillOpacity(dark: Bool) -> Double {
+        dark ? 0.18 : 0.10
+    }
+
     /// 图标单色：黑/深灰裸图标，深色模式自动反转。
     public static var iconColor: Color { Color(.label) }
     public static var accent: Color { Color(accentUIColor) }
@@ -487,7 +492,8 @@ public struct TweakBoxGlassSearchBar: View {
     }
 }
 
-/// 液态玻璃选择行底：毛玻璃加灰透色，选中更深，细白描边。
+/// 液态玻璃选择行底：毛玻璃加灰透色，选中轻灰底加蓝色描边，
+/// 单选行与多选行同一效果。
 private struct TweakBoxGlassRow: ViewModifier {
     let selected: Bool
     @Environment(\.colorScheme) private var scheme
@@ -501,7 +507,7 @@ private struct TweakBoxGlassRow: ViewModifier {
                                              style: .continuous)
                 shape.fill(.ultraThinMaterial)
                     .overlay(shape.fill(Color.primary.opacity(
-                        selected ? (scheme == .dark ? 0.26 : 0.17)
+                        selected ? TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark)
                                  : (scheme == .dark ? 0.10 : 0.055))))
                     .overlay(shape.strokeBorder(
                         selected ? TweakBoxTheme.accent
@@ -542,8 +548,7 @@ public struct TweakBoxGlassDivider: View {
 }
 
 /// 横向选项瓷砖：图标在上、文字在下。单选（外观/语言/SDK 等）与
-/// 多选（DEB 类型）共用同一套选中反馈：加深底色、蓝色描边、
-/// 右上角蓝色对勾，选中标题加粗，不因只剩一项而变淡。
+/// 多选（DEB 类型）共用同一套选中反馈：轻灰底、蓝色描边、标题加粗。
 public struct TweakBoxOptionTile: View {
     let icon: String
     let title: String
@@ -566,8 +571,7 @@ public struct TweakBoxOptionTile: View {
             if !subtitle.isEmpty {
                 Text(subtitle)
                     .font(TweakBoxTheme.footnoteFont)
-                    .foregroundStyle(selected ? TweakBoxTheme.primaryText.opacity(0.75)
-                                              : TweakBoxTheme.secondaryText)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
@@ -575,24 +579,19 @@ public struct TweakBoxOptionTile: View {
         .padding(.vertical, 12).padding(.horizontal, 6)
         .background {
             let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-            shape.fill(Color.primary.opacity(selected ? (scheme == .dark ? 0.26 : 0.17)
-                                                      : (scheme == .dark ? 0.08 : 0.045)))
+            shape.fill(Color.primary.opacity(
+                selected ? TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark)
+                         : (scheme == .dark ? 0.08 : 0.045)))
                 .overlay(shape.strokeBorder(
                     selected ? TweakBoxTheme.accent
                              : Color.primary.opacity(0.10),
                     lineWidth: selected ? 1.6 : 0.8))
         }
-        .overlay(alignment: .topTrailing) {
-            if selected {
-                TweakBoxSelectionCheck(size: 20).padding(6)
-            }
-        }
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
-/// 选中标记：蓝色圆底白对勾。单选行、多选行、选项瓷砖、菜单共用，
-/// 与选中描边、开关同一强调色，反馈强度一致。
+/// 多选勾选圈：蓝色圆底白对勾，用于文件/项目多选模式的勾选框。
 public struct TweakBoxSelectionCheck: View {
     var size: CGFloat = 24
     public init(size: CGFloat = 24) { self.size = size }

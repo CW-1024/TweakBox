@@ -639,7 +639,6 @@ struct TweakBoxMediaPlayerView: View {
                                 ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
                             .lineLimit(1)
                         Spacer()
-                        if offset == controller.index { TweakBoxSelectionCheck() }
                     }
                     .tweakBoxGlassRow(selected: offset == controller.index)
                 }

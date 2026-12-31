@@ -257,7 +257,7 @@ public extension View {
 
 // MARK: - 自绘液态玻璃菜单（长按 / 工具栏共用，不用系统 Menu 外观）
 
-/// 自绘菜单一项：图标加文字，危险操作红色，可带分隔线与选中对勾。
+/// 自绘菜单一项：图标加文字，危险操作红色，可带分隔线与选中态。
 public struct TweakBoxGlassMenuItem: Identifiable {
     public let id = UUID()
     public let title: String
@@ -326,15 +326,27 @@ public struct TweakBoxGlassMenuCard: View {
                                     .font(.system(size: 17))
                                     .frame(width: 26)
                                 Text(item.title.tweakBoxLocalized)
-                                    .font(TweakBoxTheme.bodyFont)
                                     .lineLimit(1)
                                 Spacer()
-                                if item.selected { TweakBoxSelectionCheck() }
                             }
+                            .font(item.selected ? TweakBoxTheme.bodyFont.weight(.semibold)
+                                                : TweakBoxTheme.bodyFont)
                             .foregroundStyle(item.destructive ? Color.red
                                              : TweakBoxTheme.primaryText)
                             .padding(.horizontal, 18)
                             .frame(height: 48)
+                            .background {
+                                if item.selected {
+                                    let shape = RoundedRectangle(cornerRadius: 18,
+                                                                 style: .continuous)
+                                    shape.fill(Color.primary.opacity(
+                                        TweakBoxTheme.selectionFillOpacity(
+                                            dark: scheme == .dark)))
+                                        .overlay(shape.strokeBorder(
+                                            TweakBoxTheme.accent, lineWidth: 1.2))
+                                        .padding(.horizontal, 8)
+                                }
+                            }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(TweakBoxGlassMenuRowStyle())

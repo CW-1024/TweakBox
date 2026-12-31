@@ -56,7 +56,6 @@ struct TweakBoxOptimizationPickerView: View {
                             Text("跟随全局").font(TweakBoxTheme.titleFont)
                                 .foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer()
-                            if selected.isEmpty { TweakBoxSelectionCheck() }
                         }
                         .tweakBoxGlassRow(selected: selected.isEmpty)
                     }
@@ -166,7 +165,6 @@ struct TweakBoxOptimizationPickerView: View {
                     .foregroundStyle(TweakBoxTheme.secondaryText)
             }
             Spacer()
-            if checked { TweakBoxSelectionCheck() }
         }
         .tweakBoxGlassRow(selected: checked)
     }
