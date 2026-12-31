@@ -1042,11 +1042,16 @@ public struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: Vie
         case .card:
             row.tweakBoxGlassRow(selected: selected)
         case .group:
+            // 无右件时也要撑满组卡宽度，行首对齐、整行可点。
             row.padding(.horizontal, 6).padding(.vertical, verticalPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         case .menu:
-            // 行高只比图标底块多留几 pt，十项菜单仍一屏放完。
-            row.padding(.horizontal, 20).frame(height: 48)
+            // 行高只比图标底块多留几 pt，十项菜单仍一屏放完；
+            // 撑满菜单卡宽度，每项胶囊等宽整行，不按文字长短缩。
+            row.padding(.horizontal, 20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: 48)
                 .contentShape(Rectangle())
         }
     }

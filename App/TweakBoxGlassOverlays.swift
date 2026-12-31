@@ -527,9 +527,11 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
                                 isPresented = false
                             }
                             .padding(.top, anchor == .bottom ? 0 : 8)
+                            // 底栏页的宿主已用 tabBarInset 预留底栏占高，
+                            // 浮层几何区底部即底栏上方约 8pt 处，
+                            // 这里只再留几 pt，不重复叠加 clearance。
                             .padding(.bottom, anchor == .bottom
-                                     ? aboveTabBar
-                                     ? TweakBoxTheme.tabBarClearance + 2 : 18
+                                     ? aboveTabBar ? 4 : 18
                                      : 0)
                             .transition(.scale(scale: 0.92, anchor: scaleAnchor)
                                 .combined(with: .opacity))
@@ -547,11 +549,11 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
 
     /// 行区限高：顶栏菜单最多 600、底部吸附菜单最多 560，
     /// 小屏按可用高度收紧，卡内滚动、底部删除不被裁。
+    /// 几何区高度已扣除宿主的底栏留白，不再重复减 clearance。
     private func maxHeight(in height: CGFloat) -> CGFloat {
-        let clearance = aboveTabBar ? TweakBoxTheme.tabBarClearance : 0
-        return anchor == .bottom
-            ? min(560, max(192, height - clearance - 110))
-            : min(600, max(192, height - clearance - 24))
+        anchor == .bottom
+            ? min(560, max(192, height - 110))
+            : min(600, max(192, height - 24))
     }
 }
 
