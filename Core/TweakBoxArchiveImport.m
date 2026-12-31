@@ -8,6 +8,8 @@
 #import <unistd.h>
 #import <errno.h>
 
+#pragma mark - 解压
+
 static const unsigned long long TweakBoxMaxExpanded = 4ULL * 1024 * 1024 * 1024;
 static const unsigned long long TweakBoxMaxFile = 1024ULL * 1024 * 1024;
 static const NSUInteger TweakBoxMaxEntries = 100000;
@@ -339,6 +341,8 @@ BOOL TweakBoxExtractDebPackage(NSURL *input, NSURL *destination, NSProgress *can
     return ok;
 }
 
+#pragma mark - 项目识别
+
 static BOOL SkipDirectory(NSString *name) {
     return [@[
                @".git", @".svn", @".theos", @".build", @"build", @"DerivedData", @"packages", @"node_modules",
@@ -472,6 +476,8 @@ NSArray<NSDictionary *> *TweakBoxArchiveProjects(NSString *root, NSProgress *can
         @"sources" : @(sources.count)
     } ];
 }
+
+#pragma mark - 项目准备
 
 NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackName, NSError **error) {
     NSFileManager *fm = NSFileManager.defaultManager;

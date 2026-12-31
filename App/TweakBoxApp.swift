@@ -1,6 +1,8 @@
 // TweakBox 入口：文件、项目、设置三个 Tab，离线插件开发。
 import SwiftUI
 
+// MARK: - 外观与语言选项
+
 /// 界面外观：跟随系统 / 浅色 / 深色，持久化在 AppStorage。
 enum TweakBoxAppearance: String, CaseIterable, Identifiable {
     case system, light, dark
@@ -90,6 +92,8 @@ enum TweakBoxTab: Hashable, CaseIterable {
 enum TweakBoxSettingsDestination: Hashable {
     case buildPreferences, classDump, storage, appearance, language
 }
+
+// MARK: - App 入口
 
 @main
 struct TweakBoxApp: App {
@@ -189,6 +193,8 @@ struct TweakBoxApp: App {
     }
 }
 
+// MARK: - 悬浮底栏
+
 /// 悬浮胶囊底栏：左右留边、全胶囊圆角、液态玻璃材质加淡渐变透色，
 /// 选中项胶囊高亮滑动切换。全系统同一套自绘毛玻璃，无双轨。
 struct TweakBoxFloatingTabBar: View {
@@ -242,6 +248,8 @@ struct TweakBoxFloatingTabBar: View {
         .padding(.bottom, 8)
     }
 }
+
+// MARK: - 设置
 
 /// 设置页：插件开发、编辑器、通用、数据与存储四组。
 struct TweakBoxSettingsView: View {
@@ -376,7 +384,6 @@ struct TweakBoxSettingsView: View {
         }
     }
 
-
     private func toggleRow(icon: String, title: String, subtitle: String,
                            isOn: Binding<Bool>) -> some View {
         HStack(spacing: TweakBoxTheme.rowSpacing) {
@@ -476,6 +483,8 @@ struct TweakBoxLanguageSettingsView: View {
         .navigationTitle("语言")
     }
 }
+
+// MARK: - UIKit 页面宿主
 
 struct TweakBoxClassDumpHostView: UIViewControllerRepresentable {
     var url: URL?

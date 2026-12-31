@@ -1,7 +1,7 @@
 // TweakBoxGlassSupport.m — 导航控制器外观实现。
 #import "TweakBoxGlassSupport.h"
 
-// MARK: - UIKit 页玻璃样式
+#pragma mark - UIKit 页玻璃样式
 
 /// 页面渐变底：中性灰白加淡蓝光晕，与 SwiftUI 的 TweakBoxGlassBackground 一致，
 /// 深浅模式切换时按当前 trait 重新取色。
@@ -123,6 +123,8 @@ void TweakBoxGlassStyleHeaderFooter(UIView *view) {
     header.textLabel.textColor = UIColor.secondaryLabelColor;
 }
 
+#pragma mark - 导航栏外观
+
 /// 导航栏与悬浮底栏同一效果：毛玻璃模糊加蓝灰透色（底栏渐变同色系），
 /// 无底部分隔线；与 SwiftUI 页的自绘垫底一致。
 static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
@@ -212,6 +214,8 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     self.navigationBar.tintColor = UIColor.labelColor;
 }
 @end
+
+#pragma mark - 玻璃弹窗
 
 /// 自绘玻璃弹窗控制器：淡遮罩点外关闭，居中大圆角毛玻璃卡，
 /// 确认弹窗按钮并排，危险操作红色。
@@ -398,6 +402,8 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     }];
 }
 @end
+
+#pragma mark - 弹窗呈现
 
 @implementation TweakBoxGlassPresenter
 

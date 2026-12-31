@@ -17,6 +17,8 @@
 @property (nonatomic) NSString *pendingImportedProject;
 @end
 
+#pragma mark - 本机目录选择
+
 @interface TweakBoxLocalFolders : UITableViewController
 @property NSString *directory;
 @property NSString *boundary;
@@ -110,6 +112,8 @@
 }
 @end
 
+#pragma mark - 压缩包项目选择
+
 @interface TweakBoxArchiveProjectList : UITableViewController
 @property NSArray<NSDictionary *> *projects;
 @property (copy) void (^selected)(NSDictionary *);
@@ -181,6 +185,8 @@
     }
 }
 @end
+
+#pragma mark - 导入控制器
 
 @implementation TweakBoxCompilerController
 /// 宿主正在转场或还挂着弹窗时先等它结束再重试；dismissPresented 为真时

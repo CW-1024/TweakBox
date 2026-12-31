@@ -12,6 +12,8 @@
 #import "archive.h"
 #import "archive_entry.h"
 
+#pragma mark - 声明解析
+
 static atomic_uint StorageDumpCount;
 BOOL TweakBoxClassDumpIsActive(void) {
     return atomic_load(&StorageDumpCount) > 0;
@@ -240,6 +242,8 @@ static BOOL Mach(NSData *d) {
     memcpy(&m, d.bytes, 4);
     return m == 0xfeedfacf || m == 0xbebafeca || m == 0xbfbafeca;
 }
+#pragma mark - 镜像遍历与导出
+
 static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProgress *cancel,
                                        void (^progress)(double, NSString *), NSError *__strong *error) {
     NSError *systemError = nil;
@@ -549,6 +553,8 @@ static NSDictionary *TweakBoxClassDumpFile(NSString *input, NSString *output, NS
         atomic_fetch_sub(&StorageDumpCount, 1);
     }
 }
+#pragma mark - ZIP 打包
+
 static BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **error) {
     NSFileManager *fm = NSFileManager.defaultManager;
     if ([fm fileExistsAtPath:zip]) {
@@ -606,6 +612,8 @@ static NSString *JobRoot(NSString *jobID) {
         stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:jobID]];
 }
 #if __has_include(<UIKit/UIKit.h>)
+#pragma mark - 头文件导出页面
+
 @interface TweakBoxClassDumpViewController : UIViewController<UIDocumentPickerDelegate, UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) NSProgress *operation;
 @property (nonatomic, strong) UIProgressView *bar;
@@ -894,6 +902,8 @@ static NSString *JobRoot(NSString *jobID) {
     });
 }
 @end
+#pragma mark - 入口
+
 UIViewController *TweakBoxClassDumpController(void) {
     return [TweakBoxClassDumpViewController new];
 }

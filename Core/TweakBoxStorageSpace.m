@@ -3,6 +3,8 @@
 #import "TweakBoxGlassSupport.h"
 #import <sys/stat.h>
 #import <CommonCrypto/CommonDigest.h>
+#pragma mark - 分类与统计
+
 static NSError *SE(NSString *text) {
     return [NSError errorWithDomain:@"com.tweakbox.storage" code:1 userInfo:@{NSLocalizedDescriptionKey : text}];
 }
@@ -280,6 +282,8 @@ static time_t LatestModification(NSString *path, struct stat st) {
     }
     return latest;
 }
+#pragma mark - 扫描快照
+
 static NSDictionary *StorageScan(NSString *documents, NSString *library, NSString *temporary, NSString *bundle,
                                  void (^progress)(NSDictionary *)) {
     NSMutableArray *roots = [NSMutableArray new];
@@ -370,6 +374,8 @@ static NSDictionary *StorageScan(NSString *documents, NSString *library, NSStrin
         @"bundle" : bundle ?: @""
     };
 }
+#pragma mark - 条目浏览与清理
+
 static NSDictionary *ItemRoot(NSDictionary *snapshot, NSString *category, NSString *path) {
     BOOL known = NO;
     for (NSDictionary *d in Definitions())
@@ -535,6 +541,8 @@ static NSString *Bytes(unsigned long long size) {
                 : @"0 KB";
 }
 static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, NSMutableDictionary *, void (^)(void));
+#pragma mark - 存储空间页面
+
 @interface TweakBoxStoragePage : UIViewController<UITableViewDataSource, UITableViewDelegate>
 @property UITableView *tableView;
 @property NSDictionary *snapshot;
@@ -990,6 +998,8 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 }
 @end
 
+#pragma mark - 分类浏览页面
+
 @interface TweakBoxStorageBrowser : UITableViewController
 @property NSDictionary *snapshot;
 @property NSString *category;
@@ -1197,6 +1207,8 @@ static UIViewController *StorageBrowser(NSDictionary *snapshot, NSString *catego
     page.changed = changed;
     return page;
 }
+#pragma mark - 入口
+
 UIViewController *TweakBoxStorageController(void) {
     return [TweakBoxStoragePage new];
 }

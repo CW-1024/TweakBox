@@ -12,6 +12,8 @@
 #import "TweakBoxRuntimeDiagnostics.h"
 #import "TweakBoxDependencies.h"
 
+#pragma mark - 工具进程
+
 static void TweakBoxLog(FILE *stream, const char *format, ...) {
     if (!stream)
         return;
@@ -185,6 +187,8 @@ static NSString *ProjectPath(NSString *root, NSString *relative) {
     return [path hasPrefix:[base stringByAppendingString:@"/"]] ? path : nil;
 }
 #include "TweakBoxSymbolProcessing.inc"
+#pragma mark - 项目配置与源码
+
 NSDictionary *TweakBoxCompilerProjectConfig(NSString *root) {
     NSData *data = [NSData dataWithContentsOfFile:[root stringByAppendingPathComponent:@"TweakBox.json"]];
     id value = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
@@ -213,6 +217,8 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
     }
     return paths;
 }
+
+#pragma mark - 构建引擎
 
 @implementation TweakBoxCompilerEngine
 

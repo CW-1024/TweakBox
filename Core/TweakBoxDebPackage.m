@@ -3,6 +3,8 @@
 #import "archive.h"
 #import "archive_entry.h"
 
+#pragma mark - tar 与 gzip
+
 static NSError *DebError(NSInteger code, NSString *message) {
     return [NSError errorWithDomain:@"com.tweakbox.compiler" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
 }
@@ -102,6 +104,8 @@ static NSData *GzipTar(NSData *tar, NSError **error) {
         archive_write_free(writer);
     return ok ? compressed : nil;
 }
+#pragma mark - ar 归档
+
 static void ArEntry(NSMutableData *ar, const char *name, NSData *contents) {
     char header[61];
     snprintf(header, sizeof(header), "%-16s%-12d%-6d%-6d%-8o%-10llu`\n", name, 0, 0, 0, 0644,
@@ -166,6 +170,8 @@ NSString *TweakBoxControlForScheme(NSString *control, NSString *scheme) {
     [lines addObject:[@"Architecture: " stringByAppendingString:arch]];
     return [[lines componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"];
 }
+#pragma mark - control 组装
+
 // Depends 的 firmware 下限至少跟随 deploymentTarget（已有更高要求时保留）。
 static NSString *ControlWithFirmware(NSString *control, NSDictionary *config) {
     id target = config[@"deploymentTarget"];

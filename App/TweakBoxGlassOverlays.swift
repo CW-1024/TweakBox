@@ -1,0 +1,628 @@
+// TweakBox 玻璃浮层：长任务 HUD、统一弹窗、长按菜单与左滑操作。
+import SwiftUI
+
+// MARK: - 长任务 HUD
+
+/// 长任务状态：进行中（可选进度）/ 成功 / 失败，液态玻璃卡片统一呈现。
+public struct TweakBoxTaskState: Equatable {
+    public var title: String
+    public var detail: String
+    public var progress: Double?
+    public var result: Bool?
+    public init(title: String, detail: String = "", progress: Double? = nil, result: Bool? = nil) {
+        self.title = title; self.detail = detail; self.progress = progress; self.result = result
+    }
+}
+
+public struct TweakBoxTaskHUD: View {
+    public let state: TweakBoxTaskState
+    public var onDismiss: (() -> Void)?
+    public init(state: TweakBoxTaskState, onDismiss: (() -> Void)? = nil) {
+        self.state = state; self.onDismiss = onDismiss
+    }
+    /// 长任务出结果时轻震一次。
+    private func notifyResult(_ result: Bool?) {
+        guard result != nil else { return }
+        TweakBoxHaptics.light()
+    }
+    public var body: some View {
+        VStack(spacing: 12) {
+            if let result = state.result {
+                Image(systemName: result ? "checkmark" : "exclamationmark")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(result ? Color.primary : Color(.darkGray)))
+            } else if let progress = state.progress {
+                ProgressView(value: min(max(progress, 0), 1))
+                    .progressViewStyle(.linear)
+                    .frame(width: 180)
+                    .tweakBoxGlassProgress()
+            } else {
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(TweakBoxTheme.accent)
+            }
+            Text(state.title.tweakBoxLocalized)
+                .font(TweakBoxTheme.titleFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .multilineTextAlignment(.center)
+            if !state.detail.isEmpty {
+                Text(state.detail.tweakBoxLocalized)
+                    .font(TweakBoxTheme.secondaryFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+            if state.result == false, let onDismiss {
+                Button("好", action: onDismiss)
+                    .font(TweakBoxTheme.bodyFont.weight(.semibold))
+                    .foregroundStyle(TweakBoxTheme.accent)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: 300)
+        .tweakBoxGlassCard(radius: 26)
+        .shadow(color: .black.opacity(0.16), radius: 24, y: 8)
+        .onTapGesture { if state.result != nil { onDismiss?() } }
+        .onAppear { notifyResult(state.result) }
+        .onChange(of: state.result) { notifyResult($0) }
+    }
+}
+
+public extension View {
+    /// 长任务 HUD 居中浮层，带淡遮罩；state 为 nil 时不显示。
+    func tweakBoxTaskOverlay(_ state: TweakBoxTaskState?, onDismiss: (() -> Void)? = nil) -> some View {
+        overlay {
+            if let state {
+                ZStack {
+                    Color.black.opacity(0.18).ignoresSafeArea()
+                    TweakBoxTaskHUD(state: state, onDismiss: onDismiss)
+                }
+                .tweakBoxTrackOverlay()
+                .transition(.opacity)
+            }
+        }
+        .animation(TweakBoxTheme.glassFade, value: state)
+    }
+}
+
+// MARK: - 统一弹窗
+
+/// 全 App 统一液态玻璃卡片弹窗：重命名、删除确认、新建、错误提示共用，
+/// 替代系统 alert 的不一致外观。深浅模式随材质自适应。
+public struct TweakBoxDialogCard: View {
+    let title: String
+    var message: String = ""
+    var text: Binding<String>?
+    var placeholder: String = ""
+    var confirmTitle: String
+    var destructive = false
+    var showCancel = true
+    var secure = false
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+    @FocusState private var focused: Bool
+
+    public init(title: String, message: String = "", text: Binding<String>? = nil,
+                placeholder: String = "", confirmTitle: String,
+                destructive: Bool = false, showCancel: Bool = true, secure: Bool = false,
+                onCancel: @escaping () -> Void, onConfirm: @escaping () -> Void) {
+        self.title = title; self.message = message; self.text = text
+        self.placeholder = placeholder; self.confirmTitle = confirmTitle
+        self.destructive = destructive; self.showCancel = showCancel; self.secure = secure
+        self.onCancel = onCancel; self.onConfirm = onConfirm
+    }
+
+    public var body: some View {
+        VStack(spacing: 12) {
+            Text(title.tweakBoxLocalized)
+                .font(TweakBoxTheme.titleFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .multilineTextAlignment(.center)
+            if !message.isEmpty {
+                Text(message.tweakBoxLocalized)
+                    .font(TweakBoxTheme.secondaryFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+            if let text {
+                Group {
+                    if secure {
+                        SecureField(placeholder.tweakBoxLocalized, text: text)
+                    } else {
+                        TextField(placeholder.tweakBoxLocalized, text: text)
+                    }
+                }
+                    .font(TweakBoxTheme.bodyFont)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($focused)
+                    .submitLabel(.done)
+                    .onSubmit(confirm)
+                    .frame(minHeight: 24)
+                    .tweakBoxGlassField()
+            }
+            HStack(spacing: 12) {
+                if showCancel {
+                    Button("取消", action: onCancel)
+                        .font(TweakBoxTheme.bodyFont.weight(.medium))
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                        .frame(maxWidth: .infinity).frame(height: 44)
+                        .background(Color.primary.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                Button(confirmTitle.tweakBoxLocalized, action: confirm)
+                    .font(TweakBoxTheme.bodyFont.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).frame(height: 44)
+                    .background(destructive ? Color.red : TweakBoxTheme.accent)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: 340)
+        .tweakBoxGlassCard(radius: 26)
+        .shadow(color: .black.opacity(0.18), radius: 28, y: 10)
+        .padding(.horizontal, 28)
+        .onAppear { if text != nil { focused = true } }
+    }
+
+    /// 确认时标准轻反馈。
+    private func confirm() {
+        TweakBoxHaptics.light()
+        onConfirm()
+    }
+}
+
+public extension View {
+    /// 弹窗统一浮层：淡遮罩加卡片，dismissOnTap 时点遮罩关闭。
+    private func tweakBoxDialogOverlay<Content: View>(
+        isPresented: Binding<Bool>, dismissOnTap: Bool,
+        @ViewBuilder content: @escaping () -> Content) -> some View {
+        overlay {
+            if isPresented.wrappedValue {
+                ZStack {
+                    Color.black.opacity(0.22).ignoresSafeArea()
+                        .onTapGesture {
+                            if dismissOnTap { isPresented.wrappedValue = false }
+                        }
+                    content()
+                }
+                .tweakBoxTrackOverlay()
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
+        }
+        .animation(TweakBoxTheme.glassFade, value: isPresented.wrappedValue)
+    }
+
+    /// 输入弹窗（重命名、新建文件夹/空文件）。
+    func tweakBoxTextDialog(title: String, placeholder: String, text: Binding<String>,
+                         confirmTitle: String, isPresented: Binding<Bool>, secure: Bool = false,
+                         onConfirm: @escaping () -> Void) -> some View {
+        tweakBoxDialogOverlay(isPresented: isPresented, dismissOnTap: true) {
+            TweakBoxDialogCard(title: title, text: text, placeholder: placeholder,
+                            confirmTitle: confirmTitle, secure: secure,
+                            onCancel: { isPresented.wrappedValue = false },
+                            onConfirm: { onConfirm(); isPresented.wrappedValue = false })
+        }
+    }
+
+    /// 确认弹窗（删除等，destructive 时确认按钮红色）。
+    func tweakBoxConfirmDialog(title: String, message: String = "", confirmTitle: String,
+                            destructive: Bool = false, isPresented: Binding<Bool>,
+                            onCancel: (() -> Void)? = nil,
+                            onConfirm: @escaping () -> Void) -> some View {
+        tweakBoxDialogOverlay(isPresented: isPresented, dismissOnTap: false) {
+            TweakBoxDialogCard(title: title, message: message,
+                            confirmTitle: confirmTitle, destructive: destructive,
+                            onCancel: { onCancel?(); isPresented.wrappedValue = false },
+                            onConfirm: { onConfirm(); isPresented.wrappedValue = false })
+        }
+    }
+
+    /// 提示弹窗（错误/结果，单按钮）。
+    func tweakBoxMessageDialog(title: String, message: String,
+                            isPresented: Binding<Bool>) -> some View {
+        tweakBoxDialogOverlay(isPresented: isPresented, dismissOnTap: true) {
+            TweakBoxDialogCard(title: title, message: message, confirmTitle: "好",
+                            showCancel: false,
+                            onCancel: { isPresented.wrappedValue = false },
+                            onConfirm: { isPresented.wrappedValue = false })
+        }
+    }
+
+    /// 提示弹窗：message 非空时显示，关闭时清空。
+    func tweakBoxMessageDialog(title: String, message: Binding<String?>) -> some View {
+        tweakBoxMessageDialog(title: title, message: message.wrappedValue ?? "",
+                              isPresented: Binding(
+                                get: { message.wrappedValue != nil },
+                                set: { if !$0 { message.wrappedValue = nil } }))
+    }
+}
+
+// MARK: - 自绘液态玻璃菜单（长按 / 工具栏共用，不用系统 Menu 外观）
+
+/// 自绘菜单一项：图标加文字，危险操作红色，可带分隔线与选中对勾。
+public struct TweakBoxGlassMenuItem: Identifiable {
+    public let id = UUID()
+    public let title: String
+    public let icon: String
+    public var destructive = false
+    public var disabled = false
+    public var selected = false
+    public var separatorBefore = false
+    public let action: () -> Void
+    public init(_ title: String, icon: String, destructive: Bool = false,
+                disabled: Bool = false, selected: Bool = false,
+                separatorBefore: Bool = false, action: @escaping () -> Void) {
+        self.title = title; self.icon = icon; self.destructive = destructive
+        self.disabled = disabled; self.selected = selected
+        self.separatorBefore = separatorBefore; self.action = action
+    }
+}
+
+/// 自绘菜单卡：大圆角毛玻璃、图标文字行、分隔线，全系统同效果。
+/// 长列表在卡内滚动，点行先关菜单再执行动作。
+public struct TweakBoxGlassMenuCard: View {
+    let title: String
+    var subtitle: String = ""
+    let items: [TweakBoxGlassMenuItem]
+    let onDismiss: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    public init(title: String, subtitle: String = "",
+                items: [TweakBoxGlassMenuItem], onDismiss: @escaping () -> Void) {
+        self.title = title; self.subtitle = subtitle
+        self.items = items; self.onDismiss = onDismiss
+    }
+    public var body: some View {
+        VStack(spacing: 0) {
+            Capsule().fill(Color.primary.opacity(0.22))
+                .frame(width: 40, height: 5)
+                .padding(.top, 10).padding(.bottom, 6)
+            if !title.isEmpty {
+                VStack(spacing: 2) {
+                    Text(title.tweakBoxLocalized)
+                        .font(TweakBoxTheme.titleFont)
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                        .lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle.tweakBoxLocalized)
+                            .font(TweakBoxTheme.secondaryFont)
+                            .foregroundStyle(TweakBoxTheme.secondaryText)
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 18).padding(.vertical, 6)
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(items) { item in
+                        if item.separatorBefore {
+                            Divider().padding(.leading, 50).padding(.vertical, 3)
+                        }
+                        Button {
+                            TweakBoxHaptics.selection()
+                            onDismiss()
+                            DispatchQueue.main.async { item.action() }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 17))
+                                    .frame(width: 26)
+                                Text(item.title.tweakBoxLocalized)
+                                    .font(TweakBoxTheme.bodyFont)
+                                    .lineLimit(1)
+                                Spacer()
+                                if item.selected { TweakBoxSelectionCheck() }
+                            }
+                            .foregroundStyle(item.destructive ? Color.red
+                                             : TweakBoxTheme.primaryText)
+                            .padding(.horizontal, 18)
+                            .frame(height: 48)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(TweakBoxGlassMenuRowStyle())
+                        .disabled(item.disabled)
+                        .opacity(item.disabled ? 0.38 : 1)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            .frame(maxHeight: 400)
+        }
+        .frame(maxWidth: 430)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+            shape.fill(.ultraThinMaterial)
+                .overlay(shape.fill(Color.primary.opacity(scheme == .dark ? 0.12 : 0.06)))
+                .overlay(shape.strokeBorder(
+                    Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+        }
+        .shadow(color: .black.opacity(0.20), radius: 28, y: 12)
+        .padding(.horizontal, 14)
+    }
+}
+
+/// 菜单行按压态：灰透色圆角底，自绘反馈。
+private struct TweakBoxGlassMenuRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0))
+                    .padding(.horizontal, 8))
+    }
+}
+
+public extension View {
+    /// 自绘玻璃菜单浮层：淡遮罩点外关闭，卡片贴底弹出，
+    /// 与弹窗、通知 HUD 同一套毛玻璃风格，全系统同效果。
+    func tweakBoxGlassMenu(isPresented: Binding<Bool>, title: String,
+                           subtitle: String = "",
+                           items: [TweakBoxGlassMenuItem]) -> some View {
+        overlay {
+            if isPresented.wrappedValue {
+                ZStack(alignment: .bottom) {
+                    Color.black.opacity(0.24).ignoresSafeArea()
+                        .onTapGesture { isPresented.wrappedValue = false }
+                    TweakBoxGlassMenuCard(title: title, subtitle: subtitle, items: items) {
+                        isPresented.wrappedValue = false
+                    }
+                    .padding(.bottom, 18)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                .tweakBoxTrackOverlay()
+                .ignoresSafeArea(.container, edges: .bottom)
+            }
+        }
+        .animation(TweakBoxTheme.glassSpring, value: isPresented.wrappedValue)
+    }
+
+    /// 自绘长按触发：与点按/导航并行识别，长按震动后弹出自绘菜单，
+    /// 不用系统 contextMenu 外观。enabled 为 false 时不触发。
+    /// 触发时登记抑制标记，行点按处理先 consume() 检查，
+    /// 避免长按松手时点按同时生效（误开文件/误导航）。
+    func tweakBoxLongPress(enabled: Bool = true,
+                           action: @escaping () -> Void) -> some View {
+        simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.45)
+                .onEnded { _ in
+                    guard enabled else { return }
+                    TweakBoxLongPressSuppressor.begin()
+                    TweakBoxHaptics.light()
+                    action()
+                })
+    }
+
+    /// 自绘全屏玻璃容器：阅览/编辑页不用系统 sheet 卡片外观，
+    /// 全屏呈现加液态玻璃背景，内容自带玻璃顶栏，全系统同效果。
+    func tweakBoxGlassFullScreen() -> some View {
+        background(TweakBoxGlassBackground())
+    }
+}
+
+/// 自绘阅览/编辑顶栏：玻璃胶囊关闭按钮加标题加可选右侧按钮，
+/// 替代系统导航栏外观，全系统同效果。
+public struct TweakBoxGlassChromeBar: View {
+    let title: String
+    var subtitle: String = ""
+    let onClose: () -> Void
+    var trailingIcon: String?
+    var onTrailing: (() -> Void)?
+    public init(title: String, subtitle: String = "", onClose: @escaping () -> Void,
+                trailingIcon: String? = nil, onTrailing: (() -> Void)? = nil) {
+        self.title = title; self.subtitle = subtitle; self.onClose = onClose
+        self.trailingIcon = trailingIcon; self.onTrailing = onTrailing
+    }
+    public var body: some View {
+        HStack(spacing: 12) {
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .bold))
+                    .tweakBoxGlassBarButton()
+            }
+            .accessibilityLabel("关闭".tweakBoxLocalized)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                    .lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(subtitle.tweakBoxLocalized)
+                        .font(TweakBoxTheme.captionFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                        .lineLimit(1)
+                }
+            }
+            Spacer()
+            if let trailingIcon, let onTrailing {
+                Button(action: onTrailing) {
+                    Image(systemName: trailingIcon)
+                        .font(.system(size: 16, weight: .semibold))
+                        .tweakBoxGlassBarButton()
+                }
+            }
+        }
+        .padding(.horizontal, TweakBoxTheme.pageInset)
+        .padding(.vertical, 8)
+        // 与导航栏、悬浮底栏同一套渐变玻璃垫底。
+        .background { TweakBoxGlassBarBackdrop() }
+    }
+}
+
+/// 长按后点按抑制：长按菜单弹出后，松手触发的点按应被吞掉一次。
+/// 行点按处理在动作前调用 consume()，返回 true 时直接返回；
+/// 标记只吞一次且短时过期，不影响之后正常点按。
+/// 菜单打开期间的点按另由各页按菜单状态拦截（长按久持松手也覆盖）。
+public enum TweakBoxLongPressSuppressor {
+    private static var suppressUntil: Date = .distantPast
+
+    public static func begin() {
+        suppressUntil = Date().addingTimeInterval(0.8)
+    }
+
+    public static func consume() -> Bool {
+        guard Date() < suppressUntil else { return false }
+        suppressUntil = .distantPast
+        return true
+    }
+}
+
+// MARK: - 自绘左滑操作
+
+extension Notification.Name {
+    /// 某行左滑展开：其他已展开的行收到后自动收起，全列表只开一行。
+    static let tweakBoxSwipeOpened = Notification.Name("TweakBoxSwipeOpened")
+}
+
+/// 左滑一项：图标加文字玻璃块，与长按菜单同一语义色：
+/// 普通操作单色、主要操作蓝色、危险操作红色，不用系统方块色块。
+public struct TweakBoxSwipeAction: Identifiable {
+    public enum Kind { case normal, prominent, destructive }
+    public let id = UUID()
+    public let title: String
+    public let icon: String
+    public var kind: Kind = .normal
+    public let action: () -> Void
+    public init(_ title: String, icon: String, kind: Kind = .normal,
+                action: @escaping () -> Void) {
+        self.title = title; self.icon = icon; self.kind = kind; self.action = action
+    }
+}
+
+public extension View {
+    /// 自绘左滑：行卡左移露出圆角玻璃操作块，替代系统 swipeActions
+    /// 的全高方块色块（与玻璃行卡圆角、边距、语义色都不搭，
+    /// 且根 tint 会把删除的红色盖成蓝色）。id 区分行，展开一行收起其他行；
+    /// enabled 为 false（多选/选择模式）时不响应并收起。
+    func tweakBoxSwipeActions(id: String, enabled: Bool = true,
+                              actions: [TweakBoxSwipeAction]) -> some View {
+        modifier(TweakBoxSwipeActions(id: id, enabled: enabled, actions: actions))
+    }
+}
+
+private struct TweakBoxSwipeActions: ViewModifier {
+    let id: String
+    let enabled: Bool
+    let actions: [TweakBoxSwipeAction]
+    @State private var offset: CGFloat = 0
+    @State private var dragBase: CGFloat?
+    @State private var horizontal: Bool?
+    @Environment(\.colorScheme) private var scheme
+
+    private static let tileSize: CGFloat = 60
+    private static let tileSpacing: CGFloat = 8
+    private var totalWidth: CGFloat {
+        CGFloat(actions.count) * Self.tileSize
+            + CGFloat(max(actions.count - 1, 0)) * Self.tileSpacing
+    }
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: .trailing) {
+            if offset < -1 {
+                HStack(spacing: Self.tileSpacing) {
+                    ForEach(actions) { tile($0) }
+                }
+                .opacity(min(1, -offset / 48))
+            }
+            content
+                // 展开后点行卡先收起，不误开文件/项目。
+                .overlay {
+                    if offset <= -totalWidth + 2 {
+                        Color.clear.contentShape(Rectangle())
+                            .onTapGesture { close() }
+                    }
+                }
+                .offset(x: offset)
+        }
+        .simultaneousGesture(drag)
+        .onReceive(NotificationCenter.default.publisher(for: .tweakBoxSwipeOpened)) { note in
+            if (note.object as? String) != id { close() }
+        }
+        .onChange(of: enabled) { if !$0 { close() } }
+        .onDisappear { offset = 0; dragBase = nil; horizontal = nil }
+        // VoiceOver 自定义操作：左滑块手势不可达时仍可触发同一批操作。
+        .accessibilityActions {
+            if enabled {
+                ForEach(actions) { action in
+                    Button(action.title.tweakBoxLocalized) { action.action() }
+                }
+            }
+        }
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 14)
+            .onChanged { value in
+                guard enabled, !actions.isEmpty else { return }
+                if dragBase == nil {
+                    // 首个位移定方向：竖向是列表滚动，不抢手势；
+                    // 在已展开行上竖滑滚动时顺手收起。
+                    horizontal = abs(value.translation.width) >= abs(value.translation.height)
+                    dragBase = offset
+                    if horizontal == false { close() }
+                }
+                guard horizontal == true, let base = dragBase else { return }
+                let proposed = base + value.translation.width
+                // 右滑不露底；左滑过头橡皮筋回弹。
+                offset = proposed > 0 ? 0
+                    : proposed < -totalWidth
+                        ? -totalWidth + (proposed + totalWidth) * 0.22
+                        : proposed
+            }
+            .onEnded { value in
+                defer { dragBase = nil; horizontal = nil }
+                guard enabled, horizontal == true else { return }
+                let shouldOpen = offset < -totalWidth * 0.45
+                    || value.predictedEndTranslation.width < -totalWidth * 0.8
+                let target: CGFloat = shouldOpen ? -totalWidth : 0
+                if target != 0, offset > -totalWidth + 2 {
+                    TweakBoxHaptics.selection()
+                }
+                withAnimation(TweakBoxTheme.glassSpring) { offset = target }
+                if target != 0 {
+                    NotificationCenter.default.post(name: .tweakBoxSwipeOpened, object: id)
+                }
+            }
+    }
+
+    private func close() {
+        guard offset != 0 else { return }
+        withAnimation(TweakBoxTheme.glassSpring) { offset = 0 }
+    }
+
+    private func tile(_ action: TweakBoxSwipeAction) -> some View {
+        let color: Color = switch action.kind {
+        case .normal: TweakBoxTheme.primaryText
+        case .prominent: TweakBoxTheme.accent
+        case .destructive: Color.red
+        }
+        return Button {
+            TweakBoxHaptics.selection()
+            close()
+            DispatchQueue.main.async { action.action() }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: action.icon)
+                    .font(.system(size: 18))
+                Text(action.title.tweakBoxLocalized)
+                    .font(.system(size: 11, weight: .medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(color)
+            .frame(width: Self.tileSize, height: Self.tileSize)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(action.kind == .normal
+                        ? Color.primary.opacity(scheme == .dark ? 0.12 : 0.06)
+                        : color.opacity(scheme == .dark ? 0.24 : 0.14)))
+                    .overlay(shape.strokeBorder(
+                        Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}

@@ -3,6 +3,8 @@
 #import <glob.h>
 #import <fnmatch.h>
 
+#pragma mark - 词法辅助
+
 static NSArray<NSString *> *TweakBoxMakeWords(NSString *value) {
     NSMutableArray *words = [NSMutableArray new];
     NSMutableString *word = [NSMutableString new];
@@ -76,6 +78,8 @@ static NSArray *Arguments(NSString *s) {
     [a addObject:[s substringFromIndex:start]];
     return a;
 }
+#pragma mark - Makefile 读取
+
 @interface TweakBoxMakeReader : NSObject
 @property NSString *root;
 @property NSMutableDictionary<NSString *, NSString *> *values;
