@@ -348,6 +348,8 @@ public enum TweakBoxGlassMenuAnchor {
 }
 
 /// 自绘菜单卡：大圆角毛玻璃、图标文字行、分隔线，全系统同效果。
+/// 行首图标用与设置行相同的圆角描边底块（菜单卡较窄，
+/// 底块小一档），危险项图标随文字红色。
 /// 长列表在卡内滚动，点行先关菜单再执行动作。
 /// 吸附式（顶栏按钮）更窄：无把手，标题作左上小分组字，
 /// 每行独立胶囊底，与吸附在按钮下方的下拉菜单同一效果。
@@ -409,8 +411,10 @@ public struct TweakBoxGlassMenuCard: View {
                     ForEach(items) { item in
                         if item.separatorBefore {
                             Divider()
-                                .padding(.leading, anchored ? 16 : 60)
-                                .padding(.trailing, anchored ? 16 : 0)
+                                // 底部菜单分隔线与文字左缘对齐
+                                // （行内边距加底块加间距）。
+                                .padding(.leading, anchored ? 20 : 66)
+                                .padding(.trailing, anchored ? 20 : 0)
                                 .padding(.vertical, 3)
                         }
                         Button {
@@ -418,10 +422,10 @@ public struct TweakBoxGlassMenuCard: View {
                             onDismiss()
                             DispatchQueue.main.async { item.action() }
                         } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: item.icon)
-                                    .font(.system(size: 19))
-                                    .frame(width: 26)
+                            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                                TweakBoxIconBadge(
+                                    item.icon, size: 38,
+                                    color: item.destructive ? Color.red : nil)
                                 Text(item.title.tweakBoxLocalized)
                                     .lineLimit(1)
                                 Spacer()
@@ -430,8 +434,10 @@ public struct TweakBoxGlassMenuCard: View {
                                                 : TweakBoxTheme.bodyFont)
                             .foregroundStyle(item.destructive ? Color.red
                                              : TweakBoxTheme.primaryText)
-                            .padding(.horizontal, anchored ? 24 : 18)
-                            .frame(height: anchored ? 46 : 48)
+                            .padding(.horizontal, anchored ? 20 : 16)
+                            // 行高只比底块多留几 pt，十项吸附菜单
+                            // 仍一屏放完，底部删除不被裁。
+                            .frame(height: anchored ? 48 : 50)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(TweakBoxGlassMenuRowStyle(

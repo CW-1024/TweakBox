@@ -876,19 +876,29 @@ public struct TweakBoxGlassActionRow: View {
     }
 }
 
-/// 行首统一图标：单色图标加圆角描边底块，设置行与各列表入口共用。
+/// 行首统一图标：单色图标加圆角描边底块，设置行、各列表入口
+/// 与菜单行共用同一效果；菜单卡较窄，传小一档尺寸，图标与
+/// 圆角随底块等比缩放。color 只给菜单危险项的红色图标用。
 public struct TweakBoxIconBadge: View {
     let icon: String
+    var size: CGFloat = TweakBoxTheme.fileIconBox
+    var color: Color?
     @Environment(\.colorScheme) private var scheme
-    public init(_ icon: String) { self.icon = icon }
+    public init(_ icon: String, size: CGFloat = TweakBoxTheme.fileIconBox,
+                color: Color? = nil) {
+        self.icon = icon; self.size = size; self.color = color
+    }
     public var body: some View {
         Image(systemName: icon)
-            .font(.system(size: 19, weight: .medium))
-            .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.85))
-            .frame(width: TweakBoxTheme.fileIconBox, height: TweakBoxTheme.fileIconBox)
+            .font(.system(size: size * 19 / TweakBoxTheme.fileIconBox,
+                          weight: .medium))
+            .foregroundStyle(color ?? TweakBoxTheme.primaryText.opacity(0.85))
+            .frame(width: size, height: size)
             .background {
-                let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.badgeRadius,
-                                             style: .continuous)
+                let shape = RoundedRectangle(
+                    cornerRadius: TweakBoxTheme.badgeRadius
+                        * size / TweakBoxTheme.fileIconBox,
+                    style: .continuous)
                 shape.fill(Color.white.opacity(scheme == .dark ? 0.06 : 0.28))
                     .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
                     .overlay(shape.strokeBorder(
