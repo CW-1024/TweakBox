@@ -13,12 +13,41 @@ struct TweakBoxDiagnostic: Hashable {
 // MARK: - 日志读取
 
 enum TweakBoxBuildLog {
-    /// 项目最近一次构建目录（UserDefaults 键 "TweakBoxBuild-<文件夹名>"）。
+    /// 项目最近一次构建目录：记录为相对 Documents 的路径
+    /// （Projects/<项目>/Builds/Build-<uuid>）；旧记录只有目录名，
+    /// 按容器 Builds、主文件夹隐藏区、文件根目录依次找，
+    /// 记录丢失时取容器 Builds 里最新一次。
     static func buildDirectory(for project: TweakBoxProject) -> URL? {
-        guard let saved = UserDefaults.standard.string(forKey: "TweakBoxBuild-\(project.folderName)") else { return nil }
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let dir = docs.appendingPathComponent(saved)
-        return FileManager.default.fileExists(atPath: dir.path) ? dir : nil
+        let fm = FileManager.default
+        let docs = TweakBoxProjectStore.documentsURL
+        if let saved = UserDefaults.standard.string(forKey: "TweakBoxBuild-\(project.folderName)") {
+            var candidates = [docs.appendingPathComponent(saved)]
+            let name = (saved as NSString).lastPathComponent
+            if let container = project.container {
+                candidates.append(container
+                    .appendingPathComponent(TweakBoxProjectStore.buildsDirectory, isDirectory: true)
+                    .appendingPathComponent(name, isDirectory: true))
+            }
+            candidates.append(TweakBoxProjectStore.projectsURL
+                .appendingPathComponent(TweakBoxProjectStore.orphanBuildsDirectory, isDirectory: true)
+                .appendingPathComponent(name, isDirectory: true))
+            candidates.append(docs.appendingPathComponent(name, isDirectory: true))
+            if let found = candidates.first(where: { fm.fileExists(atPath: $0.path) }) {
+                return found
+            }
+        }
+        guard let container = project.container else { return nil }
+        let builds = container.appendingPathComponent(TweakBoxProjectStore.buildsDirectory,
+                                                      isDirectory: true)
+        let entries = (try? fm.contentsOfDirectory(
+            at: builds, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        return entries
+            .filter { $0.lastPathComponent.hasPrefix("Build-") }
+            .max {
+                let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                return (a ?? .distantPast) < (b ?? .distantPast)
+            }
     }
 
     static func logText(for project: TweakBoxProject) -> String {

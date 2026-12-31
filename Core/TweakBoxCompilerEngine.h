@@ -26,7 +26,8 @@ FOUNDATION_EXPORT NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *roo
 // 任意线程可设（atomic）；工作循环在 Logos 前、每条命令和每个打包方案前轮询。
 @property (atomic) BOOL cancelRequested;
 
-// 构建后状态：lastBuild 为 Build-<uuid> 目录，lastPackage 为主方案 deb 路径
+// 构建后状态：lastBuild 为项目容器 Builds/Build-<uuid> 目录，
+// lastPackage 为主方案 deb 路径
 // （未打包时 nil），lastReport 为写入 report.json 的同一字典。
 @property (nonatomic, copy) NSString *lastBuild;
 @property (nonatomic, copy) NSString *lastPackage;

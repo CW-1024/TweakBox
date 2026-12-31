@@ -44,7 +44,7 @@ static void TweakBoxLog(FILE *stream, const char *format, ...) {
     fflush(stream);
 }
 
-/// 构建报告统一写 Builds/report.json。
+/// 构建报告统一写构建目录的 report.json。
 static void TweakBoxWriteBuildReport(NSString *build, NSDictionary *report) {
     [[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil]
         writeToFile:[build stringByAppendingPathComponent:@"report.json"] atomically:YES];
@@ -253,9 +253,16 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
     if (self.statusTextHandler)
         self.statusTextHandler(NSLocalizedString(@"执行 IPA 内嵌编译器…\n", nil));
 
+    // 构建目录收进项目主文件夹：容器项目的 Builds 子目录；
+    // 无容器（冒烟构建等）进主文件夹隐藏区，文件根目录不散落构建文件夹。
     NSString *documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    NSString *projects = [documents stringByAppendingPathComponent:@"Projects"];
+    NSString *container = self.importedProject.stringByDeletingLastPathComponent;
+    NSString *builds = container && [TweakBoxProjectSourceRoot(container) isEqual:self.importedProject]
+        ? [container stringByAppendingPathComponent:@"Builds"]
+        : [projects stringByAppendingPathComponent:@".tweakbox-builds"];
     self.lastBuild =
-        [documents stringByAppendingPathComponent:[@"Build-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+        [builds stringByAppendingPathComponent:[@"Build-" stringByAppendingString:NSUUID.UUID.UUIDString]];
     NSString *build = self.lastBuild;
     NSError *directoryError = nil;
     if (![NSFileManager.defaultManager createDirectoryAtPath:build

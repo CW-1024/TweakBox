@@ -224,7 +224,12 @@ struct TweakBoxProjectBuildSheet: View {
         }))
         if let directory = result.buildDirectory,
            FileManager.default.fileExists(atPath: directory.appendingPathComponent("build.log").path) {
-            UserDefaults.standard.set(directory.lastPathComponent, forKey: "TweakBoxBuild-\(project.folderName)")
+            // 记录相对 Documents 的路径，构建目录在项目容器内也能找回。
+            let documents = TweakBoxProjectStore.documentsURL.path + "/"
+            let saved = directory.path.hasPrefix(documents)
+                ? String(directory.path.dropFirst(documents.count))
+                : directory.lastPathComponent
+            UserDefaults.standard.set(saved, forKey: "TweakBoxBuild-\(project.folderName)")
             hasOutput = true
         }
         TweakBoxTaskEnd(token, result.success,

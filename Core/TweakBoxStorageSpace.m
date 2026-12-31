@@ -37,6 +37,16 @@ static void ProjectRoots(NSString *projects, NSMutableArray *out) {
     NSFileManager *fm = NSFileManager.defaultManager;
     for (NSString *name in [fm contentsOfDirectoryAtPath:projects error:nil]) {
         NSString *container = Join(projects, name);
+        // 主文件夹隐藏区的无归属构建仍按构建结果清理。
+        if ([name isEqual:@".tweakbox-builds"] && RealDirectory(container)) {
+            for (NSString *item in [fm contentsOfDirectoryAtPath:container error:nil]) {
+                NSString *entry = Join(container, item);
+                struct stat st;
+                if (lstat(entry.fileSystemRepresentation, &st) == 0 && !S_ISLNK(st.st_mode))
+                    [out addObject:@{@\"path\" : entry, @\"category\" : @\"builds\"}];
+            }
+            continue;
+        }
         NSArray *children = RealDirectory(container) ? [fm contentsOfDirectoryAtPath:container error:nil] : nil;
         if (!children.count) {
             struct stat st;

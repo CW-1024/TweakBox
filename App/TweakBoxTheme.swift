@@ -185,7 +185,7 @@ public enum TweakBoxTheme {
     public static let glassSpring = Animation.spring(response: 0.34, dampingFraction: 0.88)
     public static let glassFade = Animation.easeInOut(duration: 0.2)
 
-    /// 深炭黑强调色（开关、滑杆、加号与文字按钮）：
+    /// 深炭黑强调色（滑杆、加号与文字按钮）：
     /// 浅色深炭黑，深色反转为暖浅灰。
     public static var accentUIColor: UIColor {
         UIColor { traits in
@@ -194,6 +194,15 @@ public enum TweakBoxTheme {
                 : UIColor(red: 0.20, green: 0.20, blue: 0.20, alpha: 1)
         }
     }
+    /// 开关开启轨色：浅色深炭黑，深色深灰轨配白钮，不反转成浅灰。
+    public static var switchOnUIColor: UIColor {
+        UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.23, green: 0.23, blue: 0.24, alpha: 1)
+                : UIColor(red: 0.20, green: 0.20, blue: 0.20, alpha: 1)
+        }
+    }
+    public static var switchOn: Color { Color(switchOnUIColor) }
     /// 强调色底上的文字/图标色：浅色白字，深色炭黑字。
     public static var onAccentUIColor: UIColor {
         UIColor { traits in
@@ -456,8 +465,8 @@ public extension View {
                         TweakBoxTheme.glassStroke(dark: dark), lineWidth: 0.8))
             }
     }
-    /// 开关统一深炭黑开启色（深色模式暖浅灰），与灰绿卡片协调。
-    func tweakBoxGlassToggle() -> some View { tint(TweakBoxTheme.accent) }
+    /// 开关统一开启轨色：浅色深炭黑，深色深灰轨白钮。
+    func tweakBoxGlassToggle() -> some View { tint(TweakBoxTheme.switchOn) }
     /// 进度条统一深炭黑，线性进度置于玻璃胶囊内。
     func tweakBoxGlassProgress() -> some View {
         self.tint(TweakBoxTheme.accent)
@@ -979,11 +988,12 @@ public extension TweakBoxTheme {
         bar.compactAppearance = appearance
         bar.compactScrollEdgeAppearance = appearance
         bar.tintColor = accentUIColor
-        // 剩余 UIKit 控件统一：开关炭黑开、灰轨关，分段选中浅灰底，
+        // 剩余 UIKit 控件统一：开关深轨白钮开、灰轨关，分段选中浅灰底，
         // 进度/滑杆炭黑，工具栏毛玻璃，覆盖 UIKit 托管页与键盘附件栏，
         // 与自绘玻璃组件同一效果，全系统同效果。
         let toggle = UISwitch.appearance()
-        toggle.onTintColor = accentUIColor
+        toggle.onTintColor = switchOnUIColor
+        toggle.thumbTintColor = .white
         toggle.tintColor = .secondarySystemFill
         let segmented = UISegmentedControl.appearance()
         segmented.backgroundColor = .secondarySystemFill

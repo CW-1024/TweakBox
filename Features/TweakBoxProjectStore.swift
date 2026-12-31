@@ -3,7 +3,7 @@ import Foundation
 
 // MARK: - 模型
 
-/// 一个项目目录（Documents/Projects/<name> 或 Documents/Imported-*）。
+/// 一个项目源码目录（Documents/Projects/<name>/<name>，旧扁平布局扫描时升级）。
 public struct TweakBoxProject: Identifiable, Hashable {
     public let root: URL
     public var id: String { root.path }
@@ -117,6 +117,10 @@ public enum TweakBoxProjectStore {
 
     static let buildsDirectory = "Builds"
     static let attachmentsDirectory = "Attachments"
+    /// 无归属构建与导入暂存都收在主文件夹 Projects 的隐藏区，
+    /// 文件根目录只留 Projects 一个项目主文件夹。
+    static let orphanBuildsDirectory = ".tweakbox-builds"
+    static let importStagingPrefix = ".tweakbox-import-"
     private static let layoutMarker = ".tweakbox-project-layout"
     private static let migrationPrefix = ".tweakbox-project-migrate-"
     private static let layoutLock = NSRecursiveLock()
@@ -205,6 +209,43 @@ public enum TweakBoxProjectStore {
         return input
     }
 
+    /// 把散在文件根目录的旧构建目录收进主文件夹：最近一次构建归入
+    /// 对应项目容器的 Builds，其余进隐藏区；正在构建的暂不移动。
+    /// 顺带清掉超过一天的导入暂存（崩溃残留）。
+    private static func collectLegacyBuilds(roots: [URL]) {
+        let fm = FileManager.default
+        let cutoff = Date().addingTimeInterval(-24 * 3600)
+        for entry in (try? fm.contentsOfDirectory(at: projectsURL, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        where entry.lastPathComponent.hasPrefix(importStagingPrefix) && realDirectory(entry) {
+            let modified = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if let modified, modified < cutoff { try? fm.removeItem(at: entry) }
+        }
+        var referenced: [String: URL] = [:]
+        for root in roots {
+            guard let container = container(for: root),
+                  let saved = UserDefaults.standard.string(forKey: "TweakBoxBuild-\(root.lastPathComponent)")
+            else { continue }
+            referenced[(saved as NSString).lastPathComponent] = container
+        }
+        for entry in (try? fm.contentsOfDirectory(at: documentsURL, includingPropertiesForKeys: nil)) ?? [] {
+            let name = entry.lastPathComponent
+            guard name.hasPrefix("Build-"), UUID(uuidString: String(name.dropFirst(6))) != nil,
+                  realDirectory(entry) else { continue }
+            let report = entry.appendingPathComponent("report.json")
+            if !fm.fileExists(atPath: report.path) {
+                let marker = entry.appendingPathComponent(".build-in-progress.json")
+                let modified = (try? marker.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                if let modified, modified >= cutoff { continue }
+            }
+            let parent = referenced[name]?.appendingPathComponent(buildsDirectory, isDirectory: true)
+                ?? projectsURL.appendingPathComponent(orphanBuildsDirectory, isDirectory: true)
+            let destination = parent.appendingPathComponent(name, isDirectory: true)
+            guard !fm.fileExists(atPath: destination.path) else { continue }
+            try? fm.createDirectory(at: parent, withIntermediateDirectories: true)
+            try? fm.moveItem(at: entry, to: destination)
+        }
+    }
+
     static func projectRoots() -> [URL] {
         layoutLock.lock(); defer { layoutLock.unlock() }
         let fm = FileManager.default
@@ -233,7 +274,9 @@ public enum TweakBoxProjectStore {
             }
         }
         var seen: Set<String> = []
-        return roots.filter { seen.insert($0.path).inserted }
+        let unique = roots.filter { seen.insert($0.path).inserted }
+        collectLegacyBuilds(roots: unique)
+        return unique
     }
 
     /// 全部项目，按最后保存时间排序。
@@ -442,6 +485,15 @@ public enum TweakBoxProjectStore {
             if let container, move {
                 try relocateContainer(container, source: project.root, destination: destination)
                 let source = destination.appendingPathComponent(trimmed, isDirectory: true)
+                // 最近构建记录随容器改名，构建日志继续指向同一目录。
+                let defaults = UserDefaults.standard
+                if let saved = defaults.string(forKey: "TweakBoxBuild-\(project.folderName)") {
+                    defaults.set(saved.replacingOccurrences(
+                        of: "Projects/\(project.folderName)/",
+                        with: "Projects/\(trimmed)/"),
+                                 forKey: "TweakBoxBuild-\(trimmed)")
+                    defaults.removeObject(forKey: "TweakBoxBuild-\(project.folderName)")
+                }
                 markSaved(source)
                 recordRecent(source)
             } else {
@@ -471,7 +523,8 @@ public enum TweakBoxProjectStore {
         case pureDylib = "纯动态库"
     }
 
-    /// 创建项目：临时目录写模板与配置后移入 Documents/Projects/<name>。
+    /// 创建项目：主文件夹内临时目录写模板后升级为
+    /// Documents/Projects/<name>/<name> 容器布局。
     public static func createProject(name: String, package: String, author: String,
                                      version: String, target: String,
                                      kind: ProjectKind) -> Result<URL, Error> {

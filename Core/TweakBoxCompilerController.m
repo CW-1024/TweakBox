@@ -562,12 +562,23 @@
             [scoped addObject:url];
     }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        // 导入先落项目主文件夹的隐藏暂存，成功后改名进 Projects，
+        // 文件根目录不出现导入文件夹，扫描也不会读到半成品。
         NSString *documents =
             NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-        NSString *dest =
-            [documents stringByAppendingPathComponent:[@"Imported-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+        NSString *projects = [documents stringByAppendingPathComponent:@"Projects"];
+        NSString *dest = [projects stringByAppendingPathComponent:
+                                        [@".tweakbox-import-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+        NSString *imported = [projects stringByAppendingPathComponent:
+                                            [@"Imported-" stringByAppendingString:NSUUID.UUID.UUIDString]];
         __block NSError *copyError = nil;
+        [NSFileManager.defaultManager createDirectoryAtPath:projects
+                                withIntermediateDirectories:YES
+                                                 attributes:nil
+                                                      error:&copyError];
         for (NSURL *url in urls) {
+            if (copyError)
+                break;
             NSFileCoordinator *coordinator = [[NSFileCoordinator alloc] initWithFilePresenter:nil];
             NSError *coordinationError = nil;
             [coordinator
@@ -646,6 +657,13 @@
                                             nil)];
                 return;
             }
+            NSError *moveError = nil;
+            if (![NSFileManager.defaultManager moveItemAtPath:dest toPath:imported error:&moveError]) {
+                [NSFileManager.defaultManager removeItemAtPath:dest error:nil];
+                [self showImportMessage:[NSLocalizedString(@"导入出错：", nil)
+                                            stringByAppendingString:moveError.localizedDescription]];
+                return;
+            }
             [sources sortUsingSelector:@selector(compare:)];
             BOOL control = [files containsObject:@"control"];
             NSString *metadata =
@@ -662,7 +680,7 @@
                                                              metadata,
                                                              NSLocalizedString(@"在项目 Tab 打开即可构建。", nil)]];
             if (self.importCompletion) {
-                self.pendingImportedProject = dest;
+                self.pendingImportedProject = imported;
                 [self finishPendingImport];
             }
         });

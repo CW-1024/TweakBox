@@ -20,7 +20,7 @@ public struct TweakBoxBuildOptions {
 
 public struct TweakBoxBuildResult {
     public let success: Bool
-    /// Build-<uuid> 目录，含 build.log、report.json 与产物。
+    /// 项目容器 Builds/Build-<uuid> 目录，含 build.log、report.json 与产物。
     public let buildDirectory: URL?
     /// 主方案 deb 路径，未打包时为 nil。
     public let packagePath: URL?
