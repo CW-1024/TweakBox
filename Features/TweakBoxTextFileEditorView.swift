@@ -169,13 +169,13 @@ struct TweakBoxProjectBuildSheet: View {
                 }
                 .tweakBoxListRow(vertical: 5)
                 if building {
-                    Button("取消构建", role: .destructive) {
+                    Button("取消构建") {
                         cancelling = true
                         // 立刻给反馈，不等下一次进度回调才变字。
                         status = "正在停止构建…"
                         compiler.cancel()
                     }
-                    .tweakBoxGlassBarTextButton(destructive: true)
+                    .tweakBoxGlassBarTextButton()
                     .disabled(cancelling)
                     .tweakBoxListRow(vertical: 5)
                 }
@@ -360,7 +360,7 @@ struct TweakBoxTextFileEditorView: View {
                 }
             }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
-                                confirmTitle: "放弃", destructive: true,
+                                confirmTitle: "放弃",
                                 isPresented: $showDiscardConfirm) {
                 // 已明确放弃，草稿一并清除，避免下次打开又提示恢复。
                 draftWork?.cancel()
@@ -386,7 +386,7 @@ struct TweakBoxTextFileEditorView: View {
             }
             .tweakBoxConfirmDialog(title: "文件已被外部修改",
                                    message: "保存将覆盖外部修改，确定继续？",
-                                   confirmTitle: "覆盖保存", destructive: true,
+                                   confirmTitle: "覆盖保存",
                                    isPresented: $showConflict,
                                onCancel: { pendingConflictAction = nil }) {
                 if save(force: true) { pendingConflictAction?() }

@@ -329,7 +329,7 @@ final class TweakBoxFileActionCenter: ObservableObject {
         items.append(TweakBoxGlassMenuItem("属性", icon: "info.circle") {
             self.propertiesItem = item
         })
-        items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+        items.append(TweakBoxGlassMenuItem("删除", icon: "trash",
                                            groupBreak: true) { onDelete(item) })
         return items
     }
@@ -905,7 +905,7 @@ struct TweakBoxFileManagerView: View {
                         },
                         TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
                                             kind: .prominent) { actions.shareURLs([item.url]) },
-                        TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive) {
+                        TweakBoxSwipeAction("删除", icon: "trash") {
                             deleteItems = [item]
                         },
                     ])
@@ -976,7 +976,7 @@ struct TweakBoxFileManagerView: View {
                          confirmTitle: "保存", isPresented: Binding(
                             get: { renameItem != nil }, set: { if !$0 { renameItem = nil } })) { rename() }
         .tweakBoxConfirmDialog(title: "删除所选 %@ 项？".tweakBoxFormat("\(deleteItems.count)"),
-                            message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除", destructive: true,
+                            message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除",
                             isPresented: Binding(
                                 get: { !deleteItems.isEmpty }, set: { if !$0 { deleteItems = [] } })) {
             delete(deleteItems)
@@ -1135,7 +1135,7 @@ struct TweakBoxFileManagerView: View {
                             shareClearsSelection = false
                         }
                     }
-                    barButton("删除", icon: "trash", destructive: true) {
+                    barButton("删除", icon: "trash") {
                         deleteItems = selectedItems
                     }
                 }
@@ -1144,9 +1144,9 @@ struct TweakBoxFileManagerView: View {
         .tweakBoxSelectionBar()
     }
 
-    private func barButton(_ title: String, icon: String, destructive: Bool = false,
+    private func barButton(_ title: String, icon: String,
                            action: @escaping () -> Void) -> some View {
-        Button(role: destructive ? .destructive : nil, action: action) {
+        Button(action: action) {
             HStack(spacing: 3) {
                 Image(systemName: icon)
                     .font(.system(size: 13, weight: .medium))
@@ -1155,7 +1155,7 @@ struct TweakBoxFileManagerView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(destructive ? Color.red : TweakBoxTheme.accent)
+            .foregroundStyle(TweakBoxTheme.accent)
             .frame(maxWidth: .infinity)
             .frame(height: 30)
             // 每项独立玻璃胶囊描边，与状态栏编码胶囊同一套效果。

@@ -177,7 +177,7 @@ struct TweakBoxEditorView: View {
         }
         .tweakBoxConfirmDialog(title: "文件已被外部修改",
                                message: "保存将覆盖外部修改，确定继续？",
-                               confirmTitle: "覆盖保存", destructive: true,
+                               confirmTitle: "覆盖保存",
                                isPresented: $showConflict,
                                onCancel: { pendingConflictAction = nil }) {
             if save(force: true) { pendingConflictAction?() }
@@ -186,7 +186,6 @@ struct TweakBoxEditorView: View {
         .tweakBoxConfirmDialog(title: "删除文件“%@”？".tweakBoxFormat(
                                    deleteFile?.lastPathComponent ?? ""),
                                message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除",
-                               destructive: true,
                                isPresented: Binding(
                                    get: { deleteFile != nil },
                                    set: { if !$0 { deleteFile = nil } })) {
@@ -286,7 +285,7 @@ struct TweakBoxEditorView: View {
             showBuildResults = true
         })
         if currentFile != nil {
-            items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+            items.append(TweakBoxGlassMenuItem("删除", icon: "trash",
                                                groupBreak: true) { deleteFile = currentFile })
         }
         return items

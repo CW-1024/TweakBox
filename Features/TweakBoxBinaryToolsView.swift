@@ -101,7 +101,7 @@ struct TweakBoxHexEditorView: View {
                              text: $jumpText, confirmTitle: "跳转",
                              isPresented: $showJump) { jump() }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", confirmTitle: "放弃",
-                                destructive: true, isPresented: $confirmClose) { dismiss() }
+                                isPresented: $confirmClose) { dismiss() }
             .tweakBoxMessageDialog(title: "提示", message: $message)
             .tweakBoxTaskOverlay(
                 searching ? TweakBoxTaskState(title: "正在搜索…") : nil,
@@ -617,7 +617,7 @@ struct TweakBoxMachOEditorView: View {
                                 get: { editing != nil },
                                 set: { if !$0 { editing = nil } })) { applyEdit() }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", confirmTitle: "放弃",
-                                destructive: true, isPresented: $confirmClose) { dismiss() }
+                                isPresented: $confirmClose) { dismiss() }
             .tweakBoxConfirmDialog(title: "修改后签名将失效，继续保存？",
                                 message: "保存后需要重新签名才能使用。",
                                 confirmTitle: "保存", isPresented: $confirmSave) { save() }

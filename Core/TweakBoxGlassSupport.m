@@ -381,13 +381,11 @@ UIImage *TweakBoxGlassBadgeImage(NSString *symbol, UIColor *color, UITraitCollec
 }
 @end
 
-UIBarButtonItem *TweakBoxGlassBarTextButtonItem(NSString *title, BOOL prominent, BOOL destructive,
+UIBarButtonItem *TweakBoxGlassBarTextButtonItem(NSString *title, BOOL prominent,
                                                 id target, SEL action) {
     TweakBoxGlassBarButton *button = [TweakBoxGlassBarButton buttonWithType:UIButtonTypeCustom];
     [button setTitle:title forState:UIControlStateNormal];
-    [button setTitleColor:destructive ? UIColor.systemRedColor
-                         : prominent   ? TweakBoxAccentColor()
-                                       : UIColor.labelColor
+    [button setTitleColor:prominent ? TweakBoxAccentColor() : UIColor.labelColor
                  forState:UIControlStateNormal];
     [button addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
     return [[UIBarButtonItem alloc] initWithCustomView:button];
@@ -552,7 +550,7 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 #pragma mark - 玻璃弹窗
 
 /// 自绘玻璃弹窗控制器：淡遮罩点外关闭，居中大圆角毛玻璃卡，
-/// 确认弹窗按钮并排，危险操作红色。
+/// 确认弹窗按钮并排，确认按钮炭黑底。
 @interface TweakBoxGlassPresenter (Queue)
 + (void)dialogDismissed;
 @end
@@ -564,7 +562,6 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 @property (nonatomic) BOOL secure;
 @property (nonatomic) BOOL textMode;
 @property (nonatomic, copy) NSString *confirmTitle;
-@property (nonatomic) BOOL destructive;
 @property (nonatomic, copy) void (^cancelHandler)(void);
 @property (nonatomic, copy) void (^confirmHandler)(NSString *text);
 @property (nonatomic, strong) UITextField *textField;
@@ -681,13 +678,9 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
         [buttons addArrangedSubview:cancel];
     }
     UIButton *confirm = [self dialogButton:self.confirmTitle ?: NSLocalizedString(@"好", nil)
-                                background:self.destructive ? UIColor.systemRedColor
-                                                            : TweakBoxAccentColor()
-                       highlightedBackground:self.destructive
-                                                 ? [UIColor.systemRedColor colorWithAlphaComponent:0.85]
-                                                 : [TweakBoxAccentColor() colorWithAlphaComponent:0.85]
-                                     color:self.destructive ? UIColor.whiteColor
-                                                            : TweakBoxOnAccentColor()
+                                background:TweakBoxAccentColor()
+                       highlightedBackground:[TweakBoxAccentColor() colorWithAlphaComponent:0.85]
+                                     color:TweakBoxOnAccentColor()
                                     weight:UIFontWeightSemibold
                                   selector:@selector(confirmTapped)];
     [buttons addArrangedSubview:confirm];
@@ -899,14 +892,12 @@ static NSMutableArray<void (^)(void)> *TweakBoxGlassQueue;
                      title:(NSString *)title
                    message:(NSString *)message
               confirmTitle:(NSString *)confirmTitle
-               destructive:(BOOL)destructive
              cancelHandler:(void (^)(void))cancelHandler
             confirmHandler:(void (^)(void))confirmHandler {
     TweakBoxGlassDialogController *dialog = [TweakBoxGlassDialogController new];
     dialog.dialogTitle = title;
     dialog.dialogMessage = message;
     dialog.confirmTitle = confirmTitle;
-    dialog.destructive = destructive;
     dialog.cancelHandler = cancelHandler ?: ^{};
     dialog.confirmHandler = ^(NSString *text) {
         if (confirmHandler)

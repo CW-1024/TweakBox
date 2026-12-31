@@ -158,7 +158,6 @@ public struct TweakBoxDialogCard: View {
     var text: Binding<String>?
     var placeholder: String = ""
     var confirmTitle: String
-    var destructive = false
     var showCancel = true
     var secure = false
     let onCancel: () -> Void
@@ -168,11 +167,11 @@ public struct TweakBoxDialogCard: View {
 
     public init(title: String, message: String = "", text: Binding<String>? = nil,
                 placeholder: String = "", confirmTitle: String,
-                destructive: Bool = false, showCancel: Bool = true, secure: Bool = false,
+                showCancel: Bool = true, secure: Bool = false,
                 onCancel: @escaping () -> Void, onConfirm: @escaping () -> Void) {
         self.title = title; self.message = message; self.text = text
         self.placeholder = placeholder; self.confirmTitle = confirmTitle
-        self.destructive = destructive; self.showCancel = showCancel; self.secure = secure
+        self.showCancel = showCancel; self.secure = secure
         self.onCancel = onCancel; self.onConfirm = onConfirm
     }
 
@@ -232,9 +231,9 @@ public struct TweakBoxDialogCard: View {
                 }
                 Button(confirmTitle.tweakBoxLocalized, action: confirm)
                     .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                    .foregroundStyle(destructive ? Color.white : TweakBoxTheme.onAccent)
+                    .foregroundStyle(TweakBoxTheme.onAccent)
                     .frame(maxWidth: .infinity).frame(height: 44)
-                    .background(destructive ? Color.red : TweakBoxTheme.accent)
+                    .background(TweakBoxTheme.accent)
                     .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
                                                 style: .continuous))
             }
@@ -288,14 +287,14 @@ public extension View {
         }
     }
 
-    /// 确认弹窗（删除等，destructive 时确认按钮红色）。
+    /// 确认弹窗（删除等，确认按钮与普通确认同色）。
     func tweakBoxConfirmDialog(title: String, message: String = "", confirmTitle: String,
-                            destructive: Bool = false, isPresented: Binding<Bool>,
+                            isPresented: Binding<Bool>,
                             onCancel: (() -> Void)? = nil,
                             onConfirm: @escaping () -> Void) -> some View {
         tweakBoxDialogOverlay(isPresented: isPresented, dismissOnTap: false) {
             TweakBoxDialogCard(title: title, message: message,
-                            confirmTitle: confirmTitle, destructive: destructive,
+                            confirmTitle: confirmTitle,
                             onCancel: { onCancel?(); isPresented.wrappedValue = false },
                             onConfirm: { onConfirm(); isPresented.wrappedValue = false })
         }
@@ -323,20 +322,19 @@ public extension View {
 
 // MARK: - 自绘液态玻璃菜单（长按 / 工具栏共用，不用系统 Menu 外观）
 
-/// 自绘菜单一项：图标加文字，危险操作红色，可带分组间距与选中态。
+/// 自绘菜单一项：图标加文字单色，可带分组间距与选中态。
 public struct TweakBoxGlassMenuItem: Identifiable {
     public let id = UUID()
     public let title: String
     public let icon: String
-    public var destructive = false
     public var selected = false
     /// 本项前多留一截间距与上一组分开，不画分隔线。
     public var groupBreak = false
     public let action: () -> Void
-    public init(_ title: String, icon: String, destructive: Bool = false,
+    public init(_ title: String, icon: String,
                 selected: Bool = false,
                 groupBreak: Bool = false, action: @escaping () -> Void) {
-        self.title = title; self.icon = icon; self.destructive = destructive
+        self.title = title; self.icon = icon
         self.selected = selected
         self.groupBreak = groupBreak; self.action = action
     }
@@ -371,7 +369,7 @@ public enum TweakBoxGlassMenuAnchor {
 
 /// 自绘菜单卡：窄卡毛玻璃、无把手、无标题，直接从第一项开始，
 /// 每行独立浅灰胶囊底，行首图标用与设置行相同的圆角描边底块
-/// （菜单行紧凑，底块小一档），选中/按压加深，危险项图标随文字红色。
+/// （菜单行紧凑，底块小一档），选中/按压加深，删除项与普通项同色。
 /// 长按菜单与顶栏吸附菜单同一样式；长列表在卡内滚动（不显示
 /// 滚动指示条），分组靠间距区分、不画分隔线，点行先关菜单再执行动作。
 public struct TweakBoxGlassMenuCard: View {
@@ -405,12 +403,8 @@ public struct TweakBoxGlassMenuCard: View {
                             titleFont: item.selected
                                 ? .system(size: 14, weight: .semibold)
                                 : .system(size: 14),
-                            titleColor: item.destructive ? Color.red
-                                : TweakBoxTheme.primaryText,
                             titleLineLimit: 1) {
-                            TweakBoxIconBadge(
-                                item.icon, size: 32,
-                                color: item.destructive ? Color.red : nil)
+                            TweakBoxIconBadge(item.icon, size: 32)
                         }
                     }
                     .buttonStyle(TweakBoxGlassMenuRowStyle(
@@ -639,9 +633,9 @@ extension Notification.Name {
 }
 
 /// 左滑一项：图标加文字玻璃块，与长按菜单同一语义色：
-/// 普通操作单色、主要操作炭黑、危险操作红色，不用系统方块色块。
+/// 普通操作单色、主要操作炭黑，删除与普通操作同色，不用系统方块色块。
 public struct TweakBoxSwipeAction: Identifiable {
-    public enum Kind { case normal, prominent, destructive }
+    public enum Kind { case normal, prominent }
     public let id = UUID()
     public let title: String
     public let icon: String
@@ -663,8 +657,8 @@ public extension View {
     }
 
     /// 自绘左滑：行卡左移露出圆角玻璃操作块，替代系统 swipeActions
-    /// 的全高方块色块（与玻璃行卡圆角、边距、语义色都不搭，
-    /// 且根 tint 会盖掉删除的红色）。id 区分行，展开一行收起其他行；
+    /// 的全高方块色块（与玻璃行卡圆角、边距、语义色都不搭）。
+    /// id 区分行，展开一行收起其他行；
     /// enabled 为 false（多选/选择模式）时不响应并收起。
     func tweakBoxSwipeActions(id: String, enabled: Bool = true,
                               actions: [TweakBoxSwipeAction]) -> some View {
@@ -776,7 +770,6 @@ private struct TweakBoxSwipeActions: ViewModifier {
         let color: Color = switch action.kind {
         case .normal: TweakBoxTheme.primaryText
         case .prominent: TweakBoxTheme.accent
-        case .destructive: Color.red
         }
         return Button {
             TweakBoxHaptics.selection()

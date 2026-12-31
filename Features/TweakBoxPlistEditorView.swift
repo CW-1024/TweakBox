@@ -214,7 +214,7 @@ struct TweakBoxPlistEditorView: View {
                 }
             }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
-                                confirmTitle: "放弃", destructive: true,
+                                confirmTitle: "放弃",
                                 isPresented: $confirmClose) { dismiss() }
             .tweakBoxMessageDialog(title: "提示", message: $message)
             .onAppear { load() }
@@ -381,7 +381,7 @@ struct TweakBoxPlistRow: View {
             })
         }
         if let onDelete {
-            items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+            items.append(TweakBoxGlassMenuItem("删除", icon: "trash",
                                                groupBreak: true) { onDelete() })
         }
         return items
@@ -630,13 +630,12 @@ struct TweakBoxPlistNodeEditor: View {
 
     private var deleteSection: some View {
         Section {
-            Button(role: .destructive) {
+            Button {
                 onDelete?()
                 dismiss()
             } label: {
                 TweakBoxListRow(icon: "trash", title: "删除此项".tweakBoxLocalized,
-                                titleFont: TweakBoxTheme.bodyFont,
-                                titleColor: Color.red)
+                                titleFont: TweakBoxTheme.bodyFont)
             }
             .buttonStyle(.plain)
             .tweakBoxListRow(vertical: 5)

@@ -37,8 +37,8 @@ UIImage *TweakBoxGlassBadgeImage(NSString *symbol, UIColor *_Nullable color,
                                  UITraitCollection *_Nullable traits);
 /// 玻璃圆底转圈：36×36 毛玻璃圆加炭黑转圈，顶栏与加载占位共用。
 UIView *TweakBoxGlassSpinnerView(void);
-/// 顶栏文字按钮：玻璃胶囊底、15pt 半粗，prominent 用炭黑字、destructive 用红字。
-UIBarButtonItem *TweakBoxGlassBarTextButtonItem(NSString *title, BOOL prominent, BOOL destructive,
+/// 顶栏文字按钮：玻璃胶囊底、15pt 半粗，prominent 用炭黑字，其余单色。
+UIBarButtonItem *TweakBoxGlassBarTextButtonItem(NSString *title, BOOL prominent,
                                                 id target, SEL action);
 /// 顶栏图标按钮：36×36 玻璃圆底，单色符号。
 UIBarButtonItem *TweakBoxGlassBarIconButtonItem(NSString *symbol, id target, SEL action);
@@ -55,7 +55,7 @@ void TweakBoxGlassStyleHeaderView(UIView *view);
 void TweakBoxGlassStyleFooterView(UIView *view);
 
 /// 自绘玻璃弹窗呈现器：替代系统 UIAlertController 外观，
-/// 大圆角毛玻璃卡、点外关闭、危险操作红色，全系统同效果。
+/// 大圆角毛玻璃卡、点外关闭，确认按钮与普通确认同色，全系统同效果。
 @interface TweakBoxGlassPresenter : NSObject
 + (void)presentMessageFrom:(UIViewController *)host
                      title:(NSString *)title
@@ -66,7 +66,6 @@ void TweakBoxGlassStyleFooterView(UIView *view);
                      title:(NSString *)title
                    message:(NSString *)message
               confirmTitle:(NSString *)confirmTitle
-               destructive:(BOOL)destructive
              cancelHandler:(void (^)(void))cancelHandler
             confirmHandler:(void (^)(void))confirmHandler;
 + (void)presentTextDialogFrom:(UIViewController *)host

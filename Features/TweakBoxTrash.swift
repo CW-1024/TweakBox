@@ -353,8 +353,7 @@ struct TweakBoxTrashView: View {
                     .tweakBoxSwipeActions(id: "trash:\(entry.id)", actions: [
                         TweakBoxSwipeAction("恢复", icon: "arrow.counterclockwise",
                                             kind: .prominent) { restore(entry) },
-                        TweakBoxSwipeAction("永久删除", icon: "trash",
-                                            kind: .destructive) {
+                        TweakBoxSwipeAction("永久删除", icon: "trash") {
                             deleteEntry = entry
                         },
                     ])
@@ -368,7 +367,7 @@ struct TweakBoxTrashView: View {
             if !entries.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("清空") { showEmptyConfirm = true }
-                        .tweakBoxGlassBarTextButton(destructive: true)
+                        .tweakBoxGlassBarTextButton()
                 }
             }
         }
@@ -380,7 +379,6 @@ struct TweakBoxTrashView: View {
                         restore(entry)
                     },
                     TweakBoxGlassMenuItem("永久删除", icon: "trash",
-                                          destructive: true,
                                           groupBreak: true) {
                         deleteEntry = entry
                     },
@@ -389,7 +387,6 @@ struct TweakBoxTrashView: View {
         .tweakBoxConfirmDialog(
             title: "永久删除“%@”？".tweakBoxFormat(deleteEntry?.originalName ?? ""),
             message: "删除后无法恢复。", confirmTitle: "永久删除",
-            destructive: true,
             isPresented: Binding(
                 get: { deleteEntry != nil },
                 set: { if !$0 { deleteEntry = nil } })) {
@@ -404,7 +401,7 @@ struct TweakBoxTrashView: View {
             title: "清空回收站？",
             message: "回收站里的 %@ 项将永久删除，无法恢复。"
                 .tweakBoxFormat("\(entries.count)"),
-            confirmTitle: "清空", destructive: true,
+            confirmTitle: "清空",
             isPresented: $showEmptyConfirm) {
             let failures = TweakBoxTrashStore.empty()
             reload()

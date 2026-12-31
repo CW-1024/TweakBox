@@ -40,13 +40,13 @@
     self.tableView.estimatedRowHeight = 60;
     self.title = @""; // 顶栏不显示标题
     self.navigationItem.rightBarButtonItem = TweakBoxGlassBarTextButtonItem(
-        NSLocalizedString(@"打开", nil), YES, NO, self, @selector(choose));
+        NSLocalizedString(@"打开", nil), YES, self, @selector(choose));
     self.navigationItem.rightBarButtonItem.accessibilityLabel = NSLocalizedString(@"打开当前工程文件夹", nil);
     TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem,
                                      ![self.directory isEqual:self.boundary]);
     if ([self.directory isEqual:self.boundary])
         self.navigationItem.leftBarButtonItem = TweakBoxGlassBarTextButtonItem(
-            NSLocalizedString(@"取消", nil), NO, NO, self, @selector(cancel));
+            NSLocalizedString(@"取消", nil), NO, self, @selector(cancel));
     NSMutableArray *items = [NSMutableArray new];
     NSError *error = nil;
     NSArray *urls =
@@ -143,7 +143,7 @@
     self.tableView.estimatedRowHeight = 60;
     self.title = @""; // 顶栏不显示标题
     self.navigationItem.leftBarButtonItem = TweakBoxGlassBarTextButtonItem(
-        NSLocalizedString(@"取消", nil), NO, NO, self, @selector(cancel));
+        NSLocalizedString(@"取消", nil), NO, self, @selector(cancel));
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     return NSLocalizedString(@"压缩包中发现多个工程，选择一个导入", nil);

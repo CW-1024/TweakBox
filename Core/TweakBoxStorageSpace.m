@@ -622,8 +622,8 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     UIButtonConfiguration *configuration = [UIButtonConfiguration filledButtonConfiguration];
     configuration.background.cornerRadius = 18;
     configuration.cornerStyle = UIButtonConfigurationCornerStyleFixed;
-    configuration.baseBackgroundColor = UIColor.systemRedColor;
-    configuration.baseForegroundColor = UIColor.whiteColor;
+    configuration.baseBackgroundColor = TweakBoxAccentColor();
+    configuration.baseForegroundColor = TweakBoxOnAccentColor();
     configuration.contentInsets = NSDirectionalEdgeInsetsMake(11, 18, 11, 18);
     configuration.titleTextAttributesTransformer =
         ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *attributes) {
@@ -989,7 +989,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                                stringByAppendingString:NSLocalizedString(
                                    @"\n\n这些内容将直接删除，请确认已保存需要的文件。", nil)]
               confirmTitle:NSLocalizedString(@"确认清理", nil)
-               destructive:YES
              cancelHandler:nil
             confirmHandler:^{
                 [weakSelf clean];
@@ -1068,7 +1067,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.tableView.estimatedRowHeight = 60;
     if ([self canSelectItems])
         self.navigationItem.rightBarButtonItem = TweakBoxGlassBarTextButtonItem(
-            NSLocalizedString(@"全选", nil), NO, NO, self, @selector(selectAll));
+            NSLocalizedString(@"全选", nil), NO, self, @selector(selectAll));
     [self loadItems];
 }
 - (void)viewWillAppear:(BOOL)animated {

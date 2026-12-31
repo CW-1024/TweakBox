@@ -103,7 +103,7 @@ struct TweakBoxProjectListView: View {
         }
         .tweakBoxConfirmDialog(title: "确认删除所选项目？",
                             message: "所选的 %@ 个项目将移入回收站保留 7 天，过期后永久删除。".tweakBoxFormat("\(selection.count)"),
-                            confirmTitle: "删除", destructive: true, isPresented: $showDeleteConfirm) {
+                            confirmTitle: "删除", isPresented: $showDeleteConfirm) {
             var failures = 0
             for id in selection {
                 if let project = projects.first(where: { $0.id == id }),
@@ -245,9 +245,10 @@ struct TweakBoxProjectListView: View {
                     .font(TweakBoxTheme.secondaryFont)
                     .foregroundStyle(TweakBoxTheme.secondaryText)
                 Spacer()
-                Button("删除（%@）".tweakBoxFormat("\(selection.count)"),
-                       role: .destructive) { showDeleteConfirm = true }
-                    .tweakBoxGlassBarTextButton(destructive: true, height: 30)
+                Button("删除（%@）".tweakBoxFormat("\(selection.count)")) {
+                    showDeleteConfirm = true
+                }
+                    .tweakBoxGlassBarTextButton(height: 30)
             }
             .tweakBoxSelectionBar()
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -309,7 +310,7 @@ private enum TweakBoxProjectMenu {
             TweakBoxGlassMenuItem("打开", icon: "shippingbox.fill", action: open),
             TweakBoxGlassMenuItem("编辑", icon: "pencil", action: rename),
             TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up", action: share),
-            TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+            TweakBoxGlassMenuItem("删除", icon: "trash",
                                   groupBreak: true, action: delete),
         ]
     }
@@ -321,7 +322,7 @@ private enum TweakBoxProjectMenu {
             TweakBoxSwipeAction("编辑", icon: "pencil", action: rename),
             TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
                                 kind: .prominent, action: share),
-            TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive, action: delete),
+            TweakBoxSwipeAction("删除", icon: "trash", action: delete),
         ]
     }
 }
@@ -712,7 +713,7 @@ private extension View {
             title: "确认删除项目？",
             message: "项目“%@”将移入回收站保留 7 天，过期后永久删除。"
                 .tweakBoxFormat(project.wrappedValue?.name ?? ""),
-            confirmTitle: "删除", destructive: true,
+            confirmTitle: "删除",
             isPresented: Binding(get: { project.wrappedValue != nil },
                                  set: { if !$0 { project.wrappedValue = nil } })) {
             if let target = project.wrappedValue,

@@ -424,13 +424,11 @@ public extension View {
             .tweakBoxGlassCard(radius: TweakBoxTheme.tileRadius)
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
     }
-    /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选等全 App 同一样式，
-    /// 不再是裸彩色文字。确认类用炭黑字，删除类用红色字。
-    func tweakBoxGlassBarTextButton(destructive: Bool = false,
-                                    prominent: Bool = false,
+    /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选/删除等全 App 同一样式，
+    /// 不再是裸彩色文字。确认类用炭黑字，其余单色。
+    func tweakBoxGlassBarTextButton(prominent: Bool = false,
                                     height: CGFloat = 36) -> some View {
-        modifier(TweakBoxGlassBarTextButton(destructive: destructive,
-                                            prominent: prominent, height: height))
+        modifier(TweakBoxGlassBarTextButton(prominent: prominent, height: height))
     }
     /// 子页统一页面样式：液态玻璃背景加毛玻璃顶栏，
     /// Form/List 隐藏系统滚动底色透出渐变。
@@ -857,15 +855,13 @@ public struct TweakBoxEmptyState: View {
 
 /// 顶栏文字按钮实现：玻璃胶囊底加语义字色，禁用时变淡。
 private struct TweakBoxGlassBarTextButton: ViewModifier {
-    let destructive: Bool
     let prominent: Bool
     let height: CGFloat
     @Environment(\.isEnabled) private var isEnabled
     func body(content: Content) -> some View {
         content
             .font(TweakBoxTheme.barTitleFont)
-            .foregroundStyle(destructive ? Color.red
-                             : prominent ? TweakBoxTheme.accent
+            .foregroundStyle(prominent ? TweakBoxTheme.accent
                              : TweakBoxTheme.primaryText)
             .padding(.horizontal, 14)
             .frame(height: height)
@@ -877,21 +873,19 @@ private struct TweakBoxGlassBarTextButton: ViewModifier {
 
 /// 行首统一图标：单色图标加圆角描边底块，设置行、各列表入口
 /// 与菜单行共用同一效果；菜单卡较窄，传小一档尺寸，图标与
-/// 圆角随底块等比缩放。color 只给菜单危险项的红色图标用。
+/// 圆角随底块等比缩放。
 public struct TweakBoxIconBadge: View {
     let icon: String
     var size: CGFloat = TweakBoxTheme.fileIconBox
-    var color: Color?
     @Environment(\.colorScheme) private var scheme
-    public init(_ icon: String, size: CGFloat = TweakBoxTheme.fileIconBox,
-                color: Color? = nil) {
-        self.icon = icon; self.size = size; self.color = color
+    public init(_ icon: String, size: CGFloat = TweakBoxTheme.fileIconBox) {
+        self.icon = icon; self.size = size
     }
     public var body: some View {
         Image(systemName: icon)
             .font(.system(size: size * 19 / TweakBoxTheme.fileIconBox,
                           weight: .medium))
-            .foregroundStyle(color ?? TweakBoxTheme.primaryText.opacity(0.85))
+            .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.85))
             .frame(width: size, height: size)
             .background {
                 let shape = RoundedRectangle(
@@ -1006,7 +1000,7 @@ public struct TweakBoxListRowText: View {
 /// 全 App 共用列表行：左件加标题副标题（或自定义内容）加右件。
 /// 文件、项目、设置、构建、plist、菜单等所有列表行走这一套，
 /// 左件放图标底块/文件图标/勾选圈，右件放箭头/开关/值/勾选，
-/// 选中、缩进（plist 树）、危险色由参数控制，不再各页手写排布。
+/// 选中、缩进（plist 树）、标题色由参数控制，不再各页手写排布。
 /// 标题副标题按原文显示，本地化由调用方传入前完成。
 public struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: View {
     let style: TweakBoxListRowStyle
