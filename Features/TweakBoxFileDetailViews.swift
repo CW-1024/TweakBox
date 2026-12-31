@@ -329,6 +329,38 @@ extension Notification.Name {
 /// 三路同一次分享可能重复送达，按源路径短时去重只处理一次；
 /// 每条结果（成功/失败及原因）都进 messages 队列由入口逐条提示，
 /// 冷启动时界面未就绪先缓冲，不静默。全部在主线程调用。
+
+// MARK: - 分享导入一次性诊断（定位后整块删除）
+
+/// 一次性诊断：接收链路每步追加写 Documents 根目录日志，
+/// 用户分享一次后在文件页打开日志即可定位断在哪一环；
+/// 同时记录 Info.plist 三个文件共享键的实际值，
+/// 判断签名工具开关是否改写。定位完成后整块删除，
+/// 并删各入口的 log 调用。
+enum TweakBoxIncomingDiag {
+    static func logLaunch() {
+        let info = Bundle.main.infoDictionary ?? [:]
+        log("App 启动；UIFileSharingEnabled=\(String(describing: info["UIFileSharingEnabled"])) "
+            + "LSSupportsOpeningDocumentsInPlace=\(String(describing: info["LSSupportsOpeningDocumentsInPlace"])) "
+            + "UISupportsDocumentBrowser=\(String(describing: info["UISupportsDocumentBrowser"]))")
+    }
+
+    static func log(_ line: String) {
+        let documents = FileManager.default.urls(
+            for: .documentDirectory, in: .userDomainMask)[0]
+        let file = documents.appendingPathComponent("TweakBox诊断日志.txt")
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let text = "[\(stamp)] \(line)\n"
+        if let handle = try? FileHandle(forWritingTo: file) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: Data(text.utf8))
+        } else {
+            try? Data(text.utf8).write(to: file)
+        }
+    }
+}
+
 final class TweakBoxIncomingCenter: ObservableObject {
     static let shared = TweakBoxIncomingCenter()
     /// 待提示的导入结果，入口取走后清空。
@@ -351,14 +383,20 @@ final class TweakBoxIncomingCenter: ObservableObject {
         let inbox = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Inbox")
         guard let items = try? fm.contentsOfDirectory(
-            at: inbox, includingPropertiesForKeys: nil) else { return }
+            at: inbox, includingPropertiesForKeys: nil) else {
+            TweakBoxIncomingDiag.log("扫 Inbox：无 Inbox 或为空")
+            return
+        }
+        TweakBoxIncomingDiag.log("扫 Inbox：\(items.count) 项")
         for item in items where item.lastPathComponent != ".DS_Store" {
             receive(item)
         }
     }
 
     func receive(_ url: URL) {
+        TweakBoxIncomingDiag.log("receive: \(url.absoluteString)")
         guard url.isFileURL else {
+            TweakBoxIncomingDiag.log("判定：不是文件链接")
             messages.append("导入“%@”失败：%@".tweakBoxFormat(
                 url.lastPathComponent, "不是文件链接".tweakBoxLocalized))
             return
@@ -373,8 +411,12 @@ final class TweakBoxIncomingCenter: ObservableObject {
         let sourcePath = Self.canonicalPath(url)
         let now = Date()
         handled = handled.filter { now.timeIntervalSince($0.value.date) < 10 }
-        guard handled[sourcePath] == nil else { return }
+        guard handled[sourcePath] == nil else {
+            TweakBoxIncomingDiag.log("判定：去重跳过 \(sourcePath)")
+            return
+        }
         let name = url.lastPathComponent
+        TweakBoxIncomingDiag.log("源路径=\(sourcePath) 存在=\(fm.fileExists(atPath: url.path)) 安全作用域=\(scoped)")
         guard fm.fileExists(atPath: url.path) else {
             // 同一分享的另一路已成功导入（源已被移走）：
             // 这是重复送达，不再补一条失败提示。
@@ -395,6 +437,7 @@ final class TweakBoxIncomingCenter: ObservableObject {
             documents.appendingPathComponent("Inbox"))
         if sourcePath.hasPrefix(documentsPath + "/"),
            !sourcePath.hasPrefix(inboxPath + "/") {
+            TweakBoxIncomingDiag.log("判定：已在 Documents 内，不拷贝")
             handled[sourcePath] = (now, name, true)
             NotificationCenter.default.post(
                 name: .tweakBoxIncomingFile, object: url)
@@ -424,12 +467,14 @@ final class TweakBoxIncomingCenter: ObservableObject {
                 }
             }
         } catch {
+            TweakBoxIncomingDiag.log("拷贝失败: \(error.localizedDescription)")
             try? fm.removeItem(at: destination)
             handled[sourcePath] = (now, name, false)
             messages.append("导入“%@”失败：%@".tweakBoxFormat(
                 name, error.localizedDescription))
             return
         }
+        TweakBoxIncomingDiag.log("拷贝成功 -> \(destination.path)")
         handled[sourcePath] = (now, name, true)
         // 导入落盘统一当前时间，文件页看到的是导入日期。
         TweakBoxStampImportedTree(destination)

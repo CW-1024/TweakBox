@@ -123,6 +123,7 @@ struct TweakBoxApp: App {
         // 先落一个可见目录保证稳定出现。原地打开时别的 App 分享
         // 进来的文件由接收逻辑安全作用域拷贝进 Documents。
         _ = TweakBoxProjectStore.projectsURL
+        TweakBoxIncomingDiag.logLaunch()
     }
 
     var body: some Scene {
@@ -189,11 +190,15 @@ struct TweakBoxApp: App {
             .tweakBoxCloseSwipeOnTap()
             // 分享/打开进来的文件统一进接收中心（与场景代理、
             // Inbox 扫描三路去重），结果逐条排队提示，不静默。
-            .onOpenURL { TweakBoxIncomingCenter.shared.receive($0) }
+            .onOpenURL { url in
+                TweakBoxIncomingDiag.log("入口 onOpenURL: \(url.path)")
+                TweakBoxIncomingCenter.shared.receive(url)
+            }
             .onAppear { drainIncoming() }
             .onChange(of: incomingCenter.messages) { _ in drainIncoming() }
             .onChange(of: scenePhase) { phase in
                 if phase == .active {
+                    TweakBoxIncomingDiag.log("scenePhase active，扫 Inbox")
                     TweakBoxIncomingCenter.shared.sweepInbox()
                 }
             }
@@ -230,6 +235,7 @@ struct TweakBoxApp: App {
         selection = .files
         filesPath = NavigationPath()
         incomingMessage = incomingQueue.removeFirst()
+        TweakBoxIncomingDiag.log("提示已呈现: \(incomingMessage ?? "")")
     }
 
     private static var hasModalPresentation: Bool {
@@ -260,6 +266,7 @@ final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
         _ scene: UIScene, willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
+        TweakBoxIncomingDiag.log("入口 scene willConnect urlContexts=\(connectionOptions.urlContexts.count)")
         for context in connectionOptions.urlContexts {
             TweakBoxIncomingCenter.shared.receive(context.url)
         }
@@ -269,12 +276,14 @@ final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(
         _ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>
     ) {
+        TweakBoxIncomingDiag.log("入口 scene openURLContexts=\(URLContexts.count)")
         for context in URLContexts {
             TweakBoxIncomingCenter.shared.receive(context.url)
         }
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        TweakBoxIncomingDiag.log("sceneDidBecomeActive，扫 Inbox")
         TweakBoxIncomingCenter.shared.sweepInbox()
     }
 }
