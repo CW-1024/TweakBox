@@ -38,9 +38,12 @@ enum TweakBoxLanguageOption: String, CaseIterable, Identifiable {
     case english = "en"
 
     var id: String { rawValue }
-    /// 瓷砖上下两行固定文字，不随界面语言变。
-    var tileTexts: (top: String, bottom: String) {
-        self == .chinese ? ("中文", "Simplified Chinese") : ("英文", "English")
+    /// 瓷砖上下两行：中文界面写中文名，英文界面用 A / Abc 图标。
+    func tileTexts(interface: TweakBoxLanguageOption) -> (top: String, bottom: String) {
+        if interface == .chinese {
+            return self == .chinese ? ("中文", "简体中文") : ("英文", "English")
+        }
+        return self == .chinese ? ("A", "中文简体") : ("Abc", "English")
     }
 }
 
@@ -518,7 +521,7 @@ struct TweakBoxSettingsView: View {
     private var languageGroup: some View {
         group("语言") {
             tileRow(TweakBoxLanguageOption.allCases.map { option in
-                let texts = option.tileTexts
+                let texts = option.tileTexts(interface: TweakBoxLanguageOption(rawValue: languageRaw) ?? .chinese)
                 return TileOption(id: option.id, icon: "", iconText: texts.top,
                            title: texts.bottom, fixedTitle: true,
                            selected: languageRaw == option.rawValue) {
