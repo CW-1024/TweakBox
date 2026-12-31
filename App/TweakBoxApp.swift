@@ -225,6 +225,7 @@ struct TweakBoxSettingsView: View {
                     TweakBoxGlassDivider()
                     NavigationLink {
                         TweakBoxClassDumpHostView()
+                            .tweakBoxGlassNavigationBar()
                             .navigationTitle("头文件导出")
                             .navigationBarTitleDisplayMode(.inline)
                     } label: {
@@ -234,6 +235,7 @@ struct TweakBoxSettingsView: View {
                     TweakBoxGlassDivider()
                     NavigationLink {
                         TweakBoxStorageHostView()
+                            .tweakBoxGlassNavigationBar()
                             .navigationTitle("存储空间")
                             .navigationBarTitleDisplayMode(.inline)
                     } label: {

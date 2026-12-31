@@ -324,7 +324,7 @@ struct TweakBoxFileManagerView: View {
             TweakBoxMediaPlayerView(selection: selection).tweakBoxGlassFullScreen()
         }
         .fullScreenCover(item: $classDumpItem) { item in
-            NavigationStack { TweakBoxClassDumpHostView(url: item.url) }
+            NavigationStack { TweakBoxClassDumpHostView(url: item.url).tweakBoxGlassNavigationBar() }
                 .tweakBoxGlassFullScreen()
         }
         .fullScreenCover(item: $certificateTarget) { target in

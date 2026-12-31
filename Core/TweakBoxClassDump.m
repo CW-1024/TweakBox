@@ -7,6 +7,7 @@
 #if __has_include(<UIKit/UIKit.h>)
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "TweakBoxTaskSupport.h"
+#import "TweakBoxGlassSupport.h"
 #endif
 #import "archive.h"
 #import "archive_entry.h"
@@ -615,7 +616,7 @@ static NSString *JobRoot(NSString *jobID) {
         stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:jobID]];
 }
 #if __has_include(<UIKit/UIKit.h>)
-@interface TweakBoxClassDumpViewController : UIViewController<UIDocumentPickerDelegate, UITableViewDataSource>
+@interface TweakBoxClassDumpViewController : UIViewController<UIDocumentPickerDelegate, UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) NSProgress *operation;
 @property (nonatomic, strong) UIProgressView *bar;
 @property (nonatomic, strong) UILabel *status;
@@ -630,7 +631,7 @@ static NSString *JobRoot(NSString *jobID) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = NSLocalizedString(@"头文件导出", nil);
-    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    TweakBoxGlassInstallPageBackground(self.view);
     self.navigationItem.leftBarButtonItem =
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
                                                       target:self
@@ -640,40 +641,67 @@ static NSString *JobRoot(NSString *jobID) {
                                                       target:self
                                                       action:@selector(share)];
     self.navigationItem.rightBarButtonItem.enabled = NO;
-    UIStackView *stack = [[UIStackView alloc] init];
-    stack.axis = UILayoutConstraintAxisVertical;
-    stack.spacing = 14;
-    stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:stack];
+    // 说明、选择按钮、状态与进度放进玻璃组卡，与设置页同风格。
+    UIVisualEffectView *card = TweakBoxGlassCardView(30);
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    UIStackView *cardStack = [[UIStackView alloc] init];
+    cardStack.axis = UILayoutConstraintAxisVertical;
+    cardStack.spacing = 14;
+    cardStack.translatesAutoresizingMaskIntoConstraints = NO;
+    [card.contentView addSubview:cardStack];
+    [NSLayoutConstraint activateConstraints:@[
+        [cardStack.topAnchor constraintEqualToAnchor:card.contentView.topAnchor constant:16],
+        [cardStack.leadingAnchor constraintEqualToAnchor:card.contentView.leadingAnchor constant:16],
+        [cardStack.trailingAnchor constraintEqualToAnchor:card.contentView.trailingAnchor constant:-16],
+        [cardStack.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-16]
+    ]];
     UILabel *description = [UILabel new];
     description.text = NSLocalizedString(
         @"本机离线读取 IPA / tipa / 应用包中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个包。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。",
         nil);
     description.numberOfLines = 0;
-    description.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    description.font = [UIFont systemFontOfSize:13];
     description.textColor = UIColor.secondaryLabelColor;
-    [stack addArrangedSubview:description];
+    [cardStack addArrangedSubview:description];
     self.pick = [UIButton buttonWithType:UIButtonTypeSystem];
-    [self.pick setTitle:NSLocalizedString(@"选择 IPA / Mach-O / 应用包", nil) forState:UIControlStateNormal];
+    UIButtonConfiguration *pickConfiguration = [UIButtonConfiguration filledButtonConfiguration];
+    pickConfiguration.baseBackgroundColor = TweakBoxAccentColor();
+    pickConfiguration.baseForegroundColor = UIColor.whiteColor;
+    pickConfiguration.background.cornerRadius = 20;
+    pickConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(14, 20, 14, 20);
+    pickConfiguration.image = [UIImage systemImageNamed:@"doc.text.magnifyingglass"];
+    pickConfiguration.imagePadding = 8;
+    pickConfiguration.title = NSLocalizedString(@"选择 IPA / Mach-O / 应用包", nil);
+    self.pick.configuration = pickConfiguration;
+    self.pick.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     [self.pick addTarget:self action:@selector(selectFile) forControlEvents:UIControlEventTouchUpInside];
-    [stack addArrangedSubview:self.pick];
+    [cardStack addArrangedSubview:self.pick];
     self.status = [UILabel new];
     self.status.numberOfLines = 0;
-    self.status.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-    [stack addArrangedSubview:self.status];
+    self.status.font = [UIFont systemFontOfSize:13];
+    self.status.textColor = UIColor.secondaryLabelColor;
+    self.status.hidden = YES;
+    [cardStack addArrangedSubview:self.status];
     self.bar = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
     self.bar.progressTintColor = TweakBoxAccentColor();
     self.bar.trackTintColor = [TweakBoxAccentColor() colorWithAlphaComponent:0.18];
-    self.pick.tintColor = TweakBoxAccentColor();
-    [stack addArrangedSubview:self.bar];
+    self.bar.hidden = YES;
+    [cardStack addArrangedSubview:self.bar];
     self.table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
     self.table.dataSource = self;
-    [stack addArrangedSubview:self.table];
+    self.table.delegate = self;
+    TweakBoxGlassStyleTableView(self.table);
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[ card, self.table ]];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 14;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:stack];
     [NSLayoutConstraint activateConstraints:@[
-        [stack.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],
+        [stack.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:12],
         [stack.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [stack.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
-        [stack.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-12]
+        // 底部给悬浮底栏留白，结果列表不被底栏盖住。
+        [stack.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-92]
     ]];
     if (self.initialURL) {
         NSURL *url = self.initialURL;
@@ -707,6 +735,9 @@ static NSString *JobRoot(NSString *jobID) {
         return;
     self.operation = [NSProgress progressWithTotalUnitCount:100];
     self.pick.enabled = NO;
+    self.status.hidden = NO;
+    self.bar.hidden = NO;
+    self.bar.progress = 0;
     self.status.text = NSLocalizedString(@"准备导入…", nil);
     self.result = nil;
     self.navigationItem.rightBarButtonItem.enabled = NO;
@@ -814,6 +845,7 @@ static NSString *JobRoot(NSString *jobID) {
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    TweakBoxGlassStyleCell(cell);
     NSDictionary *item = self.result[@"binaries"][indexPath.row];
     cell.textLabel.text = item[@"binary"];
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
@@ -832,6 +864,9 @@ static NSString *JobRoot(NSString *jobID) {
             : item[@"message"];
     cell.detailTextLabel.numberOfLines = 3;
     return cell;
+}
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    TweakBoxGlassStyleHeaderFooter(view);
 }
 - (void)share {
     if (!self.result)

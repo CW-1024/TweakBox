@@ -209,11 +209,10 @@ public extension View {
             .navigationBarTitleDisplayMode(.large)
             .tweakBoxGlassNavigationBar()
     }
-    /// 顶栏和底栏同风格：毛玻璃材质常驻显示，淡透色加细分隔线。
-    /// 全系统同一套自绘毛玻璃材质，无版本分支。
+    /// 顶栏透明融入页面渐变底，无底部分割线；按钮自带玻璃胶囊底。
+    /// SwiftUI 毛玻璃顶栏会自带发丝线，故不用 toolbarBackground 材质。
     func tweakBoxGlassNavigationBar() -> some View {
-        self.toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+        self.toolbarBackground(.hidden, for: .navigationBar)
     }
     /// 顶栏按钮玻璃胶囊圆底，和悬浮底栏同材质。
     func tweakBoxGlassBarButton() -> some View {
@@ -580,7 +579,7 @@ private struct TweakBoxGlassCard: ViewModifier {
 public extension TweakBoxTheme {
     /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（头文件导出、
     /// 存储空间、编辑器），返回按钮和标题样式统一。毛玻璃模糊加
-    /// 中性淡透色，底部细分隔线，深浅模式随系统材质自适应，全系统同效果。
+    /// 中性淡透色，无底部分隔线，深浅模式随系统材质自适应，全系统同效果。
     static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
@@ -590,13 +589,14 @@ public extension TweakBoxTheme {
                 ? UIColor.white.withAlphaComponent(0.08)
                 : UIColor.white.withAlphaComponent(0.35)
         }
-        appearance.shadowColor = UIColor.separator.withAlphaComponent(0.35)
+        appearance.shadowColor = .clear
         appearance.titleTextAttributes = [.foregroundColor: UIColor.label]
         appearance.largeTitleTextAttributes = [.foregroundColor: UIColor.label]
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
         bar.compactAppearance = appearance
+        bar.compactScrollEdgeAppearance = appearance
         bar.tintColor = accentUIColor
         // 剩余 UIKit 控件统一：开关/分段/进度/滑杆蓝色，工具栏毛玻璃，
         // 覆盖 UIKit 托管页与键盘附件栏，全系统同效果。

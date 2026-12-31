@@ -26,6 +26,8 @@
 @implementation TweakBoxLocalFolders
 - (void)viewDidLoad {
     [super viewDidLoad];
+    TweakBoxGlassStyleTableView(self.tableView);
+    self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.title = [self.directory isEqual:self.boundary] ? NSLocalizedString(@"TweakBox 本机目录", nil)
                                                         : self.directory.lastPathComponent;
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"打开", nil)
@@ -66,7 +68,17 @@
         empty.numberOfLines = 0;
         empty.textAlignment = NSTextAlignmentCenter;
         empty.textColor = UIColor.secondaryLabelColor;
-        self.tableView.backgroundView = empty;
+        empty.font = [UIFont systemFontOfSize:15];
+        UIView *background = TweakBoxGlassPageBackgroundView();
+        empty.translatesAutoresizingMaskIntoConstraints = NO;
+        [background addSubview:empty];
+        [NSLayoutConstraint activateConstraints:@[
+            [empty.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
+            [empty.centerYAnchor constraintEqualToAnchor:background.centerYAnchor],
+            [empty.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:24],
+            [empty.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-24]
+        ]];
+        self.tableView.backgroundView = background;
     }
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
@@ -79,6 +91,7 @@
     NSDictionary *item = self.entries[index.row];
     BOOL directory = [item[@"directory"] boolValue];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    TweakBoxGlassStyleCell(cell);
     cell.textLabel.text = item[@"name"];
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
     cell.imageView.image = [UIImage systemImageNamed:directory ? @"folder" : @"doc.text"];
@@ -87,6 +100,9 @@
     cell.selectionStyle = directory ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
     cell.detailTextLabel.text = directory ? NSLocalizedString(@"点击进入", nil) : NSLocalizedString(@"工程文件", nil);
     return cell;
+}
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    TweakBoxGlassStyleHeaderFooter(view);
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)index {
     [tableView deselectRowAtIndexPath:index animated:YES];
@@ -119,6 +135,8 @@
 @implementation TweakBoxArchiveProjectList
 - (void)viewDidLoad {
     [super viewDidLoad];
+    TweakBoxGlassStyleTableView(self.tableView);
+    self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.title =
         [NSString stringWithFormat:NSLocalizedString(@"选择工程（%lu）", nil), (unsigned long)self.projects.count];
     self.navigationItem.leftBarButtonItem =
@@ -135,14 +153,18 @@
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)index {
     NSDictionary *project = self.projects[index.row];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    TweakBoxGlassStyleCell(cell);
     cell.textLabel.text = project[@"name"];
     cell.detailTextLabel.text = [NSString
         stringWithFormat:NSLocalizedString(@"%@ · %@ 个源码", nil), project[@"relative"], project[@"sources"]];
     cell.detailTextLabel.numberOfLines = 2;
     cell.imageView.image = [UIImage systemImageNamed:@"folder"];
-    cell.imageView.tintColor = TweakBoxAccentColor();
+    cell.imageView.tintColor = UIColor.labelColor;
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     return cell;
+}
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    TweakBoxGlassStyleHeaderFooter(view);
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)index {
     [tableView deselectRowAtIndexPath:index animated:YES];

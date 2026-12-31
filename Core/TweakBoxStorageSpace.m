@@ -553,7 +553,9 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                                                                  : UIUserInterfaceStyleUnspecified;
     self.selectedItems = [NSMutableDictionary new];
     self.selected = [NSMutableSet new];
+    TweakBoxGlassInstallPageBackground(self.view);
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
+    TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.delegate = self;
     self.tableView.dataSource = self;
     self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -575,7 +577,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.cleanButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.cleanButton.translatesAutoresizingMaskIntoConstraints = NO;
     UIButtonConfiguration *configuration = [UIButtonConfiguration filledButtonConfiguration];
-    configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    configuration.background.cornerRadius = 24;
     configuration.baseBackgroundColor = UIColor.systemRedColor;
     configuration.contentInsets = NSDirectionalEdgeInsetsMake(14, 20, 14, 20);
     self.cleanButton.configuration = configuration;
@@ -590,7 +592,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                                                        constant:24],
         [self.cleanButton.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
                                                         constant:-24],
-        [self.cleanButton.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-12],
+        [self.cleanButton.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-96],
         [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:50]
     ]];
     NSDictionary *cached = [NSUserDefaults.standardUserDefaults dictionaryForKey:@"TweakBoxStorageSummary"];
@@ -626,10 +628,10 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     return bytes;
 }
 - (void)updateButton {
-    [self.cleanButton setTitle:self.working ? NSLocalizedString(@"正在统计…", nil)
-                                            : [NSString stringWithFormat:NSLocalizedString(@"清理所选 · %@", nil),
-                                                                         Bytes(self.selectedBytes)]
+    [self.cleanButton setTitle:[NSString stringWithFormat:NSLocalizedString(@"清理所选 · %@", nil),
+                                                          Bytes(self.selectedBytes)]
                       forState:UIControlStateNormal];
+    self.cleanButton.hidden = self.selectedBytes == 0;
     self.cleanButton.enabled = !self.working && self.selectedBytes > 0;
     self.navigationItem.rightBarButtonItem.enabled = !self.working;
 }
@@ -702,17 +704,17 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    TweakBoxGlassStyleCell(cell);
     cell.textLabel.numberOfLines = 0;
     cell.detailTextLabel.numberOfLines = 0;
-    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-    cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-    cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
     if (i.section == 0) {
         unsigned long long total = [self.snapshot[@"deviceTotal"] unsignedLongLongValue],
                            free = [self.snapshot[@"deviceFree"] unsignedLongLongValue];
         cell.textLabel.text =
             i.row == 0 ? NSLocalizedString(@"本机存储空间", nil) : NSLocalizedString(@"TweakBox 占用", nil);
+        cell.textLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
         cell.imageView.image = [UIImage systemImageNamed:i.row == 0 ? @"internaldrive" : @"app.fill"];
+        cell.imageView.tintColor = UIColor.labelColor;
         cell.detailTextLabel.text =
             i.row == 0 ? [NSString stringWithFormat:NSLocalizedString(@"已用 %@ / 共 %@\n可用 %@", nil),
                                                     Bytes(total > free ? total - free : 0), Bytes(total), Bytes(free)]
@@ -750,13 +752,14 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         @"headers" : NSLocalizedString(@"导出头文件", nil),
     };
     cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    TweakBoxGlassStyleCell(cell);
     cell.separatorInset = UIEdgeInsetsMake(0, selectable ? 82 : 54, 0, 0);
     UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:g[@"symbol"]]];
     icon.tintColor = color;
     icon.contentMode = UIViewContentModeScaleAspectFit;
     UILabel *title = [UILabel new];
     title.text = names[key] ?: g[@"name"];
-    title.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    title.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     title.adjustsFontForContentSizeCategory = YES;
     title.numberOfLines = 1;
     title.lineBreakMode = NSLineBreakByTruncatingMiddle;
@@ -764,7 +767,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     size.text =
         [g[@"pending"] boolValue] ? NSLocalizedString(@"统计中", nil) : Bytes([g[@"bytes"] unsignedLongLongValue]);
     size.textColor = UIColor.secondaryLabelColor;
-    size.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    size.font = [UIFont systemFontOfSize:13];
     size.adjustsFontForContentSizeCategory = YES;
     [size setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     [size setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
@@ -796,7 +799,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     };
     UILabel *summary = [UILabel new];
     summary.text = summaries[key] ?: g[@"impact"];
-    summary.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
+    summary.font = [UIFont systemFontOfSize:12];
     summary.adjustsFontForContentSizeCategory = YES;
     summary.textColor = UIColor.secondaryLabelColor;
     summary.numberOfLines = 2;
@@ -810,7 +813,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                                                                                              : @"circle")
                                                                                 : @"lock.fill"]];
     choice.tintColor =
-        selectable ? ([g[@"bytes"] unsignedLongLongValue] > 0 ? UIColor.systemBlueColor : UIColor.tertiaryLabelColor)
+        selectable ? ([g[@"bytes"] unsignedLongLongValue] > 0 ? UIColor.labelColor : UIColor.tertiaryLabelColor)
                    : UIColor.tertiaryLabelColor;
     choice.contentMode = UIViewContentModeScaleAspectFit;
     UIButton *toggle = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -862,6 +865,12 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                                                                   : UITableViewCellSelectionStyleNone;
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     return cell;
+}
+- (void)tableView:(UITableView *)t willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    TweakBoxGlassStyleHeaderFooter(view);
+}
+- (void)tableView:(UITableView *)t willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
+    TweakBoxGlassStyleHeaderFooter(view);
 }
 - (void)toggleCategory:(NSString *)key {
     if (self.working)
@@ -1003,6 +1012,10 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = self.directory.lastPathComponent ?: NSLocalizedString(@"浏览文件", nil);
+    TweakBoxGlassStyleTableView(self.tableView);
+    self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
+    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 92, 0);
+    self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 92, 0);
     self.tableView.rowHeight = 62;
     self.tableView.estimatedRowHeight = 62;
     if ([self canSelectItems])
@@ -1020,7 +1033,14 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     UIActivityIndicatorView *spinner =
         [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
     [spinner startAnimating];
-    self.tableView.backgroundView = spinner;
+    UIView *background = TweakBoxGlassPageBackgroundView();
+    spinner.translatesAutoresizingMaskIntoConstraints = NO;
+    [background addSubview:spinner];
+    [NSLayoutConstraint activateConstraints:@[
+        [spinner.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
+        [spinner.centerYAnchor constraintEqualToAnchor:background.centerYAnchor]
+    ]];
+    self.tableView.backgroundView = background;
     self.navigationItem.rightBarButtonItem.enabled = NO;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         NSError *error = nil;
@@ -1032,7 +1052,21 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
             empty.textAlignment = NSTextAlignmentCenter;
             empty.textColor = UIColor.secondaryLabelColor;
             empty.numberOfLines = 0;
-            self.tableView.backgroundView = self.items.count ? nil : empty;
+            empty.font = [UIFont systemFontOfSize:15];
+            if (self.items.count) {
+                self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
+            } else {
+                UIView *background = TweakBoxGlassPageBackgroundView();
+                empty.translatesAutoresizingMaskIntoConstraints = NO;
+                [background addSubview:empty];
+                [NSLayoutConstraint activateConstraints:@[
+                    [empty.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
+                    [empty.centerYAnchor constraintEqualToAnchor:background.centerYAnchor],
+                    [empty.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:24],
+                    [empty.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-24]
+                ]];
+                self.tableView.backgroundView = background;
+            }
             self.navigationItem.rightBarButtonItem.enabled = [self canSelectItems] && self.items.count > 0;
             [self.tableView reloadData];
         });
@@ -1120,9 +1154,9 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     NSDictionary *item = self.items[i.row];
     NSString *path = item[@"path"];
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    TweakBoxGlassStyleCell(cell);
     cell.textLabel.text =
         [NSString stringWithFormat:@"%@ · %@", path.lastPathComponent, Bytes([item[@"bytes"] unsignedLongLongValue])];
-    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
     NSString *relative = path;
     for (NSString *root in @[ self.snapshot[@"documents"], self.snapshot[@"library"], self.snapshot[@"temporary"] ])
@@ -1139,6 +1173,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         [check setImage:[UIImage systemImageNamed:[self chosen:path] ? @"checkmark.circle.fill" : @"circle"]
                forState:UIControlStateNormal];
         check.frame = CGRectMake(0, 0, 44, 44);
+        check.tintColor = UIColor.labelColor;
         check.accessibilityLabel =
             [path.lastPathComponent stringByAppendingString:NSLocalizedString(@"，选择或取消", nil)];
         [check addAction:[UIAction actionWithHandler:^(UIAction *action) {
@@ -1153,6 +1188,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     else
         cell.accessoryView = nil;
     cell.imageView.image = [UIImage systemImageNamed:[item[@"directory"] boolValue] ? @"folder" : @"doc"];
+    cell.imageView.tintColor = UIColor.labelColor;
     return cell;
 }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)i {
@@ -1164,6 +1200,9 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                       animated:YES];
     else if ([self canSelectItems])
         [self toggle:item];
+}
+- (void)tableView:(UITableView *)t willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
+    TweakBoxGlassStyleHeaderFooter(view);
 }
 - (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)section {
     return [self canSelectItems]

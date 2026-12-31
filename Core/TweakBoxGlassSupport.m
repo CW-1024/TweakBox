@@ -1,5 +1,103 @@
 // TweakBoxGlassSupport.m — 导航控制器外观实现。
 #import "TweakBoxGlassSupport.h"
+
+// MARK: - UIKit 页玻璃样式
+
+/// 页面渐变底：中性灰白加淡蓝光晕，与 SwiftUI 的 TweakBoxGlassBackground 一致，
+/// 深浅模式切换时按当前 trait 重新取色。
+@interface TweakBoxGlassBackgroundView : UIView
+@end
+@implementation TweakBoxGlassBackgroundView
++ (Class)layerClass { return CAGradientLayer.class; }
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        CAGradientLayer *gradient = (CAGradientLayer *)self.layer;
+        gradient.startPoint = CGPointMake(0, 0);
+        gradient.endPoint = CGPointMake(1, 1);
+        [self refreshColors];
+    }
+    return self;
+}
+- (void)refreshColors {
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    NSArray<UIColor *> *colors = dark
+        ? @[ [UIColor colorWithRed:0.13 green:0.13 blue:0.14 alpha:1],
+             [UIColor colorWithRed:0.11 green:0.11 blue:0.12 alpha:1],
+             [UIColor colorWithRed:0.10 green:0.12 blue:0.16 alpha:1] ]
+        : @[ [UIColor colorWithRed:0.93 green:0.94 blue:0.95 alpha:1],
+             [UIColor colorWithRed:0.96 green:0.96 blue:0.96 alpha:1],
+             [UIColor colorWithRed:0.90 green:0.93 blue:0.97 alpha:1] ];
+    NSMutableArray *cgColors = [NSMutableArray new];
+    for (UIColor *color in colors)
+        [cgColors addObject:(id)color.CGColor];
+    ((CAGradientLayer *)self.layer).colors = cgColors;
+    self.backgroundColor = colors[1];
+}
+- (void)traitCollectionDidChange:(UITraitCollection *)previous {
+    [super traitCollectionDidChange:previous];
+    [self refreshColors];
+}
+@end
+
+UIView *TweakBoxGlassPageBackgroundView(void) {
+    TweakBoxGlassBackgroundView *view = [TweakBoxGlassBackgroundView new];
+    view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    view.userInteractionEnabled = NO;
+    return view;
+}
+
+void TweakBoxGlassInstallPageBackground(UIView *view) {
+    UIView *background = TweakBoxGlassPageBackgroundView();
+    background.frame = view.bounds;
+    [view insertSubview:background atIndex:0];
+}
+
+UIVisualEffectView *TweakBoxGlassCardView(CGFloat radius) {
+    UIVisualEffectView *card = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+    card.layer.cornerRadius = radius;
+    card.layer.cornerCurve = kCACornerCurveContinuous;
+    card.layer.masksToBounds = YES;
+    card.layer.borderWidth = 0.8;
+    card.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:0.45].CGColor;
+    card.contentView.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.045];
+    return card;
+}
+
+void TweakBoxGlassStyleTableView(UITableView *tableView) {
+    tableView.backgroundColor = UIColor.clearColor;
+    tableView.separatorColor = [UIColor.labelColor colorWithAlphaComponent:0.10];
+    tableView.tintColor = UIColor.labelColor;
+}
+
+void TweakBoxGlassStyleCell(UITableViewCell *cell) {
+    // 半透明行底透出页面渐变，与 SwiftUI 玻璃组卡同效果；
+    // 分组圆角仍由表格绘制，不用 backgroundView 以免切掉圆角。
+    cell.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return traits.userInterfaceStyle == UIUserInterfaceStyleDark
+                   ? [UIColor.whiteColor colorWithAlphaComponent:0.07]
+                   : [UIColor.whiteColor colorWithAlphaComponent:0.55];
+    }];
+    UIView *selected = [UIView new];
+    selected.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.08];
+    cell.selectedBackgroundView = selected;
+    cell.textLabel.font = [UIFont systemFontOfSize:15];
+    cell.textLabel.textColor = UIColor.labelColor;
+    cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
+    cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+    cell.imageView.tintColor = UIColor.labelColor;
+}
+
+void TweakBoxGlassStyleHeaderFooter(UIView *view) {
+    if (![view isKindOfClass:UITableViewHeaderFooterView.class])
+        return;
+    UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *)view;
+    header.contentView.backgroundColor = UIColor.clearColor;
+    header.backgroundView = [UIView new];
+    header.textLabel.font = [UIFont systemFontOfSize:13];
+    header.textLabel.textColor = UIColor.secondaryLabelColor;
+}
+
 static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
     [bar configureWithTransparentBackground];
@@ -20,6 +118,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     self.navigationBar.standardAppearance = bar;
     self.navigationBar.scrollEdgeAppearance = bar;
     self.navigationBar.compactAppearance = bar;
+    self.navigationBar.compactScrollEdgeAppearance = bar;
 }
 - (void)appearancePreferenceChanged:(NSNotification *)notification {
     [self applyAppearance];

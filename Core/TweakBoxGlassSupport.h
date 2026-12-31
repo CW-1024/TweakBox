@@ -4,6 +4,15 @@
 @interface TweakBoxNavigationController : UINavigationController
 @end
 
+/// UIKit 页统一玻璃样式：与 SwiftUI 页同一套中性灰渐变底、毛玻璃卡片、
+/// 半透明分组行和单色图标，头文件导出/存储空间/导入列表共用。
+void TweakBoxGlassInstallPageBackground(UIView *view);
+UIView *TweakBoxGlassPageBackgroundView(void);
+UIVisualEffectView *TweakBoxGlassCardView(CGFloat radius);
+void TweakBoxGlassStyleTableView(UITableView *tableView);
+void TweakBoxGlassStyleCell(UITableViewCell *cell);
+void TweakBoxGlassStyleHeaderFooter(UIView *view);
+
 /// 自绘菜单一项：图标加文字，危险操作红色。
 @interface TweakBoxGlassAction : NSObject
 @property (nonatomic, copy) NSString *title;
