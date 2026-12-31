@@ -11,6 +11,11 @@ private func tweakBoxCodeFontSize(_ stored: Int) -> CGFloat {
 
 struct TweakBoxEditorView: View {
     @AppStorage("TweakBoxFont") private var editorFontSize = 14
+    @AppStorage("TweakBoxEditorHighlight") private var editorHighlight = true
+    @AppStorage("TweakBoxEditorAutoIndent") private var editorAutoIndent = true
+    @AppStorage("TweakBoxEditorLineNumbers") private var editorLineNumbers = true
+    @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
+    @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
     let project: TweakBoxProject
 
     @State private var files: [URL] = []
@@ -35,6 +40,13 @@ struct TweakBoxEditorView: View {
     @State private var pendingJump: TweakBoxDiagnostic?
     @State private var showActionsMenu = false
     @State private var menuFile: URL?
+    @State private var encoding: TweakBoxTextEncoding = .utf8
+    @State private var loadedMTime: Date?
+    @State private var showEncodingMenu = false
+    @State private var pendingDraft: String?
+    @State private var showRestoreDraft = false
+    @State private var showConflict = false
+    @State private var draftWork: DispatchWorkItem?
 
     private var visibleFiles: [URL] {
         var list = files
@@ -70,9 +82,12 @@ struct TweakBoxEditorView: View {
                 .background(.ultraThinMaterial)
             }
             if let current = currentFile {
-                TweakBoxCodeTextView(text: $text, onChange: { isDirty = true },
+                TweakBoxCodeTextView(text: $text, onChange: { isDirty = true; scheduleDraft() },
                                   fontSize: tweakBoxCodeFontSize(editorFontSize),
-                                  pendingJump: pendingJump)
+                                  pendingJump: pendingJump,
+                                  highlight: editorHighlight,
+                                  autoIndent: editorAutoIndent,
+                                  showLineNumbers: editorLineNumbers)
                 statusBar(for: current)
             } else {
                 // 文件列表兼作空状态。
@@ -126,6 +141,23 @@ struct TweakBoxEditorView: View {
         .tweakBoxTextDialog(title: "重命名当前文件", placeholder: "新文件名", text: $renameText,
                          confirmTitle: "保存", isPresented: $showRename) { renameCurrentFile() }
         .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
+        .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", items:
+            TweakBoxTextEncoding.allCases.map { option in
+                TweakBoxGlassMenuItem(option.rawValue, icon: "character",
+                                      selected: option == encoding) {
+                    switchEncoding(to: option)
+                }
+            })
+        .tweakBoxConfirmDialog(title: "恢复未保存草稿？",
+                               message: "检测到上次未保存的草稿，恢复后将覆盖当前内容。",
+                               confirmTitle: "恢复", isPresented: $showRestoreDraft) {
+            if let draft = pendingDraft { text = draft; isDirty = true }
+            pendingDraft = nil
+        }
+        .tweakBoxConfirmDialog(title: "文件已被外部修改",
+                               message: "保存将覆盖外部修改，确定继续？",
+                               confirmTitle: "覆盖保存", destructive: true,
+                               isPresented: $showConflict) { _ = save(force: true) }
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
             title: menuFile?.lastPathComponent ?? "",
@@ -209,6 +241,8 @@ struct TweakBoxEditorView: View {
             Text(file.lastPathComponent)
                 .font(TweakBoxTheme.secondaryFont)
             Spacer()
+            Button(encoding.rawValue) { showEncodingMenu = true }
+                .font(TweakBoxTheme.secondaryFont)
             Text(isDirty ? "未保存".tweakBoxLocalized : TweakBoxProjectRow.savedLabel(modificationDate(of: file)))
                 .font(TweakBoxTheme.secondaryFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -256,15 +290,47 @@ struct TweakBoxEditorView: View {
     private func open(_ file: URL) {
         if !save() { return }
         if let data = try? Data(contentsOf: file),
-           let content = String(data: data, encoding: .utf8) {
+           let (detected, content) = TweakBoxTextEncoding.detect(data) {
             currentFile = file
+            encoding = detected
+            loadedMTime = modificationDate(of: file)
             text = content
             isDirty = false
             if !opened.contains(file) { opened.append(file) }
             TweakBoxProjectStore.recordRecent(project.root)
+            if editorAutoDraft, let draft = TweakBoxEditorStore.loadDraft(for: file),
+               draft != content {
+                pendingDraft = draft
+                showRestoreDraft = true
+            }
         } else {
             errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
         }
+    }
+
+    /// 草稿自动保存：停顿 2 秒后写入沙盒，不动原文件。
+    private func scheduleDraft() {
+        guard editorAutoDraft, let file = currentFile else { return }
+        draftWork?.cancel()
+        let snapshot = text
+        let work = DispatchWorkItem { TweakBoxEditorStore.saveDraft(snapshot, for: file) }
+        draftWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+    }
+
+    /// 手动切换编码：按新编码重新解码原文件（未保存修改会先保存）。
+    private func switchEncoding(to option: TweakBoxTextEncoding) {
+        guard let file = currentFile, option != encoding else { return }
+        if isDirty, !save() { return }
+        guard let data = try? Data(contentsOf: file),
+              let content = option.decode(data) else {
+            errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
+            return
+        }
+        encoding = option
+        text = content
+        isDirty = false
+        loadedMTime = modificationDate(of: file)
     }
 
     private func close(_ file: URL) {
@@ -272,8 +338,11 @@ struct TweakBoxEditorView: View {
         opened.removeAll { $0 == file }
         if currentFile == file {
             currentFile = opened.last
-            if let next = currentFile, let data = try? Data(contentsOf: next) {
-                text = String(data: data, encoding: .utf8) ?? ""
+            if let next = currentFile, let data = try? Data(contentsOf: next),
+               let (detected, content) = TweakBoxTextEncoding.detect(data) {
+                encoding = detected
+                loadedMTime = modificationDate(of: next)
+                text = content
                 isDirty = false
             } else {
                 text = ""
@@ -283,11 +352,24 @@ struct TweakBoxEditorView: View {
 
     /// 保存当前文件；失败返回 false，调用方据此阻止切换。
     @discardableResult
-    private func save() -> Bool {
+    private func save(force: Bool = false) -> Bool {
         guard let file = currentFile, isDirty else { return true }
+        // 冲突检测：打开后文件被外部改过，先确认再覆盖。
+        if !force, let loaded = loadedMTime,
+           modificationDate(of: file) > loaded.addingTimeInterval(1) {
+            showConflict = true
+            return false
+        }
+        guard let data = encoding.encode(text) else {
+            errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
+            return false
+        }
         do {
-            try text.write(to: file, atomically: true, encoding: .utf8)
+            if editorBackup { TweakBoxEditorStore.backup(file) }
+            try data.write(to: file, options: .atomic)
             isDirty = false
+            loadedMTime = modificationDate(of: file)
+            TweakBoxEditorStore.clearDraft(for: file)
             TweakBoxProjectStore.markSaved(project.root)
             return true
         } catch {
@@ -435,6 +517,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
     var fontSize: CGFloat
     /// 待跳转的诊断，下次布局后定位光标。
     var pendingJump: TweakBoxDiagnostic? = nil
+    /// 语法高亮、自动缩进、行号开关（设置里控制）。
+    var highlight: Bool = true
+    var autoIndent: Bool = true
+    var showLineNumbers: Bool = true
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -476,8 +562,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             stack.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
             stack.bottomAnchor.constraint(equalTo: scroll.bottomAnchor),
             stack.widthAnchor.constraint(equalTo: scroll.widthAnchor),
-            gutter.widthAnchor.constraint(equalToConstant: 44),
         ])
+        let gutterWidth = gutter.widthAnchor.constraint(equalToConstant: 44)
+        gutterWidth.isActive = true
+        context.coordinator.gutterWidth = gutterWidth
         context.coordinator.gutter = gutter
         context.coordinator.textView = textView
         return scroll
@@ -494,7 +582,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             if textView.text != text {
                 textView.text = text
                 coordinator.updateGutter()
+                coordinator.scheduleHighlight()
             }
+            coordinator.gutter?.isHidden = !showLineNumbers
+            coordinator.gutterWidth?.constant = showLineNumbers ? 44 : 0
         }
         // 同一诊断只跳一次（updateUIView 会频繁重跑）。
         if let jump = pendingJump, coordinator.lastJumped != jump {
@@ -508,6 +599,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         var lastJumped: TweakBoxDiagnostic?
         weak var gutter: UILabel?
         weak var textView: UITextView?
+        var gutterWidth: NSLayoutConstraint?
+        private var lastLineCount = -1
+        private var highlightWork: DispatchWorkItem?
+        private var bracketRanges: [NSRange] = []
 
         init(_ parent: TweakBoxCodeTextView) { self.parent = parent }
 
@@ -561,12 +656,106 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
             updateGutter()
+            scheduleHighlight()
             parent.onChange()
         }
 
+        /// 自动缩进：回车沿用当前行缩进，行尾是 { 时再加一级。
+        func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange,
+                      replacementText replacement: String) -> Bool {
+            guard parent.autoIndent, replacement == "\n" else { return true }
+            let ns = textView.text as NSString
+            let lineStart = ns.range(of: "\n", options: .backwards,
+                                     range: NSRange(location: 0, length: range.location)).location
+            let start = lineStart == NSNotFound ? 0 : lineStart + 1
+            let line = ns.substring(with: NSRange(location: start, length: range.location - start))
+            var indent = String(line.prefix { $0 == " " || $0 == "\t" })
+            if line.trimmingCharacters(in: .whitespaces).hasSuffix("{") { indent += "    " }
+            textView.insertText("\n" + indent)
+            return false
+        }
+
+        /// 括号匹配：光标旁括号与配对括号同时标底色。
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            let storage = textView.textStorage
+            for old in bracketRanges where NSMaxRange(old) <= storage.length {
+                storage.removeAttribute(.backgroundColor, range: old)
+            }
+            bracketRanges = []
+            let ns = textView.text as NSString
+            let pairs: [unichar: unichar] = [40: 41, 41: 40, 91: 93, 93: 91, 123: 125, 125: 123]
+            let cursor = textView.selectedRange.location
+            for at in [cursor - 1, cursor] where at >= 0 && at < ns.length {
+                let ch = ns.character(at: at)
+                guard let mate = pairs[ch] else { continue }
+                let opening: Set<unichar> = [40, 91, 123]
+                let step = opening.contains(ch) ? 1 : -1
+                var depth = 0
+                var i = at
+                while i >= 0 && i < ns.length {
+                    let c = ns.character(at: i)
+                    if c == ch { depth += 1 }
+                    if c == mate {
+                        depth -= 1
+                        if depth == 0 {
+                            let color = UIColor.systemBlue.withAlphaComponent(0.25)
+                            for r in [NSRange(location: at, length: 1), NSRange(location: i, length: 1)] {
+                                storage.addAttribute(.backgroundColor, value: color, range: r)
+                                bracketRanges.append(r)
+                            }
+                            return
+                        }
+                    }
+                    i += step
+                }
+                return
+            }
+        }
+
+        /// 语法高亮：防抖后整篇正则着色，保留光标；大文件跳过防卡。
+        func scheduleHighlight() {
+            highlightWork?.cancel()
+            guard parent.highlight else { return }
+            let work = DispatchWorkItem { [weak self] in self?.applyHighlight() }
+            highlightWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+        }
+
+        private func applyHighlight() {
+            guard let textView, parent.highlight else { return }
+            let text = textView.text ?? ""
+            guard text.utf8.count <= 512 * 1024 else { return }
+            let selected = textView.selectedRange
+            let font = UIFont.monospacedSystemFont(ofSize: parent.fontSize, weight: .regular)
+            let attributed = NSMutableAttributedString(
+                string: text, attributes: [.font: font, .foregroundColor: UIColor.label])
+            let full = NSRange(location: 0, length: attributed.length)
+            func paint(_ pattern: String, _ color: UIColor) {
+                guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
+                for match in regex.matches(in: text, range: full) {
+                    attributed.addAttribute(.foregroundColor, value: color, range: match.range)
+                }
+            }
+            // 顺序：数字、关键字、Logos 指令、预处理、字符串、注释（后者覆盖前者）。
+            paint("\\b\\d[\\w.]*\\b", .systemOrange)
+            paint("\\b(import|struct|class|enum|extension|func|var|let|return|if|else|for|while|switch|case|guard|self|nil|true|false|void|int|BOOL|id|static|const|@interface|@implementation|@end|@property|@synthesize|@autoreleasepool)\\b", .systemPurple)
+            paint("%(hook|end|orig|new|ctor|group|init|log|c)\\b", .systemPink)
+            paint("(?m)^\\s*#\\w+.*$", .systemTeal)
+            paint("\"(?:\\\\.|[^\"\\\\])*\"", .systemRed)
+            paint("//[^\n]*", .secondaryLabel)
+            paint("/\\*[\\s\\S]*?\\*/", .secondaryLabel)
+            textView.attributedText = attributed
+            textView.selectedRange = selected
+            bracketRanges = []
+        }
+
+        /// 增量行号：行数没变不重建，大文件按键不卡。
         func updateGutter() {
             guard let textView else { return }
-            let lines = max(1, textView.text.components(separatedBy: "\n").count)
+            var lines = 1
+            for byte in textView.text.utf8 where byte == 10 { lines += 1 }
+            guard lines != lastLineCount else { return }
+            lastLineCount = lines
             gutter?.text = (1...lines).map(String.init).joined(separator: "\n")
         }
 
@@ -771,14 +960,26 @@ private struct TweakBoxProjectBuildSheet: View {
 // MARK: - 文件 Tab 文本编辑
 
 /// 文件 Tab 点开 txt/代码/配置文件的编辑页：复用项目编辑器代码视图，
-/// UTF-8 读写，保存失败弹窗提示，未保存关闭需确认放弃。
+/// 编码自动检测并按原编码保存，草稿防丢，未保存关闭需确认放弃。
 struct TweakBoxTextFileEditorView: View {
     let item: TweakBoxFileItem
     var onSaved: () -> Void
     @Environment(\.dismiss) private var dismiss
     @AppStorage("TweakBoxFont") private var editorFontSize = 14
+    @AppStorage("TweakBoxEditorHighlight") private var editorHighlight = true
+    @AppStorage("TweakBoxEditorAutoIndent") private var editorAutoIndent = true
+    @AppStorage("TweakBoxEditorLineNumbers") private var editorLineNumbers = true
+    @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
+    @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
     @State private var text = ""
     @State private var loaded = false
+    @State private var encoding: TweakBoxTextEncoding = .utf8
+    @State private var loadedMTime: Date?
+    @State private var showEncodingMenu = false
+    @State private var pendingDraft: String?
+    @State private var showRestoreDraft = false
+    @State private var showConflict = false
+    @State private var draftWork: DispatchWorkItem?
     @State private var isDirty = false
     @State private var showFindReplace = false
     @State private var errorMessage: String?
@@ -788,16 +989,23 @@ struct TweakBoxTextFileEditorView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if loaded {
-                    TweakBoxCodeTextView(text: $text, onChange: { isDirty = true },
-                                      fontSize: tweakBoxCodeFontSize(editorFontSize))
+                    TweakBoxCodeTextView(text: $text,
+                                      onChange: { isDirty = true; scheduleDraft() },
+                                      fontSize: tweakBoxCodeFontSize(editorFontSize),
+                                      highlight: editorHighlight,
+                                      autoIndent: editorAutoIndent,
+                                      showLineNumbers: editorLineNumbers)
                 } else {
                     TweakBoxEmptyState(icon: "doc.text", title: "无法以文本打开“%@”。".tweakBoxFormat(item.name),
-                                    detail: "文件不是 UTF-8 文本，请用预览查看。")
+                                    detail: "文件不是可识别的文本编码，请用预览查看。")
                     Spacer()
                 }
                 HStack {
                     Text(item.name).font(TweakBoxTheme.secondaryFont).lineLimit(1)
                     Spacer()
+                    Button(encoding.rawValue) { showEncodingMenu = true }
+                        .font(TweakBoxTheme.secondaryFont)
+                        .disabled(!loaded)
                     Text(isDirty ? "未保存".tweakBoxLocalized : "已保存".tweakBoxLocalized)
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -836,28 +1044,212 @@ struct TweakBoxTextFileEditorView: View {
                                 confirmTitle: "放弃", destructive: true,
                                 isPresented: $showDiscardConfirm) { dismiss() }
             .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
+            .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", items:
+                TweakBoxTextEncoding.allCases.map { option in
+                    TweakBoxGlassMenuItem(option.rawValue, icon: "character",
+                                          selected: option == encoding) {
+                        switchEncoding(to: option)
+                    }
+                })
+            .tweakBoxConfirmDialog(title: "恢复未保存草稿？",
+                                   message: "检测到上次未保存的草稿，恢复后将覆盖当前内容。",
+                                   confirmTitle: "恢复", isPresented: $showRestoreDraft) {
+                if let draft = pendingDraft { text = draft; isDirty = true }
+                pendingDraft = nil
+            }
+            .tweakBoxConfirmDialog(title: "文件已被外部修改",
+                                   message: "保存将覆盖外部修改，确定继续？",
+                                   confirmTitle: "覆盖保存", destructive: true,
+                                   isPresented: $showConflict) { save(force: true) }
             .onAppear { load() }
         }
     }
 
     private func load() {
         guard let data = try? Data(contentsOf: item.url),
-              let content = String(data: data, encoding: .utf8) else {
+              let (detected, content) = TweakBoxTextEncoding.detect(data) else {
             errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(item.name)
             return
         }
+        encoding = detected
+        loadedMTime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
+            .contentModificationDate) ?? nil
         text = content
         loaded = true
         isDirty = false
+        if editorAutoDraft, let draft = TweakBoxEditorStore.loadDraft(for: item.url),
+           draft != content {
+            pendingDraft = draft
+            showRestoreDraft = true
+        }
     }
 
-    private func save() {
+    private func scheduleDraft() {
+        guard editorAutoDraft else { return }
+        draftWork?.cancel()
+        let snapshot = text
+        let url = item.url
+        let work = DispatchWorkItem { TweakBoxEditorStore.saveDraft(snapshot, for: url) }
+        draftWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+    }
+
+    private func switchEncoding(to option: TweakBoxTextEncoding) {
+        guard option != encoding else { return }
+        if isDirty { save() }
+        guard !isDirty, let data = try? Data(contentsOf: item.url),
+              let content = option.decode(data) else {
+            errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(item.name)
+            return
+        }
+        encoding = option
+        text = content
+        isDirty = false
+    }
+
+    private func save(force: Bool = false) {
+        let mtime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
+            .contentModificationDate) ?? nil
+        if !force, let loaded = loadedMTime, let mtime,
+           mtime > loaded.addingTimeInterval(1) {
+            showConflict = true
+            return
+        }
+        guard let data = encoding.encode(text) else {
+            errorMessage = "保存失败：%@".tweakBoxFormat(encoding.rawValue)
+            return
+        }
         do {
-            try text.write(to: item.url, atomically: true, encoding: .utf8)
+            if editorBackup { TweakBoxEditorStore.backup(item.url) }
+            try data.write(to: item.url, options: .atomic)
             isDirty = false
+            loadedMTime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate) ?? nil
+            TweakBoxEditorStore.clearDraft(for: item.url)
             onSaved()
         } catch {
             errorMessage = "保存失败：%@".tweakBoxFormat(error.localizedDescription)
         }
+    }
+}
+
+// MARK: - 编码检测与草稿/备份
+
+/// 文本编码：打开时自动检测（BOM → UTF-8 → GB18030 → Big5），
+/// 保存保持原编码，也可在状态栏手动切换重新解码或转码保存。
+enum TweakBoxTextEncoding: String, CaseIterable, Identifiable {
+    case utf8 = "UTF-8"
+    case utf16 = "UTF-16"
+    case utf32 = "UTF-32"
+    case gb18030 = "GB18030"
+    case big5 = "Big5"
+
+    var id: String { rawValue }
+
+    private var nsEncoding: String.Encoding {
+        switch self {
+        case .utf8: return .utf8
+        case .utf16: return .utf16LittleEndian
+        case .utf32: return .utf32LittleEndian
+        case .gb18030:
+            return String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+                CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
+        case .big5:
+            return String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+                CFStringEncoding(CFStringEncodings.big5.rawValue)))
+        }
+    }
+
+    func decode(_ data: Data) -> String? {
+        var body = data
+        // 去掉与编码匹配的 BOM，避免正文多出零宽字符。
+        let boms: [[UInt8]] = [[0xEF, 0xBB, 0xBF], [0xFF, 0xFE, 0x00, 0x00],
+                               [0x00, 0x00, 0xFE, 0xFF], [0xFF, 0xFE], [0xFE, 0xFF]]
+        for bom in boms where body.starts(with: bom) {
+            body = body.dropFirst(bom.count)
+            break
+        }
+        if self == .utf16, data.starts(with: [0xFE, 0xFF]) {
+            return String(data: body, encoding: .utf16BigEndian)
+        }
+        if self == .utf32, data.starts(with: [0x00, 0x00, 0xFE, 0xFF]) {
+            return String(data: body, encoding: .utf32BigEndian)
+        }
+        return String(data: body, encoding: nsEncoding)
+    }
+
+    func encode(_ text: String) -> Data? {
+        guard var data = text.data(using: nsEncoding) else { return nil }
+        // UTF-16/32 写回 BOM，外部工具才能正确识别。
+        if self == .utf16 { data = Data([0xFF, 0xFE]) + data }
+        if self == .utf32 { data = Data([0xFF, 0xFE, 0x00, 0x00]) + data }
+        return data
+    }
+
+    /// 自动检测：BOM 优先，其次严格 UTF-8，再 GB18030，最后 Big5。
+    /// GBK 与 Big5 有重叠区，判错时用户可在状态栏手动切换。
+    static func detect(_ data: Data) -> (TweakBoxTextEncoding, String)? {
+        if data.starts(with: [0xFF, 0xFE, 0x00, 0x00]) || data.starts(with: [0x00, 0x00, 0xFE, 0xFF]) {
+            if let text = TweakBoxTextEncoding.utf32.decode(data) { return (.utf32, text) }
+        }
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
+            if let text = TweakBoxTextEncoding.utf16.decode(data) { return (.utf16, text) }
+        }
+        if let text = TweakBoxTextEncoding.utf8.decode(data) { return (.utf8, text) }
+        if let text = TweakBoxTextEncoding.gb18030.decode(data) { return (.gb18030, text) }
+        if let text = TweakBoxTextEncoding.big5.decode(data) { return (.big5, text) }
+        return nil
+    }
+}
+
+/// 草稿与备份：草稿自动保存防闪退丢失，保存前留最近几版备份可回滚。
+enum TweakBoxEditorStore {
+    private static var base: URL {
+        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return root.appendingPathComponent("TweakBoxEditor", isDirectory: true)
+    }
+
+    /// 路径哈希作文件名（稳定算法，不用随机种子 Hasher）。
+    private static func key(for url: URL) -> String {
+        var hash: UInt64 = 5381
+        for byte in url.path.utf8 { hash = hash &* 33 &+ UInt64(byte) }
+        return String(hash, radix: 16)
+    }
+
+    private static func draftURL(for url: URL) -> URL {
+        base.appendingPathComponent("Drafts/\(key(for: url)).txt")
+    }
+
+    static func saveDraft(_ text: String, for url: URL) {
+        let draft = draftURL(for: url)
+        try? FileManager.default.createDirectory(at: draft.deletingLastPathComponent(),
+                                                 withIntermediateDirectories: true)
+        try? text.write(to: draft, atomically: true, encoding: .utf8)
+    }
+
+    static func loadDraft(for url: URL) -> String? {
+        try? String(contentsOf: draftURL(for: url), encoding: .utf8)
+    }
+
+    static func clearDraft(for url: URL) {
+        try? FileManager.default.removeItem(at: draftURL(for: url))
+    }
+
+    /// 保存前备份原文件，保留最近 5 版。
+    static func backup(_ url: URL) {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: url.path) else { return }
+        let dir = base.appendingPathComponent("Backups/\(key(for: url))", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stamp = Int(Date().timeIntervalSince1970)
+        let dest = dir.appendingPathComponent("\(stamp)-\(url.lastPathComponent)")
+        try? fm.copyItem(at: url, to: dest)
+        let old = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let sorted = old.sorted {
+            let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return a > b
+        }
+        for extra in sorted.dropFirst(5) { try? fm.removeItem(at: extra) }
     }
 }

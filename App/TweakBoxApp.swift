@@ -182,6 +182,12 @@ struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
     @AppStorage("TweakBoxBackgroundRun") private var backgroundRun = true
     @AppStorage("TweakBoxTaskNotifications") private var taskNotifications = true
+    @AppStorage("TweakBoxFont") private var editorFontSize = 14
+    @AppStorage("TweakBoxEditorHighlight") private var editorHighlight = true
+    @AppStorage("TweakBoxEditorAutoIndent") private var editorAutoIndent = true
+    @AppStorage("TweakBoxEditorLineNumbers") private var editorLineNumbers = true
+    @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
+    @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
 
     var body: some View {
         ScrollView {
@@ -209,6 +215,32 @@ struct TweakBoxSettingsView: View {
                         row(icon: "internaldrive", title: "存储空间",
                             subtitle: "SDK、项目与缓存占用", chevron: true)
                     }
+                }
+                group("编辑器") {
+                    toggleRow(icon: "paintbrush", title: "语法高亮",
+                              subtitle: "关键字、字符串、注释着色", isOn: $editorHighlight)
+                    TweakBoxGlassDivider()
+                    toggleRow(icon: "text.alignleft", title: "自动缩进",
+                              subtitle: "回车沿用缩进，括号后加一级", isOn: $editorAutoIndent)
+                    TweakBoxGlassDivider()
+                    toggleRow(icon: "list.number", title: "显示行号",
+                              subtitle: "代码左侧行号栏", isOn: $editorLineNumbers)
+                    TweakBoxGlassDivider()
+                    toggleRow(icon: "doc.badge.clock", title: "草稿自动保存",
+                              subtitle: "编辑停顿后存草稿，闪退可恢复", isOn: $editorAutoDraft)
+                    TweakBoxGlassDivider()
+                    toggleRow(icon: "clock.arrow.circlepath", title: "保存备份",
+                              subtitle: "保存前备份原文件，保留最近 5 版", isOn: $editorBackup)
+                    TweakBoxGlassDivider()
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        TweakBoxSettingsRow(icon: "textformat.size", title: "编辑器字号",
+                                            subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)")
+                        Stepper("", value: Binding(
+                            get: { editorFontSize == 0 ? 14 : editorFontSize },
+                            set: { editorFontSize = min(max($0, 10), 24) }), in: 10...24)
+                            .labelsHidden()
+                    }
+                    .padding(.trailing, 8)
                 }
                 group("通用") {
                     NavigationLink { TweakBoxAppearanceSettingsView() } label: {

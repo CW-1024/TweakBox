@@ -33,9 +33,9 @@ struct TweakBoxFileItem: Identifiable {
     /// plist 点开走属性编辑，长按菜单保留文本编辑二选一。
     var isPlist: Bool { !isDirectory && url.pathExtension.lowercased() == "plist" }
     /// 可文本编辑：常见代码/文本/配置扩展名，或无扩展名的 Makefile/control，
-    /// 且大小在 2 MB 内（大文件走 QuickLook 预览防卡顿）。
+    /// 且大小在 10 MB 内（超大文件走 QuickLook 预览防卡顿）。
     var isTextFile: Bool {
-        guard !isDirectory, detailsLoaded, size <= 2 * 1024 * 1024 else { return false }
+        guard !isDirectory, detailsLoaded, size <= 10 * 1024 * 1024 else { return false }
         let ext = url.pathExtension.lowercased()
         if ext.isEmpty {
             return ["makefile", "control", "license", "readme", "changelog",
@@ -454,7 +454,7 @@ struct TweakBoxFileManagerView: View {
         var items: [TweakBoxGlassMenuItem] = []
         if item.isPlist {
             items.append(TweakBoxGlassMenuItem("属性编辑", icon: "slider.horizontal.3") { plistItem = item })
-            if item.size <= 2 * 1024 * 1024 {
+            if item.size <= 10 * 1024 * 1024 {
                 items.append(TweakBoxGlassMenuItem("文本编辑", icon: "doc.text") { editingItem = item })
             }
         } else if item.isTextFile {
