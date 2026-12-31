@@ -229,10 +229,8 @@ struct TweakBoxFilePropertiesView: View {
                                     countStyle: .file))
                 }
                 propertyRow(icon: "calendar", title: "修改日期",
-                            value: (freshModified ?? item.modified).tweakBoxHasKnownTime
-                                ? (freshModified ?? item.modified)
-                                    .formatted(date: .long, time: .shortened)
-                                : "未知时间".tweakBoxLocalized)
+                            value: (freshModified ?? item.modified)
+                                .formatted(date: .long, time: .shortened))
                 HStack(spacing: TweakBoxTheme.rowSpacing) {
                     TweakBoxIconBadge("link")
                     VStack(alignment: .leading, spacing: 4) {
@@ -281,10 +279,9 @@ struct TweakBoxFilePropertiesView: View {
     }
 
     private func computeFolderSize() {
-        let values = try? item.url.resourceValues(
-            forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let values = try? item.url.resourceValues(forKeys: [.fileSizeKey])
         freshSize = Int64(values?.fileSize ?? 0)
-        freshModified = values?.contentModificationDate
+        freshModified = item.url.tweakBoxDisplayDate
         guard item.isDirectory else { return }
         let root = item.url
         DispatchQueue.global(qos: .utility).async {

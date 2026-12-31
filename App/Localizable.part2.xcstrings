@@ -3937,22 +3937,6 @@
         }
       }
     },
-    "未知时间": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown time"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未知时间"
-          }
-        }
-      }
-    },
     "未知模板参数：": {
       "localizations": {
         "en": {
@@ -4189,6 +4173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建失败，请查看构建日志"
+          }
+        }
+      }
+    },
+    "构建失败，请查看构建日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志。"
           }
         }
       }

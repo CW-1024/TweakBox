@@ -284,7 +284,6 @@ struct TweakBoxProjectRow: View {
 
     /// 保存时间标签： 刚刚 / n 分钟前 / n 小时前 / MM-dd HH:mm.
     static func savedLabel(_ date: Date) -> String {
-        guard date.tweakBoxHasKnownTime else { return "未知时间".tweakBoxLocalized }
         let age = Date().timeIntervalSince(date)
         if age < 0 { return Self.dateString(date, withYear: false) }
         if age < 60 { return "刚刚".tweakBoxLocalized }
@@ -490,7 +489,7 @@ struct TweakBoxTrashView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(entry.originalName).font(TweakBoxTheme.titleFont)
                                 .foregroundStyle(TweakBoxTheme.primaryText)
-                            Text("删除于 %@ · 保留 7 天".tweakBoxFormat(entry.deletedAt.map { TweakBoxProjectRow.savedLabel($0) } ?? "未知时间".tweakBoxLocalized))
+                            Text("删除于 %@ · 保留 7 天".tweakBoxFormat(TweakBoxProjectRow.savedLabel(entry.deletedAt ?? entry.project.root.tweakBoxDisplayDate)))
                                 .font(TweakBoxTheme.secondaryFont)
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                         }

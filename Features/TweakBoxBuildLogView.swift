@@ -40,14 +40,10 @@ enum TweakBoxBuildLog {
         let builds = container.appendingPathComponent(TweakBoxProjectStore.buildsDirectory,
                                                       isDirectory: true)
         let entries = (try? fm.contentsOfDirectory(
-            at: builds, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            at: builds, includingPropertiesForKeys: nil)) ?? []
         return entries
             .filter { $0.lastPathComponent.hasPrefix("Build-") }
-            .max {
-                let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-                let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-                return (a ?? .distantPast) < (b ?? .distantPast)
-            }
+            .max { $0.tweakBoxDisplayDate < $1.tweakBoxDisplayDate }
     }
 
     static func logText(for project: TweakBoxProject) -> String {
@@ -394,7 +390,6 @@ struct TweakBoxBuildResultsView: View {
     }
 
     private static func dateString(_ date: Date) -> String {
-        guard date.tweakBoxHasKnownTime else { return "未知时间".tweakBoxLocalized }
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm:ss"
         return f.string(from: date)
@@ -426,20 +421,20 @@ struct TweakBoxBuildResultsView: View {
             if let seconds = report["durationSeconds"] as? Double {
                 rows.append(("构建耗时", String(format: "%.2f 秒", seconds)))
             } else {
-                let reportDate = (try? dir.appendingPathComponent("report.json").resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
+                let reportDate = dir.appendingPathComponent("report.json").tweakBoxDisplayDate
                 rows.append(("报告修改时间", Self.dateString(reportDate)))
             }
         } else {
             rows.append(("状态", "构建报告缺失"))
         }
         var found: [(name: String, url: URL, bytes: Int64, date: Date)] = []
-        if let enumerator = fm.enumerator(at: dir, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]) {
+        if let enumerator = fm.enumerator(at: dir, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey]) {
             for case let url as URL in enumerator {
                 if url.lastPathComponent.hasPrefix(".") || url.lastPathComponent == "DebugSymbols" {
                     enumerator.skipDescendants(); continue
                 }
                 if url.pathExtension.lowercased() == "o" { continue }
-                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey])
+                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
                 guard values?.isDirectory == false else { continue }
                 // 枚举器返回 /private 前缀路径而 dir 是 /var 前缀，
                 // 先统一解析符号链接再剥前缀，否则文件名带 /private。
@@ -449,7 +444,7 @@ struct TweakBoxBuildResultsView: View {
                     ? String(full.dropFirst(base.count + 1)) : url.lastPathComponent
                 found.append((name: relative, url: url,
                               bytes: Int64(values?.fileSize ?? 0),
-                              date: values?.contentModificationDate ?? .distantPast))
+                              date: url.tweakBoxDisplayDate))
             }
         }
         found.sort {

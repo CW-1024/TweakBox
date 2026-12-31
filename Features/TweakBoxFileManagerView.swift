@@ -817,9 +817,7 @@ struct TweakBoxFileManagerView: View {
         guard item.detailsLoaded else {
             return item.isDirectory ? "文件夹".tweakBoxLocalized : "计算中…".tweakBoxLocalized
         }
-        let date = item.modified.tweakBoxHasKnownTime
-            ? item.modified.formatted(date: .numeric, time: .shortened)
-            : "未知时间".tweakBoxLocalized
+        let date = item.modified.formatted(date: .numeric, time: .shortened)
         if item.isBundleDirectory { return "%@ · 应用包".tweakBoxFormat(date) }
         if item.isDirectory {
             return "\(date) · " + "%@ 项".tweakBoxFormat("\(item.itemCount ?? 0)")
@@ -905,8 +903,7 @@ struct TweakBoxFileManagerView: View {
         DispatchQueue.global(qos: .utility).async {
             var details: [String: (Int64, Date, Int?)] = [:]
             for (url, isDirectory) in entries {
-                let values = try? url.resourceValues(
-                    forKeys: [.fileSizeKey, .contentModificationDateKey])
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey])
                 var count: Int?
                 if isDirectory {
                     let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
@@ -914,7 +911,7 @@ struct TweakBoxFileManagerView: View {
                         : names.filter { !$0.hasPrefix(".") }.count
                 }
                 details[url.path] = (Int64(values?.fileSize ?? 0),
-                                     values?.contentModificationDate ?? .distantPast,
+                                     url.tweakBoxDisplayDate,
                                      count)
             }
             DispatchQueue.main.async {

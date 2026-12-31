@@ -170,9 +170,27 @@ public extension View {
 /// 本地化：中文原文作键，Localizable.xcstrings 提供英文，
 /// 语言在设置里选择（默认跟随系统，也可手动切换中文 / English）。
 public extension Date {
-    /// 解压/导入文件修改时间可能是纪元 0（或缺失占位），
-    /// 显示时按未知时间处理，不显示 1979 年。
-    var tweakBoxHasKnownTime: Bool { timeIntervalSince1970 > 86400 }
+    /// zip 的 DOS 时间下限是 1980 年：包内没带时间时条目时间落在
+    /// 纪元/DOS 下限附近，那不是真实修改时间，按无效处理。
+    var tweakBoxIsValidFileTime: Bool { timeIntervalSince1970 > 315619200 }
+}
+
+public extension URL {
+    /// 显示用日期：修改时间有效用修改时间；无效（旧解压落下的纪元时间）
+    /// 用创建日期，即导入/解压落盘那天；两者都无效时把修改时间修为
+    /// 现在并显示，保证每个文件都有真实日期。
+    var tweakBoxDisplayDate: Date {
+        let values = try? resourceValues(forKeys: [.contentModificationDateKey, .creationDateKey])
+        if let modified = values?.contentModificationDate, modified.tweakBoxIsValidFileTime {
+            return modified
+        }
+        if let created = values?.creationDate, created.tweakBoxIsValidFileTime {
+            return created
+        }
+        let now = Date()
+        try? FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: path)
+        return now
+    }
 }
 
 public extension String {

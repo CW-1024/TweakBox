@@ -64,7 +64,7 @@ struct TweakBoxEditorView: View {
             list = list.filter { $0.lastPathComponent.localizedCaseInsensitiveContains(fileSearch) }
         }
         if sortNewestFirst {
-            list.sort { modificationDate(of: $0) > modificationDate(of: $1) }
+            list.sort { $0.tweakBoxDisplayDate > $1.tweakBoxDisplayDate }
         } else {
             list.sort { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         }
@@ -377,10 +377,10 @@ struct TweakBoxEditorView: View {
     }
 
     static func fileDetail(_ file: URL) -> String {
-        let values = try? file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let values = try? file.resourceValues(forKeys: [.fileSizeKey])
         let size = ByteCountFormatter.string(fromByteCount: Int64(values?.fileSize ?? 0),
                                              countStyle: .file)
-        return "\(size) · \(TweakBoxProjectRow.savedLabel(values?.contentModificationDate ?? .distantPast))"
+        return "\(size) · \(TweakBoxProjectRow.savedLabel(file.tweakBoxDisplayDate))"
     }
 
     /// 把文件载入编辑区；二进制拦截：扩展名、NUL 字节、可打印比例任一命中

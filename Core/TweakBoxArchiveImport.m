@@ -13,6 +13,11 @@
 
 static const NSUInteger TweakBoxMaxEntries = 300000;
 
+// zip 的 DOS 时间下限是 1980 年：包内没带时间时条目时间落在纪元/DOS
+// 下限附近，那不是真实修改时间。解压时不写入（保留落盘时刻），
+// 压缩时改写当前时刻，保证文件始终有真实日期。
+static BOOL TweakBoxIsValidFileTime(time_t stamp) { return stamp > 315619200; }
+
 // 解压上限按设备剩余空间算，不设固定单文件/总量上限：
 // 大文件（如 1 GB 以上的 IPA 内二进制）能正常解压，
 // 压缩炸弹最多填到预留 256 MB 为止，不把设备塞满。
@@ -391,13 +396,15 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             if (close(fd) != 0 && ok)
                 ok = Fail(&failure, TweakBoxArchiveInvalid, NSLocalizedString(@"保存解压文件失败", nil));
             if (ok) {
-                // 解压出的文件只作数据，不执行其中脚本。
-                [fm setAttributes:@{
-                    NSFilePosixPermissions : @(archive_entry_perm(entry) & 0111 ? 0700 : 0600),
-                    NSFileModificationDate : [NSDate dateWithTimeIntervalSince1970:archive_entry_mtime(entry)]
-                }
-                     ofItemAtPath:target
-                            error:nil];
+                // 解压出的文件只作数据，不执行其中脚本。包内时间有效才
+                // 保留；无效就不写修改时间，文件日期即解压落盘时刻。
+                NSMutableDictionary *attributes = [@{
+                    NSFilePosixPermissions : @(archive_entry_perm(entry) & 0111 ? 0700 : 0600)
+                } mutableCopy];
+                if (archive_entry_mtime_is_set(entry) && TweakBoxIsValidFileTime(archive_entry_mtime(entry)))
+                    attributes[NSFileModificationDate] =
+                        [NSDate dateWithTimeIntervalSince1970:archive_entry_mtime(entry)];
+                [fm setAttributes:attributes ofItemAtPath:target error:nil];
                 if (progress)
                     progress(count, total);
             }
@@ -630,7 +637,8 @@ BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *re
             archive_entry_set_filetype(header, isDirectory ? AE_IFDIR : AE_IFREG);
             archive_entry_set_perm(header, [entry[5] intValue]);
             archive_entry_set_size(header, (la_int64_t)size);
-            archive_entry_set_mtime(header, [entry[4] longLongValue], 0);
+            time_t stamp = [entry[4] longLongValue];
+            archive_entry_set_mtime(header, TweakBoxIsValidFileTime(stamp) ? stamp : time(NULL), 0);
             ok = archive_write_header(writer, header) == ARCHIVE_OK;
             archive_entry_free(header);
             if (!ok || isDirectory)

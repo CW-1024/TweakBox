@@ -589,7 +589,9 @@ static BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **e
             archive_entry_set_filetype(e, AE_IFREG);
             archive_entry_set_perm(e, 0644);
             archive_entry_set_size(e, (la_int64_t)[attrs[NSFileSize] unsignedLongLongValue]);
-            archive_entry_set_mtime(e, (time_t)[attrs[NSFileModificationDate] timeIntervalSince1970], 0);
+            // 生成文件时间无效时写当前时刻，包内始终带真实日期。
+            time_t stamp = (time_t)[attrs[NSFileModificationDate] timeIntervalSince1970];
+            archive_entry_set_mtime(e, stamp > 315619200 ? stamp : time(NULL), 0);
             ok = archive_write_header(a, e) == ARCHIVE_OK;
             archive_entry_free(e);
             NSData *chunk;

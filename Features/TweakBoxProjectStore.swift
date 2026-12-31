@@ -97,19 +97,21 @@ public enum TweakBoxProjectStore {
         if let data = try? Data(contentsOf: root.appendingPathComponent(".tweakbox-state.json")),
            let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let stamp = state["lastSaved"] as? Double {
-            latest = Date(timeIntervalSince1970: stamp)
+            let saved = Date(timeIntervalSince1970: stamp)
+            if saved.tweakBoxIsValidFileTime { latest = saved }
         }
         var count = 0
         let fm = FileManager.default
-        if let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey, .isSymbolicLinkKey]) {
+        if let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]) {
             for case let url as URL in enumerator {
                 let name = url.lastPathComponent
                 if name.hasPrefix(".") { enumerator.skipDescendants(); continue }
-                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey, .isSymbolicLinkKey])
+                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
                 if values?.isSymbolicLink == true { enumerator.skipDescendants(); continue }
                 if values?.isDirectory == true { continue }
                 count += 1
-                if let date = values?.contentModificationDate, latest == nil || date > latest! { latest = date }
+                let date = url.tweakBoxDisplayDate
+                if latest == nil || date > latest! { latest = date }
             }
         }
         return (latest, count)
