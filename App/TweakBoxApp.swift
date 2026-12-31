@@ -189,7 +189,11 @@ struct TweakBoxApp: App {
                     switch tab {
                     case .files: filesPath = NavigationPath()
                     case .projects: projectsPath = NavigationPath()
-                    case .settings: settingsPath = NavigationPath()
+                    case .settings:
+                        // 存储清理浏览器是 UIKit 直接 push 的，
+                        // 清 path 弹不掉它，先把那条栈弹回根。
+                        Self.popStorageStack()
+                        settingsPath = NavigationPath()
                     }
                 }
                 .opacity(overlayState.hidesTabBar ? 0 : 1)
@@ -249,6 +253,32 @@ struct TweakBoxApp: App {
         filesPath = NavigationPath()
         incomingMessage = incomingQueue.removeFirst()
         TweakBoxIncomingDiag.log("提示已呈现: \(incomingMessage ?? "")")
+    }
+
+    /// 存储页内部用 UIKit push 清理浏览器，SwiftUI 清 path
+    /// 只认自己的目的地、弹不掉浏览器页：点底栏设置回根时
+    /// 先把含存储页的导航栈弹到根，再清 path 同步状态。
+    private static func popStorageStack() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows where window.isKeyWindow {
+                guard let root = window.rootViewController else { continue }
+                popStorageStack(in: root)
+            }
+        }
+    }
+
+    private static func popStorageStack(in controller: UIViewController) {
+        if let nav = controller as? UINavigationController,
+           nav.viewControllers.contains(where: {
+               String(describing: type(of: $0)).hasPrefix("TweakBoxStorage")
+           }) {
+            nav.popToRootViewController(animated: true)
+            return
+        }
+        for child in controller.children {
+            popStorageStack(in: child)
+        }
     }
 
     private static var hasModalPresentation: Bool {
