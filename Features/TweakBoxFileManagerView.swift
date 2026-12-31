@@ -120,6 +120,38 @@ struct TweakBoxTransfer: Identifiable {
     let isMove: Bool
 }
 
+/// 复制/剪切待粘贴内容：跨文件夹导航共享同一份，
+/// 在一个文件夹复制/剪切后，换到别的文件夹点粘贴按钮放下。
+/// 复制粘贴后保留（可粘贴到多处，点关闭清除），
+/// 剪切粘贴成功后清除；源文件被删/被移走时同步剔除。
+final class TweakBoxFileClipboard: ObservableObject {
+    static let shared = TweakBoxFileClipboard()
+    @Published private(set) var urls: [URL] = []
+    @Published private(set) var isCut = false
+
+    func stage(_ urls: [URL], isCut: Bool) {
+        self.urls = urls
+        self.isCut = isCut
+    }
+
+    func clear() {
+        urls = []
+        isCut = false
+    }
+
+    /// 源文件已删除或已移走：剔除对应条目（含被删文件夹内的子项），
+    /// 避免粘贴时才报一串失败。
+    func remove(_ removed: [URL]) {
+        guard !urls.isEmpty, !removed.isEmpty else { return }
+        let paths = removed.map { $0.standardizedFileURL.path }
+        urls.removeAll { url in
+            let path = url.standardizedFileURL.path
+            return paths.contains { path == $0 || path.hasPrefix($0 + "/") }
+        }
+        if urls.isEmpty { isCut = false }
+    }
+}
+
 // MARK: - 文件页
 
 struct TweakBoxFileManagerView: View {
@@ -168,10 +200,8 @@ struct TweakBoxFileManagerView: View {
     /// 自绘长按菜单目标与工具栏自绘菜单开关（不用系统 Menu/contextMenu 外观）。
     @State private var menuItem: TweakBoxFileItem?
     @State private var showCreateMenu = false
-    @State private var showSelectionMenu = false
-    /// 多选导入为项目时待确认的第一个可导入项与其余数量（一次只导入一个）。
-    @State private var pendingImport: TweakBoxFileItem?
-    @State private var pendingImportSkipped = 0
+    /// 复制/剪切待粘贴内容（跨文件夹共享，粘贴按钮据此显隐）。
+    @ObservedObject private var clipboard = TweakBoxFileClipboard.shared
 
     enum Sort: String, CaseIterable {
         case name = "名称", date = "日期", size = "大小"
@@ -273,7 +303,9 @@ struct TweakBoxFileManagerView: View {
         .onChange(of: sort) { _ in displayLimit = 200; refreshVisible() }
         .onChange(of: showHidden) { _ in reload() }
         .toolbar { toolbar }
-        .safeAreaInset(edge: .bottom) { if selecting { selectionBar } }
+        // 悬浮操作栏走底部安全区内嵌：外层已给悬浮底栏预留高度，
+        // 操作栏正好叠在底栏上方，不被底栏盖住，内容也不被遮挡。
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .fullScreenCover(item: Binding(
             get: { previewURL.map { TweakBoxPreviewTarget(url: $0) } },
             set: { previewURL = $0?.url })) { target in
@@ -343,16 +375,6 @@ struct TweakBoxFileManagerView: View {
             delete(deleteItems)
         }
         .tweakBoxMessageDialog(title: "提示", message: $message)
-        .tweakBoxConfirmDialog(title: "一次只能导入一个项目",
-                            message: "已选 %@ 个可导入项，将只导入第一个“%@”，其余请逐个导入。"
-                                .tweakBoxFormat("\(pendingImportSkipped + 1)", pendingImport?.name ?? ""),
-                            confirmTitle: "导入第一个",
-                            isPresented: Binding(
-                                get: { pendingImport != nil },
-                                set: { if !$0 { pendingImport = nil } })) {
-            if let item = pendingImport { importAsProject(item) }
-            pendingImport = nil
-        }
         .tweakBoxTextDialog(title: "输入解压密码", placeholder: "密码", text: $passwordText,
                          confirmTitle: "解压", isPresented: Binding(
                             get: { passwordItem != nil },
@@ -366,9 +388,6 @@ struct TweakBoxFileManagerView: View {
             subtitle: menuItem.map { subtitle($0) } ?? "",
             items: menuItem.map { menuItems($0) } ?? [])
         .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建", items: createMenuItems)
-        .tweakBoxGlassMenu(isPresented: $showSelectionMenu, title: "所选文件",
-                           subtitle: "%@ 项".tweakBoxFormat("\(selection.count)"),
-                           items: selectionMenuItems)
     }
 
     @ToolbarContentBuilder
@@ -400,11 +419,24 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
+    /// 底部悬浮栏：多选时是六项操作栏；复制/剪切后换成右侧小粘贴按钮，
+    /// 两者都在悬浮底栏上方同一位置。选择模式（导入项目）只给导入按钮。
+    @ViewBuilder
+    private var bottomBar: some View {
+        if selecting {
+            selectionBar
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if !isPicking, !clipboard.urls.isEmpty {
+            pasteBar
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    /// 多选操作栏：复制、剪切、移到、压缩、删除、分享从左到右并排，
+    /// 图标加文字，不用再点省略号找后续操作。未选任何项时整栏置灰。
     private var selectionBar: some View {
-        HStack(spacing: 0) {
-            Spacer()
+        Group {
             if isPicking {
-                Spacer()
                 Button("导入所选（%@）".tweakBoxFormat("\(selection.count)")) {
                     if selectedItems.contains(where: {
                         ($0.isArchive && !$0.canImportProject) || $0.isBundleDirectory
@@ -416,43 +448,127 @@ struct TweakBoxFileManagerView: View {
                 }
                 .tweakBoxGlassBarTextButton(prominent: true)
                 .disabled(selection.isEmpty)
-                Spacer()
+                .frame(maxWidth: .infinity)
             } else {
-                barButton("square.and.arrow.up") {
-                    shareURLs(selectedItems.map(\.url))
+                HStack(spacing: 4) {
+                    barButton("复制", icon: "doc.on.doc") { stageClipboard(isCut: false) }
+                    barButton("剪切", icon: "scissors") { stageClipboard(isCut: true) }
+                    barButton("移到", icon: "folder") {
+                        transfer = TweakBoxTransfer(items: selectedItems, isMove: true)
+                    }
+                    barButton("压缩", icon: "archivebox") { zip(selectedItems) }
+                    barButton("删除", icon: "trash", destructive: true) {
+                        deleteItems = selectedItems
+                    }
+                    barButton("分享", icon: "square.and.arrow.up") {
+                        let urls = selectedItems.map(\.url)
+                        selecting = false
+                        selection.removeAll()
+                        shareURLs(urls)
+                    }
                 }
-                Spacer()
-                barButton("doc.on.doc") {
-                    transfer = TweakBoxTransfer(items: selectedItems, isMove: false)
-                }
-                Spacer()
-                barButton("arrow.up.forward.square") {
-                    transfer = TweakBoxTransfer(items: selectedItems, isMove: true)
-                }
-                Spacer()
-                barButton("trash", destructive: true) { deleteItems = selectedItems }
-                Spacer()
-                Button { showSelectionMenu = true } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 18))
-                        .foregroundStyle(selection.isEmpty ? Color.secondary : TweakBoxTheme.accent)
-                }
-                .disabled(selection.isEmpty)
-                Spacer()
             }
         }
         .tweakBoxSelectionBar()
     }
 
-    private func barButton(_ icon: String, destructive: Bool = false,
+    private func barButton(_ title: String, icon: String, destructive: Bool = false,
                            action: @escaping () -> Void) -> some View {
         Button(role: destructive ? .destructive : nil, action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 19))
-                .foregroundStyle(selection.isEmpty ? Color.secondary
-                    : destructive ? Color.red : TweakBoxTheme.accent)
+            VStack(spacing: 2) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .medium))
+                Text(title.tweakBoxLocalized)
+                    .font(.system(size: 10, weight: .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(selection.isEmpty ? Color.secondary
+                : destructive ? Color.red : TweakBoxTheme.accent)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            // 每项独立玻璃胶囊描边，与顶栏按钮、选项瓷砖同一套效果。
+            .tweakBoxGlassCapsule()
+            .opacity(selection.isEmpty ? 0.55 : 1)
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
         .disabled(selection.isEmpty)
+    }
+
+    /// 粘贴按钮：复制/剪切后出现在底栏上方右侧的小胶囊，
+    /// 图标区分复制/剪切并带项数，点按粘贴到当前文件夹，
+    /// 右侧小叉取消。高度比多选操作栏矮一截，不挡列表。
+    private var pasteBar: some View {
+        HStack {
+            Spacer()
+            HStack(spacing: 0) {
+                Button { pasteClipboard() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: clipboard.isCut ? "scissors" : "doc.on.clipboard")
+                            .font(.system(size: 16, weight: .medium))
+                        Text("粘贴".tweakBoxLocalized + " \(clipboard.urls.count)")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(TweakBoxTheme.accent)
+                    .padding(.leading, 14)
+                    .padding(.trailing, 10)
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Divider().frame(height: 20)
+                Button {
+                    TweakBoxHaptics.selection()
+                    withAnimation(TweakBoxTheme.glassSpring) { clipboard.clear() }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.secondary)
+                        .frame(width: 34, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("取消粘贴".tweakBoxLocalized)
+            }
+            .tweakBoxGlassBarSurface(radius: 22)
+        }
+        .padding(.horizontal, 18)
+        .padding(.bottom, 8)
+    }
+
+    /// 复制/剪切：记下所选并退出多选，粘贴按钮随即出现在右下，
+    /// 换到目标文件夹点它即可放下。
+    private func stageClipboard(isCut: Bool) {
+        guard !selectedItems.isEmpty else { return }
+        TweakBoxHaptics.light()
+        withAnimation(TweakBoxTheme.glassSpring) {
+            clipboard.stage(selectedItems.map(\.url), isCut: isCut)
+            selecting = false
+            selection.removeAll()
+        }
+    }
+
+    /// 粘贴到当前文件夹：剪切成功后清除待粘贴，复制保留可多处粘贴；
+    /// 部分失败时剪切只保留失败项，方便换个地方重试。
+    private func pasteClipboard() {
+        let urls = clipboard.urls
+        let isCut = clipboard.isCut
+        guard !urls.isEmpty else { return }
+        TweakBoxHaptics.light()
+        let result = transferURLs(urls, isMove: isCut, to: directory,
+                                  allowSameFolderCopy: true)
+        reload()
+        if result.failures > 0 {
+            if isCut { clipboard.stage(result.failedURLs + result.skippedURLs, isCut: true) }
+            message = "%@ 项%@失败".tweakBoxFormat(
+                "\(result.failures)", (isCut ? "移动" : "复制").tweakBoxLocalized)
+        } else if result.skipped == urls.count {
+            message = "已在目标文件夹中，无需%@".tweakBoxFormat(
+                (isCut ? "移动" : "复制").tweakBoxLocalized)
+        } else if isCut {
+            withAnimation(TweakBoxTheme.glassSpring) { clipboard.clear() }
+        }
     }
 
     @ViewBuilder
@@ -600,17 +716,6 @@ struct TweakBoxFileManagerView: View {
             icon: showHidden ? "eye.slash" : "eye", separatorBefore: true) {
             showHidden.toggle(); reload()
         })
-        return items
-    }
-
-    /// 多选底栏自绘菜单：压缩；有可导入项时才给导入为项目。
-    private var selectionMenuItems: [TweakBoxGlassMenuItem] {
-        var items = [TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip(selectedItems) }]
-        if selectedItems.contains(where: \.canImportProject) {
-            items.append(TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
-                importSelectedAsProjects()
-            })
-        }
         return items
     }
 
@@ -844,56 +949,84 @@ struct TweakBoxFileManagerView: View {
     }
 
     private func performTransfer(_ transfer: TweakBoxTransfer, to destination: URL) {
-        var failures = 0
-        var skipped = 0
-        let destinationPath = destination.standardizedFileURL.path
-        let selectedDirectories = transfer.items.filter(\.isDirectory)
-            .map { $0.url.standardizedFileURL.path }
-        for item in transfer.items {
-            let itemPath = item.url.standardizedFileURL.path
-            // 父文件夹已在所选中时，子项随父项一起走，不重复处理。
-            if selectedDirectories.contains(where: {
-                $0 != itemPath && itemPath.hasPrefix($0 + "/")
-            }) { continue }
-            // 不能把文件夹移动/复制进它自己或其子目录里面。
-            if item.isDirectory
-                && (destinationPath == itemPath
-                    || destinationPath.hasPrefix(itemPath + "/")) {
-                failures += 1
-                continue
-            }
-            // 已在目标文件夹中：无操作，不生成带后缀的副本。
-            if item.url.deletingLastPathComponent().standardizedFileURL.path
-                == destinationPath {
-                skipped += 1
-                continue
-            }
-            let target = uniqueURL(in: destination, name: item.name)
-            do {
-                if transfer.isMove {
-                    try FileManager.default.moveItem(at: item.url, to: target)
-                } else {
-                    try FileManager.default.copyItem(at: item.url, to: target)
-                }
-            } catch { failures += 1 }
-        }
+        let result = transferURLs(transfer.items.map(\.url), isMove: transfer.isMove,
+                                  to: destination, allowSameFolderCopy: false)
+        // 已移走的源文件不再是待粘贴内容，同步剔除。
+        if transfer.isMove { clipboard.remove(transfer.items.map(\.url)) }
         selecting = false
         selection.removeAll()
         reload()
-        if failures > 0 {
-            message = "%@ 项%@失败".tweakBoxFormat("\(failures)", (transfer.isMove ? "移动" : "复制").tweakBoxLocalized)
-        } else if skipped > 0, skipped == transfer.items.count {
+        if result.failures > 0 {
+            message = "%@ 项%@失败".tweakBoxFormat("\(result.failures)", (transfer.isMove ? "移动" : "复制").tweakBoxLocalized)
+        } else if result.skipped > 0, result.skipped == transfer.items.count {
             message = "已在目标文件夹中，无需%@".tweakBoxFormat(
                 (transfer.isMove ? "移动" : "复制").tweakBoxLocalized)
         }
     }
 
+    /// 移动/复制一批文件到目标文件夹，移到选择器与粘贴共用。
+    /// allowSameFolderCopy 为真时（粘贴复制）同文件夹生成带后缀副本，
+    /// 为假时（选择器复制）同文件夹跳过不生成副本。
+    private func transferURLs(_ urls: [URL], isMove: Bool, to destination: URL,
+                              allowSameFolderCopy: Bool)
+        -> (failures: Int, skipped: Int, failedURLs: [URL], skippedURLs: [URL]) {
+        var failures = 0
+        var skipped = 0
+        var failedURLs: [URL] = []
+        var skippedURLs: [URL] = []
+        let destinationPath = destination.standardizedFileURL.path
+        let isDirectory = { (url: URL) in
+            (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        }
+        let selectedDirectories = urls.filter(isDirectory)
+            .map { $0.standardizedFileURL.path }
+        for url in urls {
+            let itemPath = url.standardizedFileURL.path
+            // 父文件夹已在所选中时，子项随父项一起走，不重复处理。
+            if selectedDirectories.contains(where: {
+                $0 != itemPath && itemPath.hasPrefix($0 + "/")
+            }) { continue }
+            // 不能把文件夹移动/复制进它自己或其子目录里面。
+            if isDirectory(url)
+                && (destinationPath == itemPath
+                    || destinationPath.hasPrefix(itemPath + "/")) {
+                failures += 1
+                failedURLs.append(url)
+                continue
+            }
+            // 已在目标文件夹中：移动无操作；复制按调用方口径跳过或生成副本。
+            if url.deletingLastPathComponent().standardizedFileURL.path == destinationPath,
+               isMove || !allowSameFolderCopy {
+                skipped += 1
+                skippedURLs.append(url)
+                continue
+            }
+            let target = uniqueURL(in: destination, name: url.lastPathComponent)
+            do {
+                if isMove {
+                    try FileManager.default.moveItem(at: url, to: target)
+                } else {
+                    try FileManager.default.copyItem(at: url, to: target)
+                }
+            } catch {
+                failures += 1
+                failedURLs.append(url)
+            }
+        }
+        return (failures, skipped, failedURLs, skippedURLs)
+    }
+
     private func delete(_ targets: [TweakBoxFileItem]) {
         var failures = 0
+        var deleted: [URL] = []
         for item in targets {
-            do { try FileManager.default.removeItem(at: item.url) }
-            catch { failures += 1 }
+            do {
+                try FileManager.default.removeItem(at: item.url)
+                deleted.append(item.url)
+            } catch { failures += 1 }
         }
+        // 已删文件若在待粘贴内容里，同步剔除。
+        clipboard.remove(deleted)
         deleteItems = []
         selecting = false
         selection.removeAll()
@@ -1029,25 +1162,6 @@ struct TweakBoxFileManagerView: View {
     private func importAsProject(_ item: TweakBoxFileItem) {
         if item.isArchive { importer.importArchiveURL(item.url) }
         else { importer.import([item.url]) }
-    }
-
-    /// 多选导入为项目：导入器同一时间只处理一个，
-    /// 多个时明确限制为只导入第一个，其余提示逐个导入，
-    /// 不并发提交后被静默丢弃还报成功。
-    private func importSelectedAsProjects() {
-        let eligible = selectedItems.filter(\.canImportProject)
-        guard let first = eligible.first else {
-            message = "所选没有可导入为项目的压缩包或文件夹"
-            return
-        }
-        selecting = false
-        selection.removeAll()
-        if eligible.count == 1 {
-            importAsProject(first)
-        } else {
-            pendingImportSkipped = eligible.count - 1
-            pendingImport = first
-        }
     }
 
     /// 分享：含文件夹时先压成 zip 再分享，文件夹本身直接分享
