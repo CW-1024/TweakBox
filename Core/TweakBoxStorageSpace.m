@@ -734,9 +734,9 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
             partial = YES;
     UIColor *color = !selectable                                       ? UIColor.secondaryLabelColor
                      : [key isEqual:@"trash"]                          ? UIColor.systemRedColor
-                     : [key isEqual:@"headers"]                     ? UIColor.systemOrangeColor
-                     : [@[ @"builds", @"exports" ] containsObject:key] ? UIColor.systemBlueColor
-                                                                       : UIColor.systemGreenColor;
+                     : [key isEqual:@"headers"]                     ? UIColor.darkGrayColor
+                     : [@[ @"builds", @"exports" ] containsObject:key] ? UIColor.labelColor
+                                                                       : UIColor.grayColor;
     NSString *badgeText = !selectable                                       ? NSLocalizedString(@"保留", nil)
                           : [key isEqual:@"trash"]                          ? NSLocalizedString(@"永久删除", nil)
                           : [key isEqual:@"headers"]                     ? NSLocalizedString(@"重要文件", nil)

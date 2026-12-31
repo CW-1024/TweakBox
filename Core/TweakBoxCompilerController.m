@@ -101,7 +101,7 @@
     cell.textLabel.text = item[@"name"];
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
     cell.imageView.image = [UIImage systemImageNamed:directory ? @"folder" : @"doc.text"];
-    cell.imageView.tintColor = directory ? TweakBoxAccentColor() : UIColor.secondaryLabelColor;
+    cell.imageView.tintColor = directory ? UIColor.labelColor : UIColor.secondaryLabelColor;
     cell.accessoryType = directory ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
     cell.selectionStyle = directory ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
     cell.detailTextLabel.text = directory ? NSLocalizedString(@"点击进入", nil) : NSLocalizedString(@"工程文件", nil);
@@ -525,7 +525,7 @@
     MBProgressHUD *hud = [MBProgressHUD showHUDAddedTo:view animated:YES];
     self.archiveHUD = hud;
     hud.removeFromSuperViewOnHide = YES;
-    // 液态玻璃风格：毛玻璃底、深绿强调色、大圆角，深浅自适应。
+    // 液态玻璃风格：毛玻璃底、蓝色强调色、大圆角，深浅自适应。
     hud.bezelView.style = MBProgressHUDBackgroundStyleBlur;
     hud.bezelView.blurEffectStyle = UIBlurEffectStyleSystemUltraThinMaterial;
     hud.bezelView.layer.cornerRadius = 24;

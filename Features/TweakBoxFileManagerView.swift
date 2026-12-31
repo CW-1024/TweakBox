@@ -534,15 +534,15 @@ struct TweakBoxFileManagerView: View {
         ]
     }
 
-    /// 图标与分色：文件夹深绿、包橙黄、文本蓝、源码紫、图片粉、音视频红、其他灰。
+    /// 图标单色：文件夹与文本黑/深灰，包深灰，图片音视频灰，其他次级灰。
     private func iconStyle(_ item: TweakBoxFileItem) -> (icon: String, color: Color) {
-        if item.isDirectory { return ("folder.fill", TweakBoxTheme.accent) }
-        let package = Color(red: 0.85, green: 0.58, blue: 0.10)
-        let text = Color(red: 0.20, green: 0.45, blue: 0.85)
-        let source = Color(red: 0.52, green: 0.32, blue: 0.85)
-        let image = Color(red: 0.88, green: 0.35, blue: 0.55)
-        let media = Color(red: 0.85, green: 0.30, blue: 0.35)
-        let other = Color(red: 0.45, green: 0.45, blue: 0.48)
+        if item.isDirectory { return ("folder.fill", TweakBoxTheme.iconColor) }
+        let package = Color(.darkGray)
+        let text = Color(.label)
+        let source = Color(.label)
+        let image = Color(.gray)
+        let media = Color(.gray)
+        let other = Color(.secondaryLabel)
         switch item.url.pathExtension.lowercased() {
         case "deb", "ipa", "dylib": return ("shippingbox.fill", package)
         case "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
@@ -559,8 +559,8 @@ struct TweakBoxFileManagerView: View {
         case "txt", "md", "log", "srt": return ("doc.text.fill", text)
         case "json", "xml", "xcstrings", "entitlements": return ("slider.horizontal.3", text)
         case "doc", "docx", "pages", "rtf": return ("doc.richtext.fill", text)
-        case "xls", "xlsx", "numbers", "csv", "tsv": return ("tablecells.fill", Color(red: 0.15, green: 0.60, blue: 0.35))
-        case "ppt", "pptx", "key": return ("rectangle.on.rectangle.angled.fill", Color(red: 0.90, green: 0.45, blue: 0.15))
+        case "xls", "xlsx", "numbers", "csv", "tsv": return ("tablecells.fill", Color(.label))
+        case "ppt", "pptx", "key": return ("rectangle.on.rectangle.angled.fill", Color(.label))
         case "epub": return ("book.fill", text)
         case "ttf", "otf", "woff", "woff2": return ("textformat", other)
         case "cer", "crt", "p12", "pem", "key", "mobileprovision": return ("lock.fill", other)

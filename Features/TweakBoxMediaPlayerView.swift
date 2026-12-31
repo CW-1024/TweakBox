@@ -465,8 +465,8 @@ struct TweakBoxMediaPlayerView: View {
                     .aspectRatio(1, contentMode: .fit)
             } else {
                 ZStack {
-                    LinearGradient(colors: [TweakBoxTheme.accent.opacity(0.85),
-                                            TweakBoxTheme.accent.opacity(0.45)],
+                    LinearGradient(colors: [Color(.darkGray).opacity(0.85),
+                                            Color(.gray).opacity(0.55)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing)
                     Image(systemName: "music.note")
                         .font(.system(size: 84, weight: .light))

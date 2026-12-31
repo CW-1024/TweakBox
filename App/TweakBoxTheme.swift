@@ -10,17 +10,19 @@ public extension String {
     }
 }
 
-/// 全局视觉令牌：深绿强调色、米白底、大圆角卡片，深浅模式自适应。
+/// 全局视觉令牌：蓝色强调色、中性灰底、大圆角卡片，深浅模式自适应。
 public enum TweakBoxTheme {
 
-    /// 深绿强调色。浅色 #175C4C，深色 #5FB8A2。
+    /// 蓝色强调色（选中描边、开关、滑杆）。浅色 #007AFF，深色 #0A84FF。
     public static var accentUIColor: UIColor {
         UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.37, green: 0.72, blue: 0.64, alpha: 1)
-                : UIColor(red: 0.09, green: 0.36, blue: 0.30, alpha: 1)
+                ? UIColor(red: 0.04, green: 0.52, blue: 1.00, alpha: 1)
+                : UIColor(red: 0.00, green: 0.48, blue: 1.00, alpha: 1)
         }
     }
+    /// 图标单色：黑/深灰裸图标，深色模式自动反转。
+    public static var iconColor: Color { Color(.label) }
     public static var accent: Color { Color(accentUIColor) }
 
     /// 白底卡片面，深色模式用次级分组底。
@@ -30,12 +32,12 @@ public enum TweakBoxTheme {
                 ? .secondarySystemGroupedBackground : .white
         })
     }
-    /// 米白页面底，深色模式用系统分组底。
+    /// 中性灰白页面底，深色模式用系统分组底。
     public static var pageBackground: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? .systemGroupedBackground
-                : UIColor(red: 0.95, green: 0.94, blue: 0.92, alpha: 1)
+                : UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 1)
         })
     }
 
@@ -70,33 +72,18 @@ public enum TweakBoxTheme {
     public static let codeFont: Font = .system(size: 13, weight: .regular, design: .monospaced)
     public static let logFont: Font = .system(size: 12, weight: .regular, design: .monospaced)
 
-    /// 文件类型分色：与文件页一致，包橙黄、文本蓝、源码紫、
-    /// 图片粉、音视频红、配置橙、其他灰。
+    /// 文件类型图标单色：黑/深灰弱分层，整体中性灰和谐。
     public static func fileColor(for path: String) -> Color {
         let ext = (path as NSString).pathExtension.lowercased()
-        let name = (path as NSString).lastPathComponent
         switch ext {
         case "deb", "ipa", "dylib", "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2",
              "xz", "txz", "7z", "rar", "cab", "cpio", "pkg", "jar", "dmg", "xcarchive":
-            return Color(red: 0.85, green: 0.58, blue: 0.10)
-        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg":
-            return Color(red: 0.88, green: 0.35, blue: 0.55)
-        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf",
-             "mp4", "mov", "m4v":
-            return Color(red: 0.85, green: 0.30, blue: 0.35)
-        case "m", "mm", "h", "hpp", "swift", "xm", "x", "c", "cpp", "cc", "cxx":
-            return Color(red: 0.52, green: 0.32, blue: 0.85)
-        case "plist", "json", "xml", "xcstrings", "entitlements":
-            return Color(red: 0.20, green: 0.45, blue: 0.85)
-        case "txt", "md", "log", "srt", "csv", "tsv", "doc", "docx", "pages", "rtf", "epub":
-            return Color(red: 0.20, green: 0.45, blue: 0.85)
-        case "xls", "xlsx", "numbers":
-            return Color(red: 0.15, green: 0.60, blue: 0.35)
-        case "ppt", "pptx", "key":
-            return Color(red: 0.90, green: 0.45, blue: 0.15)
+            return Color(.darkGray)
+        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg",
+             "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf", "mp4", "mov", "m4v":
+            return Color(.gray)
         default:
-            if name == "control" || name == "Makefile" { return accent }
-            return Color(red: 0.45, green: 0.45, blue: 0.48)
+            return Color(.label)
         }
     }
 
@@ -128,7 +115,7 @@ public enum TweakBoxTheme {
 
 // MARK: - 液态玻璃
 
-/// 页面背景：灰白底加淡粉、淡绿渐变光晕，毛玻璃卡片透出底色。
+/// 页面背景：中性灰白底加淡灰、淡蓝渐变光晕，毛玻璃卡片透出底色。
 /// 静态渐变，长列表滚动不增加绘制负担。
 public struct TweakBoxGlassBackground: View {
     @Environment(\.colorScheme) private var scheme
@@ -138,8 +125,8 @@ public struct TweakBoxGlassBackground: View {
             TweakBoxTheme.pageBackground
             LinearGradient(
                 colors: scheme == .dark
-                    ? [Color.pink.opacity(0.10), Color.clear, Color.green.opacity(0.10)]
-                    : [Color.pink.opacity(0.14), Color.clear, Color.green.opacity(0.14)],
+                    ? [Color.gray.opacity(0.10), Color.clear, Color.blue.opacity(0.08)]
+                    : [Color.gray.opacity(0.12), Color.clear, Color.blue.opacity(0.10)],
                 startPoint: .topLeading, endPoint: .bottomTrailing)
             LinearGradient(
                 colors: [Color.clear, Color.blue.opacity(scheme == .dark ? 0.06 : 0.08)],
@@ -222,13 +209,13 @@ public extension View {
                     .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
             }
     }
-    /// 开关统一深绿开启色，与液态玻璃行底色协调。
+    /// 开关统一蓝色开启色，与液态玻璃行底色协调。
     func tweakBoxGlassToggle() -> some View { tint(TweakBoxTheme.accent) }
     /// 分段控件玻璃胶囊托底，选中段由系统材质呈现。
     func tweakBoxGlassSegmented() -> some View {
         self.padding(4).tweakBoxGlassCapsule()
     }
-    /// 进度条统一深绿，线性进度置于玻璃胶囊内。
+    /// 进度条统一蓝色，线性进度置于玻璃胶囊内。
     func tweakBoxGlassProgress() -> some View {
         self.tint(TweakBoxTheme.accent)
             .padding(.horizontal, 12)
@@ -415,7 +402,7 @@ public struct TweakBoxEmptyState: View {
         VStack(spacing: 8) {
             Image(systemName: icon)
                 .font(.system(size: 34))
-                .foregroundStyle(TweakBoxTheme.accent.opacity(0.55))
+                .foregroundStyle(TweakBoxTheme.secondaryText.opacity(0.75))
             Text(title.tweakBoxLocalized)
                 .font(TweakBoxTheme.bodyFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -445,7 +432,7 @@ public struct TweakBoxIconBadge: View {
     }
 }
 
-/// 文件/文件夹类型图标：统一玻璃底块加类型色图标，
+/// 文件/文件夹类型图标：统一单色玻璃底块加单色图标，
 /// 文件页、文件夹选择、编辑器文件列表、构建结果共用，全系统同效果。
 public struct TweakBoxGlassFileIcon: View {
     let icon: String
@@ -454,11 +441,11 @@ public struct TweakBoxGlassFileIcon: View {
     public init(icon: String, color: Color, size: CGFloat = TweakBoxTheme.fileIconBox) {
         self.icon = icon; self.color = color; self.size = size
     }
-    /// 按路径分类（文件）；文件夹传 isDirectory 用深绿 folder.fill。
+    /// 按路径分类（文件）；文件夹传 isDirectory 用单色 folder.fill。
     public init(path: String, isDirectory: Bool = false,
                 size: CGFloat = TweakBoxTheme.fileIconBox) {
         self.icon = isDirectory ? "folder.fill" : TweakBoxTheme.fileSymbol(for: path)
-        self.color = isDirectory ? TweakBoxTheme.accent : TweakBoxTheme.fileColor(for: path)
+        self.color = isDirectory ? TweakBoxTheme.iconColor : TweakBoxTheme.fileColor(for: path)
         self.size = size
     }
     public var body: some View {
@@ -469,7 +456,7 @@ public struct TweakBoxGlassFileIcon: View {
             .background {
                 let shape = RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
                 shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(color.opacity(0.14)))
+                    .overlay(shape.fill(Color.primary.opacity(0.06)))
                     .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
             }
     }
@@ -521,7 +508,7 @@ public extension TweakBoxTheme {
         bar.scrollEdgeAppearance = appearance
         bar.compactAppearance = appearance
         bar.tintColor = accentUIColor
-        // 剩余 UIKit 控件统一：开关/分段/进度/滑杆深绿，工具栏毛玻璃，
+        // 剩余 UIKit 控件统一：开关/分段/进度/滑杆蓝色，工具栏毛玻璃，
         // 覆盖 UIKit 托管页与键盘附件栏，全系统同效果。
         UISwitch.appearance().onTintColor = accentUIColor
         let segmented = UISegmentedControl.appearance()

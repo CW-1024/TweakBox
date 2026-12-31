@@ -210,7 +210,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
                                          selector:@selector(cancelTapped)];
             [buttons addArrangedSubview:cancel];
         }
-        UIColor *accent = [UIColor colorWithRed:0.09 green:0.36 blue:0.30 alpha:1];
+        UIColor *accent = [UIColor colorWithRed:0.00 green:0.48 blue:1.00 alpha:1];
         UIButton *confirm = [self dialogButton:self.confirmTitle ?: NSLocalizedString(@"好", nil)
                                     background:self.destructive ? UIColor.systemRedColor : accent
                                          color:UIColor.whiteColor

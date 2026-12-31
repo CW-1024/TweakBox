@@ -142,7 +142,7 @@ struct TweakBoxFloatingTabBar: View {
                             .font(.system(size: 11, weight: .medium))
                     }
                     .foregroundStyle(selection == tab
-                                     ? TweakBoxTheme.accent
+                                     ? TweakBoxTheme.primaryText
                                      : Color(.secondaryLabel))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
@@ -162,7 +162,7 @@ struct TweakBoxFloatingTabBar: View {
         .background {
             // 淡渐变透色垫在玻璃材质下面，透过毛玻璃显出来。
             LinearGradient(
-                colors: [Color.green.opacity(0.16), Color.pink.opacity(0.12),
+                colors: [Color.gray.opacity(0.14), Color.blue.opacity(0.10),
                          Color.blue.opacity(0.12)],
                 startPoint: .leading, endPoint: .trailing)
             .clipShape(Capsule())
