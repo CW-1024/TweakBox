@@ -4,19 +4,17 @@ import SwiftUI
 // MARK: - 限高滚动区
 
 /// 内容按实际高度显示，超过上限才在限高内滚动。
-/// 直接给 ScrollView 加 maxHeight 会让它始终撑满上限，
-/// 短消息、少项菜单也会留一大片空白。
+/// 浮层父容器会提出整屏高度，只加 maxHeight 时滚动区
+/// 会撑满上限，短消息、少项菜单上下留一大片空白；
+/// fixedSize 让它先按内容理想高度收紧，再由上限截断滚动。
 private struct TweakBoxCappedScroll<Content: View>: View {
     let maxHeight: CGFloat
     @ViewBuilder let content: () -> Content
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            content()
-            ScrollView { content() }
-                .scrollIndicators(.visible)
-                .frame(height: maxHeight)
-        }
-        .frame(maxHeight: maxHeight)
+        ScrollView { content() }
+            .scrollIndicators(.visible)
+            .frame(maxHeight: maxHeight)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
