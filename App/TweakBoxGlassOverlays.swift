@@ -340,19 +340,39 @@ public struct TweakBoxGlassMenuItem: Identifiable {
     }
 }
 
-/// 菜单吸附位置：长按菜单从底部弹出；顶栏按钮的菜单吸附在
-/// 按钮下方对应一侧展开，不再占满整宽从底部升起。
-public enum TweakBoxGlassMenuAnchor {
-    case bottom, topLeading, topTrailing
-    var isAnchored: Bool { self != .bottom }
+/// 长按菜单吸附侧：吸附在屏幕底部左侧或右侧（底栏上方），
+/// 在设置主界面的界面设置分组里选择，默认右侧，切换即时生效。
+public enum TweakBoxLongPressMenuSide: String, CaseIterable, Identifiable {
+    case left, right
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .left: return "左侧"
+        case .right: return "右侧"
+        }
+    }
+    public var icon: String {
+        switch self {
+        case .left: return "sidebar.left"
+        case .right: return "sidebar.right"
+        }
+    }
 }
 
-/// 自绘菜单卡：大圆角毛玻璃、图标文字行、分隔线，全系统同效果。
+/// 菜单吸附位置：长按菜单吸附在屏幕底部一侧（左右在设置里选）；
+/// 顶栏按钮的菜单吸附在按钮下方对应一侧展开，
+/// 都不再占满整宽从底部升起。
+public enum TweakBoxGlassMenuAnchor {
+    case bottom, topLeading, topTrailing
+}
+
+/// 自绘菜单卡：窄卡毛玻璃、无把手，标题作左上小分组字
+/// （长按菜单的副标题紧随其下），每行独立浅灰胶囊底，
 /// 行首图标用与设置行相同的圆角描边底块（菜单卡较窄，
-/// 底块小一档），危险项图标随文字红色。
-/// 长列表在卡内滚动，点行先关菜单再执行动作。
-/// 吸附式（顶栏按钮）更窄：无把手，标题作左上小分组字，
-/// 每行独立胶囊底，与吸附在按钮下方的下拉菜单同一效果。
+/// 底块小一档），选中/按压加深，危险项图标随文字红色。
+/// 长按菜单与顶栏吸附菜单同一样式；长列表在卡内滚动，
+/// 点行先关菜单再执行动作。
 public struct TweakBoxGlassMenuCard: View {
     let title: String
     var subtitle: String = ""
@@ -360,61 +380,43 @@ public struct TweakBoxGlassMenuCard: View {
     let onDismiss: () -> Void
     /// 行区最大高度，由浮层按可用空间传入。
     var maxHeight: CGFloat = 400
-    var anchored = false
     @Environment(\.colorScheme) private var scheme
     public init(title: String, subtitle: String = "",
                 items: [TweakBoxGlassMenuItem], maxHeight: CGFloat = 400,
-                anchored: Bool = false,
                 onDismiss: @escaping () -> Void) {
         self.title = title; self.subtitle = subtitle
-        self.items = items; self.maxHeight = maxHeight; self.anchored = anchored
+        self.items = items; self.maxHeight = maxHeight
         self.onDismiss = onDismiss
     }
     public var body: some View {
         VStack(spacing: 0) {
-            if anchored {
-                // 吸附式标题只作小分组字靠左，不占居中标题高度。
-                if !title.isEmpty {
-                    Text(title.tweakBoxLocalized)
-                        .font(TweakBoxTheme.captionFont)
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 20)
-                        .padding(.top, 12).padding(.bottom, 2)
-                }
-            } else {
-                Capsule().fill(Color.primary.opacity(0.22))
-                    .frame(width: 40, height: 5)
-                    .padding(.top, 10).padding(.bottom, 6)
-                if !title.isEmpty {
-                    VStack(spacing: 2) {
+            if !title.isEmpty || !subtitle.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    if !title.isEmpty {
                         Text(title.tweakBoxLocalized)
-                            .font(TweakBoxTheme.titleFont)
-                            .foregroundStyle(TweakBoxTheme.primaryText)
+                            .font(TweakBoxTheme.captionFont)
+                            .foregroundStyle(TweakBoxTheme.secondaryText)
                             .lineLimit(1)
-                        if !subtitle.isEmpty {
-                            Text(subtitle.tweakBoxLocalized)
-                                .font(TweakBoxTheme.secondaryFont)
-                                .foregroundStyle(TweakBoxTheme.secondaryText)
-                                .lineLimit(1)
-                        }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 18).padding(.vertical, 6)
+                    if !subtitle.isEmpty {
+                        Text(subtitle.tweakBoxLocalized)
+                            .font(TweakBoxTheme.captionFont)
+                            .foregroundStyle(TweakBoxTheme.secondaryText)
+                            .lineLimit(1)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 12).padding(.bottom, 2)
             }
             // 少项菜单按行数实际高度显示，不留空白；
             // 多项时限高滚动，滚动条提示还有更多项（如底部删除）。
             TweakBoxCappedScroll(maxHeight: maxHeight) {
-                VStack(spacing: anchored ? 6 : 0) {
+                VStack(spacing: 6) {
                     ForEach(items) { item in
                         if item.separatorBefore {
                             Divider()
-                                // 底部菜单分隔线与文字左缘对齐
-                                // （行内边距加底块加间距）。
-                                .padding(.leading, anchored ? 20 : 66)
-                                .padding(.trailing, anchored ? 20 : 0)
+                                .padding(.horizontal, 20)
                                 .padding(.vertical, 3)
                         }
                         Button {
@@ -434,28 +436,26 @@ public struct TweakBoxGlassMenuCard: View {
                                                 : TweakBoxTheme.bodyFont)
                             .foregroundStyle(item.destructive ? Color.red
                                              : TweakBoxTheme.primaryText)
-                            .padding(.horizontal, anchored ? 20 : 16)
-                            // 行高只比底块多留几 pt，十项吸附菜单
+                            .padding(.horizontal, 20)
+                            // 行高只比底块多留几 pt，十项菜单
                             // 仍一屏放完，底部删除不被裁。
-                            .frame(height: anchored ? 48 : 50)
+                            .frame(height: 48)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(TweakBoxGlassMenuRowStyle(
-                            // 吸附式每行常驻浅灰胶囊底，选中再加深一档；
-                            // 底部菜单只有选中/按压才显底。
-                            baseOpacity: anchored
-                                ? (scheme == .dark ? 0.10 : 0.07) : 0,
+                            // 每行常驻浅灰胶囊底，选中再加深一档。
+                            baseOpacity: scheme == .dark ? 0.10 : 0.07,
                             selectedOpacity: item.selected
                                 ? TweakBoxTheme.selectionFillOpacity(
                                     dark: scheme == .dark) : 0,
-                            inset: anchored ? 10 : 8))
+                            inset: 10))
                     }
                 }
-                .padding(.vertical, anchored ? 10 : 6)
+                .padding(.vertical, 10)
             }
         }
-        // 吸附式收窄到下拉菜单宽度，不再接近整屏宽。
-        .frame(maxWidth: anchored ? 260 : 430)
+        // 收窄到吸附下拉菜单宽度，不再接近整屏宽。
+        .frame(maxWidth: 260)
         .background {
             let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
                                          style: .continuous)
@@ -469,7 +469,7 @@ public struct TweakBoxGlassMenuCard: View {
     }
 }
 
-/// 菜单行底色：常驻底（吸附式胶囊行）/ 选中底 / 按压加深，
+/// 菜单行底色：常驻胶囊底 / 选中底 / 按压加深，
 /// 三档同一灰透色圆角底，自绘反馈。
 private struct TweakBoxGlassMenuRowStyle: ButtonStyle {
     var baseOpacity: Double = 0
@@ -486,62 +486,97 @@ private struct TweakBoxGlassMenuRowStyle: ButtonStyle {
     }
 }
 
+/// 玻璃菜单浮层：按吸附位置摆放菜单卡，长按菜单的左右侧
+/// 读设置持久化值，切换后下一次长按即按新侧吸附。
+private struct TweakBoxGlassMenuOverlay: ViewModifier {
+    @Binding var isPresented: Bool
+    let title: String
+    var subtitle: String = ""
+    var aboveTabBar: Bool = true
+    var anchor: TweakBoxGlassMenuAnchor = .bottom
+    let items: [TweakBoxGlassMenuItem]
+    @AppStorage("TweakBoxLongPressMenuSide")
+    private var sideRaw = TweakBoxLongPressMenuSide.right.rawValue
+
+    private var side: TweakBoxLongPressMenuSide {
+        TweakBoxLongPressMenuSide(rawValue: sideRaw) ?? .right
+    }
+    private var alignment: Alignment {
+        switch anchor {
+        case .bottom: return side == .left ? .bottomLeading : .bottomTrailing
+        case .topLeading: return .topLeading
+        case .topTrailing: return .topTrailing
+        }
+    }
+    private var scaleAnchor: UnitPoint {
+        switch anchor {
+        case .bottom: return side == .left ? .bottomLeading : .bottomTrailing
+        case .topLeading: return .topLeading
+        case .topTrailing: return .topTrailing
+        }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isPresented {
+                    GeometryReader { geometry in
+                        ZStack(alignment: alignment) {
+                            Color.black.opacity(0.12)
+                                .ignoresSafeArea()
+                                .onTapGesture { isPresented = false }
+                            TweakBoxGlassMenuCard(
+                                title: title, subtitle: subtitle, items: items,
+                                maxHeight: maxHeight(in: geometry.size.height)) {
+                                isPresented = false
+                            }
+                            .padding(.top, anchor == .bottom ? 0 : 8)
+                            .padding(.bottom, anchor == .bottom
+                                     ? aboveTabBar
+                                     ? TweakBoxTheme.tabBarClearance + 2 : 18
+                                     : 0)
+                            .transition(.scale(scale: 0.92, anchor: scaleAnchor)
+                                .combined(with: .opacity))
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity,
+                               alignment: alignment)
+                    }
+                    .tweakBoxTrackOverlay(resignKeyboard: true)
+                    .zIndex(10)
+                    .onDisappear { TweakBoxLongPressSuppressor.clear() }
+                }
+            }
+            .animation(TweakBoxTheme.glassSpring, value: isPresented)
+    }
+
+    /// 行区限高：顶栏菜单最多 600、底部吸附菜单最多 560，
+    /// 小屏按可用高度收紧，卡内滚动、底部删除不被裁。
+    private func maxHeight(in height: CGFloat) -> CGFloat {
+        let clearance = aboveTabBar ? TweakBoxTheme.tabBarClearance : 0
+        return anchor == .bottom
+            ? min(560, max(192, height - clearance - 110))
+            : min(600, max(192, height - clearance - 24))
+    }
+}
+
 public extension View {
     /// 自绘玻璃菜单浮层：淡遮罩点外关闭，与弹窗、通知 HUD
     /// 同一套毛玻璃风格，全系统同效果。
-    /// anchor 为 bottom 时卡片从底部弹出（长按菜单）；
+    /// anchor 为 bottom 时卡片吸附在屏幕底部一侧（长按菜单，
+    /// 左右在设置里选、默认右侧），从吸附角缩放淡入；
     /// aboveTabBar 时排在固定悬浮底栏上方（底栏不躲开），
     /// 全屏页没有底栏则贴安全区底部。
     /// anchor 为 topLeading / topTrailing 时卡片吸附在顶栏
-    /// 对应按钮下方展开（顶栏菜单），更窄、遮罩更淡，
-    /// 从按钮一角缩放淡入，不再整宽从底部升起。
+    /// 对应按钮下方展开（顶栏菜单），位置不变。
     /// 不忽略底部安全区：忽略后浮层整体下移，
     /// 卡片底部会被推出屏幕、最后一项被裁切。
     func tweakBoxGlassMenu(isPresented: Binding<Bool>, title: String,
                            subtitle: String = "", aboveTabBar: Bool = true,
                            anchor: TweakBoxGlassMenuAnchor = .bottom,
                            items: [TweakBoxGlassMenuItem]) -> some View {
-        overlay {
-            if isPresented.wrappedValue {
-                GeometryReader { geometry in
-                    let alignment: Alignment = switch anchor {
-                    case .bottom: .bottom
-                    case .topLeading: .topLeading
-                    case .topTrailing: .topTrailing
-                    }
-                    ZStack(alignment: alignment) {
-                        Color.black.opacity(anchor.isAnchored ? 0.12 : 0.22)
-                            .ignoresSafeArea()
-                            .onTapGesture { isPresented.wrappedValue = false }
-                        TweakBoxGlassMenuCard(
-                            title: title, subtitle: subtitle, items: items,
-                            maxHeight: min(anchor.isAnchored ? 600 : 560,
-                                           max(192, geometry.size.height
-                                - (aboveTabBar ? TweakBoxTheme.tabBarClearance : 0)
-                                - (anchor.isAnchored ? 24 : 150))),
-                            anchored: anchor.isAnchored) {
-                            isPresented.wrappedValue = false
-                        }
-                        .padding(.top, anchor.isAnchored ? 8 : 0)
-                        .padding(.bottom, anchor.isAnchored ? 0
-                                 : aboveTabBar
-                                 ? TweakBoxTheme.tabBarClearance + 2 : 18)
-                        .transition(anchor.isAnchored
-                            ? .scale(scale: 0.92,
-                                     anchor: anchor == .topLeading
-                                         ? .topLeading : .topTrailing)
-                                .combined(with: .opacity)
-                            : .move(edge: .bottom).combined(with: .opacity))
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity,
-                           alignment: alignment)
-                }
-                .tweakBoxTrackOverlay(resignKeyboard: true)
-                .zIndex(10)
-                .onDisappear { TweakBoxLongPressSuppressor.clear() }
-            }
-        }
-        .animation(TweakBoxTheme.glassSpring, value: isPresented.wrappedValue)
+        modifier(TweakBoxGlassMenuOverlay(
+            isPresented: isPresented, title: title, subtitle: subtitle,
+            aboveTabBar: aboveTabBar, anchor: anchor, items: items))
     }
 
     /// 自绘长按触发：与点按/导航并行识别，长按震动后弹出自绘菜单，

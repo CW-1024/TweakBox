@@ -300,7 +300,6 @@ struct TweakBoxEditorView: View {
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                         }
                         Spacer()
-                        TweakBoxChevron()
                     }
                     .tweakBoxGlassRow()
                     .tweakBoxListRow(vertical: 5)
@@ -381,7 +380,7 @@ struct TweakBoxEditorView: View {
         let values = try? file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
         let size = ByteCountFormatter.string(fromByteCount: Int64(values?.fileSize ?? 0),
                                              countStyle: .file)
-        return "\(size) · \(TweakBoxProjectRow.savedLabel(values?.contentModificationDate ?? Date()))"
+        return "\(size) · \(TweakBoxProjectRow.savedLabel(values?.contentModificationDate ?? .distantPast))"
     }
 
     /// 把文件载入编辑区；二进制拦截：扩展名、NUL 字节、可打印比例任一命中

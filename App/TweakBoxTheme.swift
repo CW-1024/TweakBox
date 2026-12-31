@@ -169,6 +169,12 @@ public extension View {
 
 /// 本地化：中文原文作键，Localizable.xcstrings 提供英文，
 /// 语言在设置里选择（默认跟随系统，也可手动切换中文 / English）。
+public extension Date {
+    /// 解压/导入文件修改时间可能是纪元 0（或缺失占位），
+    /// 显示时按未知时间处理，不显示 1979 年。
+    var tweakBoxHasKnownTime: Bool { timeIntervalSince1970 > 86400 }
+}
+
 public extension String {
     var tweakBoxLocalized: String { TweakBoxLocalizedString(self) }
     func tweakBoxFormat(_ args: CVarArg...) -> String {

@@ -394,6 +394,7 @@ struct TweakBoxBuildResultsView: View {
     }
 
     private static func dateString(_ date: Date) -> String {
+        guard date.tweakBoxHasKnownTime else { return "未知时间".tweakBoxLocalized }
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm:ss"
         return f.string(from: date)

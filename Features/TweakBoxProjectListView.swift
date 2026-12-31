@@ -284,8 +284,7 @@ struct TweakBoxProjectRow: View {
 
     /// 保存时间标签： 刚刚 / n 分钟前 / n 小时前 / MM-dd HH:mm.
     static func savedLabel(_ date: Date) -> String {
-        // 解压出的文件修改时间可能是纪元 0，显示未知而不是 1979 年。
-        guard date.timeIntervalSince1970 > 86400 else { return "未知时间".tweakBoxLocalized }
+        guard date.tweakBoxHasKnownTime else { return "未知时间".tweakBoxLocalized }
         let age = Date().timeIntervalSince(date)
         if age < 0 { return Self.dateString(date, withYear: false) }
         if age < 60 { return "刚刚".tweakBoxLocalized }

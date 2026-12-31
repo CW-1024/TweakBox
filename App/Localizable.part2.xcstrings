@@ -1,34 +1,18 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "可直接选择当前文件夹。": {
+    "右侧": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can select the current folder directly."
+            "value": "Right"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可直接选择当前文件夹。"
-          }
-        }
-      }
-    },
-    "可重新生成": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can Be Regenerated"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可重新生成"
+            "value": "右侧"
           }
         }
       }
@@ -1229,6 +1213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "工程目录数量超出限制"
+          }
+        }
+      }
+    },
+    "左侧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左侧"
           }
         }
       }
@@ -4157,6 +4157,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建失败"
+          }
+        }
+      }
+    },
+    "构建失败，请查看日志和报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the log and report."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看日志和报告"
+          }
+        }
+      }
+    },
+    "构建失败，请查看构建日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志"
           }
         }
       }

@@ -229,8 +229,10 @@ struct TweakBoxFilePropertiesView: View {
                                     countStyle: .file))
                 }
                 propertyRow(icon: "calendar", title: "修改日期",
-                            value: (freshModified ?? item.modified)
-                                .formatted(date: .long, time: .shortened))
+                            value: (freshModified ?? item.modified).tweakBoxHasKnownTime
+                                ? (freshModified ?? item.modified)
+                                    .formatted(date: .long, time: .shortened)
+                                : "未知时间".tweakBoxLocalized)
                 HStack(spacing: TweakBoxTheme.rowSpacing) {
                     TweakBoxIconBadge("link")
                     VStack(alignment: .leading, spacing: 4) {

@@ -817,7 +817,9 @@ struct TweakBoxFileManagerView: View {
         guard item.detailsLoaded else {
             return item.isDirectory ? "文件夹".tweakBoxLocalized : "计算中…".tweakBoxLocalized
         }
-        let date = item.modified.formatted(date: .numeric, time: .shortened)
+        let date = item.modified.tweakBoxHasKnownTime
+            ? item.modified.formatted(date: .numeric, time: .shortened)
+            : "未知时间".tweakBoxLocalized
         if item.isBundleDirectory { return "%@ · 应用包".tweakBoxFormat(date) }
         if item.isDirectory {
             return "\(date) · " + "%@ 项".tweakBoxFormat("\(item.itemCount ?? 0)")

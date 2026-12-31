@@ -91,7 +91,7 @@ enum TweakBoxTab: Hashable, CaseIterable {
 
 /// 设置子页目的地：值式导航，点当前 Tab 清 path 回主设置页。
 enum TweakBoxSettingsDestination: Hashable {
-    case buildPreferences, storage, appearance, language
+    case buildPreferences, storage
 }
 
 // MARK: - App 入口
@@ -147,12 +147,6 @@ struct TweakBoxApp: App {
                                     .tweakBoxGlassNavigationBar()
                                     .navigationTitle("存储空间")
                                     .navigationBarTitleDisplayMode(.inline)
-                            case .appearance:
-                                TweakBoxAppearanceSettingsView()
-                                    .tweakBoxTabBarInset()
-                            case .language:
-                                TweakBoxLanguageSettingsView()
-                                    .tweakBoxTabBarInset()
                             }
                         }
                 }
@@ -293,7 +287,8 @@ struct TweakBoxFloatingTabBar: View {
 
 // MARK: - 设置
 
-/// 设置页：插件开发、编辑器、通用、数据与存储四组。
+/// 设置页：插件开发、编辑器、界面设置、语言、通用、
+/// 数据与存储六组，界面与语言选项直接在主界面分组里选。
 struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
@@ -307,6 +302,8 @@ struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
     @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
     @AppStorage("TweakBoxShowHiddenFiles") private var showHiddenFiles = false
+    @AppStorage("TweakBoxLongPressMenuSide")
+    private var menuSideRaw = TweakBoxLongPressMenuSide.right.rawValue
 
     var body: some View {
         ScrollView {
@@ -378,19 +375,37 @@ struct TweakBoxSettingsView: View {
                     }
                     .padding(.trailing, 6)
                 }
+                group("界面设置") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        tileLabel("外观")
+                        tileRow(TweakBoxAppearance.allCases.map { option in
+                            TileOption(id: option.id, icon: option.icon,
+                                       title: option.title,
+                                       selected: appearanceRaw == option.rawValue) {
+                                appearanceRaw = option.rawValue
+                            }
+                        })
+                        tileLabel("长按菜单位置")
+                        tileRow(TweakBoxLongPressMenuSide.allCases.map { option in
+                            TileOption(id: option.id, icon: option.icon,
+                                       title: option.title,
+                                       selected: menuSideRaw == option.rawValue) {
+                                menuSideRaw = option.rawValue
+                            }
+                        })
+                    }
+                }
+                group("语言") {
+                    tileRow(TweakBoxLanguageOption.allCases.map { option in
+                        TileOption(id: option.id, icon: option.icon,
+                                   title: option.title,
+                                   selected: languageRaw == option.rawValue) {
+                            languageRaw = option.rawValue
+                            TweakBoxSetLanguage(option.rawValue)
+                        }
+                    })
+                }
                 group("通用") {
-                    NavigationLink(value: TweakBoxSettingsDestination.appearance) {
-                        row(icon: "paintpalette", title: "界面设置",
-                            subtitle: TweakBoxAppearance(rawValue: appearanceRaw)?.title ?? "跟随系统",
-                            chevron: true)
-                    }
-                    TweakBoxGlassDivider()
-                    NavigationLink(value: TweakBoxSettingsDestination.language) {
-                        row(icon: "globe", title: "语言",
-                            subtitle: TweakBoxLanguageOption(rawValue: languageRaw)?.title ?? "跟随系统",
-                            chevron: true)
-                    }
-                    TweakBoxGlassDivider()
                     toggleRow(icon: "waveform", title: "触感反馈",
                               subtitle: "点按、长按与任务完成时震动", isOn: $haptics)
                     TweakBoxGlassDivider()
@@ -421,6 +436,40 @@ struct TweakBoxSettingsView: View {
         }
     }
 
+    /// 设置分组里的单选瓷砖一项：图标加文字，选中灰底。
+    private struct TileOption: Identifiable {
+        let id: String
+        let icon: String
+        let title: String
+        let selected: Bool
+        let action: () -> Void
+    }
+
+    /// 横向平铺单选瓷砖，点选即时生效并轻震一次。
+    private func tileRow(_ options: [TileOption]) -> some View {
+        HStack(spacing: 10) {
+            ForEach(options) { option in
+                Button {
+                    TweakBoxHaptics.selection()
+                    option.action()
+                } label: {
+                    TweakBoxOptionTile(icon: option.icon,
+                                       title: option.title.tweakBoxLocalized,
+                                       selected: option.selected)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// 组卡内瓷砖上方的小分组字。
+    private func tileLabel(_ title: String) -> some View {
+        Text(title.tweakBoxLocalized)
+            .font(TweakBoxTheme.captionFont)
+            .foregroundStyle(TweakBoxTheme.secondaryText)
+            .padding(.leading, 6)
+    }
+
     private func toggleRow(icon: String, title: String, subtitle: String,
                            isOn: Binding<Bool>) -> some View {
         HStack(spacing: TweakBoxTheme.rowSpacing) {
@@ -443,81 +492,6 @@ struct TweakBoxSettingsView: View {
 
     private func row(icon: String, title: String, subtitle: String, chevron: Bool) -> some View {
         TweakBoxSettingsRow(icon: icon, title: title, subtitle: subtitle, chevron: chevron)
-    }
-}
-
-/// 单选子页：分组小标题加大圆角玻璃组卡，选项横向平铺瓷砖，
-/// 图标在上文字在下，选中底栏同档灰底，全系统同效果。
-private struct TweakBoxOptionListView: View {
-    struct Option: Identifiable {
-        let id: String
-        let icon: String
-        let title: String
-        let selected: Bool
-        let action: () -> Void
-    }
-    let groupTitle: String
-    let options: [Option]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                TweakBoxSectionTitle(groupTitle)
-                TweakBoxGlassGroupCard {
-                    HStack(spacing: 10) {
-                        ForEach(options) { option in
-                            Button {
-                                TweakBoxHaptics.selection()
-                                option.action()
-                            } label: {
-                                TweakBoxOptionTile(icon: option.icon, title: option.title,
-                                                   selected: option.selected)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.vertical, 10)
-            .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
-            .frame(maxWidth: .infinity)
-        }
-        .background(TweakBoxGlassBackground())
-        .navigationBarTitleDisplayMode(.inline)
-        .tweakBoxGlassNavigationBar()
-    }
-}
-
-/// 界面设置子页：跟随系统 / 浅色模式 / 深色模式。
-struct TweakBoxAppearanceSettingsView: View {
-    @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
-
-    var body: some View {
-        TweakBoxOptionListView(groupTitle: "外观", options: TweakBoxAppearance.allCases.map { option in
-            .init(id: option.id, icon: option.icon,
-                  title: option.title.tweakBoxLocalized,
-                  selected: appearanceRaw == option.rawValue) {
-                appearanceRaw = option.rawValue
-            }
-        })
-        .navigationTitle("界面设置")
-    }
-}
-
-/// 语言子页：跟随系统 / 中文 / English，横向三瓷砖，切换即时生效。
-struct TweakBoxLanguageSettingsView: View {
-    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
-
-    var body: some View {
-        TweakBoxOptionListView(groupTitle: "语言", options: TweakBoxLanguageOption.allCases.map { option in
-            .init(id: option.id, icon: option.icon, title: option.title.tweakBoxLocalized,
-                  selected: languageRaw == option.rawValue) {
-                languageRaw = option.rawValue
-                TweakBoxSetLanguage(option.rawValue)
-            }
-        })
-        .navigationTitle("语言")
     }
 }
 
