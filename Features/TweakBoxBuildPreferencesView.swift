@@ -53,7 +53,6 @@ struct TweakBoxBuildPreferencesView: View {
                 .fullScreenCover(isPresented: $showCxxPicker) { cxxPicker }
                 .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
                 .toolbar { keyboardToolbar }
-                .toolbarBackground(.hidden, for: .keyboard)
                 .onChange(of: focusedPattern) { new in
                     // 失焦时去掉首尾空白并保存；聚焦时滚动到输入框，避免键盘遮挡。
                     if new == nil { trimPattern(.deb); trimPattern(.dylib) }
