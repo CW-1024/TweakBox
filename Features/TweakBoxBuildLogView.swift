@@ -140,8 +140,6 @@ struct TweakBoxLogView: View {
         }
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
-        .navigationTitle("构建日志")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
@@ -153,7 +151,7 @@ struct TweakBoxLogView: View {
             }
         }
         .tweakBoxMessageDialog(title: "已复制", message: "", isPresented: $showCopied)
-        .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "构建日志", aboveTabBar: false,
+        .tweakBoxGlassMenu(isPresented: $showActionsMenu, aboveTabBar: false,
                           anchor: .topTrailing, items: [
             TweakBoxGlassMenuItem("复制全部日志", icon: "doc.on.doc") {
                 UIPasteboard.general.string = displayedText
@@ -256,8 +254,6 @@ struct TweakBoxDiagnosticsView: View {
         }
         .listStyle(.plain)
         .tweakBoxPageStyle()
-        .navigationTitle("构建诊断")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
@@ -324,8 +320,6 @@ struct TweakBoxBuildResultsView: View {
         }
         .listStyle(.plain)
         .tweakBoxPageStyle()
-        .navigationTitle("构建结果")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
@@ -342,10 +336,6 @@ struct TweakBoxBuildResultsView: View {
         .sheet(item: $shareItems) { items in TweakBoxShareSheet(items: items.items) }
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
-            title: menuFile?.name ?? "",
-            subtitle: menuFile.map {
-                "\(Self.dateString($0.date)) · \($0.bytes.tweakBoxFileSize)"
-            } ?? "",
             aboveTabBar: false,
             items: menuFile.map { file in
                 [
@@ -370,8 +360,6 @@ struct TweakBoxBuildResultsView: View {
                 }
                 .background(TweakBoxGlassBackground())
                 .tweakBoxGlassNavigationBar()
-                .navigationTitle(preview.title)
-                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("完成") { self.preview = nil }.tweakBoxGlassBarTextButton(prominent: true)

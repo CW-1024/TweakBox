@@ -198,8 +198,6 @@ struct TweakBoxPlistEditorView: View {
             }
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
-            .navigationTitle(item.name)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭") {
@@ -384,7 +382,7 @@ struct TweakBoxPlistRow: View {
         }
         if let onDelete {
             items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                               separatorBefore: true) { onDelete() })
+                                               groupBreak: true) { onDelete() })
         }
         return items
     }
@@ -463,8 +461,8 @@ struct TweakBoxPlistRow: View {
             }
         }
         // 菜单与编辑页只挂本行，不挂含子树的 Group，避免子行重复呈现。
-        .tweakBoxGlassMenu(isPresented: $showMenu, title: label,
-                           subtitle: node.preview, aboveTabBar: false, items: menuItems)
+        .tweakBoxGlassMenu(isPresented: $showMenu,
+                           aboveTabBar: false, items: menuItems)
         .fullScreenCover(isPresented: $editing) {
             TweakBoxPlistNodeEditor(label: label, node: node, onRename: onRename,
                                  existingKeys: existingKeys, onDelete: onDelete,
@@ -504,8 +502,6 @@ struct TweakBoxPlistNodeEditor: View {
                 if onDelete != nil { deleteSection }
             }
             .tweakBoxPageStyle()
-            .navigationTitle(label)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
@@ -515,7 +511,7 @@ struct TweakBoxPlistNodeEditor: View {
                 }
             }
             .tweakBoxMessageDialog(title: "提示", message: $message)
-            .tweakBoxGlassMenu(isPresented: $showKindMenu, title: "类型",
+            .tweakBoxGlassMenu(isPresented: $showKindMenu,
                                aboveTabBar: false, items: kindMenuItems)
             .onAppear { load() }
             .onChange(of: kind) { newKind in adaptValue(to: newKind) }

@@ -132,8 +132,6 @@ struct TweakBoxProjectSettingsView: View {
             }
         }
         .tweakBoxPageStyle()
-        .navigationTitle("项目设置")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()

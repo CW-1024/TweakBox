@@ -64,7 +64,7 @@ struct TweakBoxProjectListView: View {
         .listStyle(.plain)
         .background(TweakBoxGlassBackground())
         .scrollContentBackground(.hidden)
-        .tweakBoxRootTitle("项目")
+        .tweakBoxGlassNavigationBar()
         .safeAreaInset(edge: .top) {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
@@ -144,10 +144,8 @@ struct TweakBoxProjectListView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in reload() }
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuProject != nil }, set: { if !$0 { menuProject = nil } }),
-            title: menuProject?.name ?? "",
-            subtitle: menuProject.map { TweakBoxProjectRow.subtitle(for: $0) } ?? "",
             items: menuProject.map { projectMenuItems($0) } ?? [])
-        .tweakBoxGlassMenu(isPresented: $showListMenu, title: "项目",
+        .tweakBoxGlassMenu(isPresented: $showListMenu,
                           anchor: .topLeading, items: [
             TweakBoxGlassMenuItem("全部项目", icon: "list.bullet") {
                 path.append(TweakBoxProjectDestination.allProjects)
@@ -156,7 +154,7 @@ struct TweakBoxProjectListView: View {
                 path.append(TweakBoxProjectDestination.trash)
             },
         ])
-        .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建项目",
+        .tweakBoxGlassMenu(isPresented: $showCreateMenu,
                           anchor: .topTrailing, items: [
             TweakBoxGlassMenuItem("创建项目", icon: "plus.square") { showCreate = true },
             TweakBoxGlassMenuItem("系统文件", icon: "doc.badge.plus") {
@@ -212,7 +210,7 @@ private enum TweakBoxProjectMenu {
             TweakBoxGlassMenuItem("编辑", icon: "pencil", action: rename),
             TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up", action: share),
             TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                  separatorBefore: true, action: delete),
+                                  groupBreak: true, action: delete),
         ]
     }
 
@@ -361,8 +359,6 @@ struct TweakBoxAllProjectsView: View {
         }
         .listStyle(.plain)
         .tweakBoxPageStyle()
-        .navigationTitle("全部项目（%@）".tweakBoxFormat("\(projects.count)"))
-        .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top) {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
@@ -445,8 +441,6 @@ struct TweakBoxAllProjectsView: View {
         .onAppear(perform: reload)
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuProject != nil }, set: { if !$0 { menuProject = nil } }),
-            title: menuProject?.name ?? "",
-            subtitle: menuProject.map { TweakBoxProjectRow.subtitle(for: $0) } ?? "",
             items: menuProject.map { project in
                 TweakBoxProjectMenu.items(
                     open: { path.append(TweakBoxProjectDestination.workspace(project)) },
@@ -500,8 +494,6 @@ struct TweakBoxCreateProjectView: View {
             }
         }
         .tweakBoxPageStyle()
-        .navigationTitle("创建项目")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
@@ -579,8 +571,6 @@ struct TweakBoxProjectImportView: View {
             .tweakBoxListRow(vertical: 4)
         }
         .tweakBoxPageStyle()
-        .navigationTitle("导入项目")
-        .navigationBarTitleDisplayMode(.inline)
         .listStyle(.plain)
         .background(TweakBoxImporterHost(importer: importer, open: open).allowsHitTesting(false))
         // 两个导入入口分开挂 modifier，取消后立即切换也能弹对选择器。
@@ -724,8 +714,6 @@ struct TweakBoxProjectShareView: View {
         }
         .listStyle(.plain)
         .tweakBoxPageStyle()
-        .navigationTitle("分享项目")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
         .tweakBoxMessageDialog(title: "分享失败", message: $errorMessage)
     }

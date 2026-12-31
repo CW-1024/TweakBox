@@ -12,7 +12,7 @@ struct TweakBoxPreviewTarget: Identifiable {
     var id: String { url.path }
 }
 
-/// 自绘阅览页：玻璃顶栏（关闭/文件名/分享）加圆角玻璃内容卡，
+/// 自绘阅览页：玻璃顶栏（关闭/分享）加圆角玻璃内容卡，
 /// 不用系统 QuickLook 全屏外观；全系统同效果。
 struct TweakBoxGlassPreviewView: View {
     let url: URL
@@ -21,7 +21,7 @@ struct TweakBoxGlassPreviewView: View {
     @State private var share: TweakBoxShareItems?
     var body: some View {
         VStack(spacing: 0) {
-            TweakBoxGlassChromeBar(title: url.lastPathComponent, onClose: onClose,
+            TweakBoxGlassChromeBar(onClose: onClose,
                                    trailingIcon: "square.and.arrow.up") {
                 share = TweakBoxShareItems(items: [url])
             }
@@ -135,8 +135,6 @@ struct TweakBoxFolderPickerView: View {
         .scrollContentBackground(.hidden)
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
-        .navigationTitle(directory.lastPathComponent == "Documents" ? "文件" : directory.lastPathComponent)
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let onCancel {
                 ToolbarItem(placement: .cancellationAction) {
@@ -220,8 +218,6 @@ struct TweakBoxFilePropertiesView: View {
             .scrollContentBackground(.hidden)
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
-            .navigationTitle("属性")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)

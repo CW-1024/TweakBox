@@ -48,8 +48,6 @@ struct TweakBoxBuildPreferencesView: View {
             settingsScroll
                 .background(TweakBoxGlassBackground())
                 .tweakBoxGlassNavigationBar()
-                .navigationTitle((project == nil ? "构建设置" : "项目构建设置").tweakBoxLocalized)
-                .navigationBarTitleDisplayMode(.inline)
                 .fullScreenCover(isPresented: $showCxxPicker) { cxxPicker }
                 .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
                 .onChange(of: focusedPattern) { new in
@@ -183,8 +181,6 @@ struct TweakBoxBuildPreferencesView: View {
             cxxPickerScroll
                 .background(TweakBoxGlassBackground())
                 .tweakBoxGlassNavigationBar()
-                .navigationTitle("C++ 标准".tweakBoxLocalized)
-                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("取消") { showCxxPicker = false }.tweakBoxGlassBarTextButton()

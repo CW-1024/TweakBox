@@ -10,6 +10,7 @@ import SwiftUI
 /// 因此与重命名等紧凑弹窗同高，长内容仍限高滚动。
 private struct TweakBoxCappedScroll<Content: View>: View {
     let maxHeight: CGFloat
+    var showsIndicators = true
     @ViewBuilder let content: () -> Content
     @State private var contentHeight: CGFloat = 0
     var body: some View {
@@ -23,7 +24,7 @@ private struct TweakBoxCappedScroll<Content: View>: View {
                     }
                 }
         }
-        .scrollIndicators(.visible)
+        .scrollIndicators(showsIndicators ? .visible : .hidden)
         .frame(height: contentHeight > 0
                ? min(contentHeight, maxHeight) : nil)
         .onPreferenceChange(TweakBoxContentHeightKey.self) {
@@ -322,21 +323,22 @@ public extension View {
 
 // MARK: - 自绘液态玻璃菜单（长按 / 工具栏共用，不用系统 Menu 外观）
 
-/// 自绘菜单一项：图标加文字，危险操作红色，可带分隔线与选中态。
+/// 自绘菜单一项：图标加文字，危险操作红色，可带分组间距与选中态。
 public struct TweakBoxGlassMenuItem: Identifiable {
     public let id = UUID()
     public let title: String
     public let icon: String
     public var destructive = false
     public var selected = false
-    public var separatorBefore = false
+    /// 本项前多留一截间距与上一组分开，不画分隔线。
+    public var groupBreak = false
     public let action: () -> Void
     public init(_ title: String, icon: String, destructive: Bool = false,
                 selected: Bool = false,
-                separatorBefore: Bool = false, action: @escaping () -> Void) {
+                groupBreak: Bool = false, action: @escaping () -> Void) {
         self.title = title; self.icon = icon; self.destructive = destructive
         self.selected = selected
-        self.separatorBefore = separatorBefore; self.action = action
+        self.groupBreak = groupBreak; self.action = action
     }
 }
 
@@ -367,88 +369,60 @@ public enum TweakBoxGlassMenuAnchor {
     case bottom, topLeading, topTrailing
 }
 
-/// 自绘菜单卡：窄卡毛玻璃、无把手，标题作左上小分组字
-/// （长按菜单的副标题紧随其下），每行独立浅灰胶囊底，
-/// 行首图标用与设置行相同的圆角描边底块（菜单卡较窄，
-/// 底块小一档），选中/按压加深，危险项图标随文字红色。
-/// 长按菜单与顶栏吸附菜单同一样式；长列表在卡内滚动，
-/// 点行先关菜单再执行动作。
+/// 自绘菜单卡：窄卡毛玻璃、无把手、无标题，直接从第一项开始，
+/// 每行独立浅灰胶囊底，行首图标用与设置行相同的圆角描边底块
+/// （菜单行紧凑，底块小一档），选中/按压加深，危险项图标随文字红色。
+/// 长按菜单与顶栏吸附菜单同一样式；长列表在卡内滚动（不显示
+/// 滚动指示条），分组靠间距区分、不画分隔线，点行先关菜单再执行动作。
 public struct TweakBoxGlassMenuCard: View {
-    let title: String
-    var subtitle: String = ""
     let items: [TweakBoxGlassMenuItem]
     let onDismiss: () -> Void
     /// 行区最大高度，由浮层按可用空间传入。
     var maxHeight: CGFloat = 400
     @Environment(\.colorScheme) private var scheme
-    public init(title: String, subtitle: String = "",
-                items: [TweakBoxGlassMenuItem], maxHeight: CGFloat = 400,
+    public init(items: [TweakBoxGlassMenuItem], maxHeight: CGFloat = 400,
                 onDismiss: @escaping () -> Void) {
-        self.title = title; self.subtitle = subtitle
         self.items = items; self.maxHeight = maxHeight
         self.onDismiss = onDismiss
     }
     public var body: some View {
-        VStack(spacing: 0) {
-            if !title.isEmpty || !subtitle.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
-                    if !title.isEmpty {
-                        Text(title.tweakBoxLocalized)
-                            .font(TweakBoxTheme.captionFont)
-                            .foregroundStyle(TweakBoxTheme.secondaryText)
-                            .lineLimit(1)
+        // 少项菜单按行数实际高度显示，不留空白；
+        // 多项时限高滚动，底部删除滑得出来。
+        TweakBoxCappedScroll(maxHeight: maxHeight, showsIndicators: false) {
+            VStack(spacing: 5) {
+                ForEach(items) { item in
+                    if item.groupBreak {
+                        Color.clear.frame(height: 6)
                     }
-                    if !subtitle.isEmpty {
-                        Text(subtitle.tweakBoxLocalized)
-                            .font(TweakBoxTheme.captionFont)
-                            .foregroundStyle(TweakBoxTheme.secondaryText)
-                            .lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 12).padding(.bottom, 2)
-            }
-            // 少项菜单按行数实际高度显示，不留空白；
-            // 多项时限高滚动，滚动条提示还有更多项（如底部删除）。
-            TweakBoxCappedScroll(maxHeight: maxHeight) {
-                VStack(spacing: 6) {
-                    ForEach(items) { item in
-                        if item.separatorBefore {
-                            Divider()
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 3)
+                    Button {
+                        TweakBoxHaptics.selection()
+                        onDismiss()
+                        DispatchQueue.main.async { item.action() }
+                    } label: {
+                        TweakBoxListRow(
+                            title: item.title.tweakBoxLocalized,
+                            style: .menu,
+                            titleFont: item.selected
+                                ? .system(size: 14, weight: .semibold)
+                                : .system(size: 14),
+                            titleColor: item.destructive ? Color.red
+                                : TweakBoxTheme.primaryText,
+                            titleLineLimit: 1) {
+                            TweakBoxIconBadge(
+                                item.icon, size: 32,
+                                color: item.destructive ? Color.red : nil)
                         }
-                        Button {
-                            TweakBoxHaptics.selection()
-                            onDismiss()
-                            DispatchQueue.main.async { item.action() }
-                        } label: {
-                            TweakBoxListRow(
-                                title: item.title.tweakBoxLocalized,
-                                style: .menu,
-                                titleFont: item.selected
-                                    ? TweakBoxTheme.bodyFont.weight(.semibold)
-                                    : TweakBoxTheme.bodyFont,
-                                titleColor: item.destructive ? Color.red
-                                    : TweakBoxTheme.primaryText,
-                                titleLineLimit: 1) {
-                                TweakBoxIconBadge(
-                                    item.icon, size: 38,
-                                    color: item.destructive ? Color.red : nil)
-                            }
-                        }
-                        .buttonStyle(TweakBoxGlassMenuRowStyle(
-                            // 每行常驻浅灰胶囊底，选中再加深一档。
-                            baseOpacity: scheme == .dark ? 0.10 : 0.07,
-                            selectedOpacity: item.selected
-                                ? TweakBoxTheme.selectionFillOpacity(
-                                    dark: scheme == .dark) : 0,
-                            inset: 10))
                     }
+                    .buttonStyle(TweakBoxGlassMenuRowStyle(
+                        // 每行常驻浅灰胶囊底，选中再加深一档。
+                        baseOpacity: scheme == .dark ? 0.10 : 0.07,
+                        selectedOpacity: item.selected
+                            ? TweakBoxTheme.selectionFillOpacity(
+                                dark: scheme == .dark) : 0,
+                        inset: 10))
                 }
-                .padding(.vertical, 10)
             }
+            .padding(.vertical, 8)
         }
         // 吸附下拉菜单窄卡宽度，长按与顶栏菜单共用。
         .frame(maxWidth: 236)
@@ -486,8 +460,6 @@ private struct TweakBoxGlassMenuRowStyle: ButtonStyle {
 /// 读设置持久化值，切换后下一次长按即按新侧吸附。
 private struct TweakBoxGlassMenuOverlay: ViewModifier {
     @Binding var isPresented: Bool
-    let title: String
-    var subtitle: String = ""
     var aboveTabBar: Bool = true
     var anchor: TweakBoxGlassMenuAnchor = .bottom
     let items: [TweakBoxGlassMenuItem]
@@ -522,7 +494,7 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
                                 .ignoresSafeArea()
                                 .onTapGesture { isPresented = false }
                             TweakBoxGlassMenuCard(
-                                title: title, subtitle: subtitle, items: items,
+                                items: items,
                                 maxHeight: maxHeight(in: geometry.size.height)) {
                                 isPresented = false
                             }
@@ -547,13 +519,13 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
             .animation(TweakBoxTheme.glassSpring, value: isPresented)
     }
 
-    /// 行区限高：顶栏菜单最多 600、底部吸附菜单最多 560，
-    /// 小屏按可用高度收紧，卡内滚动、底部删除不被裁。
+    /// 行区限高：顶栏菜单最多 480、底部吸附菜单最多 450，
+    /// 菜单整体更矮；小屏按可用高度收紧，卡内滚动、底部删除不被裁。
     /// 几何区高度已扣除宿主的底栏留白，不再重复减 clearance。
     private func maxHeight(in height: CGFloat) -> CGFloat {
         anchor == .bottom
-            ? min(560, max(192, height - 110))
-            : min(600, max(192, height - 24))
+            ? min(450, max(192, height - 110))
+            : min(480, max(192, height - 24))
     }
 }
 
@@ -568,12 +540,12 @@ public extension View {
     /// 对应按钮下方展开（顶栏菜单），位置不变。
     /// 不忽略底部安全区：忽略后浮层整体下移，
     /// 卡片底部会被推出屏幕、最后一项被裁切。
-    func tweakBoxGlassMenu(isPresented: Binding<Bool>, title: String,
-                           subtitle: String = "", aboveTabBar: Bool = true,
+    func tweakBoxGlassMenu(isPresented: Binding<Bool>,
+                           aboveTabBar: Bool = true,
                            anchor: TweakBoxGlassMenuAnchor = .bottom,
                            items: [TweakBoxGlassMenuItem]) -> some View {
         modifier(TweakBoxGlassMenuOverlay(
-            isPresented: isPresented, title: title, subtitle: subtitle,
+            isPresented: isPresented,
             aboveTabBar: aboveTabBar, anchor: anchor, items: items))
     }
 
@@ -603,17 +575,15 @@ public extension View {
     }
 }
 
-/// 自绘阅览/编辑顶栏：玻璃胶囊关闭按钮加标题加可选右侧按钮，
-/// 替代系统导航栏外观，全系统同效果。
+/// 自绘阅览/编辑顶栏：玻璃胶囊关闭按钮加可选右侧按钮，
+/// 替代系统导航栏外观，全系统同效果。顶栏不显示标题。
 public struct TweakBoxGlassChromeBar: View {
-    let title: String
-    var subtitle: String = ""
     let onClose: () -> Void
     var trailingIcon: String?
     var onTrailing: (() -> Void)?
-    public init(title: String, subtitle: String = "", onClose: @escaping () -> Void,
+    public init(onClose: @escaping () -> Void,
                 trailingIcon: String? = nil, onTrailing: (() -> Void)? = nil) {
-        self.title = title; self.subtitle = subtitle; self.onClose = onClose
+        self.onClose = onClose
         self.trailingIcon = trailingIcon; self.onTrailing = onTrailing
     }
     public var body: some View {
@@ -633,23 +603,6 @@ public struct TweakBoxGlassChromeBar: View {
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 8)
-        // 标题居中与左右按钮同行，文字与顶栏文字按钮同一效果；
-        // 左右留出按钮宽度，长文件名截断不与按钮重叠。
-        .overlay {
-            VStack(spacing: 1) {
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.barTitleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                    .lineLimit(1)
-                if !subtitle.isEmpty {
-                    Text(subtitle.tweakBoxLocalized)
-                        .font(TweakBoxTheme.captionFont)
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                        .lineLimit(1)
-                }
-            }
-            .padding(.horizontal, 56)
-        }
         // 与导航栏、悬浮底栏同一套渐变玻璃垫底。
         .background { TweakBoxGlassBarBackdrop() }
     }

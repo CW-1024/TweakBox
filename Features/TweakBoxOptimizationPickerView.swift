@@ -102,8 +102,6 @@ struct TweakBoxOptimizationPickerView: View {
         }
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
-        .navigationTitle("优化方案")
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
     }
 

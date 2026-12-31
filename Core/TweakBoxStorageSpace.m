@@ -594,7 +594,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = NSLocalizedString(@"存储空间", nil);
+    self.title = @""; // 顶栏不显示标题
     self.selectedItems = [NSMutableDictionary new];
     self.selected = [NSMutableSet new];
     TweakBoxGlassInstallPageBackground(self.view);
@@ -1059,7 +1059,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = self.directory.lastPathComponent ?: NSLocalizedString(@"浏览文件", nil);
+    self.title = @""; // 顶栏不显示标题
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 92, 0);

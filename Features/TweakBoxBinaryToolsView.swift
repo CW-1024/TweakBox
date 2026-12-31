@@ -69,8 +69,6 @@ struct TweakBoxHexEditorView: View {
             }
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
-            .navigationTitle(item.name)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭") {
@@ -595,8 +593,6 @@ struct TweakBoxMachOEditorView: View {
             }
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
-            .navigationTitle("Mach-O 依赖")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭") {

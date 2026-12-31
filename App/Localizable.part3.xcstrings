@@ -1,6 +1,54 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "构建失败，请查看构建日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志"
+          }
+        }
+      }
+    },
+    "构建失败，请查看构建日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志。"
+          }
+        }
+      }
+    },
+    "构建已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Canceled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建已取消"
+          }
+        }
+      }
+    },
     "构建已取消；不复用已编译对象，下次构建将完整重新编译。": {
       "localizations": {
         "en": {
@@ -77,22 +125,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建日志"
-          }
-        }
-      }
-    },
-    "构建结果": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Results"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建结果"
           }
         }
       }
@@ -205,22 +237,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建通过 · 运行待验证"
-          }
-        }
-      }
-    },
-    "构建项目": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Project"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建项目"
           }
         }
       }
@@ -881,22 +897,6 @@
         }
       }
     },
-    "浏览文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Browse Files"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "浏览文件"
-          }
-        }
-      }
-    },
     "深色模式": {
       "localizations": {
         "en": {
@@ -1457,22 +1457,6 @@
         }
       }
     },
-    "移动到": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move To"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移动到"
-          }
-        }
-      }
-    },
     "移动到…": {
       "localizations": {
         "en": {
@@ -1693,22 +1677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "维护者"
-          }
-        }
-      }
-    },
-    "编码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Encoding"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编码"
           }
         }
       }
@@ -3105,22 +3073,6 @@
         }
       }
     },
-    "选择工程（%lu）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select Projects (%lu)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择工程（%lu）"
-          }
-        }
-      }
-    },
     "选择此文件夹": {
       "localizations": {
         "en": {
@@ -3165,22 +3117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择源码及配置文件"
-          }
-        }
-      }
-    },
-    "选择要导入的文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select Files to Import"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择要导入的文件"
           }
         }
       }
@@ -3901,22 +3837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目构建结果"
-          }
-        }
-      }
-    },
-    "项目构建设置": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Project Build Settings"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "项目构建设置"
           }
         }
       }

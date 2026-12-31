@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "名称": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称"
+          }
+        }
+      }
+    },
     "名称 A–Z": {
       "localizations": {
         "en": {
@@ -253,22 +269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制全部日志"
-          }
-        }
-      }
-    },
-    "复制到": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy To"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制到"
           }
         }
       }
@@ -829,22 +829,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入结果"
-          }
-        }
-      }
-    },
-    "导入项目": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import Project"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入项目"
           }
         }
       }
@@ -3329,22 +3313,6 @@
         }
       }
     },
-    "无法恢复此项目": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unable to restore this project."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法恢复此项目"
-          }
-        }
-      }
-    },
     "无法移入回收站": {
       "localizations": {
         "en": {
@@ -4045,54 +4013,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建失败，请查看日志和报告"
-          }
-        }
-      }
-    },
-    "构建失败，请查看构建日志": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志"
-          }
-        }
-      }
-    },
-    "构建失败，请查看构建日志。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志。"
-          }
-        }
-      }
-    },
-    "构建已取消": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Canceled"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建已取消"
           }
         }
       }

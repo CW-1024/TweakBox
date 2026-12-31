@@ -38,8 +38,7 @@
     self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 24, 0);
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 60;
-    self.title = [self.directory isEqual:self.boundary] ? NSLocalizedString(@"TweakBox 本机目录", nil)
-                                                        : self.directory.lastPathComponent;
+    self.title = @""; // 顶栏不显示标题
     self.navigationItem.rightBarButtonItem = TweakBoxGlassBarTextButtonItem(
         NSLocalizedString(@"打开", nil), YES, NO, self, @selector(choose));
     self.navigationItem.rightBarButtonItem.accessibilityLabel = NSLocalizedString(@"打开当前工程文件夹", nil);
@@ -142,8 +141,7 @@
     self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 24, 0);
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 60;
-    self.title =
-        [NSString stringWithFormat:NSLocalizedString(@"选择工程（%lu）", nil), (unsigned long)self.projects.count];
+    self.title = @""; // 顶栏不显示标题
     self.navigationItem.leftBarButtonItem = TweakBoxGlassBarTextButtonItem(
         NSLocalizedString(@"取消", nil), NO, NO, self, @selector(cancel));
 }

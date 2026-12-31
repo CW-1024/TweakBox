@@ -475,7 +475,7 @@ void TweakBoxGlassStyleFooterView(UIView *view) {
 #pragma mark - 导航栏外观
 
 /// 导航栏与悬浮底栏同一效果：毛玻璃模糊加暖米灰绿透色（底栏渐变同色系），
-/// 无底部分隔线；标题居中小字 15pt 半粗，与顶栏文字按钮同一效果。
+/// 无底部分隔线；顶栏不显示标题。
 static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
     [bar configureWithDefaultBackground];
@@ -486,11 +486,6 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
             : [UIColor colorWithRed:0.90 green:0.90 blue:0.84 alpha:0.45];
     }];
     bar.shadowColor = UIColor.clearColor;
-    bar.titleTextAttributes = @{
-        NSForegroundColorAttributeName : UIColor.labelColor,
-        NSFontAttributeName : [[UIFontMetrics metricsForTextStyle:UIFontTextStyleHeadline]
-            scaledFontForFont:[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]],
-    };
     return bar;
 }
 

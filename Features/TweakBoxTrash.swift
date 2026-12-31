@@ -364,8 +364,6 @@ struct TweakBoxTrashView: View {
         }
         .listStyle(.plain)
         .tweakBoxPageStyle()
-        .navigationTitle("回收站")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !entries.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -376,8 +374,6 @@ struct TweakBoxTrashView: View {
         }
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuEntry != nil }, set: { if !$0 { menuEntry = nil } }),
-            title: menuEntry?.originalName ?? "",
-            subtitle: menuEntry.map { subtitle($0) } ?? "",
             items: menuEntry.map { entry in
                 [
                     TweakBoxGlassMenuItem("恢复", icon: "arrow.counterclockwise") {
@@ -385,7 +381,7 @@ struct TweakBoxTrashView: View {
                     },
                     TweakBoxGlassMenuItem("永久删除", icon: "trash",
                                           destructive: true,
-                                          separatorBefore: true) {
+                                          groupBreak: true) {
                         deleteEntry = entry
                     },
                 ]

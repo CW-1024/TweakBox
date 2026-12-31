@@ -149,8 +149,6 @@ struct TweakBoxApp: App {
                                     .background(TweakBoxGlassBackground())
                                     .tweakBoxTabBarInset()
                                     .tweakBoxGlassNavigationBar()
-                                    .navigationTitle("存储空间")
-                                    .navigationBarTitleDisplayMode(.inline)
                             }
                         }
                 }
@@ -434,7 +432,7 @@ struct TweakBoxSettingsView: View {
             .frame(maxWidth: .infinity)
         }
         .background(TweakBoxGlassBackground())
-        .tweakBoxRootTitle("设置")
+        .tweakBoxGlassNavigationBar()
         .onChange(of: taskNotifications) { on in
             if on { TweakBoxRequestNotificationAuthorization() }
         }

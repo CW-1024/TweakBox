@@ -288,7 +288,7 @@ final class TweakBoxFileActionCenter: ObservableObject {
             }
         }
         items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
-                                           separatorBefore: !items.isEmpty) {
+                                           groupBreak: !items.isEmpty) {
             if let onShare { onShare(item) } else { self.shareURLs([item.url]) }
         })
         items.append(TweakBoxGlassMenuItem("重命名", icon: "pencil") { onRename(item) })
@@ -330,7 +330,7 @@ final class TweakBoxFileActionCenter: ObservableObject {
             self.propertiesItem = item
         })
         items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                           separatorBefore: true) { onDelete(item) })
+                                           groupBreak: true) { onDelete(item) })
         return items
     }
 
@@ -744,8 +744,6 @@ private struct TweakBoxFileActionHost: ViewModifier {
                         center.performTransfer(transfer, to: destination)
                         center.transfer = nil
                     }
-                    .navigationTitle(transfer.isMove ? "移动到" : "复制到")
-                    .navigationBarTitleDisplayMode(.inline)
                 }
             }
             .fullScreenCover(item: $center.propertiesItem) {
@@ -925,9 +923,6 @@ struct TweakBoxFileManagerView: View {
         .background(TweakBoxGlassBackground())
         .scrollContentBackground(.hidden)
         .tweakBoxGlassNavigationBar()
-        .navigationTitle(isPicking ? "选择要导入的文件"
-            : directory.lastPathComponent == "Documents" ? "文件" : directory.lastPathComponent)
-        .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top) {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索文件")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
@@ -988,8 +983,6 @@ struct TweakBoxFileManagerView: View {
         .tweakBoxMessageDialog(title: "提示", message: $message)
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuItem != nil }, set: { if !$0 { menuItem = nil } }),
-            title: menuItem?.name ?? "",
-            subtitle: menuItem.map { subtitle($0) } ?? "",
             aboveTabBar: !isPicking,
             items: menuItem.map { item in
                 if isPicking {
@@ -1026,7 +1019,7 @@ struct TweakBoxFileManagerView: View {
                     onImportProject: { importAsProject($0) },
                     onChanged: { reload() })
             } ?? [])
-        .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建",
+        .tweakBoxGlassMenu(isPresented: $showCreateMenu,
                            aboveTabBar: !isPicking, anchor: .topTrailing,
                            items: createMenuItems)
     }
@@ -1329,14 +1322,14 @@ struct TweakBoxFileManagerView: View {
         ]
         if !isPicking {
             items.append(TweakBoxGlassMenuItem(
-                "回收站", icon: "trash", separatorBefore: true) {
+                "回收站", icon: "trash", groupBreak: true) {
                 path.append(TweakBoxTrashDestination.trash)
             })
         }
         for (index, option) in Sort.allCases.enumerated() {
             items.append(TweakBoxGlassMenuItem(
                 "排序".tweakBoxLocalized + " · " + option.rawValue.tweakBoxLocalized, icon: "arrow.up.arrow.down",
-                selected: sort == option, separatorBefore: index == 0) { sort = option })
+                selected: sort == option, groupBreak: index == 0) { sort = option })
         }
         return items
     }

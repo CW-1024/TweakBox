@@ -1089,22 +1089,6 @@
         }
       }
     },
-    "TweakBox 本机目录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox Local Directory"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox 本机目录"
-          }
-        }
-      }
-    },
     "TweakBox.json 应为 JSON 对象": {
       "localizations": {
         "en": {
@@ -2097,22 +2081,6 @@
         }
       }
     },
-    "全部项目（%@）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All Projects (%@)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部项目（%@）"
-          }
-        }
-      }
-    },
     "关键字、字符串、注释着色": {
       "localizations": {
         "en": {
@@ -2445,22 +2413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享源码 ZIP"
-          }
-        }
-      }
-    },
-    "分享项目": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share Project"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分享项目"
           }
         }
       }
@@ -4077,22 +4029,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
-          }
-        }
-      }
-    },
-    "名称": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名称"
           }
         }
       }

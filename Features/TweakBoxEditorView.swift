@@ -117,8 +117,6 @@ struct TweakBoxEditorView: View {
         }
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
-        .navigationTitle(currentFile?.lastPathComponent ?? project.name)
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { showActionsMenu = true } label: {
@@ -160,7 +158,7 @@ struct TweakBoxEditorView: View {
             renameFile = nil
         }
         .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
-        .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码",
+        .tweakBoxGlassMenu(isPresented: $showEncodingMenu,
                            items: TweakBoxTextEncoding.menuItems(current: encoding) {
                                switchEncoding(to: $0)
                            })
@@ -200,8 +198,6 @@ struct TweakBoxEditorView: View {
         // 破坏项目结构）；压缩/解压/复制副本落在文件所在目录。
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
-            title: menuFile?.lastPathComponent ?? "",
-            subtitle: menuFile.map { Self.fileDetail($0) } ?? "",
             items: menuFile.map { file in
                 actions.menuItems(
                     for: TweakBoxFileItem(url: file),
@@ -222,7 +218,7 @@ struct TweakBoxEditorView: View {
                         reloadFiles()
                     })
             } ?? [])
-        .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "工程操作",
+        .tweakBoxGlassMenu(isPresented: $showActionsMenu,
                           anchor: .topTrailing, items: actionMenuItems)
         .tweakBoxFileActions(actions) {
             TweakBoxProjectStore.markSaved(project.root)
@@ -251,7 +247,7 @@ struct TweakBoxEditorView: View {
             // 文件列表排序：选中项变深加粗，与文件页排序菜单同一选中态。
             TweakBoxGlassMenuItem("最近修改", icon: "arrow.up.arrow.down",
                                   selected: sortNewestFirst,
-                                  separatorBefore: true) {
+                                  groupBreak: true) {
                 sortNewestFirst = true
             },
             TweakBoxGlassMenuItem("名称 A–Z", icon: "arrow.up.arrow.down",
@@ -261,13 +257,13 @@ struct TweakBoxEditorView: View {
         ]
         if currentFile != nil {
             items.append(TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil",
-                                               separatorBefore: true) {
+                                               groupBreak: true) {
                 renameText = currentFile?.lastPathComponent ?? ""
                 renameFile = currentFile
             })
         }
         items.append(TweakBoxGlassMenuItem("项目设置", icon: "gearshape",
-                                           separatorBefore: currentFile == nil) {
+                                           groupBreak: currentFile == nil) {
             showProjectSettings = true
         })
         items.append(TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") {
@@ -280,10 +276,10 @@ struct TweakBoxEditorView: View {
         }
         if currentFile != nil {
             items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
-                                               separatorBefore: true) { shareCurrentFile() })
+                                               groupBreak: true) { shareCurrentFile() })
         }
         items.append(TweakBoxGlassMenuItem("构建日志", icon: "scroll",
-                                           separatorBefore: currentFile == nil) {
+                                           groupBreak: currentFile == nil) {
             showLog = true
         })
         items.append(TweakBoxGlassMenuItem("分享构建结果", icon: "shippingbox") {
@@ -291,7 +287,7 @@ struct TweakBoxEditorView: View {
         })
         if currentFile != nil {
             items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                               separatorBefore: true) { deleteFile = currentFile })
+                                               groupBreak: true) { deleteFile = currentFile })
         }
         return items
     }

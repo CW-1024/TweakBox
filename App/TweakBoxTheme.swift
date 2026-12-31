@@ -319,7 +319,7 @@ public enum TweakBoxTheme {
     public static let secondaryFont: Font = .system(size: 13)
     public static let captionFont: Font = .system(size: 12)
     public static let footnoteFont: Font = .system(size: 11)
-    /// 导航栏标题与顶栏文字按钮（选择/取消/完成等）共用字号字重。
+    /// 顶栏文字按钮（选择/取消/完成等）字号字重；顶栏不显示标题。
     public static let barTitleFont: Font = .system(size: 15, weight: .semibold)
     /// 编辑器等宽字体，日志小一号。
     public static let codeFont: Font = .system(size: 13, weight: .regular, design: .monospaced)
@@ -399,19 +399,16 @@ public extension View {
     func tweakBoxGlassCard(radius: CGFloat = TweakBoxTheme.glassRadius) -> some View {
         modifier(TweakBoxGlassCard(radius: radius))
     }
-    /// 根页面标题：居中小字与左右按钮同行，不占大标题高度；
-    /// 文字与顶栏文字按钮同一效果（15pt 半粗、主文字色，见导航栏外观）。
-    func tweakBoxRootTitle(_ title: String) -> some View {
-        self.navigationTitle(title.tweakBoxLocalized)
-            .navigationBarTitleDisplayMode(.inline)
-            .tweakBoxGlassNavigationBar()
-    }
     /// 导航栏与悬浮底栏同一效果：淡渐变透色垫底加毛玻璃加细白描边
     /// 加投影，下沿大圆角。系统顶栏背景隐藏（材质顶栏会自带发丝线），
     /// 自绘垫底盖住状态栏与导航栏区域，滚动内容从其下穿过被模糊，
-    /// 标题与按钮在垫底之上；无底部分割线。
+    /// 返回与左右按钮在垫底之上；无底部分割线。
+    /// 顶栏不显示标题：空标题占住 inline 档位，返回按钮只留箭头，
+    /// 不出现系统「返回」字样，左右按钮位置不被挤偏。
     func tweakBoxGlassNavigationBar() -> some View {
-        modifier(TweakBoxGlassNavigationBar())
+        self.navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .modifier(TweakBoxGlassNavigationBar())
     }
     /// 栏体表面：渐变垫底加毛玻璃卡加投影，悬浮底栏、多选底栏共用，
     /// 与导航栏垫底同一套参数，顶底两栏效果一致。
@@ -564,7 +561,7 @@ struct TweakBoxGlassBarBackdrop: View {
 
 /// 导航栏统一效果：隐藏系统顶栏背景，自绘垫底覆盖状态栏与导航栏
 /// 区域（高度取内容顶部安全区，随顶栏与搜索栏变化），
-/// 不拦截触摸，标题、返回与工具栏按钮仍由系统排布在垫底之上。
+/// 不拦截触摸，返回与工具栏按钮仍由系统排布在垫底之上。
 private struct TweakBoxGlassNavigationBar: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -1047,11 +1044,11 @@ public struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: Vie
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         case .menu:
-            // 行高只比图标底块多留几 pt，十项菜单仍一屏放完；
+            // 紧凑行高：只比图标底块多留几 pt，菜单整体更矮；
             // 撑满菜单卡宽度，每项胶囊等宽整行，不按文字长短缩。
-            row.padding(.horizontal, 20)
+            row.padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: 48)
+                .frame(height: 42)
                 .contentShape(Rectangle())
         }
     }
@@ -1199,7 +1196,7 @@ private struct TweakBoxGlassCard: ViewModifier {
 
 public extension TweakBoxTheme {
     /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（存储空间、
-    /// 编辑器），返回按钮和标题样式统一。毛玻璃模糊加
+    /// 编辑器），返回按钮样式统一。毛玻璃模糊加
     /// 中性淡透色，无底部分隔线，深浅模式随系统材质自适应，全系统同效果。
     static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()
@@ -1212,13 +1209,7 @@ public extension TweakBoxTheme {
                 : UIColor(red: 0.90, green: 0.90, blue: 0.84, alpha: 0.45)
         }
         appearance.shadowColor = .clear
-        // 标题全 App 统一居中小字：与顶栏文字按钮（选择等）同一
-        // 15pt 半粗、主文字色；按当前动态字体档位缩放，启动时生效。
-        appearance.titleTextAttributes = [
-            .foregroundColor: UIColor.label,
-            .font: UIFontMetrics(forTextStyle: .headline)
-                .scaledFont(for: .systemFont(ofSize: 15, weight: .semibold)),
-        ]
+        // 顶栏不显示标题（各页空标题、UIKit 页同），不设标题字样。
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance

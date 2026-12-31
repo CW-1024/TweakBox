@@ -69,8 +69,6 @@ struct TweakBoxFindReplaceView: View {
             }
         }
         .tweakBoxPageStyle()
-        .navigationTitle("查找与替换")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
@@ -204,8 +202,6 @@ struct TweakBoxProjectBuildSheet: View {
             }
         }
         .tweakBoxPageStyle()
-        .navigationTitle("构建项目")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !building {
                 ToolbarItem(placement: .cancellationAction) {
@@ -339,8 +335,6 @@ struct TweakBoxTextFileEditorView: View {
             }
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
-            .navigationTitle(item.name)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭") {
@@ -374,7 +368,7 @@ struct TweakBoxTextFileEditorView: View {
                 dismiss()
             }
             .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
-            .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", aboveTabBar: false,
+            .tweakBoxGlassMenu(isPresented: $showEncodingMenu, aboveTabBar: false,
                                items: TweakBoxTextEncoding.menuItems(current: encoding) {
                                    switchEncoding(to: $0)
                                })
