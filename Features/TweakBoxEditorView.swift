@@ -1401,46 +1401,51 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                               action: #selector(redoEdit))
             undoButton = undo
             redoButton = redo
-            return TweakBoxKeyboardAccessoryBar(groups: [
-                [undo, redo],
-                [symbol("⇥", "\t", variants: [
-                    SymbolPopupItem(title: "→", action: .moveRight),
-                    SymbolPopupItem(title: "←", action: .moveLeft),
-                    SymbolPopupItem(title: "↑", action: .moveUp),
-                    SymbolPopupItem(title: "↓", action: .moveDown)]),
-                 symbol("(", "()", variants: variants([
-                    ("()", "()"), ("(", "("), (")", ")"),
-                    ("<>", "<>"), ("<", "<"), (">", ">")])),
-                 symbol("{", "{}", variants: variants([
-                    ("{}", "{}"), ("{", "{"), ("}", "}")])),
-                 symbol("[", "[]", variants: variants([
-                    ("[]", "[]"), ("[", "["), ("]", "]")])),
-                 symbol("\"", "\"\"", variants: variants([
-                    ("\"\"", "\"\""), ("''", "''"), ("``", "``"),
-                    ("\"", "\""), ("'", "'"), ("`", "`")])),
-                 symbol(";", ";", variants: variants([
-                    (";", ";"), (",", ","), ("?", "?")])),
-                 symbol(":", ":", variants: variants([
-                    (":", ":"), ("::", "::"), ("?.", "?."),
-                    ("?", "?")])),
-                 symbol(".", ".", variants: variants([
-                    (".", "."), (",", ","), ("->", "->"),
-                    ("...", "...")])),
-                 symbol("=", "=", variants: variants([
-                    ("=", "="), ("==", "=="), ("!=", "!="),
-                    ("<=", "<="), (">=", ">="), ("+=", "+="),
-                    ("-=", "-=")])),
-                 symbol("#", "#", variants: variants([
-                    ("#", "#"), ("@", "@"), ("$", "$"), ("%", "%"),
-                    ("&", "&"), ("*", "*"), ("+", "+"), ("-", "-"),
-                    ("/", "/"), ("\\", "\\"), ("|", "|"), ("~", "~"),
-                    ("^", "^"), ("!", "!")]))],
-                [button(image: "magnifyingglass", label: "查找与替换",
-                        action: #selector(openFind)),
-                 button(image: "keyboard.chevron.compact.down",
-                        label: "收起键盘",
-                        action: #selector(dismissKeyboard))],
-            ])
+            // 逐条 append 构建，不写巨型嵌套数组字面量，
+            // 避免类型检查器在符号表上超时。
+            var symbols: [UIButton] = []
+            let tabVariants: [SymbolPopupItem] = [
+                SymbolPopupItem(title: "→", action: .moveRight),
+                SymbolPopupItem(title: "←", action: .moveLeft),
+                SymbolPopupItem(title: "↑", action: .moveUp),
+                SymbolPopupItem(title: "↓", action: .moveDown),
+            ]
+            symbols.append(symbol("⇥", "\t", variants: tabVariants))
+            symbols.append(symbol("(", "()", variants: variants([
+                ("()", "()"), ("(", "("), (")", ")"),
+                ("<>", "<>"), ("<", "<"), (">", ">")])))
+            symbols.append(symbol("{", "{}", variants: variants([
+                ("{}", "{}"), ("{", "{"), ("}", "}")])))
+            symbols.append(symbol("[", "[]", variants: variants([
+                ("[]", "[]"), ("[", "["), ("]", "]")])))
+            symbols.append(symbol("\"", "\"\"", variants: variants([
+                ("\"\"", "\"\""), ("''", "''"), ("``", "``"),
+                ("\"", "\""), ("'", "'"), ("`", "`")])))
+            symbols.append(symbol(";", ";", variants: variants([
+                (";", ";"), (",", ","), ("?", "?")])))
+            symbols.append(symbol(":", ":", variants: variants([
+                (":", ":"), ("::", "::"), ("?.", "?."),
+                ("?", "?")])))
+            symbols.append(symbol(".", ".", variants: variants([
+                (".", "."), (",", ","), ("->", "->"),
+                ("...", "...")])))
+            symbols.append(symbol("=", "=", variants: variants([
+                ("=", "="), ("==", "=="), ("!=", "!="),
+                ("<=", "<="), (">=", ">="), ("+=", "+="),
+                ("-=", "-=")])))
+            symbols.append(symbol("#", "#", variants: variants([
+                ("#", "#"), ("@", "@"), ("$", "$"), ("%", "%"),
+                ("&", "&"), ("*", "*"), ("+", "+"), ("-", "-"),
+                ("/", "/"), ("\\", "\\"), ("|", "|"), ("~", "~"),
+                ("^", "^"), ("!", "!")])))
+            let find = button(image: "magnifyingglass", label: "查找与替换",
+                              action: #selector(openFind))
+            let dismiss = button(
+                image: "keyboard.chevron.compact.down",
+                label: "收起键盘",
+                action: #selector(dismissKeyboard))
+            let groups: [[UIButton]] = [[undo, redo], symbols, [find, dismiss]]
+            return TweakBoxKeyboardAccessoryBar(groups: groups)
         }
 
         /// 撤销/重做无可撤销时变淡，与 GitHub 一致。
@@ -1542,7 +1547,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             // 胶囊尺寸按内容算，符号多时折行，不超出屏幕。
             let font = UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
             let widths = items.map {
-                max(44, ($0.title as NSString).size(
+                max(CGFloat(44), ($0.title as NSString).size(
                     withAttributes: [.font: font]).width + 24)
             }
             let spacing: CGFloat = 4
@@ -1564,7 +1569,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 }
             }
             let contentWidth = rows.map { row in
-                row.reduce(0) { $0 + widths[$1] }
+                row.reduce(CGFloat(0)) { $0 + widths[$1] }
                     + spacing * CGFloat(max(0, row.count - 1))
             }.max() ?? 0
             let capsuleWidth = contentWidth + padding * 2
@@ -1603,7 +1608,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             popupCapsule = capsule
             popupItemButtons = []
             for (rowIndex, row) in rows.enumerated() {
-                let width = row.reduce(0) { $0 + widths[$1] }
+                let width = row.reduce(CGFloat(0)) { $0 + widths[$1] }
                     + spacing * CGFloat(max(0, row.count - 1))
                 var itemX = (capsuleWidth - width) / 2
                 for index in row {
@@ -1714,7 +1719,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                     target = next.location + min(
                         cursor - line.location, lineLength(ns, next))
                 }
-            case .insert:
+            case .insert(_):
                 return
             }
             textView.selectedRange = NSRange(location: target, length: 0)
