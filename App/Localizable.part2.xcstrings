@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "名称": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名称"
-          }
-        }
-      }
-    },
     "名称 A–Z": {
       "localizations": {
         "en": {
@@ -3037,6 +3021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件数量超过 300000 个，无法压缩"
+          }
+        }
+      }
+    },
+    "文件管理器": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Manager"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件管理器"
           }
         }
       }

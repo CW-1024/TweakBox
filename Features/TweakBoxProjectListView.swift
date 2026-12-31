@@ -161,7 +161,7 @@ struct TweakBoxProjectListView: View {
             TweakBoxGlassMenuItem("系统文件", icon: "doc.badge.plus") {
                 path.append(TweakBoxProjectDestination.importFiles)
             },
-            TweakBoxGlassMenuItem("从文件管理器选择", icon: "folder") { showFileImport = true },
+            TweakBoxGlassMenuItem("文件管理器", icon: "folder") { showFileImport = true },
         ])
     }
 

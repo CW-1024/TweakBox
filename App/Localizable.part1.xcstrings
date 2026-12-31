@@ -1585,22 +1585,6 @@
         }
       }
     },
-    "从文件管理器选择": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose from Files"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从文件管理器选择"
-          }
-        }
-      }
-    },
     "代码左侧行号栏": {
       "localizations": {
         "en": {
@@ -4093,6 +4077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
+          }
+        }
+      }
+    },
+    "名称": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称"
           }
         }
       }
