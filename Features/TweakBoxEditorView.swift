@@ -214,7 +214,8 @@ struct TweakBoxEditorView: View {
                                           separatorBefore: true) { deleteFile = file },
                 ]
             } ?? [])
-        .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "工程操作", items: [
+        .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "工程操作",
+                          anchor: .topTrailing, items: [
             TweakBoxGlassMenuItem("文件列表", icon: "folder") {
                 showFileList = true
                 reloadFiles()

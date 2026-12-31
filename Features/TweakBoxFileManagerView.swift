@@ -442,7 +442,8 @@ struct TweakBoxFileManagerView: View {
             aboveTabBar: !isPicking,
             items: menuItem.map { menuItems($0) } ?? [])
         .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建",
-                           aboveTabBar: !isPicking, items: createMenuItems)
+                           aboveTabBar: !isPicking, anchor: .topTrailing,
+                           items: createMenuItems)
     }
 
     @ToolbarContentBuilder

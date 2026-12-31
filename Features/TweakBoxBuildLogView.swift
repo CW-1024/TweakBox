@@ -157,7 +157,8 @@ struct TweakBoxLogView: View {
             }
         }
         .tweakBoxMessageDialog(title: "已复制", message: "", isPresented: $showCopied)
-        .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "构建日志", aboveTabBar: false, items: [
+        .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "构建日志", aboveTabBar: false,
+                          anchor: .topTrailing, items: [
             TweakBoxGlassMenuItem("复制全部日志", icon: "doc.on.doc") {
                 UIPasteboard.general.string = displayedText
                 showCopied = true

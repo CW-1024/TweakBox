@@ -153,7 +153,8 @@ struct TweakBoxProjectListView: View {
             title: menuProject?.name ?? "",
             subtitle: menuProject.map { TweakBoxProjectRow.subtitle(for: $0) } ?? "",
             items: menuProject.map { projectMenuItems($0) } ?? [])
-        .tweakBoxGlassMenu(isPresented: $showListMenu, title: "项目", items: [
+        .tweakBoxGlassMenu(isPresented: $showListMenu, title: "项目",
+                          anchor: .topLeading, items: [
             TweakBoxGlassMenuItem("全部项目", icon: "list.bullet") {
                 path.append(TweakBoxProjectDestination.allProjects)
             },
@@ -161,7 +162,8 @@ struct TweakBoxProjectListView: View {
                 path.append(TweakBoxProjectDestination.trash)
             },
         ])
-        .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建项目", items: [
+        .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建项目",
+                          anchor: .topTrailing, items: [
             TweakBoxGlassMenuItem("创建项目", icon: "plus.square") { showCreate = true },
             TweakBoxGlassMenuItem("系统文件", icon: "doc.badge.plus") {
                 path.append(TweakBoxProjectDestination.importFiles)
