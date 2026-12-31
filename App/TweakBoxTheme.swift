@@ -401,9 +401,10 @@ public extension View {
     /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选等全 App 同一样式，
     /// 不再是裸彩色文字。确认类用炭黑字，删除类用红色字。
     func tweakBoxGlassBarTextButton(destructive: Bool = false,
-                                    prominent: Bool = false) -> some View {
+                                    prominent: Bool = false,
+                                    height: CGFloat = 36) -> some View {
         modifier(TweakBoxGlassBarTextButton(destructive: destructive,
-                                            prominent: prominent))
+                                            prominent: prominent, height: height))
     }
     /// 子页统一页面样式：液态玻璃背景加毛玻璃顶栏，
     /// Form/List 隐藏系统滚动底色透出渐变。
@@ -412,12 +413,13 @@ public extension View {
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
     }
-    /// 多选底栏统一悬浮胶囊：和悬浮 Tab 栏同材质同边距，
+    /// 多选底栏统一悬浮胶囊：与编辑器状态栏同尺寸同材质，
+    /// 内边距 14/7、圆角 22，内容高 30 时整栏高 44；
     /// 叠在 Tab 栏上方不遮挡内容（走 safeAreaInset 调用）。
     func tweakBoxSelectionBar() -> some View {
-        self.padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.vertical, 10)
-            .tweakBoxGlassBarSurface(radius: TweakBoxTheme.glassRadius)
+        self.padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .tweakBoxGlassBarSurface(radius: 22)
             .padding(.horizontal, 18)
             .padding(.bottom, 8)
     }
@@ -833,6 +835,7 @@ public struct TweakBoxEmptyState: View {
 private struct TweakBoxGlassBarTextButton: ViewModifier {
     let destructive: Bool
     let prominent: Bool
+    let height: CGFloat
     @Environment(\.isEnabled) private var isEnabled
     func body(content: Content) -> some View {
         content
@@ -841,8 +844,8 @@ private struct TweakBoxGlassBarTextButton: ViewModifier {
                              : prominent ? TweakBoxTheme.accent
                              : TweakBoxTheme.primaryText)
             .padding(.horizontal, 14)
-            .frame(height: 36)
-            .tweakBoxGlassCard(radius: TweakBoxTheme.tileRadius)
+            .frame(height: height)
+            .tweakBoxGlassCard(radius: height / 2)
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
             .opacity(isEnabled ? 1 : 0.4)
     }

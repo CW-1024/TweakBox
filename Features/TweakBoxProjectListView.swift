@@ -404,7 +404,7 @@ struct TweakBoxAllProjectsView: View {
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                     Spacer()
-                    Button("删除（%@）".tweakBoxFormat("\(selection.count)"), role: .destructive) { showDeleteConfirm = true }.tweakBoxGlassBarTextButton(destructive: true)
+                    Button("删除（%@）".tweakBoxFormat("\(selection.count)"), role: .destructive) { showDeleteConfirm = true }.tweakBoxGlassBarTextButton(destructive: true, height: 30)
                 }
                 .tweakBoxSelectionBar()
                 .transition(.move(edge: .bottom).combined(with: .opacity))

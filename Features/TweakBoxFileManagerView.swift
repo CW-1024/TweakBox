@@ -492,7 +492,8 @@ struct TweakBoxFileManagerView: View {
     }
 
     /// 多选操作栏：复制、剪切、移到、压缩、分享、删除从左到右并排，
-    /// 删除放最后。图标加文字，不用再点省略号找后续操作。只在已选了项时出现。
+    /// 删除放最后。每项图标加文字横向排，整栏与编辑器状态栏同高。
+    /// 只在已选了项时出现。
     private var selectionBar: some View {
         Group {
             if isPicking {
@@ -511,7 +512,7 @@ struct TweakBoxFileManagerView: View {
                             onPick?(selectedItems.map(\.url))
                         }
                     }
-                    .tweakBoxGlassBarTextButton(prominent: true)
+                    .tweakBoxGlassBarTextButton(prominent: true, height: 30)
                 }
             } else {
                 HStack(spacing: 4) {
@@ -537,18 +538,18 @@ struct TweakBoxFileManagerView: View {
     private func barButton(_ title: String, icon: String, destructive: Bool = false,
                            action: @escaping () -> Void) -> some View {
         Button(role: destructive ? .destructive : nil, action: action) {
-            VStack(spacing: 2) {
+            HStack(spacing: 3) {
                 Image(systemName: icon)
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                 Text(title.tweakBoxLocalized)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
             .foregroundStyle(destructive ? Color.red : TweakBoxTheme.accent)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-            // 每项独立玻璃胶囊描边，与顶栏按钮、选项瓷砖同一套效果。
+            .frame(height: 30)
+            // 每项独立玻璃胶囊描边，与状态栏编码胶囊同一套效果。
             .tweakBoxGlassCapsule()
             .contentShape(Capsule())
         }
@@ -557,7 +558,7 @@ struct TweakBoxFileManagerView: View {
 
     /// 粘贴按钮：复制/剪切后出现在底栏上方右侧的小胶囊，
     /// 图标区分复制/剪切并带项数，点按粘贴到当前文件夹，
-    /// 右侧小叉取消。高度比多选操作栏矮一截，不挡列表。
+    /// 右侧小叉取消。整栏高 44，与多选操作栏、编辑器状态栏一致。
     private var pasteBar: some View {
         HStack {
             Spacer()
@@ -590,7 +591,7 @@ struct TweakBoxFileManagerView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("取消粘贴".tweakBoxLocalized)
             }
-            .tweakBoxGlassBarSurface(radius: 24)
+            .tweakBoxGlassBarSurface(radius: 22)
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 8)
