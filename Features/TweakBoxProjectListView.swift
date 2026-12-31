@@ -3,13 +3,15 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// 项目 Tab 列表。导航 path 由 TweakBoxProjectsTabView 持有。
+/// 项目 Tab 列表。导航 path 由 App 持有，点当前 Tab 清 path 回主界面。
 struct TweakBoxProjectListView: View {
     @Binding var path: NavigationPath
     @State private var projects: [TweakBoxProject] = []
     @State private var searchText = ""
     @State private var showCreate = false
     @State private var showFileImport = false
+    /// 文件导入选择页自己的导航 path（子文件夹进出）。
+    @State private var fileImportPath = NavigationPath()
     @State private var importer = TweakBoxCompilerController()
     @State private var projectToDelete: TweakBoxProject?
     @State private var projectToRename: TweakBoxProject?
@@ -95,10 +97,16 @@ struct TweakBoxProjectListView: View {
             } }
         }
         .fullScreenCover(isPresented: $showFileImport) {
-            NavigationStack {
-                TweakBoxFileManagerView { urls in
+            NavigationStack(path: $fileImportPath) {
+                TweakBoxFileManagerView(onPick: { urls in
                     showFileImport = false
                     importPicked(urls)
+                }, path: $fileImportPath)
+                .navigationDestination(for: URL.self) { url in
+                    TweakBoxFileManagerView(directory: url, onPick: { urls in
+                        showFileImport = false
+                        importPicked(urls)
+                    }, path: $fileImportPath)
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -618,9 +626,10 @@ struct TweakBoxDocumentImportPicker: UIViewControllerRepresentable {
 
 // MARK: - 项目 Tab 根视图
 
-/// 项目 Tab 根视图：持有导航 path 并接好全部目的地。
+/// 项目 Tab 根视图：path 由 App 持有（点当前 Tab 清 path 回根），
+/// 这里接好全部目的地。
 struct TweakBoxProjectsTabView: View {
-    @State private var path = NavigationPath()
+    @Binding var path: NavigationPath
 
     var body: some View {
         NavigationStack(path: $path) {

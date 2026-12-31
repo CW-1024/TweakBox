@@ -111,6 +111,9 @@ struct TweakBoxTransfer: Identifiable {
 struct TweakBoxFileManagerView: View {
     let directory: URL
     var onPick: (([URL]) -> Void)?
+    /// 所在导航栈的 path：进子文件夹 append 目录 URL，
+    /// 点当前 Tab 清 path 即可回文件主界面。
+    @Binding var path: NavigationPath
 
     @State private var items: [TweakBoxFileItem] = []
     @State private var searchText = ""
@@ -156,16 +159,17 @@ struct TweakBoxFileManagerView: View {
     /// 多选导入为项目时待确认的第一个可导入项与其余数量（一次只导入一个）。
     @State private var pendingImport: TweakBoxFileItem?
     @State private var pendingImportSkipped = 0
-    @State private var navigateItem: TweakBoxFileItem?
 
     enum Sort: String, CaseIterable {
         case name = "名称", date = "日期", size = "大小"
     }
 
     init(directory: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0],
-         onPick: (([URL]) -> Void)? = nil) {
+         onPick: (([URL]) -> Void)? = nil,
+         path: Binding<NavigationPath>) {
         self.directory = directory
         self.onPick = onPick
+        self._path = path
     }
 
     private var isPicking: Bool { onPick != nil }
@@ -278,12 +282,6 @@ struct TweakBoxFileManagerView: View {
         .onChange(of: sort) { _ in displayLimit = 200; refreshVisible() }
         .onChange(of: showHidden) { _ in reload() }
         .toolbar { toolbar }
-        .navigationDestination(isPresented: Binding(
-            get: { navigateItem != nil }, set: { if !$0 { navigateItem = nil } })) {
-            if let navigateItem {
-                TweakBoxFileManagerView(directory: navigateItem.url, onPick: onPick)
-            }
-        }
         .safeAreaInset(edge: .bottom) { if selecting { selectionBar } }
         .fullScreenCover(item: Binding(
             get: { previewURL.map { TweakBoxPreviewTarget(url: $0) } },
@@ -496,7 +494,7 @@ struct TweakBoxFileManagerView: View {
                 if selection.contains(item.id) { selection.remove(item.id) }
                 else { selection.insert(item.id) }
             } else if item.isDirectory {
-                navigateItem = item
+                path.append(item.url)
             } else if let onPick {
                 if (item.isArchive && !item.canImportProject) || item.isBundleDirectory {
                     message = "该文件不能导入为项目"

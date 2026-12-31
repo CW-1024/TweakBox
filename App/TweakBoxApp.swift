@@ -86,11 +86,20 @@ enum TweakBoxTab: Hashable, CaseIterable {
     }
 }
 
+/// 设置子页目的地：值式导航，点当前 Tab 清 path 回主设置页。
+enum TweakBoxSettingsDestination: Hashable {
+    case buildPreferences, classDump, storage, appearance, language
+}
+
 @main
 struct TweakBoxApp: App {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
     @State private var selection: TweakBoxTab = .files
+    /// 三个 Tab 各自的导航 path：点当前 Tab 清空对应 path 回根页。
+    @State private var filesPath = NavigationPath()
+    @State private var projectsPath = NavigationPath()
+    @State private var settingsPath = NavigationPath()
     @StateObject private var overlayState = TweakBoxOverlayState()
     /// 外部打开文件的导入结果提示（成功/失败都反馈，不静默）。
     @State private var incomingMessage: String?
@@ -100,26 +109,60 @@ struct TweakBoxApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $selection) {
-                NavigationStack { TweakBoxFileManagerView() }
-                    .tweakBoxTabBarInset()
-                    .tag(TweakBoxTab.files)
-                    .toolbar(.hidden, for: .tabBar)
-                TweakBoxProjectsTabView()
+                NavigationStack(path: $filesPath) {
+                    TweakBoxFileManagerView(path: $filesPath)
+                        .navigationDestination(for: URL.self) { url in
+                            TweakBoxFileManagerView(directory: url, path: $filesPath)
+                        }
+                }
+                .tweakBoxTabBarInset()
+                .tag(TweakBoxTab.files)
+                .toolbar(.hidden, for: .tabBar)
+                TweakBoxProjectsTabView(path: $projectsPath)
                     .tweakBoxTabBarInset()
                     .tag(TweakBoxTab.projects)
                     .toolbar(.hidden, for: .tabBar)
-                NavigationStack { TweakBoxSettingsView() }
-                    .tweakBoxTabBarInset()
-                    .tag(TweakBoxTab.settings)
-                    .toolbar(.hidden, for: .tabBar)
+                NavigationStack(path: $settingsPath) {
+                    TweakBoxSettingsView()
+                        .navigationDestination(for: TweakBoxSettingsDestination.self) { destination in
+                            switch destination {
+                            case .buildPreferences:
+                                TweakBoxBuildPreferencesView()
+                            case .classDump:
+                                TweakBoxClassDumpHostView()
+                                    .tweakBoxGlassNavigationBar()
+                                    .navigationTitle("头文件导出")
+                                    .navigationBarTitleDisplayMode(.inline)
+                            case .storage:
+                                TweakBoxStorageHostView()
+                                    .tweakBoxGlassNavigationBar()
+                                    .navigationTitle("存储空间")
+                                    .navigationBarTitleDisplayMode(.inline)
+                            case .appearance:
+                                TweakBoxAppearanceSettingsView()
+                            case .language:
+                                TweakBoxLanguageSettingsView()
+                            }
+                        }
+                }
+                .tweakBoxTabBarInset()
+                .tag(TweakBoxTab.settings)
+                .toolbar(.hidden, for: .tabBar)
             }
             // 悬浮胶囊底栏叠在各 Tab 预留的底部留白里；
             // 自绘菜单/弹窗/HUD 呈现或键盘弹起时隐藏，
             // 不盖菜单底部、不浮在键盘上方。
             .overlay(alignment: .bottom) {
                 if !overlayState.hidesTabBar {
-                    TweakBoxFloatingTabBar(selection: $selection)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    TweakBoxFloatingTabBar(selection: $selection) { tab in
+                        // 点当前 Tab 回该 Tab 主界面。
+                        switch tab {
+                        case .files: filesPath = NavigationPath()
+                        case .projects: projectsPath = NavigationPath()
+                        case .settings: settingsPath = NavigationPath()
+                        }
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.easeInOut(duration: 0.22), value: overlayState.hidesTabBar)
@@ -132,6 +175,7 @@ struct TweakBoxApp: App {
                 // 切到文件 Tab 并刷新列表（receive 内发通知），
                 // 结果明确提示，失败不假装已导入。
                 selection = .files
+                filesPath = NavigationPath()
                 if let received = TweakBoxIncomingFile.receive(url) {
                     incomingMessage = "已导入“%@”，在文件 Tab 查看"
                         .tweakBoxFormat(received.lastPathComponent)
@@ -149,6 +193,8 @@ struct TweakBoxApp: App {
 /// 选中项胶囊高亮滑动切换。全系统同一套自绘毛玻璃，无双轨。
 struct TweakBoxFloatingTabBar: View {
     @Binding var selection: TweakBoxTab
+    /// 点已选中的 Tab 时回调（回该 Tab 主界面）。
+    var onReselect: (TweakBoxTab) -> Void = { _ in }
     @Namespace private var highlight
     @Environment(\.colorScheme) private var scheme
 
@@ -156,8 +202,12 @@ struct TweakBoxFloatingTabBar: View {
         HStack(spacing: 4) {
             ForEach(TweakBoxTab.allCases, id: \.self) { tab in
                 Button {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                        selection = tab
+                    if selection == tab {
+                        onReselect(tab)
+                    } else {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            selection = tab
+                        }
                     }
                 } label: {
                     VStack(spacing: 3) {
@@ -219,27 +269,17 @@ struct TweakBoxSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 group("插件开发") {
-                    NavigationLink { TweakBoxBuildPreferencesView() } label: {
+                    NavigationLink(value: TweakBoxSettingsDestination.buildPreferences) {
                         row(icon: "hammer", title: "构建设置",
                             subtitle: "SDK、优化等级与打包方式", chevron: true)
                     }
                     TweakBoxGlassDivider()
-                    NavigationLink {
-                        TweakBoxClassDumpHostView()
-                            .tweakBoxGlassNavigationBar()
-                            .navigationTitle("头文件导出")
-                            .navigationBarTitleDisplayMode(.inline)
-                    } label: {
+                    NavigationLink(value: TweakBoxSettingsDestination.classDump) {
                         row(icon: "doc.text.magnifyingglass", title: "头文件导出",
                             subtitle: "从 IPA / Mach-O 导出 class-dump 头文件", chevron: true)
                     }
                     TweakBoxGlassDivider()
-                    NavigationLink {
-                        TweakBoxStorageHostView()
-                            .tweakBoxGlassNavigationBar()
-                            .navigationTitle("存储空间")
-                            .navigationBarTitleDisplayMode(.inline)
-                    } label: {
+                    NavigationLink(value: TweakBoxSettingsDestination.storage) {
                         row(icon: "internaldrive", title: "存储空间",
                             subtitle: "SDK、项目与缓存占用", chevron: true)
                     }
@@ -271,13 +311,13 @@ struct TweakBoxSettingsView: View {
                     .padding(.trailing, 8)
                 }
                 group("通用") {
-                    NavigationLink { TweakBoxAppearanceSettingsView() } label: {
+                    NavigationLink(value: TweakBoxSettingsDestination.appearance) {
                         row(icon: "paintpalette", title: "界面设置",
                             subtitle: TweakBoxAppearance(rawValue: appearanceRaw)?.title ?? "跟随系统",
                             chevron: true)
                     }
                     TweakBoxGlassDivider()
-                    NavigationLink { TweakBoxLanguageSettingsView() } label: {
+                    NavigationLink(value: TweakBoxSettingsDestination.language) {
                         row(icon: "globe", title: "语言",
                             subtitle: TweakBoxLanguageOption(rawValue: languageRaw)?.title ?? "跟随系统",
                             chevron: true)
