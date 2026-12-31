@@ -1291,6 +1291,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         }
     }
 
+    static func dismantleUIView(_ uiView: UIScrollView, coordinator: Coordinator) {
+        coordinator.dismissSymbolPopup()
+    }
+
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: TweakBoxCodeTextView
         weak var gutter: UITextView?
@@ -1309,6 +1313,37 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         var lastDiagnosticLines: [Int: String] = [:]
         private var highlightWork: DispatchWorkItem?
         private var bracketRanges: [NSRange] = []
+
+        /// 符号条长按浮层：Tab 长按出方向键移光标，其余符号键长按出
+        /// 相关常用符号；浮层胶囊走 GitHub 色板随深浅模式切换。
+        private enum SymbolPopupAction {
+            case insert(String)
+            case moveRight, moveLeft, moveUp, moveDown
+        }
+        private struct SymbolPopupItem {
+            let title: String
+            let action: SymbolPopupAction
+            init(_ title: String, _ insert: String) {
+                self.title = title
+                action = .insert(insert)
+            }
+            init(title: String, action: SymbolPopupAction) {
+                self.title = title
+                self.action = action
+            }
+        }
+        private var popupVariants: [ObjectIdentifier: [SymbolPopupItem]] = [:]
+        private var popupPointer: UIView?
+        private var popupCapsule: UIView?
+        private var popupItemButtons: [UIButton] = []
+        private var popupItems: [SymbolPopupItem] = []
+        private var popupHighlight: Int?
+        /// 被长按按钮在窗口里的位置，滑动选择的有效区由此与浮层拼出。
+        private var popupAnchorFrame: CGRect = .zero
+        private weak var popupScrollView: UIScrollView?
+        /// 长按松手时按钮自身的点按要吞掉，避免浮层之外又插入原符号。
+        private var suppressedTapButton: UIButton?
+        private var suppressedTapTime: Date?
 
         init(_ parent: TweakBoxCodeTextView) { self.parent = parent }
 
@@ -1344,9 +1379,21 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 button.addTarget(self, action: action, for: .touchUpInside)
                 return button
             }
-            func symbol(_ title: String, _ insert: String) -> UIButton {
-                button(title: title, insert: insert,
-                       action: #selector(insertSymbol(_:)))
+            func symbol(_ title: String, _ insert: String,
+                        variants: [SymbolPopupItem]) -> UIButton {
+                let item = button(title: title, insert: insert,
+                                  action: #selector(insertSymbol(_:)))
+                popupVariants[ObjectIdentifier(item)] = variants
+                let longPress = UILongPressGestureRecognizer(
+                    target: self, action: #selector(symbolLongPressed(_:)))
+                longPress.minimumPressDuration = 0.35
+                // 移动超过一点就让横滑接管，长按与条内横滑不冲突。
+                longPress.allowableMovement = 12
+                item.addGestureRecognizer(longPress)
+                return item
+            }
+            func variants(_ pairs: [(String, String)]) -> [SymbolPopupItem] {
+                pairs.map { SymbolPopupItem($0.0, $0.1) }
             }
             let undo = button(image: "arrow.uturn.backward", label: "撤销",
                               action: #selector(undoEdit))
@@ -1356,10 +1403,38 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             redoButton = redo
             return TweakBoxKeyboardAccessoryBar(groups: [
                 [undo, redo],
-                [symbol("⇥", "\t"), symbol("(", "()"), symbol("{", "{}"),
-                 symbol("[", "[]"), symbol("\"", "\"\""),
-                 symbol(";", ";"), symbol(":", ":"), symbol(".", "."),
-                 symbol("=", "="), symbol("#", "#")],
+                [symbol("⇥", "\t", variants: [
+                    SymbolPopupItem(title: "→", action: .moveRight),
+                    SymbolPopupItem(title: "←", action: .moveLeft),
+                    SymbolPopupItem(title: "↑", action: .moveUp),
+                    SymbolPopupItem(title: "↓", action: .moveDown)]),
+                 symbol("(", "()", variants: variants([
+                    ("()", "()"), ("(", "("), (")", ")"),
+                    ("<>", "<>"), ("<", "<"), (">", ">")])),
+                 symbol("{", "{}", variants: variants([
+                    ("{}", "{}"), ("{", "{"), ("}", "}")])),
+                 symbol("[", "[]", variants: variants([
+                    ("[]", "[]"), ("[", "["), ("]", "]")])),
+                 symbol("\"", "\"\"", variants: variants([
+                    ("\"\"", "\"\""), ("''", "''"), ("``", "``"),
+                    ("\"", "\""), ("'", "'"), ("`", "`")])),
+                 symbol(";", ";", variants: variants([
+                    (";", ";"), (",", ","), ("?", "?")])),
+                 symbol(":", ":", variants: variants([
+                    (":", ":"), ("::", "::"), ("?.", "?."),
+                    ("?", "?")])),
+                 symbol(".", ".", variants: variants([
+                    (".", "."), (",", ","), ("->", "->"),
+                    ("...", "...")])),
+                 symbol("=", "=", variants: variants([
+                    ("=", "="), ("==", "=="), ("!=", "!="),
+                    ("<=", "<="), (">=", ">="), ("+=", "+="),
+                    ("-=", "-=")])),
+                 symbol("#", "#", variants: variants([
+                    ("#", "#"), ("@", "@"), ("$", "$"), ("%", "%"),
+                    ("&", "&"), ("*", "*"), ("+", "+"), ("-", "-"),
+                    ("/", "/"), ("\\", "\\"), ("|", "|"), ("~", "~"),
+                    ("^", "^"), ("!", "!")]))],
                 [button(image: "magnifyingglass", label: "查找与替换",
                         action: #selector(openFind)),
                  button(image: "keyboard.chevron.compact.down",
@@ -1376,14 +1451,295 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         }
 
         @objc private func insertSymbol(_ sender: UIButton) {
-            guard let textView, let insert = sender.accessibilityValue else { return }
+            // 长按松手触发的点按吞掉，只走浮层选择。
+            if sender === suppressedTapButton,
+               let at = suppressedTapTime, Date().timeIntervalSince(at) < 0.6 {
+                suppressedTapButton = nil
+                suppressedTapTime = nil
+                return
+            }
+            guard let insert = sender.accessibilityValue else { return }
+            insertIntoEditor(insert)
+        }
+
+        private func insertIntoEditor(_ insert: String) {
+            guard let textView else { return }
             textView.insertText(insert)
             // 成对符号把光标放回中间。
-            if insert.count == 2 {
+            if ["()", "{}", "[]", "<>", "\"\"", "''", "``"].contains(insert) {
                 let at = textView.selectedRange.location
                 textView.selectedRange = NSRange(location: max(0, at - 1), length: 0)
             }
             refreshAccessory()
+        }
+
+        // MARK: 符号条长按浮层
+
+        /// 长按出浮层，照 GitHub 交互：手指不松开滑动，高亮跟随；
+        /// 松手选中高亮项执行/插入，滑出有效区高亮消失、松手取消。
+        /// 原地松手选默认高亮的第一项（Tab 为 →，符号键为原符号）。
+        /// 浮层开着时条内横滑暂停，松手恢复。
+        @objc private func symbolLongPressed(_ gesture: UILongPressGestureRecognizer) {
+            guard let button = gesture.view as? UIButton else { return }
+            switch gesture.state {
+            case .began:
+                suppressedTapButton = button
+                suppressedTapTime = Date()
+                showSymbolPopup(for: button)
+            case .changed:
+                guard let capsule = popupCapsule else { return }
+                let point = gesture.location(in: button.window)
+                // 有效区：浮层与被长按按钮拼起再外扩一点，
+                // 手指还在按钮上微动时高亮不丢，滑远了才取消。
+                let zone = capsule.frame.union(popupAnchorFrame)
+                    .insetBy(dx: -24, dy: -24)
+                guard zone.contains(point) else {
+                    setPopupHighlight(nil, haptic: true)
+                    return
+                }
+                // 取离手指最近的一项，滑动时高亮平滑跟随。
+                var found: Int?
+                var nearest = CGFloat.greatestFiniteMagnitude
+                for (index, item) in popupItemButtons.enumerated() {
+                    let center = item.convert(
+                        CGPoint(x: item.bounds.midX, y: item.bounds.midY),
+                        to: button.window)
+                    let distance = hypot(point.x - center.x,
+                                         point.y - center.y)
+                    if distance < nearest {
+                        nearest = distance
+                        found = index
+                    }
+                }
+                setPopupHighlight(found, haptic: true)
+            case .ended:
+                if let popupHighlight, popupItems.indices.contains(popupHighlight) {
+                    performPopupItem(popupItems[popupHighlight])
+                }
+                dismissSymbolPopup()
+            case .cancelled, .failed:
+                dismissSymbolPopup()
+            default:
+                break
+            }
+        }
+
+        private func showSymbolPopup(for button: UIButton) {
+            dismissSymbolPopup()
+            guard let window = button.window,
+                  let items = popupVariants[ObjectIdentifier(button)],
+                  !items.isEmpty else { return }
+            popupItems = items
+            var ancestor: UIView? = button
+            while let view = ancestor {
+                if let scroll = view as? UIScrollView {
+                    popupScrollView = scroll
+                    scroll.isScrollEnabled = false
+                    break
+                }
+                ancestor = view.superview
+            }
+            // 胶囊尺寸按内容算，符号多时折行，不超出屏幕。
+            let font = UIFont.monospacedSystemFont(ofSize: 16, weight: .regular)
+            let widths = items.map {
+                max(44, ($0.title as NSString).size(
+                    withAttributes: [.font: font]).width + 24)
+            }
+            let spacing: CGFloat = 4
+            let padding: CGFloat = 6
+            let itemHeight: CGFloat = 44
+            let maxContentWidth = window.bounds.width - 24 - padding * 2
+            var rows: [[Int]] = [[]]
+            var rowWidth: CGFloat = 0
+            for index in items.indices {
+                let add = rows[rows.count - 1].isEmpty
+                    ? widths[index] : widths[index] + spacing
+                if rowWidth + add > maxContentWidth,
+                   !rows[rows.count - 1].isEmpty {
+                    rows.append([index])
+                    rowWidth = widths[index]
+                } else {
+                    rows[rows.count - 1].append(index)
+                    rowWidth += add
+                }
+            }
+            let contentWidth = rows.map { row in
+                row.reduce(0) { $0 + widths[$1] }
+                    + spacing * CGFloat(max(0, row.count - 1))
+            }.max() ?? 0
+            let capsuleWidth = contentWidth + padding * 2
+            let capsuleHeight = CGFloat(rows.count) * itemHeight
+                + spacing * CGFloat(max(0, rows.count - 1)) + padding * 2
+            let anchor = button.convert(button.bounds, to: window)
+            popupAnchorFrame = anchor
+            let x = min(max(12, anchor.midX - capsuleWidth / 2),
+                        max(12, window.bounds.width - 12 - capsuleWidth))
+            let y = max(window.safeAreaInsets.top + 8,
+                        anchor.minY - capsuleHeight - 10)
+            let capsule = UIView(frame: CGRect(
+                x: x, y: y, width: capsuleWidth, height: capsuleHeight))
+            capsule.backgroundColor = TweakBoxCodePalette.accessoryBackground
+            capsule.layer.cornerRadius = 20
+            capsule.layer.cornerCurve = .continuous
+            capsule.layer.borderWidth = 0.5
+            capsule.layer.borderColor = TweakBoxCodePalette.accessoryBorder.cgColor
+            capsule.layer.shadowColor = UIColor.black.cgColor
+            capsule.layer.shadowRadius = 18
+            capsule.layer.shadowOffset = CGSize(width: 0, height: 6)
+            capsule.layer.shadowOpacity = 0.22
+            capsule.layer.shadowPath = UIBezierPath(
+                roundedRect: capsule.bounds, cornerRadius: 20).cgPath
+            // 指向被长按按钮的小尖角，与胶囊同底同描边。
+            let pointer = UIView(frame: CGRect(
+                x: anchor.midX - 6, y: y + capsuleHeight - 7,
+                width: 12, height: 12))
+            pointer.backgroundColor = TweakBoxCodePalette.accessoryBackground
+            pointer.layer.borderWidth = 0.5
+            pointer.layer.borderColor = TweakBoxCodePalette.accessoryBorder.cgColor
+            pointer.transform = CGAffineTransform(rotationAngle: .pi / 4)
+            window.addSubview(pointer)
+            popupPointer = pointer
+            window.addSubview(capsule)
+            popupCapsule = capsule
+            popupItemButtons = []
+            for (rowIndex, row) in rows.enumerated() {
+                let width = row.reduce(0) { $0 + widths[$1] }
+                    + spacing * CGFloat(max(0, row.count - 1))
+                var itemX = (capsuleWidth - width) / 2
+                for index in row {
+                    let item = UIButton(type: .system)
+                    item.frame = CGRect(
+                        x: itemX,
+                        y: padding + CGFloat(rowIndex) * (itemHeight + spacing),
+                        width: widths[index], height: itemHeight)
+                    item.layer.cornerRadius = 14
+                    item.layer.cornerCurve = .continuous
+                    item.setTitle(items[index].title, for: .normal)
+                    item.titleLabel?.font = font
+                    item.accessibilityLabel = items[index].title
+                    // 只作高亮展示，滑动选择走长按手势本身。
+                    item.isUserInteractionEnabled = false
+                    capsule.addSubview(item)
+                    popupItemButtons.append(item)
+                    itemX += widths[index] + spacing
+                }
+            }
+            // 默认高亮第一项，与 GitHub 长按 Tab 高亮 → 一致。
+            setPopupHighlight(0, haptic: false)
+            capsule.alpha = 0
+            pointer.alpha = 0
+            capsule.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
+            UIView.animate(withDuration: 0.15) {
+                capsule.alpha = 1
+                pointer.alpha = 1
+                capsule.transform = .identity
+            }
+            TweakBoxHaptics.light()
+        }
+
+        private func setPopupHighlight(_ index: Int?, haptic: Bool) {
+            guard index != popupHighlight || haptic == false else { return }
+            if haptic, index != nil, index != popupHighlight {
+                TweakBoxHaptics.selection()
+            }
+            popupHighlight = index
+            for (itemIndex, item) in popupItemButtons.enumerated() {
+                let selected = itemIndex == index
+                item.backgroundColor = selected
+                    ? TweakBoxCodePalette.cursor : .clear
+                item.setTitleColor(selected
+                    ? .white : TweakBoxCodePalette.foreground, for: .normal)
+            }
+        }
+
+        func dismissSymbolPopup() {
+            popupScrollView?.isScrollEnabled = true
+            popupScrollView = nil
+            popupPointer?.removeFromSuperview()
+            popupCapsule?.removeFromSuperview()
+            popupPointer = nil
+            popupCapsule = nil
+            popupItemButtons = []
+            popupItems = []
+            popupHighlight = nil
+        }
+
+        private func performPopupItem(_ item: SymbolPopupItem) {
+            switch item.action {
+            case .insert(let insert):
+                insertIntoEditor(insert)
+            case .moveRight, .moveLeft, .moveUp, .moveDown:
+                moveCursor(item.action)
+            }
+        }
+
+        /// 方向键移光标：左右按字形走，有选区先收拢到选区两端；
+        /// 上下按行走并尽量保持列位置。
+        private func moveCursor(_ action: SymbolPopupAction) {
+            guard let textView else { return }
+            let ns = textView.text as NSString
+            let selection = textView.selectedRange
+            let cursor = selection.location
+            var target = cursor
+            switch action {
+            case .moveRight:
+                if selection.length > 0 {
+                    target = NSMaxRange(selection)
+                } else if cursor < ns.length {
+                    target = NSMaxRange(
+                        ns.rangeOfComposedCharacterSequence(at: cursor))
+                }
+            case .moveLeft:
+                if selection.length > 0 {
+                    target = cursor
+                } else if cursor > 0 {
+                    target = ns.rangeOfComposedCharacterSequence(
+                        at: cursor - 1).location
+                }
+            case .moveUp:
+                let line = ns.lineRange(
+                    for: NSRange(location: cursor, length: 0))
+                if line.location > 0 {
+                    let previous = ns.lineRange(
+                        for: NSRange(location: line.location - 1, length: 0))
+                    target = previous.location + min(
+                        cursor - line.location, lineLength(ns, previous))
+                }
+            case .moveDown:
+                let line = ns.lineRange(
+                    for: NSRange(location: cursor, length: 0))
+                if NSMaxRange(line) < ns.length {
+                    let next = ns.lineRange(
+                        for: NSRange(location: NSMaxRange(line), length: 0))
+                    target = next.location + min(
+                        cursor - line.location, lineLength(ns, next))
+                }
+            case .insert:
+                return
+            }
+            textView.selectedRange = NSRange(location: target, length: 0)
+            if let scrollView,
+               let position = textView.position(
+                   from: textView.beginningOfDocument, offset: target) {
+                let caret = textView.convert(
+                    textView.caretRect(for: position), to: scrollView)
+                let visible = CGRect(origin: scrollView.contentOffset,
+                                     size: scrollView.bounds.size)
+                if caret.minY < visible.minY + 40
+                    || caret.maxY > visible.maxY - 40 {
+                    scrollTo(range: NSRange(location: target, length: 0))
+                }
+            }
+            refreshAccessory()
+        }
+
+        /// 行内容长度（不含行尾换行），上下移光标算列位置用。
+        private func lineLength(_ ns: NSString, _ line: NSRange) -> Int {
+            var length = line.length
+            if length > 0, ns.character(at: NSMaxRange(line) - 1) == 10 {
+                length -= 1
+            }
+            return length
         }
 
         @objc private func undoEdit() {
@@ -1394,8 +1750,14 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             textView?.undoManager?.redo()
             refreshAccessory()
         }
-        @objc private func openFind() { parent.onFind?() }
-        @objc private func dismissKeyboard() { textView?.resignFirstResponder() }
+        @objc private func openFind() {
+            dismissSymbolPopup()
+            parent.onFind?()
+        }
+        @objc private func dismissKeyboard() {
+            dismissSymbolPopup()
+            textView?.resignFirstResponder()
+        }
 
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
