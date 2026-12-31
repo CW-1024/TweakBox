@@ -274,6 +274,27 @@ UIView *TweakBoxGlassSpinnerView(void) {
     return card;
 }
 
+UIView *TweakBoxGlassBarTitleView(NSString *title) {
+    UIView *card = TweakBoxGlassCardView(18);
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    UILabel *label = [UILabel new];
+    label.text = title;
+    label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    label.textColor = UIColor.labelColor;
+    label.textAlignment = NSTextAlignmentCenter;
+    label.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:label];
+    [NSLayoutConstraint activateConstraints:@[
+        [card.heightAnchor constraintEqualToConstant:36],
+        [card.widthAnchor constraintLessThanOrEqualToConstant:190],
+        [label.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],
+        [label.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18],
+        [label.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+    ]];
+    return card;
+}
+
 #pragma mark - 图标底块
 
 NSString *TweakBoxGlassFilledSymbolName(NSString *symbol) {
@@ -515,7 +536,7 @@ UIImage *TweakBoxGlassBackIndicatorImage(void) {
 }
 
 /// 导航栏微透：毛玻璃模糊加暖米灰绿极淡透色，与自绘微透顶栏同一档，
-/// 无圆角无底部分隔线；顶栏不显示标题。返回箭头换玻璃胶囊图，
+/// 无圆角无底部分隔线；系统标题留空，中央走自绘胶囊。返回箭头换玻璃胶囊图，
 /// 与顶栏其他按钮同风格，系统返回手势与排布不变。
 static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];

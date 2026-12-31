@@ -25,7 +25,7 @@ struct TweakBoxBuildPreferencesView: View {
         ScrollViewReader { proxy in
             settingsScroll
                 .background(TweakBoxGlassBackground())
-                .tweakBoxGlassNavigationBar()
+                .tweakBoxGlassNavigationBar(title: "构建设置")
                 .fullScreenCover(isPresented: $showCxxPicker) { cxxPicker }
                 .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
                 .onChange(of: focusedPattern) { new in
@@ -139,7 +139,7 @@ struct TweakBoxBuildPreferencesView: View {
         NavigationStack {
             cxxPickerScroll
                 .background(TweakBoxGlassBackground())
-                .tweakBoxGlassNavigationBar()
+                .tweakBoxGlassNavigationBar(title: "C++ 标准")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("取消") { showCxxPicker = false }.tweakBoxGlassBarTextButton()

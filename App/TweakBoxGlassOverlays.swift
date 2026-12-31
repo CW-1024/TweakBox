@@ -577,14 +577,16 @@ extension View {
     }
 }
 
-/// 自绘阅览/编辑顶栏：玻璃胶囊关闭按钮加可选右侧按钮，
-/// 替代系统导航栏外观，全系统同效果。顶栏不显示标题。
+/// 自绘阅览/编辑顶栏：玻璃胶囊关闭按钮、中央胶囊标题与可选右侧按钮，
+/// 替代系统导航栏外观，全系统同效果。标题跟随打开的文件名。
 struct TweakBoxGlassChromeBar: View {
+    var title: String?
     let onClose: () -> Void
     var trailingIcon: String?
     var onTrailing: (() -> Void)?
-    init(onClose: @escaping () -> Void,
+    init(title: String? = nil, onClose: @escaping () -> Void,
                 trailingIcon: String? = nil, onTrailing: (() -> Void)? = nil) {
+        self.title = title
         self.onClose = onClose
         self.trailingIcon = trailingIcon; self.onTrailing = onTrailing
     }
@@ -595,6 +597,10 @@ struct TweakBoxGlassChromeBar: View {
                     .tweakBoxGlassBarButton()
             }
             .accessibilityLabel("关闭".tweakBoxLocalized)
+            Spacer()
+            if let title, !title.isEmpty {
+                TweakBoxGlassBarTitle(title: title, localized: false)
+            }
             Spacer()
             if let trailingIcon, let onTrailing {
                 Button(action: onTrailing) {

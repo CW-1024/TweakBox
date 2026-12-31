@@ -321,7 +321,7 @@ struct TweakBoxTrashView: View {
             }
         }
         .listStyle(.plain)
-        .tweakBoxPageStyle()
+        .tweakBoxPageStyle(title: "回收站")
         .toolbar {
             if !entries.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {

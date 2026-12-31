@@ -266,7 +266,7 @@ struct TweakBoxTextFileEditorView: View {
                 .padding(.bottom, 8)
             }
             .background(TweakBoxGlassBackground())
-            .tweakBoxGlassNavigationBar()
+            .tweakBoxGlassNavigationBar(title: item.name, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
                     Button("关闭") {

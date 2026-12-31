@@ -473,7 +473,7 @@ struct TweakBoxMediaPlayerView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(TweakBoxGlassBackground())
-            .tweakBoxGlassNavigationBar()
+            .tweakBoxGlassNavigationBar(title: controller.title, localized: false)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)

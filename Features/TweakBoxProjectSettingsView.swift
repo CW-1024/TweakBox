@@ -40,7 +40,7 @@ struct TweakBoxProjectSettingsView: View {
             metadataSection
             filterSection
         }
-        .tweakBoxPageStyle()
+        .tweakBoxPageStyle(title: "项目配置")
         .toolbar {
             ToolbarItemGroup(placement: .cancellationAction) {
                 Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()

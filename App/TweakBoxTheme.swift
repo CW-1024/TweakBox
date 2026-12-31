@@ -319,7 +319,7 @@ enum TweakBoxTheme {
     static let secondaryFont: Font = .system(size: 13)
     static let captionFont: Font = .system(size: 12)
     static let footnoteFont: Font = .system(size: 11)
-    /// 顶栏文字按钮（选择/取消/完成等）字号字重；顶栏不显示标题。
+    /// 顶栏文字按钮（选择/取消/完成等）字号字重。
     static let barTitleFont: Font = .system(size: 15, weight: .semibold)
     /// 编辑器等宽字体，日志小一号。
     static let codeFont: Font = .system(size: 13, weight: .regular, design: .monospaced)
@@ -405,13 +405,21 @@ extension View {
     /// 顶栏背景微透：系统顶栏背景隐藏，自绘方形极淡毛玻璃垫底
     /// 向底边渐隐，无圆角无描边无投影，滚动内容从其下穿过仍可辨认；
     /// 返回、左右按钮与搜索栏保持自带底的胶囊浮在其上。
-    /// 子页顶栏不显示标题：空标题占住 inline 档位，返回是玻璃胶囊箭头，
-    /// 不出现系统「返回」字样，左右按钮位置不被挤偏；
-    /// 三个主界面另在中央放胶囊标题（TweakBoxGlassBarTitle）。
-    func tweakBoxGlassNavigationBar() -> some View {
+    /// 顶栏中央胶囊标题：主界面与子页共用，跟随打开的页面补名字
+    /// （文件夹/项目/文件名原样显示，页名走本地化）。空系统标题占住
+    /// inline 档位，返回是玻璃胶囊箭头，不出现系统「返回」字样。
+    func tweakBoxGlassNavigationBar(title: String? = nil,
+                                    localized: Bool = true) -> some View {
         self.navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .modifier(TweakBoxGlassNavigationBar())
+            .toolbar {
+                if let title, !title.isEmpty {
+                    ToolbarItem(placement: .principal) {
+                        TweakBoxGlassBarTitle(title: title, localized: localized)
+                    }
+                }
+            }
     }
     /// 栏体表面：渐变垫底加毛玻璃卡加投影，悬浮底栏、多选底栏共用。
     func tweakBoxGlassBarSurface(radius: CGFloat) -> some View {
@@ -426,16 +434,20 @@ extension View {
             .tweakBoxGlassCard(radius: TweakBoxTheme.tileRadius)
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
     }
-    /// 主界面顶栏中央胶囊标题：文件/项目/设置三主界面共用，
-/// 与左右玻璃按钮同高同材质，文字居中；子页面不加。
+    /// 顶栏中央胶囊标题：与左右玻璃按钮同高同材质，文字居中；
+    /// 长名中间截断并限宽，不挤左右按钮。
 struct TweakBoxGlassBarTitle: View {
     let title: String
+    var localized = true
     var body: some View {
-        Text(title.tweakBoxLocalized)
+        Text(localized ? title.tweakBoxLocalized : title)
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(TweakBoxTheme.primaryText)
+            .lineLimit(1)
+            .truncationMode(.middle)
             .padding(.horizontal, 18)
             .frame(height: 36)
+            .frame(maxWidth: 190)
             .tweakBoxGlassCapsule()
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
     }
@@ -449,10 +461,11 @@ struct TweakBoxGlassBarTitle: View {
     }
     /// 子页统一页面样式：液态玻璃背景加微透顶栏，
     /// Form/List 隐藏系统滚动底色透出渐变。
-    func tweakBoxPageStyle() -> some View {
+    func tweakBoxPageStyle(title: String? = nil,
+                           localized: Bool = true) -> some View {
         self.scrollContentBackground(.hidden)
             .background(TweakBoxGlassBackground())
-            .tweakBoxGlassNavigationBar()
+            .tweakBoxGlassNavigationBar(title: title, localized: localized)
     }
     /// 多选底栏统一悬浮胶囊：与编辑器状态栏同尺寸同材质，
     /// 内边距 14/7、圆角 22，内容高 30 时整栏高 44；
@@ -1120,7 +1133,7 @@ extension TweakBoxTheme {
                 : UIColor(red: 0.90, green: 0.90, blue: 0.84, alpha: 0.16)
         }
         appearance.shadowColor = .clear
-        // 顶栏不显示标题（各页空标题、UIKit 页同），不设标题字样。
+        // 系统标题留空，中央标题走自绘胶囊，不设系统标题字样。
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance

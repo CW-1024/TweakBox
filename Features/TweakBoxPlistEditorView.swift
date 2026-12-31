@@ -197,7 +197,7 @@ struct TweakBoxPlistEditorView: View {
                 statusBar
             }
             .background(TweakBoxGlassBackground())
-            .tweakBoxGlassNavigationBar()
+            .tweakBoxGlassNavigationBar(title: item.name, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
                     Button("关闭") {
@@ -503,7 +503,7 @@ struct TweakBoxPlistNodeEditor: View {
                 valueSection
                 if onDelete != nil { deleteSection }
             }
-            .tweakBoxPageStyle()
+            .tweakBoxPageStyle(title: label, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
                     Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()

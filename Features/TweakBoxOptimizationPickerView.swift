@@ -50,7 +50,7 @@ struct TweakBoxOptimizationPickerView: View {
           .frame(maxWidth: .infinity)
         }
         .background(TweakBoxGlassBackground())
-        .tweakBoxGlassNavigationBar()
+        .tweakBoxGlassNavigationBar(title: "优化方案")
         .onAppear(perform: load)
     }
 

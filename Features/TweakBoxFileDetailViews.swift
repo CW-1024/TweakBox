@@ -21,7 +21,7 @@ struct TweakBoxGlassPreviewView: View {
     @State private var share: TweakBoxShareItems?
     var body: some View {
         VStack(spacing: 0) {
-            TweakBoxGlassChromeBar(onClose: onClose,
+            TweakBoxGlassChromeBar(title: url.lastPathComponent, onClose: onClose,
                                    trailingIcon: "square.and.arrow.up") {
                 share = TweakBoxShareItems(items: [url])
             }
@@ -75,6 +75,14 @@ struct TweakBoxFolderPickerView: View {
     /// 各子文件夹直属内容个数（不含隐藏项，与选择器可见口径一致）。
     @State private var itemCounts: [String: Int] = [:]
     @State private var nextFolder: URL?
+    /// 顶栏标题：根目录「选择目标文件夹」，子文件夹跟随文件夹名。
+    private var isDocumentsRoot: Bool {
+        directory.standardizedFileURL
+            == FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].standardizedFileURL
+    }
+    private var barTitle: String {
+        isDocumentsRoot ? "选择目标文件夹" : directory.lastPathComponent
+    }
 
     init(directory: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0],
          excluded: [URL] = [], onCancel: (() -> Void)? = nil,
@@ -133,7 +141,7 @@ struct TweakBoxFolderPickerView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(TweakBoxGlassBackground())
-        .tweakBoxGlassNavigationBar()
+        .tweakBoxGlassNavigationBar(title: barTitle, localized: isDocumentsRoot)
         .toolbar {
             if let onCancel {
                 ToolbarItem(placement: .cancellationAction) {
@@ -213,7 +221,7 @@ struct TweakBoxFilePropertiesView: View {
             }
             .scrollContentBackground(.hidden)
             .background(TweakBoxGlassBackground())
-            .tweakBoxGlassNavigationBar()
+            .tweakBoxGlassNavigationBar(title: "属性")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)

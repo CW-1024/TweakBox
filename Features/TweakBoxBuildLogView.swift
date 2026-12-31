@@ -128,6 +128,8 @@ struct TweakBoxLogView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            TweakBoxGlassBarTitle(title: "构建日志")
+                .padding(.top, 14)
             HStack(spacing: 10) {
                 TweakBoxGlassSegmentedPicker(
                     options: LogFilter.allCases.map { ($0, $0.label) },
@@ -251,7 +253,7 @@ struct TweakBoxBuildResultsView: View {
             }
         }
         .listStyle(.plain)
-        .tweakBoxPageStyle()
+        .tweakBoxPageStyle(title: "构建结果")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
@@ -295,7 +297,7 @@ struct TweakBoxBuildResultsView: View {
                         .textSelection(.enabled)
                 }
                 .background(TweakBoxGlassBackground())
-                .tweakBoxGlassNavigationBar()
+                .tweakBoxGlassNavigationBar(title: preview.title, localized: false)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("完成") { self.preview = nil }.tweakBoxGlassBarTextButton(prominent: true)

@@ -68,7 +68,7 @@ struct TweakBoxHexEditorView: View {
                 bottomBar
             }
             .background(TweakBoxGlassBackground())
-            .tweakBoxGlassNavigationBar()
+            .tweakBoxGlassNavigationBar(title: item.name, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
                     Button("关闭") {
@@ -590,7 +590,7 @@ struct TweakBoxMachOEditorView: View {
                 }
             }
             .background(TweakBoxGlassBackground())
-            .tweakBoxGlassNavigationBar()
+            .tweakBoxGlassNavigationBar(title: item.name, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
                     Button("关闭") {

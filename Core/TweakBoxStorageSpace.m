@@ -565,7 +565,9 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @""; // 顶栏不显示标题
+    self.title = @"";
+    self.navigationItem.titleView =
+        TweakBoxGlassBarTitleView(NSLocalizedString(@"存储空间", nil));
     self.selectedItems = [NSMutableDictionary new];
     self.selected = [NSMutableSet new];
     TweakBoxGlassInstallPageBackground(self.view);
@@ -1100,7 +1102,8 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                 result = TweakBoxStorageCleanItems(snapshot, items, &error);
             dispatch_async(dispatch_get_main_queue(), ^{
                 window.userInteractionEnabled = YES;
-                self.navigationItem.titleView = nil;
+                self.navigationItem.titleView =
+                    TweakBoxGlassBarTitleView(NSLocalizedString(@"存储空间", nil));
                 self.navigationItem.hidesBackButton = NO;
                 self.navigationController.interactivePopGestureRecognizer.enabled = YES;
                 self.working = NO;
@@ -1129,7 +1132,8 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 @implementation TweakBoxStorageBrowser
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @""; // 顶栏不显示标题
+    self.title = @"";
+    self.navigationItem.titleView = TweakBoxGlassBarTitleView([self barTitle]);
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
@@ -1144,6 +1148,27 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     [super viewWillAppear:animated];
     TweakBoxGlassApplyAppearancePreference(self);
     [self.tableView reloadData];
+}
+/// 顶栏标题跟随打开位置：子目录显示目录名，分类根显示分类名。
+- (NSString *)barTitle {
+    if (self.directory.length)
+        return self.directory.lastPathComponent;
+    NSDictionary *names = @{
+        @"cache" : NSLocalizedString(@"SDK 与缓存", nil),
+        @"temporary" : NSLocalizedString(@"过期临时文件", nil),
+        @"projectAttachments" : NSLocalizedString(@"项目附件", nil),
+        @"projectBuilds" : NSLocalizedString(@"项目构建结果", nil),
+        @"builds" : NSLocalizedString(@"构建文件", nil),
+        @"exports" : NSLocalizedString(@"头文件 ZIP", nil),
+        @"headers" : NSLocalizedString(@"导出头文件", nil),
+        @"trash" : NSLocalizedString(@"回收站", nil),
+    };
+    if (names[self.category])
+        return names[self.category];
+    for (NSDictionary *group in self.snapshot[@"groups"])
+        if ([group[@"id"] isEqual:self.category] && group[@"name"])
+            return group[@"name"];
+    return NSLocalizedString(@"存储空间", nil);
 }
 - (void)loadItems {
     UIView *background = TweakBoxGlassPageBackgroundView();
@@ -1215,7 +1240,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         operation();
         dispatch_async(dispatch_get_main_queue(), ^{
             window.userInteractionEnabled = YES;
-            self.navigationItem.titleView = nil;
+            self.navigationItem.titleView = TweakBoxGlassBarTitleView([self barTitle]);
             [self.tableView reloadData];
             if (self.changed)
                 self.changed();

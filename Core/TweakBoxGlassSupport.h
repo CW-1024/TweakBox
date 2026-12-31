@@ -37,6 +37,8 @@ UIImage *TweakBoxGlassBadgeImage(NSString *symbol, UIColor *_Nullable color,
                                  UITraitCollection *_Nullable traits);
 /// 玻璃圆底转圈：36×36 毛玻璃圆加炭黑转圈，顶栏与加载占位共用。
 UIView *TweakBoxGlassSpinnerView(void);
+/// 顶栏中央胶囊标题：与 SwiftUI 胶囊标题同高同材质，长名中间截断限宽。
+UIView *TweakBoxGlassBarTitleView(NSString *title);
 /// 顶栏文字按钮：玻璃胶囊底、15pt 半粗，prominent 用炭黑字，其余单色。
 UIBarButtonItem *TweakBoxGlassBarTextButtonItem(NSString *title, BOOL prominent,
                                                 id target, SEL action);

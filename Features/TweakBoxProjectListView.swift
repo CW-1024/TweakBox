@@ -186,7 +186,7 @@ struct TweakBoxProjectListView: View {
         .listStyle(.plain)
         .background(TweakBoxGlassBackground())
         .scrollContentBackground(.hidden)
-        .tweakBoxGlassNavigationBar()
+        .tweakBoxGlassNavigationBar(title: "项目")
         .safeAreaInset(edge: .top) {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
@@ -214,7 +214,6 @@ struct TweakBoxProjectListView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) { TweakBoxGlassBarTitle(title: "项目") }
         if selectionMode {
             ToolbarItem(placement: .topBarLeading) {
                 // 全选后不切换成取消全选：要退出多选点右上角取消，
@@ -454,7 +453,7 @@ struct TweakBoxCreateProjectView: View {
                 TweakBoxSectionTitle("类型")
             }
         }
-        .tweakBoxPageStyle()
+        .tweakBoxPageStyle(title: "创建项目")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
@@ -531,7 +530,7 @@ struct TweakBoxProjectImportView: View {
             .buttonStyle(.plain)
             .tweakBoxListRow(vertical: 4)
         }
-        .tweakBoxPageStyle()
+        .tweakBoxPageStyle(title: "导入项目")
         .listStyle(.plain)
         .background(TweakBoxImporterHost(importer: importer, open: open).allowsHitTesting(false))
         // 两个导入入口分开挂 modifier，取消后立即切换也能弹对选择器。
@@ -670,7 +669,7 @@ struct TweakBoxProjectShareView: View {
             }
         }
         .listStyle(.plain)
-        .tweakBoxPageStyle()
+        .tweakBoxPageStyle(title: "分享项目")
         .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
         .tweakBoxMessageDialog(title: "分享失败", message: $errorMessage)
     }

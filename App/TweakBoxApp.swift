@@ -394,10 +394,7 @@ struct TweakBoxSettingsView: View {
             .frame(maxWidth: .infinity)
         }
         .background(TweakBoxGlassBackground())
-        .tweakBoxGlassNavigationBar()
-        .toolbar {
-            ToolbarItem(placement: .principal) { TweakBoxGlassBarTitle(title: "设置") }
-        }
+        .tweakBoxGlassNavigationBar(title: "设置")
         .onChange(of: taskNotifications) { on in
             if on { TweakBoxRequestNotificationAuthorization() }
         }

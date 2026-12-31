@@ -192,7 +192,7 @@ struct TweakBoxEditorView: View {
             fileDrawer
         }
         .background(TweakBoxGlassBackground())
-        .tweakBoxGlassNavigationBar()
+        .tweakBoxGlassNavigationBar(title: project.name, localized: false)
         .toolbar {
             // 保存紧挨返回，仅有未保存修改时显示，保存成功后消失。
             if isDirty {
