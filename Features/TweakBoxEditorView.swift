@@ -193,7 +193,7 @@ struct TweakBoxEditorView: View {
         }
         .tweakBoxConfirmDialog(title: "删除文件“%@”？".tweakBoxFormat(
                                    deleteFile?.lastPathComponent ?? ""),
-                               message: "删除后无法恢复。", confirmTitle: "删除",
+                               message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除",
                                destructive: true,
                                isPresented: Binding(
                                    get: { deleteFile != nil },
@@ -678,12 +678,11 @@ struct TweakBoxEditorView: View {
         }
     }
 
-    /// 删除项目内文件：配置里引用的路径一并移除，
-    /// 已打开的标签关闭，草稿清除，不保存已删内容。
+    /// 删除项目内文件：移入共用回收站（与文件页同一套），
+    /// 配置里引用的路径一并移除，已打开的标签关闭，
+    /// 草稿清除，不保存已删内容。
     private func performDelete(_ file: URL) {
-        do {
-            try FileManager.default.removeItem(at: file)
-        } catch {
+        if let error = TweakBoxTrashStore.moveToTrash(file) {
             errorMessage = error.localizedDescription
             return
         }

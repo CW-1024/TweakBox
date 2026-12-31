@@ -126,6 +126,10 @@ struct TweakBoxApp: App {
                             TweakBoxFileManagerView(directory: url, path: $filesPath)
                                 .tweakBoxTabBarInset()
                         }
+                        .navigationDestination(for: TweakBoxTrashDestination.self) { _ in
+                            TweakBoxTrashView()
+                                .tweakBoxTabBarInset()
+                        }
                 }
                 .tag(TweakBoxTab.files)
                 .toolbar(.hidden, for: .tabBar)

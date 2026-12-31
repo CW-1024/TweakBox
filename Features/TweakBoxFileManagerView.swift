@@ -980,7 +980,7 @@ struct TweakBoxFileManagerView: View {
                          confirmTitle: "保存", isPresented: Binding(
                             get: { renameItem != nil }, set: { if !$0 { renameItem = nil } })) { rename() }
         .tweakBoxConfirmDialog(title: "删除所选 %@ 项？".tweakBoxFormat("\(deleteItems.count)"),
-                            message: "删除后无法恢复。", confirmTitle: "删除", destructive: true,
+                            message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除", destructive: true,
                             isPresented: Binding(
                                 get: { !deleteItems.isEmpty }, set: { if !$0 { deleteItems = [] } })) {
             delete(deleteItems)
@@ -1326,6 +1326,12 @@ struct TweakBoxFileManagerView: View {
             },
             TweakBoxGlassMenuItem("导入文件", icon: "square.and.arrow.down") { showImporter = true },
         ]
+        if !isPicking {
+            items.append(TweakBoxGlassMenuItem(
+                "回收站", icon: "trash", separatorBefore: true) {
+                path.append(TweakBoxTrashDestination.trash)
+            })
+        }
         for (index, option) in Sort.allCases.enumerated() {
             items.append(TweakBoxGlassMenuItem(
                 "排序".tweakBoxLocalized + " · " + option.rawValue.tweakBoxLocalized, icon: "arrow.up.arrow.down",
@@ -1511,13 +1517,13 @@ struct TweakBoxFileManagerView: View {
         let urls = targets.map(\.url)
         deleteItems = []
         actions.runFileTask("正在删除…") {
+            // 删除统一移入共用回收站（与项目同一套），保留 7 天可恢复。
             var failures = 0
             var deleted: [URL] = []
             for url in urls {
-                do {
-                    try FileManager.default.removeItem(at: url)
+                if TweakBoxTrashStore.moveToTrash(url) == nil {
                     deleted.append(url)
-                } catch { failures += 1 }
+                } else { failures += 1 }
             }
             return (failures, deleted)
         } completion: { result in

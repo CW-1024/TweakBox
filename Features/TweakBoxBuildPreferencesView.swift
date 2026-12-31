@@ -240,7 +240,9 @@ struct TweakBoxBuildPreferencesView: View {
                 .foregroundStyle(TweakBoxTheme.secondaryText)
             TextField("", text: kind == .deb ? $debPattern : $dylibPattern,
                       prompt: Text(placeholder(for: kind))
-                          .foregroundStyle(TweakBoxTheme.secondaryText),
+                          // prompt 要 Text，foregroundStyle 的 Text 版是 iOS 17+，
+                          // 部署目标 iOS 16 用 foregroundColor。
+                          .foregroundColor(TweakBoxTheme.secondaryText),
                       axis: .vertical)
                 .font(TweakBoxTheme.codeFont)
                 .foregroundStyle(TweakBoxTheme.primaryText)

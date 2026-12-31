@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "构建已取消；不复用已编译对象，下次构建将完整重新编译。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build cancelled. Compiled objects are not reused; the next build will recompile everything."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建已取消；不复用已编译对象，下次构建将完整重新编译。"
-          }
-        }
-      }
-    },
     "构建成功": {
       "localizations": {
         "en": {
@@ -673,34 +657,50 @@
         }
       }
     },
-    "永久删除回收站项目，提前结束剩余的 7 天恢复期。": {
+    "永久删除“%@”？": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permanently deletes items in the Trash, ending the remaining 7-day recovery period early."
+            "value": "Delete “%@” permanently?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "永久删除回收站项目，提前结束剩余的 7 天恢复期。"
+            "value": "永久删除“%@”？"
           }
         }
       }
     },
-    "永久删除回收站项目，结束恢复期": {
+    "永久删除回收站内容，提前结束剩余的 7 天恢复期。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permanently delete Trash items and end the recovery period"
+            "value": "Permanently deletes Trash contents, ending the remaining 7-day recovery period early."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "永久删除回收站项目，结束恢复期"
+            "value": "永久删除回收站内容，提前结束剩余的 7 天恢复期。"
+          }
+        }
+      }
+    },
+    "永久删除回收站内容，结束恢复期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permanently deletes Trash contents and ends the recovery period"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久删除回收站内容，结束恢复期"
           }
         }
       }
@@ -1005,6 +1005,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "清理约 %@？"
+          }
+        }
+      }
+    },
+    "清空": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空"
+          }
+        }
+      }
+    },
+    "清空回收站？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty Trash?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空回收站？"
           }
         }
       }
@@ -3837,22 +3869,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目名称不应包含路径字符"
-          }
-        }
-      }
-    },
-    "项目回收站": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Project Trash"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "项目回收站"
           }
         }
       }

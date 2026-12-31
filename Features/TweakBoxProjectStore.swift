@@ -1,4 +1,4 @@
-// TweakBox 项目存储：扫描、创建、重命名、回收站、分享清单。
+// TweakBox 项目存储：扫描、创建、重命名、分享清单。回收站见 TweakBoxTrash。
 import Foundation
 
 // MARK: - 模型
@@ -20,14 +20,6 @@ public struct TweakBoxProject: Identifiable, Hashable {
     var container: URL? { TweakBoxProjectStore.container(for: root) }
 }
 
-/// 回收站条目：项目及记录的原始名称、父目录和删除时间。
-public struct TweakBoxTrashEntry {
-    public let project: TweakBoxProject
-    public let deletedAt: Date?
-    public let originalName: String
-    public let parent: String
-}
-
 // MARK: - 存储
 
 /// 读取磁盘上的项目集合，不缓存；列表出现和回前台时重新扫描。
@@ -41,7 +33,6 @@ public enum TweakBoxProjectStore {
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
-    public static var trashURL: URL { documentsURL.appendingPathComponent(".TweakBoxTrash", isDirectory: true) }
 
     /// 最近项目文件夹名存储键，最多 20 个。
     public static let recentKey = "TweakBoxRecent"
@@ -301,51 +292,6 @@ public enum TweakBoxProjectStore {
         return projects
     }
 
-    /// 回收站项目及记录的原始名称、父目录和删除时间。
-    public static func loadTrash() -> [TweakBoxTrashEntry] {
-        let fm = FileManager.default
-        pruneTrash()
-        guard let names = try? fm.contentsOfDirectory(atPath: trashURL.path) else { return [] }
-        var out: [TweakBoxTrashEntry] = []
-        for name in names {
-            let root = trashURL.appendingPathComponent(name)
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: root.path, isDirectory: &isDir), isDir.boolValue else { continue }
-            var deletedAt: Date?; var originalName = name; var parent = "Projects"
-            if let entry = trashEntry(at: root) {
-                if let stamp = entry["deletedAt"] as? Double { deletedAt = Date(timeIntervalSince1970: stamp) }
-                if let n = entry["originalName"] as? String { originalName = n }
-                if let p = entry["parent"] as? String { parent = p }
-            }
-            let (date, count) = lastSavedAndCount(at: root)
-            out.append(TweakBoxTrashEntry(
-                project: TweakBoxProject(root: root, name: originalName, isImported: false,
-                                         lastSaved: date, fileCount: count),
-                deletedAt: deletedAt, originalName: originalName, parent: parent))
-        }
-        return out.sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
-    }
-
-    /// 清理超过 7 天的回收站条目。
-    public static func pruneTrash() {
-        let fm = FileManager.default
-        guard let names = try? fm.contentsOfDirectory(atPath: trashURL.path) else { return }
-        let cutoff = Date().addingTimeInterval(-7 * 24 * 3600)
-        for name in names {
-            let root = trashURL.appendingPathComponent(name)
-            if let stamp = trashEntry(at: root)?["deletedAt"] as? Double,
-               Date(timeIntervalSince1970: stamp) < cutoff {
-                try? fm.removeItem(at: root)
-            }
-        }
-    }
-
-    private static func trashEntry(at root: URL) -> [String: Any]? {
-        guard let data = try? Data(contentsOf: root.appendingPathComponent(".tweakbox-trash.json"))
-        else { return nil }
-        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-    }
-
     // MARK: - 最近项目
 
     public static func recordRecent(_ root: URL) {
@@ -356,70 +302,7 @@ public enum TweakBoxProjectStore {
         UserDefaults.standard.set(recent, forKey: recentKey)
     }
 
-    // MARK: - 删除与恢复
-
-    /// 移入回收站，保留 7 天。
-    @discardableResult
-    public static func moveToTrash(_ project: TweakBoxProject) -> Error? {
-        layoutLock.lock(); defer { layoutLock.unlock() }
-        let fm = FileManager.default
-        let root = project.container ?? project.root
-        do {
-            try fm.createDirectory(at: trashURL, withIntermediateDirectories: true)
-            let parent = root.deletingLastPathComponent()
-            let parentName = parent == projectsURL ? "Projects" : "Documents"
-            let entry: [String: Any] = ["originalName": root.lastPathComponent, "parent": parentName,
-                                        "deletedAt": Date().timeIntervalSince1970]
-            let data = try JSONSerialization.data(withJSONObject: entry)
-            try data.write(to: root.appendingPathComponent(".tweakbox-trash.json"), options: .atomic)
-            let dest = trashURL.appendingPathComponent(UUID().uuidString)
-            do {
-                try fm.moveItem(at: root, to: dest)
-            } catch {
-                // 移动失败时清掉刚写入的回收站记录，不污染原项目。
-                try? fm.removeItem(at: root.appendingPathComponent(".tweakbox-trash.json"))
-                throw error
-            }
-            var recent = UserDefaults.standard.stringArray(forKey: recentKey) ?? []
-            recent.removeAll { $0 == project.folderName }
-            UserDefaults.standard.set(recent, forKey: recentKey)
-            return nil
-        } catch { return error }
-    }
-
-    /// 把回收站项目恢复到记录的父目录。
-    @discardableResult
-    public static func restoreFromTrash(root: URL, originalName: String, parent: String) -> Error? {
-        layoutLock.lock(); defer { layoutLock.unlock() }
-        let fm = FileManager.default
-        guard root.deletingLastPathComponent().path == trashURL.path, realDirectory(root),
-              isValidName(originalName), !originalName.hasPrefix(".") else { return layoutError("无法恢复此项目") }
-        let source = trashSource(in: root)
-        let parentURL = source != nil || parent == "Projects" ? projectsURL : documentsURL
-        var dest = parentURL.appendingPathComponent(originalName)
-        var suffix = 2
-        while fm.fileExists(atPath: dest.path) {
-            dest = parentURL.appendingPathComponent("\(originalName.prefix(80)) (\(suffix))")
-            suffix += 1
-        }
-        do {
-            if let source {
-                try relocateContainer(root, source: source, destination: dest)
-            } else {
-                try fm.moveItem(at: root, to: dest)
-            }
-            try? fm.removeItem(at: dest.appendingPathComponent(".tweakbox-trash.json"))
-            recordRecent(prepareProjectRoot(dest))
-            return nil
-        } catch { return error }
-    }
-
-    private static func trashSource(in root: URL) -> URL? {
-        guard let name = try? String(contentsOf: root.appendingPathComponent(layoutMarker), encoding: .utf8),
-              folderStem(name, fallback: "") == name else { return nil }
-        let source = root.appendingPathComponent(name, isDirectory: true)
-        return realDirectory(source) ? source : nil
-    }
+    // MARK: - 项目容器
 
     private static func layoutError(_ message: String, code: Int = 1) -> NSError {
         NSError(domain: "TweakBoxProject", code: code,

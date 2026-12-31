@@ -2705,18 +2705,18 @@
         }
       }
     },
-    "删除于 %@ · 保留 7 天": {
+    "删除于 %@ · %@ · 保留 7 天": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deleted %@ · kept for 7 days"
+            "value": "Deleted %@ · %@ · kept for 7 days"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "删除于 %@ · 保留 7 天"
+            "value": "删除于 %@ · %@ · 保留 7 天"
           }
         }
       }
@@ -4061,6 +4061,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "同名文件已存在，请使用其他名称。"
+          }
+        }
+      }
+    },
+    "同名项目已存在": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project with the same name already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名项目已存在"
+          }
+        }
+      }
+    },
+    "同名项目已存在，请使用其他名称，已有文件会保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project with the same name already exists. Please use a different name; existing files will be kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
           }
         }
       }

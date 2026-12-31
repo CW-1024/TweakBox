@@ -165,9 +165,9 @@ static NSArray *Definitions(void) {
         },
         @{
             @"id" : @"trash",
-            @"name" : NSLocalizedString(@"项目回收站", nil),
+            @"name" : NSLocalizedString(@"回收站", nil),
             @"level" : NSLocalizedString(@"清理后不可恢复", nil),
-            @"impact" : NSLocalizedString(@"永久删除回收站项目，提前结束剩余的 7 天恢复期。", nil),
+            @"impact" : NSLocalizedString(@"永久删除回收站内容，提前结束剩余的 7 天恢复期。", nil),
             @"clear" : @YES,
             @"symbol" : @"trash"
         },
@@ -842,7 +842,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         @"builds" : NSLocalizedString(@"删除产物和日志，项目源码保留", nil),
         @"exports" : NSLocalizedString(@"删除导出 ZIP，分享时需重新生成", nil),
         @"headers" : NSLocalizedString(@"删除头文件，需原 IPA 重新导出", nil),
-        @"trash" : NSLocalizedString(@"永久删除回收站项目，结束恢复期", nil),
+        @"trash" : NSLocalizedString(@"永久删除回收站内容，结束恢复期", nil),
         @"projects" : NSLocalizedString(@"保留项目源码", nil),
         @"application" : NSLocalizedString(@"TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除", nil),
         @"other" : NSLocalizedString(@"偏好、导入文件和未分类应用数据；可浏览，不可删除", nil)

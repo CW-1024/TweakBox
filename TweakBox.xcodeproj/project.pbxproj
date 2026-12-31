@@ -59,6 +59,7 @@
 		02A53E4460B66B6F65ACBFA0 /* TweakBoxGlassOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31CAA5A8712F965945A41E9;};
 		B2B7646DEDCB6E4FE9ADD27D /* TweakBoxTextFileEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE160AB82477725DDE517C63;};
 		BE33386977FEC19DACDADC2F /* TweakBoxFileDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B437F73CA96B2CB9046B79;};
+		A7B8C9D0E1F2030405060701 /* TweakBoxTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060702;};
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -175,6 +176,7 @@
 		A31CAA5A8712F965945A41E9 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxGlassOverlays.swift"; path = "App/TweakBoxGlassOverlays.swift"; sourceTree = "<group>";};
 		AE160AB82477725DDE517C63 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxTextFileEditorView.swift"; path = "Features/TweakBoxTextFileEditorView.swift"; sourceTree = "<group>";};
 		A6B437F73CA96B2CB9046B79 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxFileDetailViews.swift"; path = "Features/TweakBoxFileDetailViews.swift"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060702 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxTrash.swift"; path = "Features/TweakBoxTrash.swift"; sourceTree = "<group>";};
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -243,6 +245,7 @@
 				5541AFA75190B31F5797EC36,
 				C9D8E7F6A5B4030201000A02,
 				EEACD742BDC4C80FF0F7415C,
+				A7B8C9D0E1F2030405060702,
 				796ED0FE4963B02DD609EE7F,
 				F19504EFE23E004B4B64ECEE,
 				AE160AB82477725DDE517C63,
@@ -427,6 +430,7 @@
 				E2849B4C8518DC696C6A7FEB,
 				15BC7BAC79213B9B63410908,
 				9403D6B68B6A11C5E0CAE78B,
+				A7B8C9D0E1F2030405060701,
 				058A849421FB9222B5278E8A,
 				5CD2DC19B0E1A387E5683483,
 				D6D4C35AAE742A4307F67C47,

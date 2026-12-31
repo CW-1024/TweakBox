@@ -303,7 +303,7 @@ struct TweakBoxProjectRow: View {
     }
 }
 
-// MARK: - 全部项目与回收站
+// MARK: - 全部项目
 
 /// 全部项目页：搜索、多选删除、工具栏。
 struct TweakBoxAllProjectsView: View {
@@ -412,12 +412,12 @@ struct TweakBoxAllProjectsView: View {
             selection.formIntersection(Set(visible.map(\.id)))
         }
         .tweakBoxConfirmDialog(title: "确认删除所选项目？",
-                            message: "将删除所选的 %@ 个项目。".tweakBoxFormat("\(selection.count)"),
+                            message: "所选的 %@ 个项目将移入回收站保留 7 天，过期后永久删除。".tweakBoxFormat("\(selection.count)"),
                             confirmTitle: "删除", destructive: true, isPresented: $showDeleteConfirm) {
             var failures = 0
             for id in selection {
                 if let p = projects.first(where: { $0.id == id }),
-                   TweakBoxProjectStore.moveToTrash(p) != nil {
+                   TweakBoxTrashStore.moveProjectToTrash(p) != nil {
                     failures += 1
                 }
             }
@@ -456,59 +456,6 @@ struct TweakBoxAllProjectsView: View {
     }
 
     private func reload() { projects = TweakBoxProjectStore.loadProjects() }
-}
-
-/// 项目回收站：保留 7 天，左滑恢复。
-struct TweakBoxTrashView: View {
-    @State private var entries: [TweakBoxTrashEntry] = []
-    @State private var menuEntry: TweakBoxTrashEntry?
-    @State private var errorMessage: String?
-
-    var body: some View {
-        List {
-            if entries.isEmpty {
-                TweakBoxEmptyState(icon: "trash", title: "回收站是空的")
-                    .tweakBoxListRow()
-            } else {
-                ForEach(entries, id: \.project.id) { entry in
-                    TweakBoxListRow(
-                        title: entry.originalName,
-                        subtitle: "删除于 %@ · 保留 7 天".tweakBoxFormat(TweakBoxProjectRow.savedLabel(entry.deletedAt.flatMap { $0.tweakBoxIsValidFileTime ? $0 : nil } ?? entry.project.root.tweakBoxDisplayDate)),
-                        textSpacing: 4) {
-                        TweakBoxGlassFileIcon(icon: "shippingbox.fill",
-                                              color: TweakBoxTheme.iconColor)
-                    }
-                    .tweakBoxLongPress { menuEntry = entry }
-                    .tweakBoxSwipeActions(id: "trash:\(entry.project.id)", actions: [
-                        TweakBoxSwipeAction("恢复", icon: "arrow.counterclockwise",
-                                            kind: .prominent) { restore(entry) },
-                    ])
-                    .tweakBoxListRow(vertical: 5)
-                }
-            }
-        }
-        .listStyle(.plain)
-        .tweakBoxPageStyle()
-        .navigationTitle("项目回收站")
-        .navigationBarTitleDisplayMode(.inline)
-        .tweakBoxGlassMenu(isPresented: Binding(
-            get: { menuEntry != nil }, set: { if !$0 { menuEntry = nil } }),
-            title: menuEntry?.originalName ?? "",
-            items: menuEntry.map { entry in
-                [TweakBoxGlassMenuItem("恢复", icon: "arrow.counterclockwise") {
-                    restore(entry)
-                }]
-            } ?? [])
-        .tweakBoxMessageDialog(title: "恢复未完成", message: $errorMessage)
-        .onAppear { entries = TweakBoxProjectStore.loadTrash() }
-    }
-
-    private func restore(_ entry: TweakBoxTrashEntry) {
-        if let error = TweakBoxProjectStore.restoreFromTrash(root: entry.project.root, originalName: entry.originalName, parent: entry.parent) {
-            errorMessage = error.localizedDescription
-        }
-        entries = TweakBoxProjectStore.loadTrash()
-    }
 }
 
 // MARK: - 创建项目
@@ -826,7 +773,7 @@ private extension View {
             isPresented: Binding(get: { project.wrappedValue != nil },
                                  set: { if !$0 { project.wrappedValue = nil } })) {
             if let target = project.wrappedValue,
-               let error = TweakBoxProjectStore.moveToTrash(target) {
+               let error = TweakBoxTrashStore.moveProjectToTrash(target) {
                 errorMessage?.wrappedValue = error.localizedDescription
             }
             project.wrappedValue = nil

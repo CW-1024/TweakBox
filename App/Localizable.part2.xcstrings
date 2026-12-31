@@ -1,38 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "同名项目已存在": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在"
-          }
-        }
-      }
-    },
-    "同名项目已存在，请使用其他名称，已有文件会保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists. Please use a different name; existing files will be kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
-          }
-        }
-      }
-    },
     "名称": {
       "localizations": {
         "en": {
@@ -173,6 +141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "回收站是空的"
+          }
+        }
+      }
+    },
+    "回收站里的 %@ 项将永久删除，无法恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %@ items in Trash will be permanently deleted and cannot be recovered."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回收站里的 %@ 项将永久删除，无法恢复。"
           }
         }
       }
@@ -977,18 +961,18 @@
         }
       }
     },
-    "将删除所选的 %@ 个项目。": {
+    "将移入回收站保留 7 天，过期后永久删除。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The selected %@ projects will be deleted."
+            "value": "It will move to Trash for 7 days, then be permanently deleted."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将删除所选的 %@ 个项目。"
+            "value": "将移入回收站保留 7 天，过期后永久删除。"
           }
         }
       }
@@ -2049,22 +2033,6 @@
         }
       }
     },
-    "恢复未完成": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore Incomplete"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复未完成"
-          }
-        }
-      }
-    },
     "我的插件": {
       "localizations": {
         "en": {
@@ -2173,6 +2141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "所选文件已变化，请重新选择"
+          }
+        }
+      }
+    },
+    "所选的 %@ 个项目将移入回收站保留 7 天，过期后永久删除。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %@ selected projects will move to Trash for 7 days, then be permanently deleted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选的 %@ 个项目将移入回收站保留 7 天，过期后永久删除。"
           }
         }
       }
@@ -3313,6 +3297,22 @@
         }
       }
     },
+    "无法恢复此项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot restore this item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法恢复此项"
+          }
+        }
+      }
+    },
     "无法恢复此项目": {
       "localizations": {
         "en": {
@@ -3325,6 +3325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法恢复此项目"
+          }
+        }
+      }
+    },
+    "无法移入回收站": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot move to Trash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法移入回收站"
           }
         }
       }
@@ -4061,6 +4077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建已取消"
+          }
+        }
+      }
+    },
+    "构建已取消；不复用已编译对象，下次构建将完整重新编译。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build cancelled. Compiled objects are not reused; the next build will recompile everything."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建已取消；不复用已编译对象，下次构建将完整重新编译。"
           }
         }
       }
