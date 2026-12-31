@@ -112,7 +112,14 @@ struct TweakBoxApp: App {
     @State private var incomingMessage: String?
     @State private var incomingQueue: [String] = []
 
-    init() { TweakBoxTheme.configureNavigationBarAppearance() }
+    init() {
+        TweakBoxTheme.configureNavigationBarAppearance()
+        // 启动即建 Documents/Projects：文件共享已在 Info.plist 开启
+        // （UIFileSharingEnabled + LSSupportsOpeningDocumentsInPlace），
+        // 但 Documents 为空时系统「文件」App 会隐藏整个 App 文件夹，
+        // 先落一个可见目录，「我的 iPhone > TweakBox」才稳定出现。
+        _ = TweakBoxProjectStore.projectsURL
+    }
 
     var body: some Scene {
         WindowGroup {
