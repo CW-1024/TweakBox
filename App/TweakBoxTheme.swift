@@ -436,20 +436,29 @@ extension View {
     }
 }
 
-/// 顶栏中央胶囊标题：与左右玻璃按钮同高同材质，文字居中；
-/// 长名中间截断并限宽，不挤左右按钮。
+/// 顶栏中央胶囊标题：与左右玻璃按钮同高同材质，文字居中。
+/// 宽度按文字实测加左右内边距、上限 190 写死：工具栏中央位
+/// 会把只给上限的视图撑满左右按钮之间的空位，胶囊随页面
+/// 按钮多少忽大忽小；定宽后短名贴合、长名中间截断，
+/// 不挤左右按钮。
 struct TweakBoxGlassBarTitle: View {
     let title: String
     var localized = true
+    private var text: String { localized ? title.tweakBoxLocalized : title }
+    private var width: CGFloat {
+        let font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        let measured = (text as NSString)
+            .size(withAttributes: [.font: font]).width
+        return min(190, ceil(measured) + 36)
+    }
     var body: some View {
-        Text(localized ? title.tweakBoxLocalized : title)
+        Text(text)
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(TweakBoxTheme.primaryText)
             .lineLimit(1)
             .truncationMode(.middle)
             .padding(.horizontal, 18)
-            .frame(height: 36)
-            .frame(maxWidth: 190)
+            .frame(width: width, height: 36)
             .tweakBoxGlassCapsule()
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
     }
@@ -602,6 +611,7 @@ struct TweakBoxTopBarBackdrop: View {
 private struct TweakBoxGlassNavigationBar: ViewModifier {
     func body(content: Content) -> some View {
         content
+            .background(TweakBoxGlassBackButtonInstaller())
             .toolbarBackground(.hidden, for: .navigationBar)
             .overlay(alignment: .top) {
                 GeometryReader { geo in
@@ -611,6 +621,80 @@ private struct TweakBoxGlassNavigationBar: ViewModifier {
                 }
                 .allowsHitTesting(false)
             }
+    }
+}
+
+/// 返回玻璃胶囊按钮：导航栏外观换返回图在 SwiftUI 栈里不生效
+/// （真机是裸箭头），改在栈深大于一层时把自绘胶囊按钮装进
+/// 宿主导航项最左侧、藏系统返回，点按走系统 pop；侧滑返回
+/// 手势显式放行，根页不装。左右自绘按钮排在其后不变。
+private struct TweakBoxGlassBackButtonInstaller: UIViewControllerRepresentable {
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIViewController(context: Context) -> UIViewController {
+        UIViewController()
+    }
+    func updateUIViewController(_ controller: UIViewController,
+                                context: Context) {
+        let coordinator = context.coordinator
+        DispatchQueue.main.async {
+            coordinator.install(from: controller)
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        private weak var navigationController: UINavigationController?
+
+        func install(from controller: UIViewController) {
+            guard let navigation = controller.navigationController else { return }
+            navigationController = navigation
+            // 宿主是导航栈直接管理的页面，导航项挂在它身上；
+            // 本探针只是它的子控制器，向上找到栈内那一层。
+            var host: UIViewController? = controller
+            while let current = host,
+                  !navigation.viewControllers.contains(current) {
+                host = current.parent
+            }
+            guard let host else { return }
+            let item = host.navigationItem
+            let existing = (item.leftBarButtonItems ?? []).filter {
+                $0.customView?.accessibilityIdentifier != "TweakBoxGlassBack"
+            }
+            guard navigation.viewControllers.count > 1,
+                  navigation.viewControllers.first != host else {
+                if existing.count != (item.leftBarButtonItems ?? []).count {
+                    item.leftBarButtonItems = existing.isEmpty ? nil : existing
+                    item.hidesBackButton = false
+                }
+                return
+            }
+            let button = UIButton(type: .custom)
+            button.accessibilityIdentifier = "TweakBoxGlassBack"
+            button.accessibilityLabel = "返回".tweakBoxLocalized
+            button.setImage(TweakBoxGlassBackIndicatorImage(), for: .normal)
+            button.frame = CGRect(x: 0, y: 0, width: 36, height: 36)
+            button.addTarget(self, action: #selector(pop), for: .touchUpInside)
+            item.hidesBackButton = true
+            item.leftBarButtonItems =
+                [UIBarButtonItem(customView: button)] + existing
+            if let gesture = navigation.interactivePopGestureRecognizer {
+                gesture.isEnabled =
+                    navigation.navigationBar.isUserInteractionEnabled
+                gesture.delegate = self
+            }
+        }
+
+        @objc private func pop() {
+            navigationController?.popViewController(animated: true)
+        }
+
+        func gestureRecognizerShouldBegin(
+            _ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            // 浮层锁导航栏时一并挡住侧滑，与锁的开关保持一致。
+            guard let navigationController,
+                  navigationController.navigationBar.isUserInteractionEnabled
+            else { return false }
+            return navigationController.viewControllers.count > 1
+        }
     }
 }
 

@@ -285,9 +285,13 @@ UIView *TweakBoxGlassBarTitleView(NSString *title) {
     label.lineBreakMode = NSLineBreakByTruncatingMiddle;
     label.translatesAutoresizingMaskIntoConstraints = NO;
     [card addSubview:label];
+    // 宽度按文字实测加左右内边距、上限 190 写死：只给上限时
+    // titleView 会被系统撑满左右按钮之间的空位，胶囊忽大忽小。
+    CGFloat measured = ceil([title sizeWithAttributes:
+        @{NSFontAttributeName: label.font}].width);
     [NSLayoutConstraint activateConstraints:@[
         [card.heightAnchor constraintEqualToConstant:36],
-        [card.widthAnchor constraintLessThanOrEqualToConstant:190],
+        [card.widthAnchor constraintEqualToConstant:MIN(190, measured + 36)],
         [label.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:18],
         [label.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-18],
         [label.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
@@ -500,13 +504,15 @@ static UIImage *TweakBoxGlassBackIndicatorVariant(BOOL dark) {
     return [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
         CGRect rect = CGRectInset(CGRectMake(0, 0, 36, 36), 0.4, 0.4);
         UIBezierPath *circle = [UIBezierPath bezierPathWithOvalInRect:rect];
-        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.10 : 0.38] setFill];
+        // 静态图没有毛玻璃与投影，底色比自绘按钮加深一档，
+        // 否则圆底在暖米背景上几乎看不见，只剩裸箭头。
+        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.16 : 0.55] setFill];
         [circle fill];
         [[UIColor colorWithRed:0.55 green:0.60 blue:0.55
-                         alpha:dark ? 0.18 : 0.14] setFill];
+                         alpha:dark ? 0.30 : 0.28] setFill];
         [circle fill];
         circle.lineWidth = 0.8;
-        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.18 : 0.60] setStroke];
+        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.28 : 0.90] setStroke];
         [circle stroke];
         UIImageSymbolConfiguration *config =
             [UIImageSymbolConfiguration configurationWithPointSize:15
