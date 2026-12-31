@@ -121,12 +121,6 @@ struct TweakBoxEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
-                    saveThen { showBuild = true }
-                } label: {
-                    Image(systemName: "hammer").tweakBoxGlassBarButton()
-                }
-                .accessibilityLabel("构建")
                 Button { showActionsMenu = true } label: {
                     Image(systemName: "ellipsis").tweakBoxGlassBarButton()
                 }
@@ -242,6 +236,11 @@ struct TweakBoxEditorView: View {
     /// 用不了，直接不显示，不灰显占位。
     private var actionMenuItems: [TweakBoxGlassMenuItem] {
         var items = [
+            // 插件构建置顶：先保存未保存内容再打开构建面板，
+            // 保存冲突时挂起，确认覆盖后自动续跑。
+            TweakBoxGlassMenuItem("插件构建", icon: "hammer") {
+                saveThen { showBuild = true }
+            },
             TweakBoxGlassMenuItem("文件列表", icon: "folder") {
                 showFileList = true
                 reloadFiles()
