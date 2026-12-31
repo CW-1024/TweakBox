@@ -77,6 +77,7 @@ struct TweakBoxLogView: View {
     @State private var logText: String = ""
     @State private var displayedText: String = ""
     @State private var showCopied = false
+    @State private var showActionsMenu = false
 
     enum LogFilter: Int, CaseIterable {
         case all = 0, errors = 1, warnings = 2
@@ -125,15 +126,18 @@ struct TweakBoxLogView: View {
                 Button("完成") { dismiss() }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("复制全部日志") {
-                        UIPasteboard.general.string = displayedText
-                        showCopied = true
-                    }
-                } label: { Image(systemName: "square.and.arrow.up") }
+                Button { showActionsMenu = true } label: {
+                    Image(systemName: "square.and.arrow.up").tweakBoxGlassBarButton()
+                }
             }
         }
         .tweakBoxMessageDialog(title: "已复制", message: "", isPresented: $showCopied)
+        .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "构建日志", items: [
+            TweakBoxGlassMenuItem("复制全部日志", icon: "doc.on.doc") {
+                UIPasteboard.general.string = displayedText
+                showCopied = true
+            },
+        ])
         .onAppear { logText = TweakBoxBuildLog.logText(for: project); refreshDisplayed() }
         .onChange(of: filter) { _ in refreshDisplayed() }
     }
@@ -297,7 +301,7 @@ struct TweakBoxBuildResultsView: View {
             }
         }
         .sheet(item: $shareItems) { items in TweakBoxShareSheet(items: items.items) }
-        .sheet(item: $preview) { preview in
+        .fullScreenCover(item: $preview) { preview in
             NavigationStack {
                 ScrollView {
                     Text(preview.content)
@@ -319,7 +323,7 @@ struct TweakBoxBuildResultsView: View {
                     }
                 }
             }
-            .tweakBoxGlassSheet()
+            .tweakBoxGlassFullScreen()
         }
         .onAppear(perform: reload)
     }

@@ -409,6 +409,7 @@ struct TweakBoxMediaPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var controller = TweakBoxMediaPlayerController()
     @State private var scrubValue: Double?
+    @State private var showRateMenu = false
 
     var body: some View {
         NavigationStack {
@@ -439,6 +440,13 @@ struct TweakBoxMediaPlayerView: View {
         .tweakBoxMessageDialog(title: "提示", message: Binding(
             get: { controller.errorMessage },
             set: { controller.errorMessage = $0 }))
+        .tweakBoxGlassMenu(isPresented: $showRateMenu, title: "倍速",
+                           items: TweakBoxMediaPlayerController.rates.map { value in
+            TweakBoxGlassMenuItem(Self.rateText(value), icon: "gauge.with.dots.needle.33percent",
+                                  selected: controller.rate == value) {
+                controller.setRate(value)
+            }
+        })
     }
 
     /// 视频画面或音频封面（无封面时占位图）。
@@ -539,17 +547,7 @@ struct TweakBoxMediaPlayerView: View {
             controlButton("goforward.10", size: 24, label: "前进 10 秒") { controller.skip(by: 10) }
             controlButton("forward.end.fill", size: 24, label: "下一首") { controller.next() }
             Spacer()
-            Menu {
-                ForEach(TweakBoxMediaPlayerController.rates, id: \.self) { value in
-                    Button { controller.setRate(value) } label: {
-                        if controller.rate == value {
-                            Label(Self.rateText(value), systemImage: "checkmark")
-                        } else {
-                            Text(Self.rateText(value))
-                        }
-                    }
-                }
-            } label: {
+            Button { showRateMenu = true } label: {
                 Text(Self.rateText(controller.rate))
                     .font(TweakBoxTheme.bodyFont.weight(.semibold))
                     .foregroundStyle(TweakBoxTheme.accent)

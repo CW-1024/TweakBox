@@ -1,5 +1,6 @@
 // TweakBoxStorageSpace.m — 存储空间统计、安全清理与界面实现。
 #import "TweakBoxStorageSpace.h"
+#import "TweakBoxGlassSupport.h"
 #import <sys/stat.h>
 #import <CommonCrypto/CommonDigest.h>
 static NSError *SE(NSString *text) {
@@ -898,13 +899,11 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 }
 
 - (void)message:(NSString *)title text:(NSString *)text {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
-                                                                   message:text
-                                                            preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"好", nil)
-                                              style:UIAlertActionStyleDefault
-                                            handler:nil]];
-    [self presentViewController:alert animated:YES completion:nil];
+    [TweakBoxGlassPresenter presentMessageFrom:self
+                                         title:title
+                                       message:text
+                                  confirmTitle:NSLocalizedString(@"好", nil)
+                                       handler:nil];
 }
 - (void)confirm {
     if (self.working || !self.selectedBytes)
@@ -923,23 +922,24 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                 .count)
             [lines addObject:[NSString stringWithFormat:@"%@（%@）\n%@", g[@"name"],
                                                         Bytes([g[@"bytes"] unsignedLongLongValue]), g[@"impact"]]];
-    UIAlertController *alert = [UIAlertController
-        alertControllerWithTitle:[NSString
-                                     stringWithFormat:NSLocalizedString(@"清理约 %@？", nil), Bytes(self.selectedBytes)]
-                         message:[[lines componentsJoinedByString:@"\n\n"]
-                                     stringByAppendingString:NSLocalizedString(
-                                                                 @"\n\n这些内容将直接删除，请确认已保存需要的文件。",
-                                                                 nil)]
-                  preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"取消", nil)
-                                              style:UIAlertActionStyleCancel
-                                            handler:nil]];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"确认清理", nil)
-                                              style:UIAlertActionStyleDestructive
-                                            handler:^(UIAlertAction *a) {
-                                                [self clean];
-                                            }]];
-    [self presentViewController:alert animated:YES completion:nil];
+    __weak typeof(self) weakSelf = self;
+    [TweakBoxGlassPresenter
+        presentConfirmFrom:self
+                     title:[NSString stringWithFormat:NSLocalizedString(@"清理约 %@？", nil),
+                                                      Bytes(self.selectedBytes)]
+                   message:[[lines componentsJoinedByString:@"
+
+"]
+                               stringByAppendingString:NSLocalizedString(
+                                   @"
+
+这些内容将直接删除，请确认已保存需要的文件。", nil)]
+              confirmTitle:NSLocalizedString(@"确认清理", nil)
+               destructive:YES
+             cancelHandler:nil
+            confirmHandler:^{
+                [weakSelf clean];
+            }];
 }
 - (void)clean {
     if (TweakBoxTaskIsActive() || TweakBoxClassDumpIsActive()) {

@@ -33,6 +33,8 @@ struct TweakBoxEditorView: View {
     @State private var errorMessage: String?
     @State private var shareItems: TweakBoxShareItems?
     @State private var pendingJump: TweakBoxDiagnostic?
+    @State private var showActionsMenu = false
+    @State private var menuFile: URL?
 
     private var visibleFiles: [URL] {
         var list = files
@@ -93,41 +95,30 @@ struct TweakBoxEditorView: View {
                     Image(systemName: "hammer").tweakBoxGlassBarButton()
                 }
                 .accessibilityLabel("构建")
-                Menu {
-                    Button("新建文件") { newFileName = ""; showNewFile = true }
-                    Button("重命名当前文件") {
-                        renameText = currentFile?.lastPathComponent ?? ""
-                        showRename = true
-                    }.disabled(currentFile == nil)
-                    Button("项目设置") { showProjectSettings = true }
-                    Button("构建诊断") { showDiagnostics = true }
-                    Button("查找与替换") { showFindReplace = true }.disabled(currentFile == nil)
-                    Button("分享当前源码") { shareCurrentSource() }.disabled(currentFile == nil)
-                    Button("分享构建结果") { showBuildResults = true }
-                } label: {
+                Button { showActionsMenu = true } label: {
                     Image(systemName: "ellipsis").tweakBoxGlassBarButton()
                 }
                 .accessibilityLabel("工程操作")
             }
         }
-        .sheet(isPresented: $showFindReplace) {
+        .fullScreenCover(isPresented: $showFindReplace) {
             NavigationStack {
                 TweakBoxFindReplaceView(text: $text, onReplaceAll: { isDirty = true })
             }
         }
-        .sheet(isPresented: $showLog) {
+        .fullScreenCover(isPresented: $showLog) {
             NavigationStack { TweakBoxLogView(project: project) }
         }
-        .sheet(isPresented: $showBuildResults) {
+        .fullScreenCover(isPresented: $showBuildResults) {
             NavigationStack { TweakBoxBuildResultsView(project: project) }
         }
-        .sheet(isPresented: $showProjectSettings) {
+        .fullScreenCover(isPresented: $showProjectSettings) {
             NavigationStack { TweakBoxProjectSettingsView(project: project) }
         }
-        .sheet(isPresented: $showDiagnostics) {
+        .fullScreenCover(isPresented: $showDiagnostics) {
             NavigationStack { TweakBoxDiagnosticsView(project: project) { jumpToDiagnostic($0) } }
         }
-        .sheet(isPresented: $showBuild) {
+        .fullScreenCover(isPresented: $showBuild) {
             NavigationStack { TweakBoxProjectBuildSheet(project: project) }
         }
         .tweakBoxTextDialog(title: "新建文件", placeholder: "文件名，如 Tweak.m", text: $newFileName,
@@ -135,6 +126,34 @@ struct TweakBoxEditorView: View {
         .tweakBoxTextDialog(title: "重命名当前文件", placeholder: "新文件名", text: $renameText,
                          confirmTitle: "保存", isPresented: $showRename) { renameCurrentFile() }
         .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
+        .tweakBoxGlassMenu(isPresented: Binding(
+            get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
+            title: menuFile?.lastPathComponent ?? "",
+            items: menuFile.map { file in
+                [
+                    TweakBoxGlassMenuItem("打开", icon: "doc.text") { open(file) },
+                    TweakBoxGlassMenuItem("分享当前源码", icon: "square.and.arrow.up") {
+                        shareItems = TweakBoxShareItems(items: [file])
+                    },
+                ]
+            } ?? [])
+        .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "工程操作", items: [
+            TweakBoxGlassMenuItem("新建文件", icon: "doc.badge.plus") {
+                newFileName = ""; showNewFile = true
+            },
+            TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil",
+                                  disabled: currentFile == nil) {
+                renameText = currentFile?.lastPathComponent ?? ""; showRename = true
+            },
+            TweakBoxGlassMenuItem("项目设置", icon: "gearshape") { showProjectSettings = true },
+            TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") { showDiagnostics = true },
+            TweakBoxGlassMenuItem("查找与替换", icon: "magnifyingglass",
+                                  disabled: currentFile == nil) { showFindReplace = true },
+            TweakBoxGlassMenuItem("分享当前源码", icon: "square.and.arrow.up",
+                                  disabled: currentFile == nil,
+                                  separatorBefore: true) { shareCurrentSource() },
+            TweakBoxGlassMenuItem("分享构建结果", icon: "shippingbox") { showBuildResults = true },
+        ])
         .sheet(item: $shareItems) { items in
             TweakBoxShareSheet(items: items.items)
         }
@@ -177,6 +196,7 @@ struct TweakBoxEditorView: View {
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { open(file) }
+                    .tweakBoxLongPress { menuFile = file }
                 }
             }
             .listStyle(.plain)
@@ -803,7 +823,7 @@ struct TweakBoxTextFileEditorView: View {
                         .disabled(!loaded || !isDirty)
                 }
             }
-            .sheet(isPresented: $showFindReplace) {
+            .fullScreenCover(isPresented: $showFindReplace) {
                 NavigationStack {
                     TweakBoxFindReplaceView(text: $text, onReplaceAll: { isDirty = true })
                 }

@@ -150,8 +150,7 @@ public struct TweakBoxGlassBackground: View {
 }
 
 public extension View {
-    /// 毛玻璃卡片：iOS 26 用 glassEffect 真液态玻璃，
-    /// 旧系统用 ultraThinMaterial 加细白描边兜底。
+    /// 自绘毛玻璃卡片：全系统同一套 ultraThinMaterial 加细白描边，无双轨。
     func tweakBoxGlassCard(radius: CGFloat = TweakBoxTheme.glassRadius) -> some View {
         modifier(TweakBoxGlassCard(radius: radius))
     }
@@ -162,8 +161,7 @@ public extension View {
             .tweakBoxGlassNavigationBar()
     }
     /// 顶栏和底栏同风格：毛玻璃材质常驻显示，淡透色加细分隔线。
-    /// iOS 26 系统导航栏本身即液态玻璃，材质层与之叠合；
-    /// 旧系统 ultraThinMaterial 兜底。系统材质滚动性能可接受。
+    /// 全系统同一套自绘毛玻璃材质，无版本分支。
     func tweakBoxGlassNavigationBar() -> some View {
         self.toolbarBackground(.ultraThinMaterial, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
@@ -179,17 +177,6 @@ public extension View {
         self.scrollContentBackground(.hidden)
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
-    }
-    /// 弹窗/预览容器统一玻璃底：毛玻璃背景加大圆角，
-    /// 旧系统（16.4 以下）保持系统 sheet 外观，内容仍是玻璃卡。
-    @ViewBuilder
-    func tweakBoxGlassSheet() -> some View {
-        if #available(iOS 16.4, *) {
-            self.presentationBackground(.ultraThinMaterial)
-                .presentationCornerRadius(28)
-        } else {
-            self
-        }
     }
     /// 多选底栏统一悬浮胶囊：和悬浮 Tab 栏同材质同边距，
     /// 叠在 Tab 栏上方不遮挡内容（走 safeAreaInset 调用）。
@@ -208,7 +195,7 @@ public extension View {
         if let insets { row.listRowInsets(insets) } else { row }
     }
     /// 液态玻璃选择行：每行独立大圆角毛玻璃卡，选中行底色加深。
-    /// 旧系统 ultraThinMaterial 叠灰透色实现同外观，不依赖 iOS 26。
+    /// 全系统同一套 ultraThinMaterial 叠灰透色，无版本分支。
     func tweakBoxGlassRow(selected: Bool = false) -> some View {
         modifier(TweakBoxGlassRow(selected: selected))
     }
@@ -220,7 +207,7 @@ public extension View {
             .listRowInsets(EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
                                       bottom: 5, trailing: TweakBoxTheme.pageInset))
     }
-    /// 玻璃胶囊底：搜索栏、分段控件、进度条共用，旧系统毛玻璃同效果。
+    /// 玻璃胶囊底：搜索栏、分段控件、进度条共用，全系统同效果。
     func tweakBoxGlassCapsule() -> some View {
         modifier(TweakBoxGlassCapsule())
     }
@@ -250,26 +237,22 @@ public extension View {
     }
 }
 
-/// 玻璃胶囊底实现：iOS 26 真液态玻璃，旧系统 ultraThinMaterial 加灰透色与细白描边。
+/// 玻璃胶囊底实现：全系统同一套 ultraThinMaterial 加灰透色与细白描边。
 private struct TweakBoxGlassCapsule: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: Capsule())
-        } else {
-            content
-                .background {
-                    Capsule().fill(.ultraThinMaterial)
-                        .overlay(Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.10 : 0.055)))
-                        .overlay(Capsule().strokeBorder(
-                            Color.white.opacity(scheme == .dark ? 0.16 : 0.50), lineWidth: 0.8))
-                }
-        }
+        content
+            .background {
+                Capsule().fill(.ultraThinMaterial)
+                    .overlay(Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.10 : 0.055)))
+                    .overlay(Capsule().strokeBorder(
+                        Color.white.opacity(scheme == .dark ? 0.16 : 0.50), lineWidth: 0.8))
+            }
     }
 }
 
 /// 液态玻璃搜索栏：放大镜加输入框加清除按钮，玻璃胶囊底，
-/// 替代系统 searchable 的灰底样式，旧系统毛玻璃同效果。
+/// 替代系统 searchable 的灰底样式，全系统同效果。
 public struct TweakBoxGlassSearchBar: View {
     @Binding var text: String
     let prompt: String
@@ -329,7 +312,7 @@ private struct TweakBoxGlassRow: ViewModifier {
 
 
 /// 设置分组大卡：分组小标题下的一整块大圆角玻璃卡，
-/// 行、开关、滑杆都在卡内以分隔线区分，旧系统毛玻璃同效果。
+/// 行、开关、滑杆都在卡内以分隔线区分，全系统同效果。
 public struct TweakBoxGlassGroupCard<Content: View>: View {
     let content: Content
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
@@ -463,7 +446,7 @@ public struct TweakBoxIconBadge: View {
 }
 
 /// 文件/文件夹类型图标：统一玻璃底块加类型色图标，
-/// 文件页、文件夹选择、编辑器文件列表、构建结果共用，旧系统毛玻璃同效果。
+/// 文件页、文件夹选择、编辑器文件列表、构建结果共用，全系统同效果。
 public struct TweakBoxGlassFileIcon: View {
     let icon: String
     let color: Color
@@ -506,25 +489,21 @@ private struct TweakBoxGlassCard: ViewModifier {
     let radius: CGFloat
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-        } else {
-            content
-                .background {
-                    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    shape.fill(.ultraThinMaterial)
-                        .overlay(shape.fill(Color.primary.opacity(0.045)))
-                        .overlay(shape.strokeBorder(
-                            Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
-                }
-        }
+        content
+            .background {
+                let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(Color.primary.opacity(0.045)))
+                    .overlay(shape.strokeBorder(
+                        Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+            }
     }
 }
 
 public extension TweakBoxTheme {
     /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（头文件导出、
     /// 存储空间、编辑器），返回按钮和标题样式统一。毛玻璃模糊加
-    /// 中性淡透色，底部细分隔线，深浅模式随系统材质自适应，旧系统同效果。
+    /// 中性淡透色，底部细分隔线，深浅模式随系统材质自适应，全系统同效果。
     static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
@@ -543,7 +522,7 @@ public extension TweakBoxTheme {
         bar.compactAppearance = appearance
         bar.tintColor = accentUIColor
         // 剩余 UIKit 控件统一：开关/分段/进度/滑杆深绿，工具栏毛玻璃，
-        // 覆盖 UIKit 托管页与键盘附件栏，旧系统同效果。
+        // 覆盖 UIKit 托管页与键盘附件栏，全系统同效果。
         UISwitch.appearance().onTintColor = accentUIColor
         let segmented = UISegmentedControl.appearance()
         segmented.selectedSegmentTintColor = accentUIColor
@@ -781,5 +760,211 @@ public extension View {
                               isPresented: Binding(
                                 get: { message.wrappedValue != nil },
                                 set: { if !$0 { message.wrappedValue = nil } }))
+    }
+}
+
+// MARK: - 自绘液态玻璃菜单（长按 / 工具栏共用，不用系统 Menu 外观）
+
+/// 自绘菜单一项：图标加文字，危险操作红色，可带分隔线与选中对勾。
+public struct TweakBoxGlassMenuItem: Identifiable {
+    public let id = UUID()
+    public let title: String
+    public let icon: String
+    public var destructive = false
+    public var disabled = false
+    public var selected = false
+    public var separatorBefore = false
+    public let action: () -> Void
+    public init(_ title: String, icon: String, destructive: Bool = false,
+                disabled: Bool = false, selected: Bool = false,
+                separatorBefore: Bool = false, action: @escaping () -> Void) {
+        self.title = title; self.icon = icon; self.destructive = destructive
+        self.disabled = disabled; self.selected = selected
+        self.separatorBefore = separatorBefore; self.action = action
+    }
+}
+
+/// 自绘菜单卡：大圆角毛玻璃、图标文字行、分隔线，全系统同效果。
+/// 长列表在卡内滚动，点行先关菜单再执行动作。
+public struct TweakBoxGlassMenuCard: View {
+    let title: String
+    var subtitle: String = ""
+    let items: [TweakBoxGlassMenuItem]
+    let onDismiss: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    public init(title: String, subtitle: String = "",
+                items: [TweakBoxGlassMenuItem], onDismiss: @escaping () -> Void) {
+        self.title = title; self.subtitle = subtitle
+        self.items = items; self.onDismiss = onDismiss
+    }
+    public var body: some View {
+        VStack(spacing: 0) {
+            Capsule().fill(Color.primary.opacity(0.22))
+                .frame(width: 40, height: 5)
+                .padding(.top, 10).padding(.bottom, 6)
+            if !title.isEmpty {
+                VStack(spacing: 2) {
+                    Text(title.tweakBoxLocalized)
+                        .font(TweakBoxTheme.titleFont)
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                        .lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle.tweakBoxLocalized)
+                            .font(TweakBoxTheme.secondaryFont)
+                            .foregroundStyle(TweakBoxTheme.secondaryText)
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20).padding(.vertical, 8)
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(items) { item in
+                        if item.separatorBefore {
+                            Divider().padding(.leading, 56).padding(.vertical, 4)
+                        }
+                        Button {
+                            onDismiss()
+                            DispatchQueue.main.async { item.action() }
+                        } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 18))
+                                    .frame(width: 28)
+                                Text(item.title.tweakBoxLocalized)
+                                    .font(TweakBoxTheme.bodyFont)
+                                    .lineLimit(1)
+                                Spacer()
+                                if item.selected { TweakBoxSelectionCheck() }
+                            }
+                            .foregroundStyle(item.destructive ? Color.red
+                                             : TweakBoxTheme.primaryText)
+                            .padding(.horizontal, 20)
+                            .frame(height: 52)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(TweakBoxGlassMenuRowStyle())
+                        .disabled(item.disabled)
+                        .opacity(item.disabled ? 0.38 : 1)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            .frame(maxHeight: 460)
+        }
+        .frame(maxWidth: 430)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+            shape.fill(.ultraThinMaterial)
+                .overlay(shape.fill(Color.primary.opacity(scheme == .dark ? 0.12 : 0.06)))
+                .overlay(shape.strokeBorder(
+                    Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+        }
+        .shadow(color: .black.opacity(0.20), radius: 28, y: 12)
+        .padding(.horizontal, 14)
+    }
+}
+
+/// 菜单行按压态：灰透色圆角底，自绘反馈。
+private struct TweakBoxGlassMenuRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0))
+                    .padding(.horizontal, 8))
+    }
+}
+
+public extension View {
+    /// 自绘玻璃菜单浮层：淡遮罩点外关闭，卡片贴底弹出，
+    /// 与弹窗、通知 HUD 同一套毛玻璃风格，全系统同效果。
+    func tweakBoxGlassMenu(isPresented: Binding<Bool>, title: String,
+                           subtitle: String = "",
+                           items: [TweakBoxGlassMenuItem]) -> some View {
+        overlay {
+            if isPresented.wrappedValue {
+                ZStack(alignment: .bottom) {
+                    Color.black.opacity(0.24).ignoresSafeArea()
+                        .onTapGesture { isPresented.wrappedValue = false }
+                    TweakBoxGlassMenuCard(title: title, subtitle: subtitle, items: items) {
+                        isPresented.wrappedValue = false
+                    }
+                    .padding(.bottom, 10)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                .ignoresSafeArea(.container, edges: .bottom)
+            }
+        }
+        .animation(.spring(response: 0.34, dampingFraction: 0.88),
+                   value: isPresented.wrappedValue)
+    }
+
+    /// 自绘长按触发：与点按/导航并行识别，长按震动后弹出自绘菜单，
+    /// 不用系统 contextMenu 外观。enabled 为 false 时不触发。
+    func tweakBoxLongPress(enabled: Bool = true,
+                           action: @escaping () -> Void) -> some View {
+        simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.45)
+                .onEnded { _ in
+                    guard enabled else { return }
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    action()
+                })
+    }
+
+    /// 自绘全屏玻璃容器：阅览/编辑页不用系统 sheet 卡片外观，
+    /// 全屏呈现加液态玻璃背景，内容自带玻璃顶栏，全系统同效果。
+    func tweakBoxGlassFullScreen() -> some View {
+        background(TweakBoxGlassBackground())
+    }
+}
+
+/// 自绘阅览/编辑顶栏：玻璃胶囊关闭按钮加标题加可选右侧按钮，
+/// 替代系统导航栏外观，全系统同效果。
+public struct TweakBoxGlassChromeBar: View {
+    let title: String
+    var subtitle: String = ""
+    let onClose: () -> Void
+    var trailingIcon: String?
+    var onTrailing: (() -> Void)?
+    public init(title: String, subtitle: String = "", onClose: @escaping () -> Void,
+                trailingIcon: String? = nil, onTrailing: (() -> Void)? = nil) {
+        self.title = title; self.subtitle = subtitle; self.onClose = onClose
+        self.trailingIcon = trailingIcon; self.onTrailing = onTrailing
+    }
+    public var body: some View {
+        HStack(spacing: 12) {
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .bold))
+                    .tweakBoxGlassBarButton()
+            }
+            .accessibilityLabel("关闭".tweakBoxLocalized)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                    .lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(subtitle.tweakBoxLocalized)
+                        .font(TweakBoxTheme.captionFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                        .lineLimit(1)
+                }
+            }
+            Spacer()
+            if let trailingIcon, let onTrailing {
+                Button(action: onTrailing) {
+                    Image(systemName: trailingIcon)
+                        .font(.system(size: 16, weight: .semibold))
+                        .tweakBoxGlassBarButton()
+                }
+            }
+        }
+        .padding(.horizontal, TweakBoxTheme.pageInset)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial)
     }
 }

@@ -352,13 +352,11 @@
                                  }];
         return;
     }
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"导入结果", nil)
-                                                                   message:message
-                                                            preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"知道了", nil)
-                                              style:UIAlertActionStyleDefault
-                                            handler:nil]];
-    [[self importHost] presentViewController:alert animated:YES completion:nil];
+    [TweakBoxGlassPresenter presentMessageFrom:[self importHost]
+                                         title:NSLocalizedString(@"导入结果", nil)
+                                       message:message
+                                  confirmTitle:NSLocalizedString(@"知道了", nil)
+                                       handler:nil];
 }
 - (UIViewController *)importHost {
     return self.presentationHost ?: self;
@@ -459,33 +457,25 @@
     UIViewController *host = [self importHost];
     if (host.presentedViewController)
         return;
-    UIAlertController *menu = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"打开项目", nil)
-                                                                  message:nil
-                                                           preferredStyle:UIAlertControllerStyleActionSheet];
-    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"从 ZIP / 压缩包导入", nil)
-                                             style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *action) {
-                                               [self openArchivePicker];
-                                           }]];
-    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"选择源码及配置文件", nil)
-                                             style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *action) {
-                                               [self openFilePicker];
-                                           }]];
-    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"从 App 内工程目录载入", nil)
-                                             style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *action) {
-                                               dispatch_async(dispatch_get_main_queue(), ^{
-                                                   [self loadDocumentsProject];
-                                               });
-                                           }]];
-    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"取消", nil)
-                                             style:UIAlertActionStyleCancel
-                                           handler:nil]];
-    menu.popoverPresentationController.sourceView = host.view;
-    menu.popoverPresentationController.sourceRect =
-        CGRectMake(CGRectGetMidX(host.view.bounds), CGRectGetMidY(host.view.bounds), 1, 1);
-    [host presentViewController:menu animated:YES completion:nil];
+    [TweakBoxGlassPresenter presentMenuFrom:host
+                                      title:NSLocalizedString(@"打开项目", nil)
+                                    message:nil
+                                    actions:@[
+        [TweakBoxGlassAction actionWithTitle:NSLocalizedString(@"从 ZIP / 压缩包导入", nil)
+                                        icon:@"archivebox" destructive:NO handler:^{
+            [self openArchivePicker];
+        }],
+        [TweakBoxGlassAction actionWithTitle:NSLocalizedString(@"选择源码及配置文件", nil)
+                                        icon:@"doc.on.doc" destructive:NO handler:^{
+            [self openFilePicker];
+        }],
+        [TweakBoxGlassAction actionWithTitle:NSLocalizedString(@"从 App 内工程目录载入", nil)
+                                        icon:@"folder" destructive:NO handler:^{
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self loadDocumentsProject];
+            });
+        }],
+    ]];
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     if (controller != self.activePicker)
@@ -726,30 +716,24 @@
     });
 }
 - (void)requestArchivePassword:(BOOL)retry {
-    UIAlertController *alert = [UIAlertController
-        alertControllerWithTitle:retry ? NSLocalizedString(@"请检查压缩包密码", nil)
-                                       : NSLocalizedString(@"压缩包需要密码", nil)
-                         message:NSLocalizedString(@"支持的加密格式将在本机使用此密码解压；密码不会保存。", nil)
-                  preferredStyle:UIAlertControllerStyleAlert];
-    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
-        field.secureTextEntry = YES;
-        field.placeholder = NSLocalizedString(@"压缩包密码", nil);
-    }];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"取消", nil)
-                                              style:UIAlertActionStyleCancel
-                                            handler:^(UIAlertAction *action) {
-                                                self.importInProgress = NO;
-                                                [self cleanupArchive];
-                                            }]];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"解压", nil)
-                                              style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *action) {
-                                                NSString *password = alert.textFields.firstObject.text ?: @"";
-                                                [self afterImportPresentation:^{
-                                                    [self expandArchiveWithPassword:password];
-                                                }];
-                                            }]];
-    [[self importHost] presentViewController:alert animated:YES completion:nil];
+    __weak typeof(self) weakSelf = self;
+    [TweakBoxGlassPresenter
+        presentTextDialogFrom:[self importHost]
+                        title:retry ? NSLocalizedString(@"请检查压缩包密码", nil)
+                                    : NSLocalizedString(@"压缩包需要密码", nil)
+                      message:NSLocalizedString(@"支持的加密格式将在本机使用此密码解压；密码不会保存。", nil)
+                  placeholder:NSLocalizedString(@"压缩包密码", nil)
+                       secure:YES
+                 confirmTitle:NSLocalizedString(@"解压", nil)
+                cancelHandler:^{
+                    weakSelf.importInProgress = NO;
+                    [weakSelf cleanupArchive];
+                }
+               confirmHandler:^(NSString *password) {
+                   [weakSelf afterImportPresentation:^{
+                       [weakSelf expandArchiveWithPassword:password ?: @""];
+                   }];
+               }];
 }
 - (void)importArchiveProject:(NSDictionary *)project {
     NSString *name = project[@"name"];
@@ -967,17 +951,14 @@
             [files addObject:[NSURL fileURLWithPath:path]];
     }
     if (files.count == 0) {
-        UIAlertController *alert = [UIAlertController
-            alertControllerWithTitle:NSLocalizedString(@"暂无可导出文件", nil)
-                             message:
-                                 NSLocalizedString(
-                                     @"请先点击运行。构建完成后，这里会打开系统分享菜单，可保存结果或日志到“文件”。",
-                                     nil)
-                      preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"知道了", nil)
-                                                  style:UIAlertActionStyleDefault
-                                                handler:nil]];
-        [self presentViewController:alert animated:YES completion:nil];
+        [TweakBoxGlassPresenter
+            presentMessageFrom:self
+                         title:NSLocalizedString(@"暂无可导出文件", nil)
+                       message:NSLocalizedString(
+                           @"请先点击运行。构建完成后，这里会打开系统分享菜单，可保存结果或日志到“文件”。",
+                           nil)
+                  confirmTitle:NSLocalizedString(@"知道了", nil)
+                       handler:nil];
         return;
     }
     UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:files

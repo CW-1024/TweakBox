@@ -206,6 +206,11 @@ struct TweakBoxPlistEditorView: View {
                                 confirmTitle: "放弃", destructive: true,
                                 isPresented: $confirmClose) { dismiss() }
             .tweakBoxMessageDialog(title: "提示", message: $message)
+            .tweakBoxGlassMenu(isPresented: $showKindMenu, title: "类型",
+                               items: TweakBoxPlistKind.allCases.map { option in
+                TweakBoxGlassMenuItem(option.rawValue, icon: "slider.horizontal.3",
+                                      selected: kind == option) { kind = option }
+            })
             .onAppear { load() }
         }
     }
@@ -271,6 +276,7 @@ struct TweakBoxPlistRow: View {
 
     @State private var expanded: Bool
     @State private var editing = false
+    @State private var showMenu = false
 
     init(label: String, node: TweakBoxPlistNode, isRoot: Bool = false,
          onRename: ((String) -> Void)?, existingKeys: [String],
@@ -305,27 +311,29 @@ struct TweakBoxPlistRow: View {
                 rowLabel
             }
         }
-        .contextMenu {
-            Button { editing = true } label: { Label("编辑", systemImage: "pencil") }
-            if node.kind.isContainer {
-                Button {
-                    node.addChild()
-                    expanded = true
-                    onChanged()
-                } label: { Label("添加子项", systemImage: "plus") }
-            }
-            if let onDelete {
-                Divider()
-                Button(role: .destructive) { onDelete() } label: {
-                    Label("删除", systemImage: "trash")
-                }
-            }
-        }
-        .sheet(isPresented: $editing) {
+        .tweakBoxLongPress { showMenu = true }
+        .tweakBoxGlassMenu(isPresented: $showMenu, title: label,
+                           subtitle: node.preview, items: menuItems)
+        .fullScreenCover(isPresented: $editing) {
             TweakBoxPlistNodeEditor(label: label, node: node, onRename: onRename,
                                  existingKeys: existingKeys, onDelete: onDelete,
                                  onChanged: onChanged)
         }
+    }
+
+    /// 自绘长按菜单：编辑、添加子项、删除。
+    private var menuItems: [TweakBoxGlassMenuItem] {
+        var items = [TweakBoxGlassMenuItem("编辑", icon: "pencil") { editing = true }]
+        if node.kind.isContainer {
+            items.append(TweakBoxGlassMenuItem("添加子项", icon: "plus") {
+                node.addChild(); expanded = true; onChanged()
+            })
+        }
+        if let onDelete {
+            items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                               separatorBefore: true) { onDelete() })
+        }
+        return items
     }
 
     @ViewBuilder
@@ -396,6 +404,7 @@ struct TweakBoxPlistNodeEditor: View {
     @State private var boolValue = false
     @State private var dateValue = Date()
     @State private var message: String?
+    @State private var showKindMenu = false
 
     var body: some View {
         NavigationStack {
@@ -408,13 +417,17 @@ struct TweakBoxPlistNodeEditor: View {
                     }
                 }
                 Section("类型") {
-                    Picker("类型", selection: $kind) {
-                        ForEach(TweakBoxPlistKind.allCases, id: \.self) { option in
-                            Text(option.rawValue.tweakBoxLocalized).tag(option)
+                    Button { showKindMenu = true } label: {
+                        HStack {
+                            Text("类型").foregroundStyle(TweakBoxTheme.primaryText)
+                            Spacer()
+                            Text(kind.rawValue.tweakBoxLocalized)
+                                .foregroundStyle(TweakBoxTheme.secondaryText)
+                            TweakBoxChevron()
                         }
+                        .contentShape(Rectangle())
                     }
-                    .pickerStyle(.menu)
-                    .tint(TweakBoxTheme.accent)
+                    .buttonStyle(.plain)
                 }
                 Section("值") {
                     switch kind {
@@ -468,6 +481,11 @@ struct TweakBoxPlistNodeEditor: View {
                 }
             }
             .tweakBoxMessageDialog(title: "提示", message: $message)
+            .tweakBoxGlassMenu(isPresented: $showKindMenu, title: "类型",
+                               items: TweakBoxPlistKind.allCases.map { option in
+                TweakBoxGlassMenuItem(option.rawValue, icon: "slider.horizontal.3",
+                                      selected: kind == option) { kind = option }
+            })
             .onAppear { load() }
             .onChange(of: kind) { newKind in adaptValue(to: newKind) }
         }

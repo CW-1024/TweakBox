@@ -126,12 +126,12 @@ struct TweakBoxBuildPreferencesView: View {
         .tweakBoxGlassNavigationBar()
         .navigationTitle((project == nil ? "默认构建设置" : "项目构建设置").tweakBoxLocalized)
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $editingPattern) { kind in
+        .fullScreenCover(item: $editingPattern) { kind in
             NavigationStack {
                 TweakBoxPatternEditor(kind: kind, debPattern: $debPattern, dylibPattern: $dylibPattern) { save() }
             }
         }
-        .sheet(item: $pendingPicker) { kind in
+        .fullScreenCover(item: $pendingPicker) { kind in
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
@@ -177,8 +177,7 @@ struct TweakBoxBuildPreferencesView: View {
                     }
                 }
             }
-            .presentationDetents([.medium])
-            .tweakBoxGlassSheet()
+            .tweakBoxGlassFullScreen()
         }
         .tweakBoxMessageDialog(title: "SDK 尚未安装",
                             message: "iOS %@ SDK 当前未安装。安装后可返回这里选择。".tweakBoxFormat(showMissingSDK ?? ""),

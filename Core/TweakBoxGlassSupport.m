@@ -72,3 +72,302 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     self.navigationBar.tintColor = UIColor.labelColor;
 }
 @end
+
+@implementation TweakBoxGlassAction
++ (instancetype)actionWithTitle:(NSString *)title
+                           icon:(NSString *)icon
+                    destructive:(BOOL)destructive
+                        handler:(void (^)(void))handler {
+    TweakBoxGlassAction *action = [self new];
+    action.title = title;
+    action.icon = icon;
+    action.destructive = destructive;
+    action.handler = handler;
+    return action;
+}
+@end
+
+/// 自绘玻璃弹窗控制器：淡遮罩点外关闭，大圆角毛玻璃卡贴底/居中，
+/// 菜单行图标加文字，确认弹窗按钮并排，危险操作红色。
+@interface TweakBoxGlassDialogController : UIViewController
+@property (nonatomic, copy) NSString *dialogTitle;
+@property (nonatomic, copy) NSString *dialogMessage;
+@property (nonatomic, strong) NSArray<TweakBoxGlassAction *> *actions;
+@property (nonatomic, copy) NSString *placeholder;
+@property (nonatomic) BOOL secure;
+@property (nonatomic) BOOL textMode;
+@property (nonatomic, copy) NSString *confirmTitle;
+@property (nonatomic) BOOL destructive;
+@property (nonatomic, copy) void (^cancelHandler)(void);
+@property (nonatomic, copy) void (^confirmHandler)(NSString *text);
+@property (nonatomic, strong) UITextField *textField;
+@property (nonatomic, strong) UIView *card;
+@end
+
+@implementation TweakBoxGlassDialogController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.24];
+    UITapGestureRecognizer *tap =
+        [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(dismissOutside)];
+    [self.view addGestureRecognizer:tap];
+
+    UIVisualEffectView *card = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+    card.layer.cornerRadius = 30;
+    card.layer.cornerCurve = kCACornerCurveContinuous;
+    card.layer.masksToBounds = YES;
+    card.layer.borderWidth = 0.8;
+    card.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:0.45].CGColor;
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:card];
+    self.card = card;
+    // 点卡内不关闭。
+    [card addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self
+                                                                       action:@selector(ignoreTap)]];
+
+    UIStackView *stack = [UIStackView new];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 10;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [card.contentView addSubview:stack];
+
+    UIView *grabber = [UIView new];
+    grabber.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.22];
+    grabber.layer.cornerRadius = 2.5;
+    grabber.translatesAutoresizingMaskIntoConstraints = NO;
+    [stack addArrangedSubview:grabber];
+    [NSLayoutConstraint activateConstraints:@[
+        [grabber.widthAnchor constraintEqualToConstant:40],
+        [grabber.heightAnchor constraintEqualToConstant:5],
+        [grabber.centerXAnchor constraintEqualToAnchor:stack.centerXAnchor],
+    ]];
+
+    if (self.dialogTitle.length) {
+        UILabel *title = [UILabel new];
+        title.text = self.dialogTitle;
+        title.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+        title.textColor = UIColor.labelColor;
+        title.textAlignment = NSTextAlignmentCenter;
+        title.numberOfLines = 0;
+        [stack addArrangedSubview:title];
+    }
+    if (self.dialogMessage.length) {
+        UILabel *message = [UILabel new];
+        message.text = self.dialogMessage;
+        message.font = [UIFont systemFontOfSize:13];
+        message.textColor = UIColor.secondaryLabelColor;
+        message.textAlignment = self.actions.count ? NSTextAlignmentCenter : NSTextAlignmentLeft;
+        message.numberOfLines = 0;
+        [stack addArrangedSubview:message];
+    }
+
+    if (self.textMode) {
+        UITextField *field = [UITextField new];
+        field.placeholder = self.placeholder;
+        field.secureTextEntry = self.secure;
+        field.font = [UIFont systemFontOfSize:15];
+        field.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.06];
+        field.layer.cornerRadius = 16;
+        field.layer.cornerCurve = kCACornerCurveContinuous;
+        field.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 14, 1)];
+        field.leftViewMode = UITextFieldViewModeAlways;
+        field.translatesAutoresizingMaskIntoConstraints = NO;
+        [field.heightAnchor constraintEqualToConstant:46].active = YES;
+        self.textField = field;
+        [stack addArrangedSubview:field];
+    }
+
+    if (self.actions.count) {
+        for (TweakBoxGlassAction *action in self.actions) {
+            UIButton *row = [UIButton buttonWithType:UIButtonTypeSystem];
+            UIImage *image = action.icon.length
+                ? [UIImage systemImageNamed:action.icon] : nil;
+            [row setImage:image forState:UIControlStateNormal];
+            [row setTitle:[@"  " stringByAppendingString:action.title ?: @""]
+                 forState:UIControlStateNormal];
+            row.titleLabel.font = [UIFont systemFontOfSize:15];
+            row.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+            row.tintColor = action.destructive ? UIColor.systemRedColor : UIColor.labelColor;
+            [row setTitleColor:row.tintColor forState:UIControlStateNormal];
+            row.tag = [self.actions indexOfObject:action];
+            [row addTarget:self action:@selector(actionTapped:)
+                forControlEvents:UIControlEventTouchUpInside];
+            row.translatesAutoresizingMaskIntoConstraints = NO;
+            [row.heightAnchor constraintEqualToConstant:50].active = YES;
+            [stack addArrangedSubview:row];
+        }
+    } else {
+        UIStackView *buttons = [UIStackView new];
+        buttons.axis = UILayoutConstraintAxisHorizontal;
+        buttons.spacing = 12;
+        buttons.distribution = UIStackViewDistributionFillEqually;
+        if (self.cancelHandler) {
+            UIButton *cancel = [self dialogButton:NSLocalizedString(@"取消", nil)
+                                       background:[UIColor.labelColor colorWithAlphaComponent:0.08]
+                                            color:UIColor.labelColor
+                                         selector:@selector(cancelTapped)];
+            [buttons addArrangedSubview:cancel];
+        }
+        UIColor *accent = [UIColor colorWithRed:0.09 green:0.36 blue:0.30 alpha:1];
+        UIButton *confirm = [self dialogButton:self.confirmTitle ?: NSLocalizedString(@"好", nil)
+                                    background:self.destructive ? UIColor.systemRedColor : accent
+                                         color:UIColor.whiteColor
+                                      selector:@selector(confirmTapped)];
+        [buttons addArrangedSubview:confirm];
+        [stack addArrangedSubview:buttons];
+    }
+
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    BOOL bottom = self.actions.count > 0;
+    NSLayoutConstraint *leading =
+        [card.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14];
+    leading.priority = UILayoutPriorityDefaultHigh;
+    NSLayoutConstraint *trailing =
+        [card.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14];
+    trailing.priority = UILayoutPriorityDefaultHigh;
+    [NSLayoutConstraint activateConstraints:@[
+        leading, trailing,
+        [card.widthAnchor constraintLessThanOrEqualToConstant:430],
+        [card.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [stack.leadingAnchor constraintEqualToAnchor:card.contentView.leadingAnchor constant:20],
+        [stack.trailingAnchor constraintEqualToAnchor:card.contentView.trailingAnchor constant:-20],
+        [stack.topAnchor constraintEqualToAnchor:card.contentView.topAnchor constant:12],
+        [stack.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-16],
+        [card.heightAnchor constraintLessThanOrEqualToAnchor:safe.heightAnchor multiplier:0.82],
+    ]];
+    if (bottom) {
+        [card.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-10].active = YES;
+    } else {
+        [card.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor].active = YES;
+    }
+}
+
+- (UIButton *)dialogButton:(NSString *)title
+                background:(UIColor *)background
+                     color:(UIColor *)color
+                  selector:(SEL)selector {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [button setTitle:title forState:UIControlStateNormal];
+    [button setTitleColor:color forState:UIControlStateNormal];
+    button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    button.backgroundColor = background;
+    button.layer.cornerRadius = 20;
+    button.layer.cornerCurve = kCACornerCurveContinuous;
+    [button addTarget:self action:selector forControlEvents:UIControlEventTouchUpInside];
+    button.translatesAutoresizingMaskIntoConstraints = NO;
+    [button.heightAnchor constraintEqualToConstant:46].active = YES;
+    return button;
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    if (self.textMode)
+        [self.textField becomeFirstResponder];
+}
+
+- (void)ignoreTap {}
+- (void)dismissOutside {
+    void (^cancel)(void) = self.cancelHandler;
+    [self dismissViewControllerAnimated:YES completion:cancel];
+}
+- (void)cancelTapped {
+    void (^cancel)(void) = self.cancelHandler;
+    [self dismissViewControllerAnimated:YES completion:cancel];
+}
+- (void)confirmTapped {
+    void (^confirm)(NSString *) = self.confirmHandler;
+    NSString *text = self.textField.text ?: @"";
+    [self dismissViewControllerAnimated:YES completion:^{
+        if (confirm)
+            confirm(text);
+    }];
+}
+- (void)actionTapped:(UIButton *)sender {
+    TweakBoxGlassAction *action = self.actions[sender.tag];
+    void (^handler)(void) = action.handler;
+    [self dismissViewControllerAnimated:YES completion:handler];
+}
+@end
+
+@implementation TweakBoxGlassPresenter
+
++ (void)present:(TweakBoxGlassDialogController *)dialog from:(UIViewController *)host {
+    if (!host)
+        return;
+    dialog.modalPresentationStyle = UIModalPresentationOverFullScreen;
+    dialog.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
+    UIViewController *presenter = host;
+    while (presenter.presentedViewController)
+        presenter = presenter.presentedViewController;
+    [presenter presentViewController:dialog animated:YES completion:nil];
+}
+
++ (void)presentMenuFrom:(UIViewController *)host
+                  title:(NSString *)title
+                message:(NSString *)message
+                actions:(NSArray<TweakBoxGlassAction *> *)actions {
+    TweakBoxGlassDialogController *dialog = [TweakBoxGlassDialogController new];
+    dialog.dialogTitle = title;
+    dialog.dialogMessage = message;
+    dialog.actions = actions;
+    [self present:dialog from:host];
+}
+
++ (void)presentMessageFrom:(UIViewController *)host
+                     title:(NSString *)title
+                   message:(NSString *)message
+              confirmTitle:(NSString *)confirmTitle
+                   handler:(void (^)(void))handler {
+    TweakBoxGlassDialogController *dialog = [TweakBoxGlassDialogController new];
+    dialog.dialogTitle = title;
+    dialog.dialogMessage = message;
+    dialog.confirmTitle = confirmTitle;
+    dialog.confirmHandler = ^(NSString *text) {
+        if (handler)
+            handler();
+    };
+    [self present:dialog from:host];
+}
+
++ (void)presentConfirmFrom:(UIViewController *)host
+                     title:(NSString *)title
+                   message:(NSString *)message
+              confirmTitle:(NSString *)confirmTitle
+               destructive:(BOOL)destructive
+             cancelHandler:(void (^)(void))cancelHandler
+            confirmHandler:(void (^)(void))confirmHandler {
+    TweakBoxGlassDialogController *dialog = [TweakBoxGlassDialogController new];
+    dialog.dialogTitle = title;
+    dialog.dialogMessage = message;
+    dialog.confirmTitle = confirmTitle;
+    dialog.destructive = destructive;
+    dialog.cancelHandler = cancelHandler ?: ^{};
+    dialog.confirmHandler = ^(NSString *text) {
+        if (confirmHandler)
+            confirmHandler();
+    };
+    [self present:dialog from:host];
+}
+
++ (void)presentTextDialogFrom:(UIViewController *)host
+                        title:(NSString *)title
+                      message:(NSString *)message
+                  placeholder:(NSString *)placeholder
+                       secure:(BOOL)secure
+                 confirmTitle:(NSString *)confirmTitle
+                cancelHandler:(void (^)(void))cancelHandler
+               confirmHandler:(void (^)(NSString *text))confirmHandler {
+    TweakBoxGlassDialogController *dialog = [TweakBoxGlassDialogController new];
+    dialog.dialogTitle = title;
+    dialog.dialogMessage = message;
+    dialog.placeholder = placeholder;
+    dialog.secure = secure;
+    dialog.textMode = YES;
+    dialog.confirmTitle = confirmTitle;
+    dialog.cancelHandler = cancelHandler ?: ^{};
+    dialog.confirmHandler = confirmHandler;
+    [self present:dialog from:host];
+}
+@end

@@ -15,6 +15,10 @@ struct TweakBoxProjectListView: View {
     @State private var projectToRename: TweakBoxProject?
     @State private var renameText = ""
     @State private var errorMessage: String?
+    /// 自绘长按/工具栏菜单（不用系统 Menu 外观）。
+    @State private var menuProject: TweakBoxProject?
+    @State private var showListMenu = false
+    @State private var showCreateMenu = false
 
     private var visibleProjects: [TweakBoxProject] {
         guard !searchText.isEmpty else { return projects }
@@ -32,6 +36,7 @@ struct TweakBoxProjectListView: View {
                     TweakBoxProjectRow(project: project)
                         .contentShape(Rectangle())
                         .onTapGesture { path.append(TweakBoxProjectDestination.workspace(project)) }
+                        .tweakBoxLongPress { menuProject = project }
                         .tweakBoxListRow(insets: EdgeInsets(top: 6, leading: TweakBoxTheme.pageInset,
                                                              bottom: 6, trailing: TweakBoxTheme.pageInset))
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -62,44 +67,27 @@ struct TweakBoxProjectListView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Menu {
-                    Button { path.append(TweakBoxProjectDestination.allProjects) } label: {
-                        Label("全部项目", systemImage: "list.bullet")
-                    }
-                    Button { path.append(TweakBoxProjectDestination.trash) } label: {
-                        Label("回收站", systemImage: "trash")
-                    }
-                } label: {
+                Button { showListMenu = true } label: {
                     Image(systemName: "list.bullet")
                         .font(.system(size: 16, weight: .semibold))
                         .tweakBoxGlassBarButton()
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button { showCreate = true } label: {
-                        Label("创建项目", systemImage: "plus.square")
-                    }
-                    Button { path.append(TweakBoxProjectDestination.importFiles) } label: {
-                        Label("系统文件", systemImage: "doc.badge.plus")
-                    }
-                    Button { showFileImport = true } label: {
-                        Label("从文件管理器选择", systemImage: "folder")
-                    }
-                } label: {
+                Button { showCreateMenu = true } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 17, weight: .semibold))
                         .tweakBoxGlassBarButton()
                 }
             }
         }
-        .sheet(isPresented: $showCreate) {
+        .fullScreenCover(isPresented: $showCreate) {
             NavigationStack { TweakBoxCreateProjectView { root in
                 reload()
                 TweakBoxProjectDestination.open(root, in: &path)
             } }
         }
-        .sheet(isPresented: $showFileImport) {
+        .fullScreenCover(isPresented: $showFileImport) {
             NavigationStack {
                 TweakBoxFileManagerView { urls in
                     showFileImport = false
@@ -132,6 +120,43 @@ struct TweakBoxProjectListView: View {
         .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
         .onAppear(perform: reload)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in reload() }
+        .tweakBoxGlassMenu(isPresented: Binding(
+            get: { menuProject != nil }, set: { if !$0 { menuProject = nil } }),
+            title: menuProject?.name ?? "",
+            subtitle: menuProject.map { TweakBoxProjectRow.subtitle(for: $0) } ?? "",
+            items: menuProject.map { projectMenuItems($0) } ?? [])
+        .tweakBoxGlassMenu(isPresented: $showListMenu, title: "项目", items: [
+            TweakBoxGlassMenuItem("全部项目", icon: "list.bullet") {
+                path.append(TweakBoxProjectDestination.allProjects)
+            },
+            TweakBoxGlassMenuItem("回收站", icon: "trash") {
+                path.append(TweakBoxProjectDestination.trash)
+            },
+        ])
+        .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建项目", items: [
+            TweakBoxGlassMenuItem("创建项目", icon: "plus.square") { showCreate = true },
+            TweakBoxGlassMenuItem("系统文件", icon: "doc.badge.plus") {
+                path.append(TweakBoxProjectDestination.importFiles)
+            },
+            TweakBoxGlassMenuItem("从文件管理器选择", icon: "folder") { showFileImport = true },
+        ])
+    }
+
+    /// 项目长按自绘菜单：打开、编辑、分享、删除（与左滑操作一致）。
+    private func projectMenuItems(_ project: TweakBoxProject) -> [TweakBoxGlassMenuItem] {
+        [
+            TweakBoxGlassMenuItem("打开", icon: "shippingbox.fill") {
+                path.append(TweakBoxProjectDestination.workspace(project))
+            },
+            TweakBoxGlassMenuItem("编辑", icon: "pencil") {
+                renameText = project.name; projectToRename = project
+            },
+            TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
+                path.append(TweakBoxProjectDestination.shareProject(project))
+            },
+            TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                  separatorBefore: true) { projectToDelete = project },
+        ]
     }
 
     private func reload() {
@@ -239,6 +264,7 @@ struct TweakBoxAllProjectsView: View {
     @State private var selectionMode = false
     @State private var showDeleteConfirm = false
     @State private var projectToDelete: TweakBoxProject?
+    @State private var menuProject: TweakBoxProject?
     @Binding var path: NavigationPath
 
     private var visible: [TweakBoxProject] {
@@ -266,6 +292,7 @@ struct TweakBoxAllProjectsView: View {
                                 path.append(TweakBoxProjectDestination.workspace(project))
                             }
                         }
+                        .tweakBoxLongPress(enabled: !selectionMode) { menuProject = project }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) { projectToDelete = project } label: {
                                 Label("删除", systemImage: "trash")
@@ -325,6 +352,19 @@ struct TweakBoxAllProjectsView: View {
         }
         .tweakBoxDeleteProjectDialog($projectToDelete) { reload() }
         .onAppear(perform: reload)
+        .tweakBoxGlassMenu(isPresented: Binding(
+            get: { menuProject != nil }, set: { if !$0 { menuProject = nil } }),
+            title: menuProject?.name ?? "",
+            subtitle: menuProject.map { TweakBoxProjectRow.subtitle(for: $0) } ?? "",
+            items: menuProject.map { project in
+                [
+                    TweakBoxGlassMenuItem("打开", icon: "shippingbox.fill") {
+                        path.append(TweakBoxProjectDestination.workspace(project))
+                    },
+                    TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                          separatorBefore: true) { projectToDelete = project },
+                ]
+            } ?? [])
     }
 
     private func reload() { projects = TweakBoxProjectStore.loadProjects() }

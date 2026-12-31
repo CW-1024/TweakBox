@@ -121,7 +121,7 @@ struct TweakBoxApp: App {
 }
 
 /// 悬浮胶囊底栏：左右留边、全胶囊圆角、液态玻璃材质加淡渐变透色，
-/// 选中项胶囊高亮滑动切换。iOS 26 真玻璃，旧系统毛玻璃兜底。
+/// 选中项胶囊高亮滑动切换。全系统同一套自绘毛玻璃，无双轨。
 struct TweakBoxFloatingTabBar: View {
     @Binding var selection: TweakBoxTab
     @Namespace private var highlight
@@ -292,7 +292,7 @@ struct TweakBoxSettingsView: View {
 }
 
 /// 单选子页：分组小标题加大圆角玻璃组卡，选项横向平铺瓷砖，
-/// 图标在上文字在下，选中灰底加描边，旧系统毛玻璃同效果。
+/// 图标在上文字在下，选中灰底加描边，全系统同效果。
 private struct TweakBoxOptionListView: View {
     struct Option: Identifiable {
         let id: String

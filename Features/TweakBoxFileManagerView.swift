@@ -119,6 +119,10 @@ struct TweakBoxFileManagerView: View {
     /// 文件名搜索索引：小写文件名 -> 条目 id 集合，搜索查索引不遍历磁盘；
     /// reload 时按新旧条目差异增量更新。
     @State private var searchIndex: [String: Set<String>] = [:]
+    /// 自绘长按菜单目标与工具栏自绘菜单开关（不用系统 Menu/contextMenu 外观）。
+    @State private var menuItem: TweakBoxFileItem?
+    @State private var showCreateMenu = false
+    @State private var showSelectionMenu = false
 
     enum Sort: String, CaseIterable {
         case name = "名称", date = "日期", size = "大小"
@@ -208,7 +212,7 @@ struct TweakBoxFileManagerView: View {
                             }.tint(.orange)
                         }
                     }
-                    .contextMenu { if !selecting { menu(item) } }
+                    .tweakBoxLongPress(enabled: !selecting) { menuItem = item }
                     .onAppear {
                         if item.id == paged.last?.id, displayLimit < visibleItems.count {
                             displayLimit += 200
@@ -238,10 +242,14 @@ struct TweakBoxFileManagerView: View {
         .onChange(of: sort) { _ in displayLimit = 200; refreshVisible() }
         .toolbar { toolbar }
         .safeAreaInset(edge: .bottom) { if selecting { selectionBar } }
-        .quickLookPreview($previewURL)
+        .fullScreenCover(item: Binding(
+            get: { previewURL.map { TweakBoxPreviewTarget(url: $0) } },
+            set: { previewURL = $0?.url })) { target in
+            TweakBoxGlassPreviewView(url: target.url) { previewURL = nil }
+        }
         .tweakBoxTaskOverlay(taskState) { taskState = nil }
         .sheet(item: $share) { TweakBoxShareSheet(items: $0.urls) }
-        .sheet(item: $transfer) { transfer in
+        .fullScreenCover(item: $transfer) { transfer in
             NavigationStack {
                 TweakBoxFolderPickerView { destination in
                     performTransfer(transfer, to: destination)
@@ -256,21 +264,21 @@ struct TweakBoxFileManagerView: View {
                 }
             }
         }
-        .sheet(item: $propertiesItem) { TweakBoxFilePropertiesView(item: $0).tweakBoxGlassSheet() }
-        .sheet(item: $editingItem) { item in
-            TweakBoxTextFileEditorView(item: item) { reload() }.tweakBoxGlassSheet()
+        .fullScreenCover(item: $propertiesItem) { TweakBoxFilePropertiesView(item: $0).tweakBoxGlassFullScreen() }
+        .fullScreenCover(item: $editingItem) { item in
+            TweakBoxTextFileEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
         }
-        .sheet(item: $hexItem) { item in
-            TweakBoxHexEditorView(item: item) { reload() }.tweakBoxGlassSheet()
+        .fullScreenCover(item: $hexItem) { item in
+            TweakBoxHexEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
         }
-        .sheet(item: $machOItem) { item in
-            TweakBoxMachOEditorView(item: item) { reload() }.tweakBoxGlassSheet()
+        .fullScreenCover(item: $machOItem) { item in
+            TweakBoxMachOEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
         }
-        .sheet(item: $plistItem) { item in
-            TweakBoxPlistEditorView(item: item) { reload() }.tweakBoxGlassSheet()
+        .fullScreenCover(item: $plistItem) { item in
+            TweakBoxPlistEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
         }
-        .sheet(item: $mediaSelection) { selection in
-            TweakBoxMediaPlayerView(selection: selection).tweakBoxGlassSheet()
+        .fullScreenCover(item: $mediaSelection) { selection in
+            TweakBoxMediaPlayerView(selection: selection).tweakBoxGlassFullScreen()
         }
         .sheet(isPresented: $showImporter) {
             TweakBoxDocumentImportPicker(contentTypes: [.item], allowsMultipleSelection: true) { urls in
@@ -299,6 +307,15 @@ struct TweakBoxFileManagerView: View {
             if let item = passwordItem { unzip(item, password: passwordText) }
             passwordText = ""
         }
+        .tweakBoxGlassMenu(isPresented: Binding(
+            get: { menuItem != nil }, set: { if !$0 { menuItem = nil } }),
+            title: menuItem?.name ?? "",
+            subtitle: menuItem.map { subtitle($0) } ?? "",
+            items: menuItem.map { menuItems($0) } ?? [])
+        .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建", items: createMenuItems)
+        .tweakBoxGlassMenu(isPresented: $showSelectionMenu, title: "所选文件",
+                           subtitle: "%@ 项".tweakBoxFormat("\(selection.count)"),
+                           items: selectionMenuItems)
     }
 
     @ToolbarContentBuilder
@@ -323,39 +340,7 @@ struct TweakBoxFileManagerView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Section("新建") {
-                        Button { newFolderName = ""; showNewFolder = true } label: {
-                            Label("文件夹", systemImage: "folder.badge.plus")
-                        }
-                        Button { newFileName = ""; showNewFile = true } label: {
-                            Label("空文件", systemImage: "doc.badge.plus")
-                        }
-                        Button { showImporter = true } label: {
-                            Label("导入文件", systemImage: "square.and.arrow.down")
-                        }
-                    }
-                    Menu {
-                        ForEach(Sort.allCases, id: \.self) { option in
-                            Button { sort = option } label: {
-                                if sort == option {
-                                    Label(option.rawValue.tweakBoxLocalized, systemImage: "checkmark")
-                                } else {
-                                    Text(option.rawValue.tweakBoxLocalized)
-                                }
-                            }
-                        }
-                    } label: {
-                        Label("排序", systemImage: "arrow.up.arrow.down")
-                    }
-                    Button {
-                        showHidden.toggle()
-                        reload()
-                    } label: {
-                        Label(showHidden ? "隐藏隐藏文件" : "显示隐藏文件",
-                              systemImage: showHidden ? "eye.slash" : "eye")
-                    }
-                } label: {
+                Button { showCreateMenu = true } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 17, weight: .semibold))
                         .tweakBoxGlassBarButton()
@@ -390,18 +375,7 @@ struct TweakBoxFileManagerView: View {
                 Spacer()
                 barButton("trash", destructive: true) { deleteItems = selectedItems }
                 Spacer()
-                Menu {
-                    Button { zip(selectedItems) } label: {
-                        Label("压缩为 zip", systemImage: "archivebox")
-                    }
-                    Button {
-                        for item in selectedItems where item.canImportProject || item.isDirectory {
-                            importAsProject(item)
-                        }
-                    } label: {
-                        Label("导入为项目", systemImage: "folder.badge.plus")
-                    }
-                } label: {
+                Button { showSelectionMenu = true } label: {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 18))
                         .foregroundStyle(selection.isEmpty ? Color.secondary : TweakBoxTheme.accent)
@@ -469,65 +443,95 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    @ViewBuilder
-    private func menu(_ item: TweakBoxFileItem) -> some View {
+    /// 自绘长按菜单项：覆盖原长按全部操作，功能不变。
+    private func menuItems(_ item: TweakBoxFileItem) -> [TweakBoxGlassMenuItem] {
         if isPicking {
-            Button { onPick?([item.url]) } label: {
-                Label("导入为项目", systemImage: "folder.badge.plus")
+            return [TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
+                onPick?([item.url])
+            }]
+        }
+        var items: [TweakBoxGlassMenuItem] = []
+        if item.isPlist {
+            items.append(TweakBoxGlassMenuItem("属性编辑", icon: "slider.horizontal.3") { plistItem = item })
+            if item.size <= 2 * 1024 * 1024 {
+                items.append(TweakBoxGlassMenuItem("文本编辑", icon: "doc.text") { editingItem = item })
             }
-        } else {
-            if item.isPlist {
-                Button { plistItem = item } label: {
-                    Label("属性编辑", systemImage: "slider.horizontal.3")
-                }
-                if item.size <= 2 * 1024 * 1024 {
-                    Button { editingItem = item } label: {
-                        Label("文本编辑", systemImage: "doc.text")
-                    }
-                }
-            } else if item.isTextFile {
-                Button { editingItem = item } label: { Label("编辑", systemImage: "pencil") }
-            }
-            if item.isMedia {
-                Button { openPlayer(item) } label: { Label("播放", systemImage: "play.fill") }
-            }
-            if !item.isDirectory {
-                Button { previewURL = item.url } label: { Label("预览", systemImage: "eye") }
-                Button { hexItem = item } label: { Label("Hex 查看", systemImage: "number") }
-                if item.isDylib {
-                    Button { machOItem = item } label: {
-                        Label("Mach-O 依赖", systemImage: "link")
-                    }
-                }
-            }
-            Button { share = TweakBoxShareURLs(urls: [item.url]) } label: {
-                Label("分享导出", systemImage: "square.and.arrow.up")
-            }
-            Button { renameText = item.name; renameItem = item } label: {
-                Label("重命名", systemImage: "pencil")
-            }
-            Button { duplicate(item) } label: { Label("复制副本", systemImage: "plus.square.on.square") }
-            Button { transfer = TweakBoxTransfer(items: [item], isMove: false) } label: {
-                Label("复制到…", systemImage: "doc.on.doc")
-            }
-            Button { transfer = TweakBoxTransfer(items: [item], isMove: true) } label: {
-                Label("移动到…", systemImage: "folder")
-            }
-            Button { zip([item]) } label: { Label("压缩为 zip", systemImage: "archivebox") }
-            if item.isArchive {
-                Button { unzip(item) } label: { Label("解压", systemImage: "archivebox.fill") }
-            }
-            if item.canImportProject || item.isDirectory {
-                Button { importAsProject(item) } label: {
-                    Label("导入为项目", systemImage: "folder.badge.plus")
-                }
-            }
-            Button { propertiesItem = item } label: { Label("属性", systemImage: "info.circle") }
-            Divider()
-            Button(role: .destructive) { deleteItems = [item] } label: {
-                Label("删除", systemImage: "trash")
+        } else if item.isTextFile {
+            items.append(TweakBoxGlassMenuItem("编辑", icon: "pencil") { editingItem = item })
+        }
+        if item.isMedia {
+            items.append(TweakBoxGlassMenuItem("播放", icon: "play.fill") { openPlayer(item) })
+        }
+        if !item.isDirectory {
+            items.append(TweakBoxGlassMenuItem("预览", icon: "eye") { previewURL = item.url })
+            items.append(TweakBoxGlassMenuItem("Hex 查看", icon: "number") { hexItem = item })
+            if item.isDylib {
+                items.append(TweakBoxGlassMenuItem("Mach-O 依赖", icon: "link") { machOItem = item })
             }
         }
+        items.append(TweakBoxGlassMenuItem("分享导出", icon: "square.and.arrow.up",
+                                           separatorBefore: !items.isEmpty) {
+            share = TweakBoxShareURLs(urls: [item.url])
+        })
+        items.append(TweakBoxGlassMenuItem("重命名", icon: "pencil") {
+            renameText = item.name; renameItem = item
+        })
+        items.append(TweakBoxGlassMenuItem("复制副本", icon: "plus.square.on.square") { duplicate(item) })
+        items.append(TweakBoxGlassMenuItem("复制到…", icon: "doc.on.doc") {
+            transfer = TweakBoxTransfer(items: [item], isMove: false)
+        })
+        items.append(TweakBoxGlassMenuItem("移动到…", icon: "folder") {
+            transfer = TweakBoxTransfer(items: [item], isMove: true)
+        })
+        items.append(TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip([item]) })
+        if item.isArchive {
+            items.append(TweakBoxGlassMenuItem("解压", icon: "archivebox.fill") { unzip(item) })
+        }
+        if item.canImportProject || item.isDirectory {
+            items.append(TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
+                importAsProject(item)
+            })
+        }
+        items.append(TweakBoxGlassMenuItem("属性", icon: "info.circle") { propertiesItem = item })
+        items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                           separatorBefore: true) { deleteItems = [item] })
+        return items
+    }
+
+    /// 工具栏 + 自绘菜单：新建、排序（选中对勾）、显示隐藏文件。
+    private var createMenuItems: [TweakBoxGlassMenuItem] {
+        var items: [TweakBoxGlassMenuItem] = [
+            TweakBoxGlassMenuItem("文件夹", icon: "folder.badge.plus") {
+                newFolderName = ""; showNewFolder = true
+            },
+            TweakBoxGlassMenuItem("空文件", icon: "doc.badge.plus") {
+                newFileName = ""; showNewFile = true
+            },
+            TweakBoxGlassMenuItem("导入文件", icon: "square.and.arrow.down") { showImporter = true },
+        ]
+        for (index, option) in Sort.allCases.enumerated() {
+            items.append(TweakBoxGlassMenuItem(
+                "排序".tweakBoxLocalized + " · " + option.rawValue.tweakBoxLocalized, icon: "arrow.up.arrow.down",
+                selected: sort == option, separatorBefore: index == 0) { sort = option })
+        }
+        items.append(TweakBoxGlassMenuItem(
+            showHidden ? "隐藏隐藏文件" : "显示隐藏文件",
+            icon: showHidden ? "eye.slash" : "eye", separatorBefore: true) {
+            showHidden.toggle(); reload()
+        })
+        return items
+    }
+
+    /// 多选底栏自绘菜单：压缩、导入为项目。
+    private var selectionMenuItems: [TweakBoxGlassMenuItem] {
+        [
+            TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip(selectedItems) },
+            TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
+                for item in selectedItems where item.canImportProject || item.isDirectory {
+                    importAsProject(item)
+                }
+            },
+        ]
     }
 
     /// 图标与分色：文件夹深绿、包橙黄、文本蓝、源码紫、图片粉、音视频红、其他灰。
@@ -798,6 +802,59 @@ struct TweakBoxFileManagerView: View {
         if item.isArchive { importer.importArchiveURL(item.url) }
         else { importer.import([item.url]) }
         message = "已提交导入，在项目 Tab 查看"
+    }
+}
+
+
+// MARK: - 自绘阅览（玻璃外框，内容渲染保留多格式支持）
+
+struct TweakBoxPreviewTarget: Identifiable {
+    let url: URL
+    var id: String { url.path }
+}
+
+/// 自绘阅览页：玻璃顶栏（关闭/文件名/分享）加圆角玻璃内容卡，
+/// 不用系统 QuickLook 全屏外观；全系统同效果。
+struct TweakBoxGlassPreviewView: View {
+    let url: URL
+    let onClose: () -> Void
+    @State private var share: TweakBoxShareURLs?
+    var body: some View {
+        VStack(spacing: 0) {
+            TweakBoxGlassChromeBar(title: url.lastPathComponent, onClose: onClose,
+                                   trailingIcon: "square.and.arrow.up") {
+                share = TweakBoxShareURLs(urls: [url])
+            }
+            TweakBoxQuickLookContent(url: url)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                .padding(TweakBoxTheme.pageInset)
+        }
+        .background(TweakBoxGlassBackground())
+        .sheet(item: $share) { TweakBoxShareSheet(items: $0.urls) }
+    }
+}
+
+/// QuickLook 内容渲染桥接（仅渲染文件内容，外框自绘）。
+private struct TweakBoxQuickLookContent: UIViewControllerRepresentable {
+    let url: URL
+    func makeCoordinator() -> Coordinator { Coordinator(url: url) }
+    func makeUIViewController(context: Context) -> QLPreviewController {
+        let controller = QLPreviewController()
+        controller.dataSource = context.coordinator
+        controller.view.backgroundColor = .clear
+        return controller
+    }
+    func updateUIViewController(_ controller: QLPreviewController, context: Context) {}
+    final class Coordinator: NSObject, QLPreviewControllerDataSource {
+        let url: URL
+        init(url: URL) { self.url = url }
+        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+        func previewController(_ controller: QLPreviewController,
+                               previewItemAt index: Int) -> QLPreviewItem {
+            url as NSURL
+        }
     }
 }
 
