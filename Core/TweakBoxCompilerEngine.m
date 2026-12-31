@@ -775,8 +775,7 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                             @"-debug-info-kind=standalone", @"-dwarf-version=4", @"-main-file-name",
                             inputSource.lastPathComponent
                         ]];
-                        if ([@[ @"-O0", @"-O1", @"-O2", @"-O3", @"-Os", @"-Oz" ] containsObject:optimization])
-                            [arguments addObject:optimization];
+                        [arguments addObject:optimization];
                         if (objc) {
                             if (![config[@"objcArc"] isEqual:@NO])
                                 [arguments addObject:@"-fobjc-arc"];

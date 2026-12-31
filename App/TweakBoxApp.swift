@@ -91,7 +91,7 @@ enum TweakBoxTab: Hashable, CaseIterable {
 
 /// 设置子页目的地：值式导航，点当前 Tab 清 path 回主设置页。
 enum TweakBoxSettingsDestination: Hashable {
-    case buildPreferences, storage
+    case buildPreferences, optimization, storage
 }
 
 // MARK: - App 入口
@@ -155,6 +155,9 @@ struct TweakBoxApp: App {
                             switch destination {
                             case .buildPreferences:
                                 TweakBoxBuildPreferencesView()
+                                    .tweakBoxTabBarInset()
+                            case .optimization:
+                                TweakBoxOptimizationPickerView()
                                     .tweakBoxTabBarInset()
                             case .storage:
                                 TweakBoxStorageHostView()
@@ -365,6 +368,7 @@ struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
     @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
     @AppStorage("TweakBoxShowHiddenFiles") private var showHiddenFiles = false
+    @AppStorage("TweakBoxOptimization") private var optimizationRaw = "release-speed"
     @AppStorage("TweakBoxLongPressMenuSide")
     private var menuSideRaw = TweakBoxLongPressMenuSide.right.rawValue
 
@@ -394,7 +398,12 @@ struct TweakBoxSettingsView: View {
         group("插件开发") {
             NavigationLink(value: TweakBoxSettingsDestination.buildPreferences) {
                 row(icon: "hammer", title: "构建设置",
-                    subtitle: "SDK、优化等级与打包方式", chevron: true)
+                    subtitle: "C++ 标准与产物", chevron: true)
+            }
+            TweakBoxGlassDivider()
+            NavigationLink(value: TweakBoxSettingsDestination.optimization) {
+                row(icon: "slider.horizontal.3", title: "优化方案",
+                    subtitle: TweakBoxOptimizationPickerView.globalName(), chevron: true)
             }
             TweakBoxGlassDivider()
             row(icon: "shippingbox", title: "SDK",

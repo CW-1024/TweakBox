@@ -40,17 +40,16 @@ static BOOL Span(NSUInteger n, uint64_t off, uint64_t len) {
     return off <= n && len <= n - off;
 }
 NSString *TweakBoxResolvedOptimization(NSDictionary *c) {
-    NSString *v=c[@"optimization"]?:[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxOptimization"]?:@"release-speed";
-    if ([v isEqual:@"debug"])
+    // 优化方案全局生效，只读软件设置；旧版存的 -O0/-O2/-Os 一并认。
+    NSString *v=[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxOptimization"]?:@"release-speed";
+    if ([v isEqual:@"debug"] || [v isEqual:@"-O0"])
         return @"-O0";
-    if ([v isEqual:@"release-size"])
+    if ([v isEqual:@"release-size"] || [v isEqual:@"-Os"])
         return @"-Os";
-    if ([v isEqual:@"release-speed"])
-        return @"-O2";
-    return [@[ @"-O0", @"-O1", @"-O2", @"-O3", @"-Os", @"-Oz" ] containsObject:v] ? v : @"-O2";
+    return @"-O2";
 }
 BOOL TweakBoxShouldStripSymbols(NSDictionary *config) {
-    NSString *policy=config[@"symbolPolicy"]?:[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxSymbolPolicy"]?:@"auto";
+    NSString *policy=[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxSymbolPolicy"]?:@"auto";
     return [policy isEqual:@"auto"] && ![TweakBoxResolvedOptimization(config) isEqual:@"-O0"];
 }
 // 裁剪镜像使用完整本地符号前，先核对段一致性。
@@ -242,5 +241,5 @@ NSDictionary *TweakBoxBuildProvenance(NSString *root, NSArray *sources, NSDictio
             @"bytes" : @(a.fileSize)
         }];
     }
-    return @{@"schema":@1,@"buildID":build.lastPathComponent,@"compiler":@"embedded Clang / LLVM 14",@"sdk":@"iPhoneOS 26.0 (embedded)",@"optimization":TweakBoxResolvedOptimization(config),@"profile":config[@"optimization"]?:[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxOptimization"]?:@"release-speed",@"symbolPolicy":config[@"symbolPolicy"]?:[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxSymbolPolicy"]?:@"auto",@"stripSymbols":@(TweakBoxShouldStripSymbols(config)),@"effectiveConfiguration":config,@"compiledSources":sources,@"inputs":inputs,@"runtimeVerification":NSLocalizedString(@"未验证：构建通过仅代表编译、链接和打包完成", nil)};
+    return @{@"schema":@1,@"buildID":build.lastPathComponent,@"compiler":@"embedded Clang / LLVM 14",@"sdk":@"iPhoneOS 26.0 (embedded)",@"optimization":TweakBoxResolvedOptimization(config),@"profile":[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxOptimization"]?:@"release-speed",@"symbolPolicy":[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxSymbolPolicy"]?:@"auto",@"stripSymbols":@(TweakBoxShouldStripSymbols(config)),@"effectiveConfiguration":config,@"compiledSources":sources,@"inputs":inputs,@"runtimeVerification":NSLocalizedString(@"未验证：构建通过仅代表编译、链接和打包完成", nil)};
 }

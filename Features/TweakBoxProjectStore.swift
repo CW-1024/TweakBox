@@ -451,7 +451,6 @@ enum TweakBoxProjectStore {
                 "sources": [source],
                 "frameworks": isLogos ? ["Foundation", "UIKit", "CydiaSubstrate"] : ["Foundation", "UIKit"],
                 "package": !isLib,
-                "optimization": UserDefaults.standard.string(forKey: "TweakBoxOptimization") ?? "release-speed",
             ]
             try writeManifest(config, at: temp)
             if !isLib {

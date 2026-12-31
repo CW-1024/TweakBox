@@ -1,4 +1,4 @@
-// TweakBox 项目设置：工程元数据、目标过滤，构建偏好覆盖全局。
+// TweakBox 项目设置：工程元数据与目标过滤。构建与优化在软件设置里全局生效。
 import SwiftUI
 
 struct TweakBoxProjectSettingsView: View {
@@ -15,13 +15,10 @@ struct TweakBoxProjectSettingsView: View {
     @State private var filterBundles = ""
     @State private var filterName: String?
     @State private var ambiguousFilter = false
-    @State private var optimization = ""
     @State private var validationError: String?
     @State private var errorMessage: String?
     @State private var loaded = false
-    @State private var destination: Destination?
     @FocusState private var focusedField: Field?
-    private enum Destination: Hashable { case build, optimization }
     /// 单行字段焦点链：键盘回车「下一个」逐项下移，末项「完成」收键盘
     /// （保存仍走顶栏保存按钮，回车不直接保存）。
     private enum Field: Hashable {
@@ -42,7 +39,6 @@ struct TweakBoxProjectSettingsView: View {
             validationSection
             metadataSection
             filterSection
-            buildSection
         }
         .tweakBoxPageStyle()
         .toolbar {
@@ -53,12 +49,6 @@ struct TweakBoxProjectSettingsView: View {
                     Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                         .disabled(!canSave)
                 }
-            }
-        }
-        .tweakBoxNavigationDestination(item: $destination) { destination in
-            switch destination {
-            case .build: TweakBoxBuildPreferencesView(project: project)
-            case .optimization: TweakBoxOptimizationPickerView(project: project)
             }
         }
         .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
@@ -150,50 +140,17 @@ struct TweakBoxProjectSettingsView: View {
         }
     }
     }
-    private var buildSection: some View {
-    Section {
-        Button { destination = .build } label: {
-            buildRow(icon: "hammer", title: "构建设置",
-                     detail: "C++ 标准与产物".tweakBoxLocalized)
-        }
-        .buttonStyle(.plain)
-        .tweakBoxListRow(vertical: 5)
-        Button { destination = .optimization } label: {
-            buildRow(icon: "slider.horizontal.3", title: "优化方案",
-                     detail: optimization.isEmpty
-                         ? "跟随全局 · %@".tweakBoxFormat(
-                             TweakBoxOptimizationPickerView.globalName())
-                         : TweakBoxOptimizationPickerView.name(for: optimization))
-        }
-        .tweakBoxListRow(vertical: 5)
-    } header: {
-        TweakBoxSectionTitle("构建")
-    }
-    }
-
-    private func buildRow(icon: String, title: String, detail: String) -> some View {
-        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                        subtitle: detail) {
-            TweakBoxChevron()
-        }
-    }
 
     // MARK: - 读取与保存
 
     private func load() {
-        // 只首次全量读取：进出构建设置/优化方案子页返回时
-        // 不冲掉未保存的元数据修改，只刷新优化方案摘要。
-        if loaded {
-            let manifest = TweakBoxProjectStore.manifest(at: project.root)
-            optimization = manifest["optimization"] as? String ?? ""
-            return
-        }
+        // 只首次全量读取，返回本页时不冲掉未保存的元数据修改。
+        if loaded { return }
         loaded = true
         let manifest = TweakBoxProjectStore.manifest(at: project.root)
         validationError = TweakBoxProjectSettingsView.validate(manifest: manifest)
         name = manifest["name"] as? String ?? TweakBoxProjectStore.displayName(at: project.root)
         productName = manifest["productName"] as? String ?? ""
-        optimization = manifest["optimization"] as? String ?? ""
         var meta: [String: String] = [:]
         if let control = try? String(contentsOf: project.root.appendingPathComponent("control"), encoding: .utf8) {
             for line in control.components(separatedBy: "\n") {
@@ -232,7 +189,7 @@ struct TweakBoxProjectSettingsView: View {
                 return "%@ 只能包含字符串".tweakBoxFormat(key)
             }
         }
-        for key in ["name", "productName", "prefixHeader", "optimization", "logosGenerator", "cxxStandard", "cStandard", "symbolPolicy", "packageScheme", "cpuArchitecture", "outputPattern-deb", "outputPattern-dylib"] {
+        for key in ["name", "productName", "prefixHeader", "logosGenerator", "cxxStandard", "cStandard", "packageScheme", "cpuArchitecture", "outputPattern-deb", "outputPattern-dylib"] {
             if manifest[key] != nil, !(manifest[key] is String) { return "%@ 应为字符串".tweakBoxFormat(key) }
         }
         if let schemes = manifest["packageSchemes"] as? [String] {
@@ -271,8 +228,8 @@ struct TweakBoxProjectSettingsView: View {
         var manifest = TweakBoxProjectStore.manifest(at: project.root)
         manifest["name"] = name.trimmingCharacters(in: .whitespacesAndNewlines)
         manifest["productName"] = productName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if optimization.isEmpty { manifest.removeValue(forKey: "optimization") }
-        else { manifest["optimization"] = optimization }
+        // 构建与优化全局生效，旧的项目级覆盖键保存时清掉。
+        for key in ["optimization", "symbolPolicy"] { manifest.removeValue(forKey: key) }
         if let sources = manifest["sources"] as? [String] {
             var seen: Set<String> = []
             manifest["sources"] = sources.filter { seen.insert($0).inserted }

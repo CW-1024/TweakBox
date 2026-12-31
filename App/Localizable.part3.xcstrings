@@ -993,22 +993,6 @@
         }
       }
     },
-    "激进优化 · -O3": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggressive Optimization · -O3"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "激进优化 · -O3"
-          }
-        }
-      }
-    },
     "点击条目修改路径，只能在预留空间内改名。": {
       "localizations": {
         "en": {
@@ -1165,22 +1149,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "界面设置"
-          }
-        }
-      }
-    },
-    "留空跟随全局。预览使用本项目元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave blank to follow the global setting. The preview uses this project's metadata and the time you opened these settings. Supports {name}, {product}, {version}, {platform} (iphoneos), {packageArch} (arm / arm64 / arm64e), {scheme} (rootless / rootful / roothide), {arch} (CPU), {date}, {time}, {package}, and {author}. {architecture} is kept for compatibility with older templates. The extension is added automatically; a number is appended if a DEB name already exists; only one standalone dylib is exported (the first selected package type)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "留空跟随全局。预览使用本项目元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。"
           }
         }
       }
@@ -1789,22 +1757,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动缩进"
-          }
-        }
-      }
-    },
-    "自动裁剪 · 推荐": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto Strip · Recommended"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动裁剪 · 推荐"
           }
         }
       }
@@ -2545,54 +2497,6 @@
         }
       }
     },
-    "跟随全局": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow Global"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跟随全局"
-          }
-        }
-      }
-    },
-    "跟随全局 · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow Global · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跟随全局 · %@"
-          }
-        }
-      }
-    },
-    "跟随全局（gnu++17）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow Global (gnu++17)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跟随全局（gnu++17）"
-          }
-        }
-      }
-    },
     "跟随系统": {
       "localizations": {
         "en": {
@@ -2717,22 +2621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "输出目录已存在，请创建新的导出目录"
-          }
-        }
-      }
-    },
-    "输出跟随全局": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Output Follows Global"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输出跟随全局"
           }
         }
       }
@@ -2865,22 +2753,6 @@
         }
       }
     },
-    "进一步缩小代码，可能牺牲运行效率。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Further reduces code size, possibly at the cost of runtime performance."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "进一步缩小代码，可能牺牲运行效率。"
-          }
-        }
-      }
-    },
     "进入工程文件夹，再点右上角“打开” · 本机直接读取": {
       "localizations": {
         "en": {
@@ -2925,22 +2797,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择压缩包"
-          }
-        }
-      }
-    },
-    "选择后自动保存到当前项目。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved to the current project automatically after selection."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择后自动保存到当前项目。"
           }
         }
       }
@@ -3021,22 +2877,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "部分选择"
-          }
-        }
-      }
-    },
-    "配置来源": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configuration Source"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置来源"
           }
         }
       }
@@ -3745,38 +3585,6 @@
         }
       }
     },
-    "高级选项": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Advanced Options"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高级选项"
-          }
-        }
-      }
-    },
-    "默认使用 -O2；项目单独指定的方案优先。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uses -O2 by default; a scheme set for an individual project takes priority."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "默认使用 -O2；项目单独指定的方案优先。"
-          }
-        }
-      }
-    },
     "默认均衡 · -O2": {
       "localizations": {
         "en": {
@@ -3869,6 +3677,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "不是文件链接"
+          }
+        }
+      }
+    },
+    "自动裁剪": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Strip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动裁剪"
+          }
+        }
+      }
+    },
+    "默认使用 -O2，修改后对所有项目生效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses -O2 by default; changes apply to all projects."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认使用 -O2，修改后对所有项目生效。"
+          }
+        }
+      }
+    },
+    "预览使用示例元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave blank to follow the global setting. The preview uses this project's metadata and the time you opened these settings. Supports {name}, {product}, {version}, {platform} (iphoneos), {packageArch} (arm / arm64 / arm64e), {scheme} (rootless / rootful / roothide), {arch} (CPU), {date}, {time}, {package}, and {author}. {architecture} is kept for compatibility with older templates. The extension is added automatically; a number is appended if a DEB name already exists; only one standalone dylib is exported (the first selected package type)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览使用示例元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。"
           }
         }
       }

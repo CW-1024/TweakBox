@@ -177,38 +177,6 @@
         }
       }
     },
-    "基础优化 · -O1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Basic Optimization · -O1"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "基础优化 · -O1"
-          }
-        }
-      }
-    },
-    "基础优化，适合功能测试。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Basic optimization, suitable for functional testing."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "基础优化，适合功能测试。"
-          }
-        }
-      }
-    },
     "处理 Logos：%@": {
       "localizations": {
         "en": {
@@ -1713,38 +1681,6 @@
         }
       }
     },
-    "当前全局：保留完整符号": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current Global Setting: Keep Full Symbols"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当前全局：保留完整符号"
-          }
-        }
-      }
-    },
-    "当前全局：自动裁剪": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current Global Setting: Automatic Stripping"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当前全局：自动裁剪"
-          }
-        }
-      }
-    },
     "当前没有匹配的诊断": {
       "localizations": {
         "en": {
@@ -2333,22 +2269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "支持的加密格式将在本机使用此密码解压；密码不会保存。"
-          }
-        }
-      }
-    },
-    "收起其他编译参数": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collapse Other Compiler Options"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "收起其他编译参数"
           }
         }
       }
@@ -3345,22 +3265,6 @@
         }
       }
     },
-    "更激进，可能增大体积，需实测收益。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More aggressive; may increase size, so measure the benefit in practice."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更激进，可能增大体积，需实测收益。"
-          }
-        }
-      }
-    },
     "替换": {
       "localizations": {
         "en": {
@@ -3501,22 +3405,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "未保存"
-          }
-        }
-      }
-    },
-    "未单独指定时，跟随软件设置中的方案。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If not specified separately, this follows the scheme in the app settings."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未单独指定时，跟随软件设置中的方案。"
           }
         }
       }
@@ -3709,22 +3597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "本次构建"
-          }
-        }
-      }
-    },
-    "极限体积 · -Oz": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maximum Size Reduction · -Oz"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "极限体积 · -Oz"
           }
         }
       }

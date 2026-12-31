@@ -961,22 +961,6 @@
         }
       }
     },
-    "SDK、优化等级与打包方式": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK, Optimization Level, and Packaging"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK、优化等级与打包方式"
-          }
-        }
-      }
-    },
     "SDK、项目与缓存占用": {
       "localizations": {
         "en": {
@@ -3197,22 +3181,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "包类型无效"
-          }
-        }
-      }
-    },
-    "包类型跟随全局": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Package Type Follows Global Setting"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "包类型跟随全局"
           }
         }
       }

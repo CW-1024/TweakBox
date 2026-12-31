@@ -866,8 +866,8 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
             }
     }
     for (NSString *key in @[
-             @"name", @"productName", @"prefixHeader", @"optimization", @"logosGenerator",
-             @"cxxStandard", @"cStandard", @"symbolPolicy", @"outputPattern-deb",
+             @"name", @"productName", @"prefixHeader", @"logosGenerator",
+             @"cxxStandard", @"cStandard", @"outputPattern-deb",
              @"outputPattern-dylib"
          ])
         if (config[key] && ![config[key] isKindOfClass:NSString.class]) {
@@ -1035,8 +1035,6 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
                         [forced addObject:relative];
                 } else if ([flag hasPrefix:@"-W"] || [flag isEqual:@"-w"])
                     [warnings addObject:flag];
-                else if ([@[ @"-O0", @"-O1", @"-O2", @"-O3", @"-Os", @"-Oz" ] containsObject:flag])
-                    config[@"optimization"] = flag;
                 else if ([flag isEqual:@"-fno-objc-arc"])
                     config[@"objcArc"] = @NO;
                 else if ([flag isEqual:@"-fobjc-arc"])
