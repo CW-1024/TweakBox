@@ -848,7 +848,7 @@ extension View {
 
 struct TweakBoxOptionTile: View {
     let icon: String
-    /// 固定文字图标（如语言瓷砖「中文 / 英文」），非空时替代 SF Symbol。
+    /// 固定文字图标（如语言瓷砖上方一行），非空时替代 SF Symbol。
     var iconText: String = ""
     let title: String
     var subtitle: String = ""
@@ -868,6 +868,7 @@ struct TweakBoxOptionTile: View {
                 Text(iconText)
                     .font(.system(size: 21, weight: .medium))
                     .foregroundStyle(TweakBoxTheme.primaryText)
+                    .lineLimit(1).minimumScaleFactor(0.6)
             }
             Text(title)
                 .font(selected ? TweakBoxTheme.bodyFont.weight(.semibold)
