@@ -1,4 +1,4 @@
-// TweakBoxLanguage.m — 手动语言切换实现。
+// TweakBoxLanguage.m — 语言选择实现：跟随系统或手动切换。
 #import "TweakBoxLanguage.h"
 #import <objc/runtime.h>
 
@@ -6,7 +6,16 @@ static NSString *const TweakBoxLanguageKey = @"TweakBoxLanguage";
 
 static NSString *TweakBoxCurrentLanguage(void) {
     NSString *code = [NSUserDefaults.standardUserDefaults stringForKey:TweakBoxLanguageKey];
-    return [code isEqualToString:@"en"] ? @"en" : @"zh-Hans";
+    if ([code isEqualToString:@"en"] || [code isEqualToString:@"zh-Hans"])
+        return code;
+    // 默认跟随系统：按系统语言偏好匹配，中文显示中文，其他显示英文。
+    for (NSString *language in NSLocale.preferredLanguages) {
+        if ([language hasPrefix:@"zh"])
+            return @"zh-Hans";
+        if ([language hasPrefix:@"en"])
+            return @"en";
+    }
+    return @"en";
 }
 
 void TweakBoxSetLanguage(NSString *code) {
@@ -34,7 +43,7 @@ NSString *TweakBoxLocalizedString(NSString *key) {
 }
 
 /// 把主包的本地化查找重定向到所选语言子包，
-/// 这样 ObjC 侧既有 NSLocalizedString 全部跟随手动选择，不跟随系统。
+/// 这样 ObjC 侧既有 NSLocalizedString 全部跟随语言选择（默认跟随系统）。
 @interface NSBundle (TweakBoxLanguage)
 @end
 

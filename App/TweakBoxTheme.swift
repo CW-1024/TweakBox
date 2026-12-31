@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// 本地化：中文原文作键，Localizable.xcstrings 提供英文，
-/// 语言在设置里手动切换（默认中文），不跟随系统。
+/// 语言在设置里选择（默认跟随系统，也可手动切换中文 / English）。
 public extension String {
     var tweakBoxLocalized: String { TweakBoxLocalizedString(self) }
     func tweakBoxFormat(_ args: CVarArg...) -> String {
