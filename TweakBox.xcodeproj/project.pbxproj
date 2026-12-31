@@ -27,7 +27,6 @@
 		BBBD6AE5EA2316DE0DCADD1A /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = CE12F19FD271268735FE5264;};
 		C1DB996800B5663D68DC310C /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 16C3BD2373F926B59A87B520;};
 		F9FB96E5BE3756808EFF293A /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 4A7CDF6CAF912392463B5804;};
-		C52D3CFF1A48FD1582F76D18 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 98CC85B0525C7266150D7F26;};
 		FA7B7AC4DB65AD8F057D74B8 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = C2F5313D16B328D08C8EDD44;};
 		D30479B77DF7B0F9B2657E36 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 64483A0EE219DEB972A636DF;};
 		EED1749B63E3BAFA658E5148 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 3502D8E8C1863294C2F2007A;};
@@ -45,9 +44,6 @@
 		BC6A0012EA5B4C654FAC7427 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = DF731B5A226B4EB119C013B6;};
 		B32288AC6050AF27FC56323A /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = B743A1127B90756638355DDB;};
 		426C43448346D22E16BDC05D /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 84B05EBBF902CD6C5852875B;};
-		AE0A490F5AA8D4729A013388 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 5680CEC4058BF0FD70092598;};
-		AAFD97A1FF256A4E5CE18FC3 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = F74BDCAD57D3477DBA6FBBD4;};
-		3CD0671C80387BC8B56E2878 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 729B5DC3807694E8589C29AE;};
 		39D9BC4082126A2B10F7F0AA /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 311E0004270DC2EE7C677C86;};
 		1F5BB64247306EFD58ED4170 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 2530D3159D35D6A87CE839D2;};
 		890254CC95079FF9F86577C0 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = D03BDF7B694486DBD79664B8; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };};
@@ -92,7 +88,6 @@
 		CE12F19FD271268735FE5264 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxCompilerController.m"; path = "Core/TweakBoxCompilerController.m"; sourceTree = "<group>";};
 		16C3BD2373F926B59A87B520 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxCompilerEngine.m"; path = "Core/TweakBoxCompilerEngine.m"; sourceTree = "<group>";};
 		4A7CDF6CAF912392463B5804 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxGlassSupport.m"; path = "Core/TweakBoxGlassSupport.m"; sourceTree = "<group>";};
-		98CC85B0525C7266150D7F26 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxLinkSupport.m"; path = "Core/TweakBoxLinkSupport.m"; sourceTree = "<group>";};
 		C2F5313D16B328D08C8EDD44 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxDependencies.m"; path = "Core/TweakBoxDependencies.m"; sourceTree = "<group>";};
 		64483A0EE219DEB972A636DF /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxOutputNaming.m"; path = "Core/TweakBoxOutputNaming.m"; sourceTree = "<group>";};
 		3502D8E8C1863294C2F2007A /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxRuntimeDiagnostics.m"; path = "Core/TweakBoxRuntimeDiagnostics.m"; sourceTree = "<group>";};
@@ -110,9 +105,6 @@
 		DF731B5A226B4EB119C013B6 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ClangInclude; path = "Resources/ClangInclude"; sourceTree = "<group>";};
 		B743A1127B90756638355DDB /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Include; path = "Resources/Include"; sourceTree = "<group>";};
 		84B05EBBF902CD6C5852875B /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Perl; path = "Resources/Perl"; sourceTree = "<group>";};
-		5680CEC4058BF0FD70092598 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SampleLogosGenerated; path = "Resources/SampleLogosGenerated"; sourceTree = "<group>";};
-		F74BDCAD57D3477DBA6FBBD4 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SampleMultiObjectiveC; path = "Resources/SampleMultiObjectiveC"; sourceTree = "<group>";};
-		729B5DC3807694E8589C29AE /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SampleObjectiveC; path = "Resources/SampleObjectiveC"; sourceTree = "<group>";};
 		311E0004270DC2EE7C677C86 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = VendorFrameworks; path = "Resources/VendorFrameworks"; sourceTree = "<group>";};
 		2530D3159D35D6A87CE839D2 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = logos; path = "Resources/logos"; sourceTree = "<group>";};
 		D03BDF7B694486DBD79664B8 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "clang.xcframework"; path = "Vendor/clang.xcframework"; sourceTree = "<group>";};
@@ -131,7 +123,6 @@
 		5A462230D127531F40305936 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxCompilerController.h"; path = "Core/TweakBoxCompilerController.h"; sourceTree = "<group>";};
 		3232CA53D535F638828BF475 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxCompilerEngine.h"; path = "Core/TweakBoxCompilerEngine.h"; sourceTree = "<group>";};
 		78D2B5D35F2FACFB6AAC56A6 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxGlassSupport.h"; path = "Core/TweakBoxGlassSupport.h"; sourceTree = "<group>";};
-		718D2BF34A0840A1F1CF5910 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxLinkSupport.h"; path = "Core/TweakBoxLinkSupport.h"; sourceTree = "<group>";};
 		59300523DA5B3B71F3EA2085 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxDependencies.h"; path = "Core/TweakBoxDependencies.h"; sourceTree = "<group>";};
 		0849F9414C6DCF4D4CAF8326 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxOutputNaming.h"; path = "Core/TweakBoxOutputNaming.h"; sourceTree = "<group>";};
 		3A6304080E236D204AF501A5 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxPackageLinking.h"; path = "Core/TweakBoxPackageLinking.h"; sourceTree = "<group>";};
@@ -214,8 +205,6 @@
 				16C3BD2373F926B59A87B520,
 				78D2B5D35F2FACFB6AAC56A6,
 				4A7CDF6CAF912392463B5804,
-				718D2BF34A0840A1F1CF5910,
-				98CC85B0525C7266150D7F26,
 				59300523DA5B3B71F3EA2085,
 				C2F5313D16B328D08C8EDD44,
 				0849F9414C6DCF4D4CAF8326,
@@ -254,9 +243,6 @@
 				DF731B5A226B4EB119C013B6,
 				B743A1127B90756638355DDB,
 				84B05EBBF902CD6C5852875B,
-				5680CEC4058BF0FD70092598,
-				F74BDCAD57D3477DBA6FBBD4,
-				729B5DC3807694E8589C29AE,
 				311E0004270DC2EE7C677C86,
 				2530D3159D35D6A87CE839D2,
 			); name = Resources; sourceTree = "<group>";};
@@ -413,9 +399,6 @@
 				BC6A0012EA5B4C654FAC7427,
 				B32288AC6050AF27FC56323A,
 				426C43448346D22E16BDC05D,
-				AE0A490F5AA8D4729A013388,
-				AAFD97A1FF256A4E5CE18FC3,
-				3CD0671C80387BC8B56E2878,
 				39D9BC4082126A2B10F7F0AA,
 				1F5BB64247306EFD58ED4170,
 			); runOnlyForDeploymentPostprocessing = 0; };
@@ -440,7 +423,6 @@
 				BBBD6AE5EA2316DE0DCADD1A,
 				C1DB996800B5663D68DC310C,
 				F9FB96E5BE3756808EFF293A,
-				C52D3CFF1A48FD1582F76D18,
 				FA7B7AC4DB65AD8F057D74B8,
 				D30479B77DF7B0F9B2657E36,
 				EED1749B63E3BAFA658E5148,

@@ -150,7 +150,12 @@ struct TweakBoxEditorView: View {
             })
         .tweakBoxConfirmDialog(title: "恢复未保存草稿？",
                                message: "检测到上次未保存的草稿，恢复后将覆盖当前内容。",
-                               confirmTitle: "恢复", isPresented: $showRestoreDraft) {
+                               confirmTitle: "恢复", isPresented: $showRestoreDraft,
+                               onCancel: {
+                                   // 取消恢复即丢弃草稿，避免每次打开反复提示。
+                                   if let file = currentFile { TweakBoxEditorStore.clearDraft(for: file) }
+                                   pendingDraft = nil
+                               }) {
             if let draft = pendingDraft { text = draft; isDirty = true }
             pendingDraft = nil
         }
@@ -1042,7 +1047,12 @@ struct TweakBoxTextFileEditorView: View {
             }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
                                 confirmTitle: "放弃", destructive: true,
-                                isPresented: $showDiscardConfirm) { dismiss() }
+                                isPresented: $showDiscardConfirm) {
+                // 已明确放弃，草稿一并清除，避免下次打开又提示恢复。
+                draftWork?.cancel()
+                TweakBoxEditorStore.clearDraft(for: item.url)
+                dismiss()
+            }
             .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
             .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", items:
                 TweakBoxTextEncoding.allCases.map { option in
@@ -1053,7 +1063,11 @@ struct TweakBoxTextFileEditorView: View {
                 })
             .tweakBoxConfirmDialog(title: "恢复未保存草稿？",
                                    message: "检测到上次未保存的草稿，恢复后将覆盖当前内容。",
-                                   confirmTitle: "恢复", isPresented: $showRestoreDraft) {
+                                   confirmTitle: "恢复", isPresented: $showRestoreDraft,
+                                   onCancel: {
+                                       TweakBoxEditorStore.clearDraft(for: item.url)
+                                       pendingDraft = nil
+                                   }) {
                 if let draft = pendingDraft { text = draft; isDirty = true }
                 pendingDraft = nil
             }
@@ -1241,8 +1255,9 @@ enum TweakBoxEditorStore {
         guard fm.fileExists(atPath: url.path) else { return }
         let dir = base.appendingPathComponent("Backups/\(key(for: url))", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        // 同一秒多次保存也不能互相覆盖备份。
         let stamp = Int(Date().timeIntervalSince1970)
-        let dest = dir.appendingPathComponent("\(stamp)-\(url.lastPathComponent)")
+        let dest = dir.appendingPathComponent("\(stamp)-\(UUID().uuidString.prefix(8))-\(url.lastPathComponent)")
         try? fm.copyItem(at: url, to: dest)
         let old = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         let sorted = old.sorted {

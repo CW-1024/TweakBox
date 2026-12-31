@@ -749,11 +749,12 @@ public extension View {
     /// 确认弹窗（删除等，destructive 时确认按钮红色）。
     func tweakBoxConfirmDialog(title: String, message: String = "", confirmTitle: String,
                             destructive: Bool = false, isPresented: Binding<Bool>,
+                            onCancel: (() -> Void)? = nil,
                             onConfirm: @escaping () -> Void) -> some View {
         tweakBoxDialogOverlay(isPresented: isPresented, dismissOnTap: false) {
             TweakBoxDialogCard(title: title, message: message,
                             confirmTitle: confirmTitle, destructive: destructive,
-                            onCancel: { isPresented.wrappedValue = false },
+                            onCancel: { onCancel?(); isPresented.wrappedValue = false },
                             onConfirm: { onConfirm(); isPresented.wrappedValue = false })
         }
     }

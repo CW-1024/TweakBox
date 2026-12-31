@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "\n\n已恢复导入源码：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\n\nRestored imported source: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\n\n已恢复导入源码：%@"
-          }
-        }
-      }
-    },
     "\n\n这些内容将直接删除，请确认已保存需要的文件。": {
       "localizations": {
         "en": {
@@ -45,54 +29,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "\n打包目标：%s\n"
-          }
-        }
-      }
-    },
-    "\n故障线程：%lu\n": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\nFaulting thread: %lu\n"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\n故障线程：%lu\n"
-          }
-        }
-      }
-    },
-    "\n未找到故障线程。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\nFaulting thread not found."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\n未找到故障线程。"
-          }
-        }
-      }
-    },
-    "\n这份报告描述运行时崩溃；异常类型与调用栈是证据，具体原因还需结合宿主接口和源码核对。历史构建清理后应使用先前导出的符号档案。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\nThis report describes a runtime crash; the exception type and stack are evidence, but the root cause still needs checking against host interfaces and source. After old builds are cleaned, use a previously exported symbol archive."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\n这份报告描述运行时崩溃；异常类型与调用栈是证据，具体原因还需结合宿主接口和源码核对。历史构建清理后应使用先前导出的符号档案。"
           }
         }
       }
@@ -349,38 +285,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 文件夹"
-          }
-        }
-      }
-    },
-    "%@ · 构建 · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Build · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 构建 · %@"
-          }
-        }
-      }
-    },
-    "%@ · 源码快照 · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Source snapshot · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 源码快照 · %@"
           }
         }
       }
@@ -817,22 +721,6 @@
         }
       }
     },
-    "TweakBox · 技术验证版\n\n导入多源码工程文件夹，或点击运行构建内置 Objective-C 样本。\n\n目标：arm64 · iOS 15+ · Rootless .deb\n所有构建步骤在 App 进程内执行。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox · Tech Preview\n\nImport a multi-source project folder, or tap Run to build the built-in Objective-C sample.\n\nTarget: arm64 · iOS 15+ · Rootless .deb\nAll build steps run inside the app process."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox · 技术验证版\n\n导入多源码工程文件夹，或点击运行构建内置 Objective-C 样本。\n\n目标：arm64 · iOS 15+ · Rootless .deb\n所有构建步骤在 App 进程内执行。"
-          }
-        }
-      }
-    },
     "TweakBox 占用": {
       "localizations": {
         "en": {
@@ -945,54 +833,6 @@
         }
       }
     },
-    "IPA 副本已变化或操作已停止，请重新添加附件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The IPA copy has changed or the operation has stopped; please add the attachment again"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA 副本已变化或操作已停止，请重新添加附件"
-          }
-        }
-      }
-    },
-    "IPA 副本校验失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA copy verification failed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA 副本校验失败"
-          }
-        }
-      }
-    },
-    "IPA 副本目录或大小不符": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA copy directory or size does not match"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA 副本目录或大小不符"
-          }
-        }
-      }
-    },
     "IPA 压缩包损坏或读取失败": {
       "localizations": {
         "en": {
@@ -1037,22 +877,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "IPA 归档损坏，解析未完成"
-          }
-        }
-      }
-    },
-    "IPA 本机附件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA Local Attachment"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA 本机附件"
           }
         }
       }
@@ -1441,22 +1265,6 @@
         }
       }
     },
-    "dylib 与 deb 至少选择一项。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select at least one of dylib and deb."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dylib 与 deb 至少选择一项。"
-          }
-        }
-      }
-    },
     "dylib 是可单独导出的动态库；deb 是包含动态库的安装包。至少选择一项。": {
       "localizations": {
         "en": {
@@ -1549,22 +1357,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS 26.0（已预置，离线可用）"
-          }
-        }
-      }
-    },
-    "iOS 编译 SDK": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS Build SDK"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS 编译 SDK"
           }
         }
       }
@@ -1885,22 +1677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "从 Objective-C 元数据恢复声明，不包含方法实现。独立 protocol 声明和纯 Swift 类型暂未导出；加密镜像会跳过。"
-          }
-        }
-      }
-    },
-    "从 ZIP / 压缩包导入": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import from ZIP / Archive"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从 ZIP / 压缩包导入"
           }
         }
       }
@@ -4013,102 +3789,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消"
-          }
-        }
-      }
-    },
-    "取消全选": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deselect All"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消全选"
-          }
-        }
-      }
-    },
-    "取消构建": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel Build"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消构建"
-          }
-        }
-      }
-    },
-    "可重新生成": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can Be Regenerated"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可重新生成"
-          }
-        }
-      }
-    },
-    "同名文件已存在，请使用其他名称。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A file with the same name already exists. Please use a different name."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名文件已存在，请使用其他名称。"
-          }
-        }
-      }
-    },
-    "同名项目已存在": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在"
-          }
-        }
-      }
-    },
-    "同名项目已存在，请使用其他名称，已有文件会保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists. Please use a different name; existing files will be kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
           }
         }
       }

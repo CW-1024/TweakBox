@@ -1,9 +1,7 @@
-// TweakBoxCompilerController.h — 编译器界面外壳：导入、构建进度与结果导出。
-// 构建流水线在 TweakBoxCompilerEngine。
+// TweakBoxCompilerController.h — 项目导入控制器：压缩包与源码导入、工程目录载入。
 #import <UIKit/UIKit.h>
 
-@interface TweakBoxCompilerController
-    : UIViewController<UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate>
+@interface TweakBoxCompilerController : UIViewController
 @property (nonatomic, weak) UIViewController *presentationHost;
 @property (nonatomic, copy) void (^importCompletion)(NSString *path);
 - (void)loadDocumentsProject;

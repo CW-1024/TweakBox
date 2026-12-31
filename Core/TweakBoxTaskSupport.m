@@ -46,6 +46,14 @@ BOOL TweakBoxTaskIsActive(void) {
     }
 }
 
+// UIApplication 后台任务接口须在主线程调用；头文件导出等在后台队列收尾。
+static void TweakBoxRunOnMain(void (^block)(void)) {
+    if (NSThread.isMainThread)
+        block();
+    else
+        dispatch_sync(dispatch_get_main_queue(), block);
+}
+
 id TweakBoxTaskBegin(NSString *name) {
     @synchronized(TweakBoxTaskToken.class) {
         TweakBoxActiveTaskCount++;
@@ -58,15 +66,18 @@ id TweakBoxTaskBegin(NSString *name) {
     if (!TweakBoxBackgroundRunEnabled())
         return token;
     __weak TweakBoxTaskToken *weak = token;
-    token.task = [UIApplication.sharedApplication
-        beginBackgroundTaskWithName:name
-                  expirationHandler:^{
-                      TweakBoxTaskToken *strong = weak;
-                      if (strong && strong.task != UIBackgroundTaskInvalid) {
-                          [UIApplication.sharedApplication endBackgroundTask:strong.task];
-                          strong.task = UIBackgroundTaskInvalid;
-                      }
-                  }];
+    TweakBoxRunOnMain(^{
+        token.task = [UIApplication.sharedApplication
+            beginBackgroundTaskWithName:name
+                      expirationHandler:^{
+                          // 系统保活到期：释放令牌，任务会被挂起，回前台后继续收尾。
+                          TweakBoxTaskToken *strong = weak;
+                          if (strong && strong.task != UIBackgroundTaskInvalid) {
+                              [UIApplication.sharedApplication endBackgroundTask:strong.task];
+                              strong.task = UIBackgroundTaskInvalid;
+                          }
+                      }];
+    });
     return token;
 }
 
@@ -79,13 +90,16 @@ void TweakBoxTaskEnd(id tokenObject, BOOL success, NSString *message) {
         if (TweakBoxActiveTaskCount > 0)
             TweakBoxActiveTaskCount--;
     }
-    if (token.task != UIBackgroundTaskInvalid) {
-        [UIApplication.sharedApplication endBackgroundTask:token.task];
-        token.task = UIBackgroundTaskInvalid;
-    }
+    __block BOOL foreground = NO;
+    TweakBoxRunOnMain(^{
+        if (token.task != UIBackgroundTaskInvalid) {
+            [UIApplication.sharedApplication endBackgroundTask:token.task];
+            token.task = UIBackgroundTaskInvalid;
+        }
+        foreground = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+    });
     // 前台已有界面提示，不重复弹通知。
-    if (!TweakBoxTaskNotificationsEnabled() ||
-        UIApplication.sharedApplication.applicationState == UIApplicationStateActive)
+    if (!TweakBoxTaskNotificationsEnabled() || foreground)
         return;
     UNMutableNotificationContent *content = [UNMutableNotificationContent new];
     content.title = token.name;

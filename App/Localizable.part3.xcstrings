@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "构建诊断": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Diagnostics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建诊断"
+          }
+        }
+      }
+    },
     "构建通过 · 运行待验证": {
       "localizations": {
         "en": {
@@ -177,22 +193,6 @@
         }
       }
     },
-    "正在复制工程文件…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copying project files…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在复制工程文件…"
-          }
-        }
-      }
-    },
     "正在导入工程…": {
       "localizations": {
         "en": {
@@ -205,22 +205,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在导入工程…"
-          }
-        }
-      }
-    },
-    "正在打包头文件 ZIP": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Packaging headers into a ZIP"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在打包头文件 ZIP"
           }
         }
       }
@@ -689,22 +673,6 @@
         }
       }
     },
-    "清理期间文件发生变化，已停止剩余操作": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A file changed during cleanup. The remaining operations have been stopped."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清理期间文件发生变化，已停止剩余操作"
-          }
-        }
-      }
-    },
     "清理未全部完成": {
       "localizations": {
         "en": {
@@ -797,22 +765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "点击输入框编辑文件名模板"
-          }
-        }
-      }
-    },
-    "点击运行开始本机构建。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap Run to start an on-device build."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点击运行开始本机构建。"
           }
         }
       }
@@ -957,22 +909,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "留空跟随全局。预览使用本项目元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。"
-          }
-        }
-      }
-    },
-    "目录不存在": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Folder Does Not Exist"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目录不存在"
           }
         }
       }
@@ -1377,22 +1313,6 @@
         }
       }
     },
-    "编译、解压、压缩、导出切后台继续": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep compiling, extracting, compressing, and exporting in the background"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编译、解压、压缩、导出切后台继续"
-          }
-        }
-      }
-    },
     "编译器 / SDK": {
       "localizations": {
         "en": {
@@ -1761,22 +1681,6 @@
         }
       }
     },
-    "请先点击运行。构建完成后，这里会打开系统分享菜单，可保存结果或日志到“文件”。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap Run first. When the build finishes, the system share sheet will open here so you can save the result or log to \"Files\"."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请先点击运行。构建完成后，这里会打开系统分享菜单，可保存结果或日志到“文件”。"
-          }
-        }
-      }
-    },
     "请在构建设置至少勾选 dylib 或 deb。": {
       "localizations": {
         "en": {
@@ -1937,22 +1841,6 @@
         }
       }
     },
-    "请选择 4 GB 内的普通 IPA 文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a regular IPA file under 4 GB."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请选择 4 GB 内的普通 IPA 文件"
-          }
-        }
-      }
-    },
     "请选择 ZIP 或其他压缩包文件，不要选择文件夹。": {
       "localizations": {
         "en": {
@@ -1969,22 +1857,6 @@
         }
       }
     },
-    "请选择可清理的类别": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select categories to clean."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请选择可清理的类别"
-          }
-        }
-      }
-    },
     "请选择文件或目录": {
       "localizations": {
         "en": {
@@ -1997,22 +1869,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请选择文件或目录"
-          }
-        }
-      }
-    },
-    "请选择本机 IPA 文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select an IPA file on this device."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请选择本机 IPA 文件"
           }
         }
       }
@@ -2369,70 +2225,6 @@
         }
       }
     },
-    "运行风险建议（待人工核对）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runtime risk (needs manual review)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "运行风险建议（待人工核对）"
-          }
-        }
-      }
-    },
-    "运行风险建议：动态查找类，请核对目标版本中的类、方法签名与存在性。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runtime risk: dynamic class lookup; check the class, method signatures, and existence in the target version."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "运行风险建议：动态查找类，请核对目标版本中的类、方法签名与存在性。"
-          }
-        }
-      }
-    },
-    "运行风险建议：强制转换 objc_msgSend，请核对返回值、参数、结构体 ABI 与宿主声明。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runtime risk: casting objc_msgSend; check the return value, parameters, struct ABI, and host declaration."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "运行风险建议：强制转换 objc_msgSend，请核对返回值、参数、结构体 ABI 与宿主声明。"
-          }
-        }
-      }
-    },
-    "运行风险建议：通过 KVC 设置 block，编译器未验证宿主回调签名。请核对实际参数、返回值与所有权；不要仅靠提高优化级别规避。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runtime risk: setting a block via KVC; the compiler cannot verify the host callback signature. Check the actual parameters, return value, and ownership; do not rely on a higher optimization level to avoid this."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "运行风险建议：通过 KVC 设置 block，编译器未验证宿主回调签名。请核对实际参数、返回值与所有权；不要仅靠提高优化级别规避。"
-          }
-        }
-      }
-    },
     "运行验证：尚未在宿主中验证；构建通过不代表运行无误。\n": {
       "localizations": {
         "en": {
@@ -2541,22 +2333,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择压缩包"
-          }
-        }
-      }
-    },
-    "选择压缩包 · ZIP / 7z / RAR / TAR": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select Archive · ZIP / 7z / RAR / TAR"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择压缩包 · ZIP / 7z / RAR / TAR"
           }
         }
       }
@@ -2845,22 +2621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "重要文件"
-          }
-        }
-      }
-    },
-    "重要输入": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Important Inputs"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重要输入"
           }
         }
       }
@@ -3345,22 +3105,6 @@
         }
       }
     },
-    "项目备份目录无效": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid project backup folder"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "项目备份目录无效"
-          }
-        }
-      }
-    },
     "项目构建结果": {
       "localizations": {
         "en": {
@@ -3421,22 +3165,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目源码与应用数据保留。"
-          }
-        }
-      }
-    },
-    "项目目录无效：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid project folder: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "项目目录无效：%@"
           }
         }
       }
@@ -3649,22 +3377,6 @@
         }
       }
     },
-    "TweakBox 文件分类\n\nProjects：项目源码。\n接收文件：收到的原文件，按原文件名、时间归档。\n构建产物：按项目、时间整理的 deb、dylib 和构建记录。\n头文件导出：按原应用名称整理的头文件 ZIP。\n\n内部工作目录不在文件列表显示，可在设置 → 存储空间中查看或清理。\n": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox File Categories\n\nProjects: Project source code.\nReceived Files: Original files received, archived by original file name and time.\nBuild Outputs: deb, dylib, and build records organized by project and time.\nHeader Exports: Header ZIPs organized by original app name.\n\nInternal working directories are hidden from the file list and can be reviewed or cleaned up in Settings → Storage.\n"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox 文件分类\n\nProjects：项目源码。\n接收文件：收到的原文件，按原文件名、时间归档。\n构建产物：按项目、时间整理的 deb、dylib 和构建记录。\n头文件导出：按原应用名称整理的头文件 ZIP。\n\n内部工作目录不在文件列表显示，可在设置 → 存储空间中查看或清理。\n"
-          }
-        }
-      }
-    },
     "清除搜索": {
       "localizations": {
         "en": {
@@ -3789,22 +3501,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "检测到上次未保存的草稿，恢复后将覆盖当前内容。"
-          }
-        }
-      }
-    },
-    "恢复": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "恢复"
           }
         }
       }
@@ -4061,6 +3757,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑器字号"
+          }
+        }
+      }
+    },
+    "在项目 Tab 打开即可构建。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open it in the Projects tab to build."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在项目 Tab 打开即可构建。"
+          }
+        }
+      }
+    },
+    "切后台争取继续完成，系统可能挂起长任务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try to finish in the background; the system may suspend long tasks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切后台争取继续完成，系统可能挂起长任务"
           }
         }
       }

@@ -256,7 +256,7 @@ struct TweakBoxSettingsView: View {
                     }
                     TweakBoxGlassDivider()
                     toggleRow(icon: "bolt", title: "后台运行",
-                              subtitle: "编译、解压、压缩、导出切后台继续", isOn: $backgroundRun)
+                              subtitle: "切后台争取继续完成，系统可能挂起长任务", isOn: $backgroundRun)
                     TweakBoxGlassDivider()
                     toggleRow(icon: "bell", title: "任务通知",
                               subtitle: taskNotifications && !backgroundRun

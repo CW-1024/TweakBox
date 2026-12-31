@@ -1,39 +1,20 @@
-// TweakBoxCompilerController.m — 构建界面层：连接引擎与界面状态。
+// TweakBoxCompilerController.m — 项目导入：压缩包解压、工程识别与导入结果。
 #import "TweakBoxCompilerController.h"
 #import "TweakBoxCompilerEngine.h"
 #import "TweakBoxArchiveImport.h"
-#import "TweakBoxLinkSupport.h"
 #import "TweakBoxGlassSupport.h"
-#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "MBProgressHUD.h"
 #import "TweakBoxTaskSupport.h"
 
 @interface TweakBoxCompilerController ()
-@property (nonatomic, strong) TweakBoxCompilerEngine *engine;
 @property (nonatomic, strong) id archiveTask;
-@property (nonatomic, strong) id buildTask;
-@property (nonatomic) UITextView *console;
-@property (nonatomic) NSString *importedSource;
-@property (nonatomic) NSString *importedProject;
-@property (nonatomic) UIDocumentPickerViewController *activePicker;
 @property (nonatomic) BOOL importInProgress;
-@property (nonatomic) BOOL pickingArchive;
 @property (nonatomic) NSProgress *archiveProgress;
 @property (nonatomic) MBProgressHUD *archiveHUD;
 @property (nonatomic) NSString *archiveWorkRoot;
 @property (nonatomic) NSString *archiveInputPath;
 @property (nonatomic) NSString *archiveProjectName;
-@property (nonatomic) NSString *lastPackage;
-@property (nonatomic) NSString *lastBuild;
-@property (nonatomic) BOOL hasBuilt;
-@property (atomic) BOOL cancelRequested;
 @property (nonatomic) NSString *pendingImportedProject;
-@property (nonatomic, copy) void (^buildCompletion)(BOOL success);
-- (void)importSource;
-- (void)openFilePicker;
-- (void)openArchivePicker;
-- (void)runProof;
-- (void)exportResult;
 @end
 
 @interface TweakBoxLocalFolders : UITableViewController
@@ -197,141 +178,7 @@
 @end
 
 @implementation TweakBoxCompilerController
-@synthesize cancelRequested = _cancelRequested; // setter 见下方，转发给引擎
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.title = NSLocalizedString(@"本地编译验证", nil);
-    self.view.backgroundColor = UIColor.systemBackgroundColor;
-    self.console = [[UITextView alloc] initWithFrame:self.view.bounds];
-    self.console.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    self.console.font = [UIFont monospacedSystemFontOfSize:13 weight:UIFontWeightRegular];
-    self.console.editable = NO;
-    TweakBoxEnableTextLinks(self.console);
-    [self.view addSubview:self.console];
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"运行", nil)
-                                                                              style:UIBarButtonItemStylePlain
-                                                                             target:self
-                                                                             action:@selector(runProof)];
-    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"导入源码", nil)
-                                                                             style:UIBarButtonItemStylePlain
-                                                                            target:self
-                                                                            action:@selector(importSource)];
-    self.toolbarItems = @[ [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"导出结果", nil)
-                                                            style:UIBarButtonItemStylePlain
-                                                           target:self
-                                                           action:@selector(exportResult)] ];
-    self.navigationController.toolbarHidden = NO;
-    NSString *documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-    NSArray *previous = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:documents error:nil]
-        sortedArrayUsingSelector:@selector(compare:)];
-    NSDate *latest = NSDate.distantPast;
-    for (NSString *name in previous) {
-        if (![name hasPrefix:@"Build-"])
-            continue;
-        NSString *path = [documents stringByAppendingPathComponent:name];
-        NSDate *date = [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil][NSFileModificationDate];
-        if (date && [date compare:latest] == NSOrderedDescending) {
-            latest = date;
-            self.lastBuild = path;
-        }
-    }
-    self.console.text = NSLocalizedString(
-        @"TweakBox · 技术验证版\n\n导入多源码工程文件夹，或点击运行构建内置 Objective-C 样本。\n\n目标：arm64 · iOS 15+ · Rootless .deb\n所有构建步骤在 App 进程内执行。",
-        nil);
-    NSString *savedSource = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxImportedSourcePath"];
-    if (savedSource) {
-        NSString *documents =
-            NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-        NSString *restored = [documents stringByAppendingPathComponent:savedSource];
-        if ([NSFileManager.defaultManager fileExistsAtPath:restored]) {
-            self.importedSource = restored;
-            self.console.text = [self.console.text
-                stringByAppendingFormat:NSLocalizedString(@"\n\n已恢复导入源码：%@", nil), restored.lastPathComponent];
-        }
-    }
-    NSString *savedProject = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxImportedProject"];
-    if (savedProject) {
-        NSString *path = [documents stringByAppendingPathComponent:savedProject];
-        if ([NSFileManager.defaultManager fileExistsAtPath:path])
-            self.importedProject = path;
-    }
-    if ([NSProcessInfo.processInfo.arguments containsObject:@"--repeat-builds"]) {
-        __weak typeof(self) weakSelf = self;
-        __block NSMutableArray *runs = [NSMutableArray new];
-        __block NSString *baseline = nil;
-        self.buildCompletion = ^(BOOL success) {
-            TweakBoxCompilerController *controller = weakSelf;
-            if (!baseline)
-                baseline = controller.importedProject;
-            [runs addObject:@{@"success" : @(success), @"build" : controller.lastBuild ?: @""}];
-            [[NSJSONSerialization dataWithJSONObject:runs options:NSJSONWritingPrettyPrinted error:nil]
-                writeToFile:[documents stringByAppendingPathComponent:@"repeat-builds.json"]
-                 atomically:YES];
-            BOOL expected = runs.count != 2 && runs.count != 4;
-            if (success != expected || runs.count >= 10)
-                return;
-            if (runs.count == 1 || runs.count == 3) {
-                NSString *fixture = [documents stringByAppendingPathComponent:@"RepeatFailureFixture"];
-                [NSFileManager.defaultManager createDirectoryAtPath:fixture
-                                        withIntermediateDirectories:YES
-                                                         attributes:nil
-                                                              error:nil];
-                NSString *code =
-                    runs.count == 1 ? @"invalid syntax here !!!" : @"int repeat_fixture(void) { return 1; }";
-                [code writeToFile:[fixture stringByAppendingPathComponent:@"Fixture.c"]
-                       atomically:YES
-                         encoding:NSUTF8StringEncoding
-                            error:nil];
-                NSDictionary *config = @{
-                    @"name" : @"RepeatFailure",
-                    @"sources" : @[ @"Fixture.c" ],
-                    @"package" : @NO,
-                    @"frameworks" : runs.count == 3 ? @[ @"MissingFixtureFramework" ] : @[]
-                };
-                [[NSJSONSerialization dataWithJSONObject:config options:0 error:nil]
-                    writeToFile:[fixture stringByAppendingPathComponent:@"TweakBox.json"]
-                     atomically:YES];
-                controller.importedProject = fixture;
-            } else
-                controller.importedProject = baseline;
-            [controller runProof];
-        };
-    }
-    if ([NSProcessInfo.processInfo.arguments containsObject:@"--self-test"])
-        [self runProof];
-    if ([NSProcessInfo.processInfo.arguments containsObject:@"--self-test-project"]) {
-#if TARGET_OS_SIMULATOR
-        NSArray *testArguments = NSProcessInfo.processInfo.arguments;
-        NSUInteger testPathIndex = [testArguments indexOfObject:@"--test-project-path"];
-        if (testPathIndex != NSNotFound && testPathIndex + 1 < testArguments.count) {
-            [self importURLs:@[ [NSURL fileURLWithPath:testArguments[testPathIndex + 1] isDirectory:YES] ]];
-            return;
-        }
-#endif
-        NSString *fixture =
-            [NSProcessInfo.processInfo.arguments containsObject:@"--multi"]
-                ? @"SampleMultiObjectiveC"
-                : ([NSProcessInfo.processInfo.arguments containsObject:@"--generated-logos"] ? @"SampleLogosGenerated"
-                                                                                             : @"SampleObjectiveC");
-        [self importURLs:@[ [NSBundle.mainBundle.bundleURL URLByAppendingPathComponent:fixture] ]];
-    }
-}
 - (void)showImportMessage:(NSString *)message {
-#if TARGET_OS_SIMULATOR
-    if ([NSProcessInfo.processInfo.arguments containsObject:@"--test-project-path"]) {
-        NSString *documents =
-            NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-        [[NSJSONSerialization dataWithJSONObject:@{
-            @"message" : message ?: @"",
-            @"imported" : @([message hasPrefix:NSLocalizedString(@"已导入", nil)])
-        }
-                                         options:0
-                                           error:nil]
-            writeToFile:[documents stringByAppendingPathComponent:@"TestImportResult.json"]
-             atomically:YES];
-    }
-#endif
-    self.console.text = message;
     if (self.importCompletion && [message hasPrefix:NSLocalizedString(@"已导入", nil)])
         return;
     UIViewController *host = [self importHost];
@@ -359,68 +206,22 @@
                                        handler:nil];
 }
 - (UIViewController *)importHost {
-    return self.presentationHost ?: self;
-}
-- (void)openFilePicker {
-    if (self.activePicker)
-        return;
-    self.pickingArchive = NO;
-    UIDocumentPickerViewController *picker =
-        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeItem ] asCopy:YES];
-    picker.allowsMultipleSelection = YES;
-    picker.shouldShowFileExtensions = YES;
-    picker.delegate = self;
-    picker.title = NSLocalizedString(@"选择源码及配置文件", nil);
-    self.activePicker = picker;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [self presentPendingPicker];
-    });
-}
-- (void)openArchivePicker {
-    if (self.activePicker || self.importInProgress)
-        return;
-    self.pickingArchive = YES;
-    // 通用类型同时覆盖文件提供方未注册的 .7z/.rar 类型。
-    UIDocumentPickerViewController *picker =
-        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeItem ] asCopy:YES];
-    picker.allowsMultipleSelection = NO;
-    picker.shouldShowFileExtensions = YES;
-    picker.delegate = self;
-    picker.title = NSLocalizedString(@"选择压缩包 · ZIP / 7z / RAR / TAR", nil);
-    self.activePicker = picker;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [self presentPendingPicker];
-    });
-}
-- (void)presentPendingPicker {
-    UIViewController *host = [self importHost];
-    UIDocumentPickerViewController *picker = self.activePicker;
-    if (!picker || picker.presentingViewController)
-        return;
-    id<UIViewControllerTransitionCoordinator> transition =
-        host.presentedViewController.transitionCoordinator ?: host.transitionCoordinator;
-    if (transition &&
-        [transition animateAlongsideTransition:nil
-                                    completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
-                                        dispatch_async(dispatch_get_main_queue(), ^{
-                                            [self presentPendingPicker];
-                                        });
-                                    }])
-        return;
-    if (host.presentedViewController)
-        return;
-    [host presentViewController:picker
-                       animated:YES
-                     completion:^{
-                         picker.presentationController.delegate = self;
-                     }];
-}
-- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller {
-    self.activePicker = nil;
-}
-- (void)presentationControllerDidDismiss:(UIPresentationController *)presentationController {
-    if (presentationController.presentedViewController == self.activePicker)
-        self.activePicker = nil;
+    if (self.presentationHost)
+        return self.presentationHost;
+    // 文件 Tab 等入口未挂宿主时，用当前窗口顶层控制器呈现弹窗与 HUD。
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class])
+            continue;
+        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+            UIViewController *top = window.rootViewController;
+            if (!window.isKeyWindow || !top)
+                continue;
+            while (top.presentedViewController)
+                top = top.presentedViewController;
+            return top;
+        }
+    }
+    return self;
 }
 - (void)loadDocumentsProject {
     UIViewController *host = [self importHost];
@@ -452,46 +253,6 @@
     };
     UINavigationController *nav = [[TweakBoxNavigationController alloc] initWithRootViewController:folders];
     [host presentViewController:nav animated:YES completion:nil];
-}
-- (void)importSource {
-    UIViewController *host = [self importHost];
-    if (host.presentedViewController)
-        return;
-    [TweakBoxGlassPresenter presentMenuFrom:host
-                                      title:NSLocalizedString(@"打开项目", nil)
-                                    message:nil
-                                    actions:@[
-        [TweakBoxGlassAction actionWithTitle:NSLocalizedString(@"从 ZIP / 压缩包导入", nil)
-                                        icon:@"archivebox" destructive:NO handler:^{
-            [self openArchivePicker];
-        }],
-        [TweakBoxGlassAction actionWithTitle:NSLocalizedString(@"选择源码及配置文件", nil)
-                                        icon:@"doc.on.doc" destructive:NO handler:^{
-            [self openFilePicker];
-        }],
-        [TweakBoxGlassAction actionWithTitle:NSLocalizedString(@"从 App 内工程目录载入", nil)
-                                        icon:@"folder" destructive:NO handler:^{
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self loadDocumentsProject];
-            });
-        }],
-    ]];
-}
-- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
-    if (controller != self.activePicker)
-        return;
-    self.activePicker = nil;
-    if (self.pickingArchive) {
-        self.pickingArchive = NO;
-        if (urls.count)
-            [self importArchiveURL:urls.firstObject];
-        return;
-    }
-    // 立即取得安全作用域；提供方处理留在工作队列。
-    [self importURLs:urls];
-}
-- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentAtURL:(NSURL *)url {
-    [self documentPicker:controller didPickDocumentsAtURLs:url ? @[ url ] : @[]];
 }
 - (void)afterImportPresentation:(void (^)(void))completion {
     UIViewController *host = [self importHost];
@@ -766,9 +527,6 @@
         if (granted)
             [scoped addObject:url];
     }
-    self.console.text = NSLocalizedString(@"正在复制工程文件…", nil);
-    self.navigationItem.leftBarButtonItem.enabled = NO;
-    self.navigationItem.rightBarButtonItem.enabled = NO;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSString *documents =
             NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
@@ -841,8 +599,6 @@
         dispatch_async(dispatch_get_main_queue(), ^{
             self.importInProgress = NO;
             [self cleanupArchive];
-            self.navigationItem.leftBarButtonItem.enabled = YES;
-            self.navigationItem.rightBarButtonItem.enabled = YES;
             if (copyError) {
                 [NSFileManager.defaultManager removeItemAtPath:dest error:nil];
                 [self showImportMessage:[NSLocalizedString(@"导入出错：", nil)
@@ -861,11 +617,6 @@
                 return;
             }
             [sources sortUsingSelector:@selector(compare:)];
-            self.importedSource = configuredSources.firstObject;
-            self.importedProject = dest;
-            [NSUserDefaults.standardUserDefaults setObject:dest.lastPathComponent forKey:@"TweakBoxImportedProject"];
-            [NSUserDefaults.standardUserDefaults setObject:[self.importedSource substringFromIndex:documents.length + 1]
-                                                    forKey:@"TweakBoxImportedSourcePath"];
             BOOL control = [files containsObject:@"control"];
             NSString *metadata =
                 (control && plists.count == 1)
@@ -879,22 +630,13 @@
                                                                  ? config[@"name"]
                                                                  : [sources componentsJoinedByString:@", "],
                                                              metadata,
-                                                             self.hasBuilt
-                                                                 ? NSLocalizedString(@"已有构建正在执行。", nil)
-                                                                 : NSLocalizedString(@"点击运行开始本机构建。", nil)]];
+                                                             NSLocalizedString(@"在项目 Tab 打开即可构建。", nil)]];
             if (self.importCompletion) {
                 self.pendingImportedProject = dest;
                 [self finishPendingImport];
             }
-            if ([NSProcessInfo.processInfo.arguments containsObject:@"--self-test-project"])
-                [self runProof];
         });
     });
-}
-- (void)viewDidAppear:(BOOL)animated {
-    [super viewDidAppear:animated];
-    [self presentPendingPicker];
-    [self finishPendingImport];
 }
 - (void)finishPendingImport {
     if (!self.pendingImportedProject)
@@ -921,101 +663,5 @@
     self.pendingImportedProject = nil;
     if (self.importCompletion)
         self.importCompletion(path);
-}
-- (void)exportResult {
-    NSMutableArray *files = [NSMutableArray array];
-    NSMutableArray *exportNames = [@[
-        @"build.log", @"report.json", @"symbols.json", @"provenance.json", @"checkpoint.json", @"Tweak.mm", @"control",
-        @"filter.plist"
-    ] mutableCopy];
-    for (NSString *file in [NSFileManager.defaultManager contentsOfDirectoryAtPath:self.lastBuild error:nil])
-        if ([file hasPrefix:@"logos-"] && [@[ @"m", @"mm" ] containsObject:file.pathExtension])
-            [exportNames addObject:file];
-    id exportReport = [NSJSONSerialization
-        JSONObjectWithData:[NSData
-                               dataWithContentsOfFile:[self.lastBuild stringByAppendingPathComponent:@"report.json"]]
-                               ?: [NSData data]
-                   options:0
-                     error:nil];
-    if ([exportReport isKindOfClass:NSDictionary.class] &&
-        [exportReport[@"namedArtifacts"] isKindOfClass:NSArray.class])
-        [exportNames addObjectsFromArray:exportReport[@"namedArtifacts"]];
-    else
-        [exportNames addObjectsFromArray:@[ @"MobileTweak.deb", @"Smoke.dylib" ]];
-    for (NSDictionary *entry in exportReport[@"symbolProcessing"])
-        if ([entry[@"debugFile"] isKindOfClass:NSString.class])
-            [exportNames addObject:entry[@"debugFile"]];
-    for (NSString *name in exportNames) {
-        NSString *path = [self.lastBuild stringByAppendingPathComponent:name];
-        if (path && [NSFileManager.defaultManager fileExistsAtPath:path])
-            [files addObject:[NSURL fileURLWithPath:path]];
-    }
-    if (files.count == 0) {
-        [TweakBoxGlassPresenter
-            presentMessageFrom:self
-                         title:NSLocalizedString(@"暂无可导出文件", nil)
-                       message:NSLocalizedString(
-                           @"请先点击运行。构建完成后，这里会打开系统分享菜单，可保存结果或日志到“文件”。",
-                           nil)
-                  confirmTitle:NSLocalizedString(@"知道了", nil)
-                       handler:nil];
-        return;
-    }
-    UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:files
-                                                                        applicationActivities:nil];
-    sheet.popoverPresentationController.barButtonItem = self.toolbarItems.firstObject;
-    [self presentViewController:sheet animated:YES completion:nil];
-}
-
-// 取消请求转发给正在运行的引擎。
-- (void)setCancelRequested:(BOOL)cancelRequested {
-    _cancelRequested = cancelRequested;
-    self.engine.cancelRequested = cancelRequested;
-}
-
-- (void)runProof {
-    if (TweakBoxBuildIsRunning()) {
-        self.console.text = NSLocalizedString(@"已有构建正在执行，请等待当前任务完成。", nil);
-        return;
-    }
-    if (!self.engine)
-        self.engine = [TweakBoxCompilerEngine new];
-    TweakBoxCompilerEngine *engine = self.engine;
-    engine.importedProject = self.importedProject;
-    engine.importedSource = self.importedSource;
-    self.cancelRequested = NO;
-    self.buildTask = TweakBoxTaskBegin(NSLocalizedString(@"编译", nil));
-    self.hasBuilt = YES;
-    self.lastPackage = nil;
-    __weak typeof(self) weakSelf = self;
-    engine.statusTextHandler = ^(NSString *text) {
-        weakSelf.console.text = text;
-    };
-    __weak TweakBoxCompilerEngine *weakEngine = engine;
-    engine.buildCompletion = ^(BOOL success) {
-        TweakBoxCompilerEngine *finishedEngine = weakEngine;
-        NSString *build = finishedEngine.lastBuild;
-        typeof(self) strongSelf = weakSelf;
-        if (!strongSelf)
-            return;
-        strongSelf.hasBuilt = finishedEngine.hasBuilt;
-        strongSelf.lastBuild = build;
-        strongSelf.lastPackage = finishedEngine.lastPackage;
-        strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
-        strongSelf.navigationItem.leftBarButtonItem.enabled = YES;
-        ((UIBarButtonItem *)strongSelf.toolbarItems.firstObject).enabled = YES;
-        TweakBoxTaskEnd(strongSelf.buildTask, success,
-                     success ? NSLocalizedString(@"构建成功", nil)
-                             : NSLocalizedString(@"构建失败，请查看构建日志", nil));
-        strongSelf.buildTask = nil;
-        if (strongSelf.buildCompletion)
-            strongSelf.buildCompletion(success);
-    };
-    self.navigationItem.rightBarButtonItem.enabled = NO;
-    self.navigationItem.leftBarButtonItem.enabled = NO;
-    ((UIBarButtonItem *)self.toolbarItems.firstObject).enabled = NO;
-    [engine build];
-    // 引擎同步预留输出目录，构建完成回调前即可取 lastBuild。
-    self.lastBuild = engine.lastBuild;
 }
 @end

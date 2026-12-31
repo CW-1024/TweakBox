@@ -310,7 +310,13 @@ public enum TweakBoxProjectStore {
             let data = try JSONSerialization.data(withJSONObject: entry)
             try data.write(to: root.appendingPathComponent(".tweakbox-trash.json"), options: .atomic)
             let dest = trashURL.appendingPathComponent(UUID().uuidString)
-            try fm.moveItem(at: root, to: dest)
+            do {
+                try fm.moveItem(at: root, to: dest)
+            } catch {
+                // 移动失败时清掉刚写入的回收站记录，不污染原项目。
+                try? fm.removeItem(at: root.appendingPathComponent(".tweakbox-trash.json"))
+                throw error
+            }
             var recent = UserDefaults.standard.stringArray(forKey: recentKey) ?? []
             recent.removeAll { $0 == project.folderName }
             UserDefaults.standard.set(recent, forKey: recentKey)
