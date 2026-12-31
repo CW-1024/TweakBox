@@ -306,7 +306,7 @@ struct TweakBoxApp: App {
 /// UIApplicationSceneManifest 里注册，与 onOpenURL、
 /// Inbox 扫描在接收中心按源路径去重，任一路送达即可。
 /// 外部文件接收的场景入口：冷启动 URL 在连接选项里，
-/// 热启动走 openURLContexts，回前台再扫一遍 Inbox。
+/// 热启动走 openURLContexts；Inbox 扫描由根视图启动/回前台统一做。
 final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(
         _ scene: UIScene, willConnectTo session: UISceneSession,
@@ -316,7 +316,6 @@ final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
         for context in connectionOptions.urlContexts {
             TweakBoxIncomingCenter.shared.receive(context.url)
         }
-        TweakBoxIncomingCenter.shared.sweepInbox()
     }
 
     func scene(
@@ -326,11 +325,6 @@ final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
         for context in URLContexts {
             TweakBoxIncomingCenter.shared.receive(context.url)
         }
-    }
-
-    func sceneDidBecomeActive(_ scene: UIScene) {
-        TweakBoxIncomingDiag.log("sceneDidBecomeActive，扫 Inbox")
-        TweakBoxIncomingCenter.shared.sweepInbox()
     }
 }
 
