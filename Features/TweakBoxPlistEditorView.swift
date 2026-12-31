@@ -380,8 +380,7 @@ struct TweakBoxPlistRow: View {
             })
         }
         if let onDelete {
-            items.append(TweakBoxGlassMenuItem("删除", icon: "trash",
-                                               groupBreak: true) { onDelete() })
+            items.append(TweakBoxGlassMenuItem("删除", icon: "trash") { onDelete() })
         }
         return items
     }

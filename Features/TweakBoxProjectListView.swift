@@ -278,10 +278,10 @@ struct TweakBoxProjectListView: View {
                 path.append(TweakBoxProjectDestination.trash)
             },
         ]
-        for (index, option) in Sort.allCases.enumerated() {
+        for option in Sort.allCases {
             items.append(TweakBoxGlassMenuItem(
                 option.title, icon: "arrow.up.arrow.down",
-                selected: sort == option, groupBreak: index == 0) { sort = option })
+                selected: sort == option) { sort = option })
         }
         return items
     }
@@ -323,7 +323,7 @@ private enum TweakBoxProjectMenu {
             TweakBoxGlassMenuItem("编辑", icon: "pencil", action: rename),
             TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up", action: share),
             TweakBoxGlassMenuItem("删除", icon: "trash",
-                                  groupBreak: true, action: delete),
+                                  action: delete),
         ]
     }
 

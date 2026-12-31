@@ -296,8 +296,7 @@ final class TweakBoxFileActionCenter: ObservableObject {
                 })
             }
         }
-        items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
-                                           groupBreak: !items.isEmpty) {
+        items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
             if let onShare { onShare(item) } else { self.shareURLs([item.url]) }
         })
         items.append(TweakBoxGlassMenuItem("重命名", icon: "pencil") { onRename(item) })
@@ -338,8 +337,7 @@ final class TweakBoxFileActionCenter: ObservableObject {
         items.append(TweakBoxGlassMenuItem("属性", icon: "info.circle") {
             self.propertiesItem = item
         })
-        items.append(TweakBoxGlassMenuItem("删除", icon: "trash",
-                                           groupBreak: true) { onDelete(item) })
+        items.append(TweakBoxGlassMenuItem("删除", icon: "trash") { onDelete(item) })
         return items
     }
 
@@ -1361,11 +1359,11 @@ struct TweakBoxFileManagerView: View {
                 path.append(TweakBoxTrashDestination.trash)
             })
         }
-        for (index, option) in Sort.allCases.enumerated() {
+        for option in Sort.allCases {
             items.append(TweakBoxGlassMenuItem(
                 "排序".tweakBoxLocalized + " · " + option.rawValue.tweakBoxLocalized,
                 icon: "arrow.up.arrow.down",
-                selected: sort == option, groupBreak: index == 0) { sort = option })
+                selected: sort == option) { sort = option })
         }
         return items
     }

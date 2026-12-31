@@ -337,8 +337,7 @@ struct TweakBoxTrashView: View {
                     TweakBoxGlassMenuItem("恢复", icon: "arrow.counterclockwise") {
                         restore(entry)
                     },
-                    TweakBoxGlassMenuItem("永久删除", icon: "trash",
-                                          groupBreak: true) {
+                    TweakBoxGlassMenuItem("永久删除", icon: "trash") {
                         deleteEntry = entry
                     },
                 ]

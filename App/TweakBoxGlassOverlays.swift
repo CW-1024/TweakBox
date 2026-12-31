@@ -310,21 +310,19 @@ extension View {
 
 // MARK: - 自绘液态玻璃菜单（长按 / 工具栏共用，不用系统 Menu 外观）
 
-/// 自绘菜单一项：图标加文字单色，可带分组间距与选中态。
+/// 自绘菜单一项：图标加文字单色，可带选中态。
 struct TweakBoxGlassMenuItem: Identifiable {
     let id = UUID()
     let title: String
     let icon: String
     var selected = false
-    /// 本项前多留一截间距与上一组分开，不画分隔线。
-    var groupBreak = false
     let action: () -> Void
     init(_ title: String, icon: String,
                 selected: Bool = false,
-                groupBreak: Bool = false, action: @escaping () -> Void) {
+                action: @escaping () -> Void) {
         self.title = title; self.icon = icon
         self.selected = selected
-        self.groupBreak = groupBreak; self.action = action
+        self.action = action
     }
 }
 
@@ -359,7 +357,7 @@ enum TweakBoxGlassMenuAnchor {
 /// 每行独立浅灰胶囊底，行首图标用与设置行相同的圆角描边底块
 /// （菜单行紧凑，底块小一档），选中/按压加深，删除项与普通项同色。
 /// 长按菜单与顶栏吸附菜单同一样式；长列表在卡内滚动（不显示
-/// 滚动指示条），分组靠间距区分、不画分隔线，点行先关菜单再执行动作。
+/// 滚动指示条），行间隔统一、不画分隔线，点行先关菜单再执行动作。
 struct TweakBoxGlassMenuCard: View {
     let items: [TweakBoxGlassMenuItem]
     let onDismiss: () -> Void
@@ -377,9 +375,6 @@ struct TweakBoxGlassMenuCard: View {
         TweakBoxCappedScroll(maxHeight: maxHeight) {
             VStack(spacing: 5) {
                 ForEach(items) { item in
-                    if item.groupBreak {
-                        Color.clear.frame(height: 6)
-                    }
                     Button {
                         TweakBoxHaptics.selection()
                         onDismiss()

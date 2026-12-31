@@ -412,8 +412,7 @@ struct TweakBoxEditorView: View {
             },
             // 文件列表排序：选中项变深加粗，与文件页排序菜单同一选中态。
             TweakBoxGlassMenuItem("最近修改", icon: "arrow.up.arrow.down",
-                                  selected: sortNewestFirst,
-                                  groupBreak: true) {
+                                  selected: sortNewestFirst) {
                 sortNewestFirst = true
             },
             TweakBoxGlassMenuItem("名称 A–Z", icon: "arrow.up.arrow.down",
@@ -422,14 +421,12 @@ struct TweakBoxEditorView: View {
             },
         ]
         if currentFile != nil {
-            items.append(TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil",
-                                               groupBreak: true) {
+            items.append(TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil") {
                 renameText = currentFile?.lastPathComponent ?? ""
                 renameFile = currentFile
             })
         }
-        items.append(TweakBoxGlassMenuItem("项目设置", icon: "gearshape",
-                                           groupBreak: currentFile == nil) {
+        items.append(TweakBoxGlassMenuItem("项目设置", icon: "gearshape") {
             showProjectSettings = true
         })
         items.append(TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") {
@@ -442,19 +439,16 @@ struct TweakBoxEditorView: View {
             })
         }
         if currentFile != nil {
-            items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
-                                               groupBreak: true) { shareCurrentFile() })
+            items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") { shareCurrentFile() })
         }
-        items.append(TweakBoxGlassMenuItem("构建日志", icon: "scroll",
-                                           groupBreak: currentFile == nil) {
+        items.append(TweakBoxGlassMenuItem("构建日志", icon: "scroll") {
             showConsole = true
         })
         items.append(TweakBoxGlassMenuItem("分享构建结果", icon: "shippingbox") {
             showBuildResults = true
         })
         if currentFile != nil {
-            items.append(TweakBoxGlassMenuItem("删除", icon: "trash",
-                                               groupBreak: true) { deleteFile = currentFile })
+            items.append(TweakBoxGlassMenuItem("删除", icon: "trash") { deleteFile = currentFile })
         }
         return items
     }
