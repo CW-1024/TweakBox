@@ -478,11 +478,11 @@ void TweakBoxGlassStyleFooterView(UIView *view) {
 /// 返回箭头胶囊图单版绘制：玻璃圆底（白透底加灰绿透色加细白描边，
 /// 与顶栏图标按钮同一套数值）加居中单色箭头。
 static UIImage *TweakBoxGlassBackIndicatorVariant(BOOL dark) {
-    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat new];
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat
+        formatForTraitCollection:[UITraitCollection
+            traitCollectionWithUserInterfaceStyle:
+                dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight]];
     format.opaque = NO;
-    format.traitCollection =
-        [UITraitCollection traitCollectionWithUserInterfaceStyle:
-            dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight];
     UIGraphicsImageRenderer *renderer =
         [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(36, 36)
                                                format:format];
