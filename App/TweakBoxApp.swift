@@ -318,121 +318,12 @@ struct TweakBoxSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                group("插件开发") {
-                    NavigationLink(value: TweakBoxSettingsDestination.buildPreferences) {
-                        row(icon: "hammer", title: "构建设置",
-                            subtitle: "SDK、优化等级与打包方式", chevron: true)
-                    }
-                    TweakBoxGlassDivider()
-                    row(icon: "shippingbox", title: "SDK",
-                        subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
-                }
-                group("编辑器") {
-                    toggleRow(icon: "paintbrush", title: "语法高亮",
-                              subtitle: "关键字、字符串、注释着色", isOn: $editorHighlight)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "text.alignleft", title: "自动缩进",
-                              subtitle: "回车沿用缩进，括号后加一级", isOn: $editorAutoIndent)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "list.number", title: "显示行号",
-                              subtitle: "代码左侧行号栏", isOn: $editorLineNumbers)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "doc.badge.clock", title: "草稿自动保存",
-                              subtitle: "编辑停顿后存草稿，闪退可恢复", isOn: $editorAutoDraft)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "clock.arrow.circlepath", title: "保存备份",
-                              subtitle: "保存前备份原文件，保留最近 5 版", isOn: $editorBackup)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "eye", title: "显示隐藏文件",
-                              subtitle: "文件页显示以 . 开头的文件", isOn: $showHiddenFiles)
-                    TweakBoxGlassDivider()
-                    TweakBoxListRow(icon: "textformat.size",
-                                    title: "编辑器字号".tweakBoxLocalized,
-                                    subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)",
-                                    style: .group) {
-                        // 自绘玻璃步进器，与顶栏按钮同一胶囊效果，
-                        // 不用系统灰底 Stepper。
-                        HStack(spacing: 0) {
-                            Button {
-                                TweakBoxHaptics.selection()
-                                editorFontSize = max((editorFontSize == 0 ? 14 : editorFontSize) - 1, 10)
-                            } label: {
-                                Image(systemName: "minus")
-                                    .font(TweakBoxTheme.barTitleFont)
-                                    .frame(width: 44, height: 36)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled((editorFontSize == 0 ? 14 : editorFontSize) <= 10)
-                            .opacity((editorFontSize == 0 ? 14 : editorFontSize) <= 10 ? 0.35 : 1)
-                            Divider().frame(height: 20)
-                            Button {
-                                TweakBoxHaptics.selection()
-                                editorFontSize = min((editorFontSize == 0 ? 14 : editorFontSize) + 1, 24)
-                            } label: {
-                                Image(systemName: "plus")
-                                    .font(TweakBoxTheme.barTitleFont)
-                                    .frame(width: 44, height: 36)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled((editorFontSize == 0 ? 14 : editorFontSize) >= 24)
-                            .opacity((editorFontSize == 0 ? 14 : editorFontSize) >= 24 ? 0.35 : 1)
-                        }
-                        .foregroundStyle(TweakBoxTheme.primaryText)
-                        .tweakBoxGlassCapsule()
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("编辑器字号".tweakBoxLocalized)
-                    }
-                }
-                group("界面设置") {
-                    VStack(alignment: .leading, spacing: 10) {
-                        tileLabel("外观")
-                        tileRow(TweakBoxAppearance.allCases.map { option in
-                            TileOption(id: option.id, icon: option.icon,
-                                       title: option.title,
-                                       selected: appearanceRaw == option.rawValue) {
-                                appearanceRaw = option.rawValue
-                            }
-                        })
-                        tileLabel("长按菜单位置")
-                        tileRow(TweakBoxLongPressMenuSide.allCases.map { option in
-                            TileOption(id: option.id, icon: option.icon,
-                                       title: option.title,
-                                       selected: menuSideRaw == option.rawValue) {
-                                menuSideRaw = option.rawValue
-                            }
-                        })
-                    }
-                }
-                group("语言") {
-                    tileRow(TweakBoxLanguageOption.allCases.map { option in
-                        TileOption(id: option.id, icon: option.icon,
-                                   title: option.title,
-                                   selected: languageRaw == option.rawValue) {
-                            languageRaw = option.rawValue
-                            TweakBoxSetLanguage(option.rawValue)
-                        }
-                    })
-                }
-                group("通用") {
-                    toggleRow(icon: "waveform", title: "触感反馈",
-                              subtitle: "点按、长按与任务完成时震动", isOn: $haptics)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "bolt", title: "后台运行",
-                              subtitle: "切后台争取继续完成，系统可能挂起长任务", isOn: $backgroundRun)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "bell", title: "任务通知",
-                              subtitle: taskNotifications && !backgroundRun
-                                  ? "后台运行已关闭，切后台后任务暂停，通知会延迟"
-                                  : "长任务完成或失败时通知", isOn: $taskNotifications)
-                }
-                group("数据与存储") {
-                    NavigationLink(value: TweakBoxSettingsDestination.storage) {
-                        row(icon: "internaldrive", title: "存储空间",
-                            subtitle: "SDK、项目与缓存占用", chevron: true)
-                    }
-                }
+                pluginGroup
+                editorGroup
+                interfaceGroup
+                languageGroup
+                generalGroup
+                storageGroup
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.vertical, 10)
@@ -445,6 +336,134 @@ struct TweakBoxSettingsView: View {
             if on { TweakBoxRequestNotificationAuthorization() }
         }
     }
+
+    private var pluginGroup: some View {
+        group("插件开发") {
+            NavigationLink(value: TweakBoxSettingsDestination.buildPreferences) {
+                row(icon: "hammer", title: "构建设置",
+                    subtitle: "SDK、优化等级与打包方式", chevron: true)
+            }
+            TweakBoxGlassDivider()
+            row(icon: "shippingbox", title: "SDK",
+                subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
+        }
+    }
+    private var editorGroup: some View {
+        group("编辑器") {
+            toggleRow(icon: "paintbrush", title: "语法高亮",
+                      subtitle: "关键字、字符串、注释着色", isOn: $editorHighlight)
+            TweakBoxGlassDivider()
+            toggleRow(icon: "text.alignleft", title: "自动缩进",
+                      subtitle: "回车沿用缩进，括号后加一级", isOn: $editorAutoIndent)
+            TweakBoxGlassDivider()
+            toggleRow(icon: "list.number", title: "显示行号",
+                      subtitle: "代码左侧行号栏", isOn: $editorLineNumbers)
+            TweakBoxGlassDivider()
+            toggleRow(icon: "doc.badge.clock", title: "草稿自动保存",
+                      subtitle: "编辑停顿后存草稿，闪退可恢复", isOn: $editorAutoDraft)
+            TweakBoxGlassDivider()
+            toggleRow(icon: "clock.arrow.circlepath", title: "保存备份",
+                      subtitle: "保存前备份原文件，保留最近 5 版", isOn: $editorBackup)
+            TweakBoxGlassDivider()
+            toggleRow(icon: "eye", title: "显示隐藏文件",
+                      subtitle: "文件页显示以 . 开头的文件", isOn: $showHiddenFiles)
+            TweakBoxGlassDivider()
+            TweakBoxListRow(icon: "textformat.size",
+                            title: "编辑器字号".tweakBoxLocalized,
+                            subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)", options: .init(style: .group)) {
+                // 自绘玻璃步进器，与顶栏按钮同一胶囊效果，
+                // 不用系统灰底 Stepper。
+                HStack(spacing: 0) {
+                    Button {
+                        TweakBoxHaptics.selection()
+                        editorFontSize = max((editorFontSize == 0 ? 14 : editorFontSize) - 1, 10)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(TweakBoxTheme.barTitleFont)
+                            .frame(width: 44, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled((editorFontSize == 0 ? 14 : editorFontSize) <= 10)
+                    .opacity((editorFontSize == 0 ? 14 : editorFontSize) <= 10 ? 0.35 : 1)
+                    Divider().frame(height: 20)
+                    Button {
+                        TweakBoxHaptics.selection()
+                        editorFontSize = min((editorFontSize == 0 ? 14 : editorFontSize) + 1, 24)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(TweakBoxTheme.barTitleFont)
+                            .frame(width: 44, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled((editorFontSize == 0 ? 14 : editorFontSize) >= 24)
+                    .opacity((editorFontSize == 0 ? 14 : editorFontSize) >= 24 ? 0.35 : 1)
+                }
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .tweakBoxGlassCapsule()
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("编辑器字号".tweakBoxLocalized)
+            }
+        }
+    }
+    private var interfaceGroup: some View {
+        group("界面设置") {
+            VStack(alignment: .leading, spacing: 10) {
+                tileLabel("外观")
+                tileRow(TweakBoxAppearance.allCases.map { option in
+                    TileOption(id: option.id, icon: option.icon,
+                               title: option.title,
+                               selected: appearanceRaw == option.rawValue) {
+                        appearanceRaw = option.rawValue
+                    }
+                })
+                tileLabel("长按菜单位置")
+                tileRow(TweakBoxLongPressMenuSide.allCases.map { option in
+                    TileOption(id: option.id, icon: option.icon,
+                               title: option.title,
+                               selected: menuSideRaw == option.rawValue) {
+                        menuSideRaw = option.rawValue
+                    }
+                })
+            }
+        }
+    }
+    private var languageGroup: some View {
+        group("语言") {
+            tileRow(TweakBoxLanguageOption.allCases.map { option in
+                TileOption(id: option.id, icon: option.icon,
+                           title: option.title,
+                           selected: languageRaw == option.rawValue) {
+                    languageRaw = option.rawValue
+                    TweakBoxSetLanguage(option.rawValue)
+                }
+            })
+        }
+    }
+    private var generalGroup: some View {
+        group("通用") {
+            toggleRow(icon: "waveform", title: "触感反馈",
+                      subtitle: "点按、长按与任务完成时震动", isOn: $haptics)
+            TweakBoxGlassDivider()
+            toggleRow(icon: "bolt", title: "后台运行",
+                      subtitle: "切后台争取继续完成，系统可能挂起长任务", isOn: $backgroundRun)
+            TweakBoxGlassDivider()
+            toggleRow(icon: "bell", title: "任务通知",
+                      subtitle: taskNotifications && !backgroundRun
+                          ? "后台运行已关闭，切后台后任务暂停，通知会延迟"
+                          : "长任务完成或失败时通知", isOn: $taskNotifications)
+        }
+    }
+    private var storageGroup: some View {
+        group("数据与存储") {
+            NavigationLink(value: TweakBoxSettingsDestination.storage) {
+                row(icon: "internaldrive", title: "存储空间",
+                    subtitle: "SDK、项目与缓存占用", chevron: true)
+            }
+        }
+    }
+
 
     /// 设置分组里的单选瓷砖一项：图标加文字，选中灰底。
     private struct TileOption: Identifiable {
@@ -483,7 +502,7 @@ struct TweakBoxSettingsView: View {
     private func toggleRow(icon: String, title: String, subtitle: String,
                            isOn: Binding<Bool>) -> some View {
         TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                        subtitle: subtitle.tweakBoxLocalized, style: .group) {
+                        subtitle: subtitle.tweakBoxLocalized, options: .init(style: .group)) {
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .tweakBoxGlassToggle()
@@ -501,7 +520,7 @@ struct TweakBoxSettingsView: View {
 
     private func row(icon: String, title: String, subtitle: String, chevron: Bool) -> some View {
         TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                        subtitle: subtitle.tweakBoxLocalized, style: .group) {
+                        subtitle: subtitle.tweakBoxLocalized, options: .init(style: .group)) {
             if chevron { TweakBoxChevron() }
         }
     }

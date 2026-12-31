@@ -532,14 +532,12 @@ struct TweakBoxMachOEditorView: View {
                     List {
                         Section {
                             TweakBoxListRow(icon: "link",
-                                            title: "点击条目修改路径，只能在预留空间内改名。".tweakBoxLocalized,
-                                            titleFont: TweakBoxTheme.bodyFont)
+                                            title: "点击条目修改路径，只能在预留空间内改名。".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont))
                             .tweakBoxListRow(vertical: 5)
                             if anySigned {
                                 TweakBoxListRow(
                                     title: "已签名，修改后签名失效，需重新签名。".tweakBoxLocalized,
-                                    titleFont: TweakBoxTheme.bodyFont,
-                                    titleColor: Color.orange) {
+                                    options: .init(titleFont: TweakBoxTheme.bodyFont, titleColor: Color.orange)) {
                                     TweakBoxGlassFileIcon(
                                         icon: "exclamationmark.triangle.fill",
                                         color: Color.orange)

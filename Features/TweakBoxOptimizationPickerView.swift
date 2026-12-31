@@ -54,8 +54,7 @@ struct TweakBoxOptimizationPickerView: View {
                     } label: {
                         TweakBoxListRow(icon: "arrow.triangle.branch",
                                         title: "跟随全局".tweakBoxLocalized,
-                                        subtitle: Self.globalName().tweakBoxLocalized,
-                                        selected: selected.isEmpty)
+                                        subtitle: Self.globalName().tweakBoxLocalized, options: .init(selected: selected.isEmpty))
                     }
                     .buttonStyle(.plain)
                 }
@@ -148,7 +147,7 @@ struct TweakBoxOptimizationPickerView: View {
     private func checkRow(icon: String, title: String, detail: String,
                           checked: Bool) -> some View {
         TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                        subtitle: detail.tweakBoxLocalized, selected: checked)
+                        subtitle: detail.tweakBoxLocalized, options: .init(selected: checked))
     }
 
     private func symbolRow(value: String, title: String, detail: String, icon: String) -> some View {

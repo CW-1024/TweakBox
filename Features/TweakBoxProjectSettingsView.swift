@@ -32,104 +32,10 @@ struct TweakBoxProjectSettingsView: View {
 
     var body: some View {
         Form {
-            if let validationError {
-                Section {
-                    TweakBoxListRow(title: validationError.tweakBoxLocalized,
-                                    titleFont: TweakBoxTheme.bodyFont,
-                                    titleColor: Color.red) {
-                        TweakBoxGlassFileIcon(icon: "exclamationmark.triangle.fill",
-                                              color: Color.red)
-                    }
-                    .tweakBoxListRow(vertical: 5)
-                } header: {
-                    TweakBoxSectionTitle("请先修正工程配置")
-                }
-            }
-            Section {
-                TextField("项目名称", text: $name).tweakBoxGlassField()
-                    .focused($focusedField, equals: .name)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .productName }
-                    .tweakBoxListRow(vertical: 5)
-                TextField("产物名称", text: $productName).tweakBoxGlassField()
-                    .focused($focusedField, equals: .productName)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .package }
-                    .tweakBoxListRow(vertical: 5)
-                TextField("包标识", text: $package).tweakBoxGlassField()
-                    .focused($focusedField, equals: .package)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .version }
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .tweakBoxListRow(vertical: 5)
-                TextField("版本", text: $version).tweakBoxGlassField()
-                    .focused($focusedField, equals: .version)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .author }
-                    .tweakBoxListRow(vertical: 5)
-                TextField("作者", text: $author).tweakBoxGlassField()
-                    .focused($focusedField, equals: .author)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .maintainer }
-                    .tweakBoxListRow(vertical: 5)
-                TextField("维护者", text: $maintainer).tweakBoxGlassField()
-                    .focused($focusedField, equals: .maintainer)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .description }
-                    .tweakBoxListRow(vertical: 5)
-                TextField("描述", text: $description).tweakBoxGlassField()
-                    .focused($focusedField, equals: .description)
-                    .submitLabel(ambiguousFilter ? .done : .next)
-                    .onSubmit { focusedField = ambiguousFilter ? nil : .filterBundles }
-                    .tweakBoxListRow(vertical: 5)
-            } header: {
-                TweakBoxSectionTitle("工程元数据")
-            }
-            Section {
-                if ambiguousFilter {
-                    TweakBoxListRow(title: "发现多个 .plist 文件，无法确定目标过滤文件。".tweakBoxLocalized,
-                                    titleFont: TweakBoxTheme.bodyFont) {
-                        TweakBoxGlassFileIcon(icon: "exclamationmark.triangle.fill",
-                                              color: Color.orange)
-                    }
-                    .tweakBoxListRow(vertical: 5)
-                } else {
-                    TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles)
-                        .focused($focusedField, equals: .filterBundles)
-                        .submitLabel(.done)
-                        .onSubmit { focusedField = nil }
-                        .tweakBoxGlassField()
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .tweakBoxListRow(vertical: 5)
-                }
-            } header: {
-                TweakBoxSectionTitle("目标过滤")
-            } footer: {
-                if !ambiguousFilter {
-                    TweakBoxSectionFooter(filterName.map { "过滤文件：%@".tweakBoxFormat($0) }
-                            ?? "未找到 .plist 过滤文件，保存时将按产物名称生成。".tweakBoxLocalized)
-                }
-            }
-            Section {
-                Button { destination = .build } label: {
-                    buildRow(icon: "hammer", title: "构建设置",
-                             detail: "C++ 标准与产物".tweakBoxLocalized)
-                }
-                .buttonStyle(.plain)
-                .tweakBoxListRow(vertical: 5)
-                Button { destination = .optimization } label: {
-                    buildRow(icon: "slider.horizontal.3", title: "优化方案",
-                             detail: optimization.isEmpty
-                                 ? "跟随全局 · %@".tweakBoxFormat(
-                                     TweakBoxOptimizationPickerView.globalName())
-                                 : TweakBoxOptimizationPickerView.name(for: optimization))
-                }
-                .tweakBoxListRow(vertical: 5)
-            } header: {
-                TweakBoxSectionTitle("构建")
-            }
+            validationSection
+            metadataSection
+            filterSection
+            buildSection
         }
         .tweakBoxPageStyle()
         .toolbar {
@@ -149,6 +55,112 @@ struct TweakBoxProjectSettingsView: View {
         }
         .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
         .onAppear(perform: load)
+    }
+
+    @ViewBuilder
+    private var validationSection: some View {
+    if let validationError {
+        Section {
+            TweakBoxListRow(title: validationError.tweakBoxLocalized,
+                            options: .init(titleFont: TweakBoxTheme.bodyFont, titleColor: Color.red)) {
+                TweakBoxGlassFileIcon(icon: "exclamationmark.triangle.fill",
+                                      color: Color.red)
+            }
+            .tweakBoxListRow(vertical: 5)
+        } header: {
+            TweakBoxSectionTitle("请先修正工程配置")
+        }
+    }
+    }
+    private var metadataSection: some View {
+    Section {
+        TextField("项目名称", text: $name).tweakBoxGlassField()
+            .focused($focusedField, equals: .name)
+            .submitLabel(.next)
+            .onSubmit { focusedField = .productName }
+            .tweakBoxListRow(vertical: 5)
+        TextField("产物名称", text: $productName).tweakBoxGlassField()
+            .focused($focusedField, equals: .productName)
+            .submitLabel(.next)
+            .onSubmit { focusedField = .package }
+            .tweakBoxListRow(vertical: 5)
+        TextField("包标识", text: $package).tweakBoxGlassField()
+            .focused($focusedField, equals: .package)
+            .submitLabel(.next)
+            .onSubmit { focusedField = .version }
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .tweakBoxListRow(vertical: 5)
+        TextField("版本", text: $version).tweakBoxGlassField()
+            .focused($focusedField, equals: .version)
+            .submitLabel(.next)
+            .onSubmit { focusedField = .author }
+            .tweakBoxListRow(vertical: 5)
+        TextField("作者", text: $author).tweakBoxGlassField()
+            .focused($focusedField, equals: .author)
+            .submitLabel(.next)
+            .onSubmit { focusedField = .maintainer }
+            .tweakBoxListRow(vertical: 5)
+        TextField("维护者", text: $maintainer).tweakBoxGlassField()
+            .focused($focusedField, equals: .maintainer)
+            .submitLabel(.next)
+            .onSubmit { focusedField = .description }
+            .tweakBoxListRow(vertical: 5)
+        TextField("描述", text: $description).tweakBoxGlassField()
+            .focused($focusedField, equals: .description)
+            .submitLabel(ambiguousFilter ? .done : .next)
+            .onSubmit { focusedField = ambiguousFilter ? nil : .filterBundles }
+            .tweakBoxListRow(vertical: 5)
+    } header: {
+        TweakBoxSectionTitle("工程元数据")
+    }
+    }
+    private var filterSection: some View {
+    Section {
+        if ambiguousFilter {
+            TweakBoxListRow(title: "发现多个 .plist 文件，无法确定目标过滤文件。".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
+                TweakBoxGlassFileIcon(icon: "exclamationmark.triangle.fill",
+                                      color: Color.orange)
+            }
+            .tweakBoxListRow(vertical: 5)
+        } else {
+            TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles)
+                .focused($focusedField, equals: .filterBundles)
+                .submitLabel(.done)
+                .onSubmit { focusedField = nil }
+                .tweakBoxGlassField()
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .tweakBoxListRow(vertical: 5)
+        }
+    } header: {
+        TweakBoxSectionTitle("目标过滤")
+    } footer: {
+        if !ambiguousFilter {
+            TweakBoxSectionFooter(filterName.map { "过滤文件：%@".tweakBoxFormat($0) }
+                    ?? "未找到 .plist 过滤文件，保存时将按产物名称生成。".tweakBoxLocalized)
+        }
+    }
+    }
+    private var buildSection: some View {
+    Section {
+        Button { destination = .build } label: {
+            buildRow(icon: "hammer", title: "构建设置",
+                     detail: "C++ 标准与产物".tweakBoxLocalized)
+        }
+        .buttonStyle(.plain)
+        .tweakBoxListRow(vertical: 5)
+        Button { destination = .optimization } label: {
+            buildRow(icon: "slider.horizontal.3", title: "优化方案",
+                     detail: optimization.isEmpty
+                         ? "跟随全局 · %@".tweakBoxFormat(
+                             TweakBoxOptimizationPickerView.globalName())
+                         : TweakBoxOptimizationPickerView.name(for: optimization))
+        }
+        .tweakBoxListRow(vertical: 5)
+    } header: {
+        TweakBoxSectionTitle("构建")
+    }
     }
 
     private func buildRow(icon: String, title: String, detail: String) -> some View {
@@ -250,9 +262,6 @@ struct TweakBoxProjectSettingsView: View {
         var manifest = TweakBoxProjectStore.manifest(at: project.root)
         manifest["name"] = name.trimmingCharacters(in: .whitespacesAndNewlines)
         manifest["productName"] = productName.trimmingCharacters(in: .whitespacesAndNewlines)
-        // SDK 与最低系统已固定，旧项目配置里的选择键一并清掉。
-        manifest.removeValue(forKey: "sdkVersion")
-        manifest.removeValue(forKey: "deploymentTarget")
         if optimization.isEmpty { manifest.removeValue(forKey: "optimization") }
         else { manifest["optimization"] = optimization }
         if let sources = manifest["sources"] as? [String] {

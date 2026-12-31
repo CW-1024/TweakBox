@@ -133,9 +133,6 @@ NSDictionary *TweakBoxEffectiveBuildOptions(NSDictionary *config, NSUserDefaults
     id exportDefault = [defaults objectForKey:@"TweakBoxExportDylib"];
     resolved[@"exportDylib"] =
         resolved[@"exportDylib"] ?: ([exportDefault isKindOfClass:NSNumber.class] ? exportDefault : @YES);
-    // SDK 与最低系统已固定，旧配置里的选择键不进入有效配置。
-    [resolved removeObjectForKey:@"sdkVersion"];
-    [resolved removeObjectForKey:@"deploymentTarget"];
     NSString *cxx = config[@"cxxStandard"] ?: [defaults stringForKey:@"TweakBoxCxxStandard"];
     NSArray *cxxStandards = @[
         @"c++98", @"gnu++98", @"c++11", @"gnu++11", @"c++14", @"gnu++14", @"c++17", @"gnu++17", @"c++20", @"gnu++20"
@@ -187,7 +184,7 @@ NSString *TweakBoxVariantOutputFilename(NSString *pattern, NSString *extension, 
         NSString *name = base;
         NSUInteger number = 2;
         while ([used containsObject:name.lowercaseString]) {
-            name = [[base.stringByDeletingPathExtension stringByAppendingFormat:@"-%lu", (unsigned long)number++]
+            name = [[base.stringByDeletingPathExtension stringByAppendingFormat:@" (%lu)", (unsigned long)number++]
                 stringByAppendingPathExtension:extension];
         }
         if ([name lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 190)

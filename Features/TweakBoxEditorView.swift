@@ -73,81 +73,12 @@ struct TweakBoxEditorView: View {
         return list
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            // 打开文件标签页。
-            if !opened.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(opened, id: \.self) { file in
-                            TweakBoxEditorTab(file: file, isCurrent: file == currentFile,
-                                           isDirty: isDirty && file == currentFile) {
-                                open(file)
-                            } onClose: {
-                                close(file)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, TweakBoxTheme.pageInset)
-                }
-                .frame(height: 40)
-            }
-            if let current = currentFile, !showFileList {
-                TweakBoxCodeTextView(text: $text, onChange: {
-                                      guard !loadFailed else { return }
-                                      isDirty = true; scheduleDraft()
-                                  },
-                                  fontSize: tweakBoxCodeFontSize(editorFontSize),
-                                  pendingJump: pendingJump,
-                                  onJumpDone: { pendingJump = nil },
-                                  isEditable: !loadFailed,
-                                  highlight: editorHighlight,
-                                  autoIndent: editorAutoIndent,
-                                  showLineNumbers: editorLineNumbers)
-                    .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
-                    .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
-                                                style: .continuous))
-                    .padding(.horizontal, TweakBoxTheme.pageInset)
-                    .padding(.vertical, 8)
-                statusBar()
-            } else {
-                // 文件列表兼作空状态。
-                fileList
-            }
-        }
-        .background(TweakBoxGlassBackground())
-        .tweakBoxGlassNavigationBar()
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { showActionsMenu = true } label: {
-                    Image(systemName: "ellipsis").tweakBoxGlassBarButton()
-                }
-                .accessibilityLabel("工程操作")
-            }
-        }
-        .fullScreenCover(isPresented: $showFindReplace) {
-            NavigationStack {
-                TweakBoxFindReplaceView(text: $text, onChanged: {
-                    guard !loadFailed else { return }
-                    isDirty = true; scheduleDraft()
-                })
-            }
-        }
-        .fullScreenCover(isPresented: $showLog) {
-            NavigationStack { TweakBoxLogView(project: project) }
-        }
-        .fullScreenCover(isPresented: $showBuildResults) {
-            NavigationStack { TweakBoxBuildResultsView(project: project) }
-        }
-        .fullScreenCover(isPresented: $showProjectSettings) {
-            NavigationStack { TweakBoxProjectSettingsView(project: project) }
-        }
-        .fullScreenCover(isPresented: $showDiagnostics) {
-            NavigationStack { TweakBoxDiagnosticsView(project: project) { jumpToDiagnostic($0) } }
-        }
-        .fullScreenCover(isPresented: $showBuild) {
-            NavigationStack { TweakBoxProjectBuildSheet(project: project) }
-        }
+    var body: some View { presented }
+
+    /// 主内容、全屏页、弹窗菜单链拆段，避免单个 body 表达式
+    /// 过大触发类型检查超时；行为与原来一整条链一致。
+    private var presented: some View {
+        covered
         .tweakBoxTextDialog(title: "新建文件", placeholder: "文件名，如 Tweak.m", text: $newFileName,
                          confirmTitle: "创建", isPresented: $showNewFile) { createFile() }
         .tweakBoxTextDialog(title: "重命名", placeholder: "新文件名", text: $renameText,
@@ -226,6 +157,98 @@ struct TweakBoxEditorView: View {
         .onAppear { reloadFiles() }
         .onDisappear { saveForExit() }
     }
+
+    private var covered: some View {
+        content
+        .fullScreenCover(isPresented: $showFindReplace) {
+            NavigationStack {
+                TweakBoxFindReplaceView(text: $text, onChanged: {
+                    guard !loadFailed else { return }
+                    isDirty = true; scheduleDraft()
+                })
+            }
+        }
+        .fullScreenCover(isPresented: $showLog) {
+            NavigationStack { TweakBoxLogView(project: project) }
+        }
+        .fullScreenCover(isPresented: $showBuildResults) {
+            NavigationStack { TweakBoxBuildResultsView(project: project) }
+        }
+        .fullScreenCover(isPresented: $showProjectSettings) {
+            NavigationStack { TweakBoxProjectSettingsView(project: project) }
+        }
+        .fullScreenCover(isPresented: $showDiagnostics) {
+            NavigationStack { TweakBoxDiagnosticsView(project: project) { jumpToDiagnostic($0) } }
+        }
+        .fullScreenCover(isPresented: $showBuild) {
+            NavigationStack { TweakBoxProjectBuildSheet(project: project) }
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            tabBar
+            if currentFile != nil, !showFileList {
+                editorPane
+                statusBar()
+            } else {
+                // 文件列表兼作空状态。
+                fileList
+            }
+        }
+        .background(TweakBoxGlassBackground())
+        .tweakBoxGlassNavigationBar()
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { showActionsMenu = true } label: {
+                    Image(systemName: "ellipsis").tweakBoxGlassBarButton()
+                }
+                .accessibilityLabel("工程操作")
+            }
+        }
+    }
+
+    /// 打开文件标签页。
+    @ViewBuilder
+    private var tabBar: some View {
+        if !opened.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(opened, id: \.self) { file in
+                        TweakBoxEditorTab(file: file, isCurrent: file == currentFile,
+                                       isDirty: isDirty && file == currentFile) {
+                            open(file)
+                        } onClose: {
+                            close(file)
+                        }
+                    }
+                }
+                .padding(.horizontal, TweakBoxTheme.pageInset)
+            }
+            .frame(height: 40)
+        }
+    }
+
+    /// 代码编辑区。
+    private var editorPane: some View {
+        TweakBoxCodeTextView(text: $text, onChange: {
+                              guard !loadFailed else { return }
+                              isDirty = true; scheduleDraft()
+                          },
+                          fontSize: tweakBoxCodeFontSize(editorFontSize),
+                          pendingJump: pendingJump,
+                          onJumpDone: { pendingJump = nil },
+                          isEditable: !loadFailed,
+                          highlight: editorHighlight,
+                          autoIndent: editorAutoIndent,
+                          showLineNumbers: editorLineNumbers)
+            .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+            .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
+                                        style: .continuous))
+            .padding(.horizontal, TweakBoxTheme.pageInset)
+            .padding(.vertical, 8)
+    }
+
 
     /// 工程操作菜单：当前没有打开文件时，重命名/查找/分享/删除
     /// 用不了，直接不显示，不灰显占位。

@@ -640,8 +640,7 @@ struct TweakBoxMediaPlayerView: View {
                 Button { controller.select(index: offset) } label: {
                     // 选中只靠行卡底栏同档灰底，图标文字保持主色不叠强调。
                     TweakBoxListRow(title: url.lastPathComponent,
-                                    selected: offset == controller.index,
-                                    titleLineLimit: 1) {
+                                    options: .init(selected: offset == controller.index, titleLineLimit: 1)) {
                         TweakBoxGlassFileIcon(
                             icon: offset == controller.index && controller.isPlaying
                                 ? "speaker.wave.2.fill"

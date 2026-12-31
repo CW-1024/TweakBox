@@ -311,8 +311,7 @@ struct TweakBoxTrashView: View {
                 ForEach(entries) { entry in
                     TweakBoxListRow(
                         title: entry.originalName,
-                        subtitle: subtitle(entry),
-                        textSpacing: 4) {
+                        subtitle: subtitle(entry), options: .init(textSpacing: 4)) {
                         if entry.kind == .project {
                             TweakBoxGlassFileIcon(
                                 icon: "shippingbox.fill",

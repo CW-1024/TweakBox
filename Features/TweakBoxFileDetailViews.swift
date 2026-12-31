@@ -116,8 +116,7 @@ struct TweakBoxFolderPickerView: View {
                         title: folder.lastPathComponent,
                         subtitle: itemCounts[folder.path].map {
                             "%@ 项".tweakBoxFormat("\($0)")
-                        } ?? "",
-                        textSpacing: 3) {
+                        } ?? "", options: .init(textSpacing: 3)) {
                         TweakBoxGlassFileIcon(path: "", isDirectory: true)
                     } trailing: {
                         TweakBoxChevron()
@@ -183,8 +182,7 @@ struct TweakBoxFilePropertiesView: View {
                     title: item.name,
                     subtitle: item.isDirectory ? "文件夹".tweakBoxLocalized
                         : (UTType(filenameExtension: item.url.pathExtension)?
-                            .localizedDescription ?? "文件".tweakBoxLocalized),
-                    titleLineLimit: 2) {
+                            .localizedDescription ?? "文件".tweakBoxLocalized), options: .init(titleLineLimit: 2)) {
                     TweakBoxGlassFileIcon(path: item.name, isDirectory: item.isDirectory)
                 }
                 .tweakBoxListRow(vertical: 5)
@@ -210,9 +208,7 @@ struct TweakBoxFilePropertiesView: View {
                                 .formatted(date: .long, time: .shortened))
                 TweakBoxListRow(icon: "link", title: "路径".tweakBoxLocalized,
                                 subtitle: item.url.path,
-                                titleFont: TweakBoxTheme.bodyFont,
-                                subtitleFont: TweakBoxTheme.captionFont,
-                                textSpacing: 4, subtitleSelectable: true)
+                                options: .init(titleFont: TweakBoxTheme.bodyFont, subtitleFont: TweakBoxTheme.captionFont, textSpacing: 4, subtitleSelectable: true))
                 .tweakBoxListRow(vertical: 5)
             }
             .scrollContentBackground(.hidden)
@@ -229,8 +225,7 @@ struct TweakBoxFilePropertiesView: View {
 
     /// 属性行：行首底块加名称与值。
     private func propertyRow(icon: String, title: String, value: String) -> some View {
-        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                        titleFont: TweakBoxTheme.bodyFont) {
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
             Text(value)
                 .font(TweakBoxTheme.bodyFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)

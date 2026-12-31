@@ -362,8 +362,7 @@ struct TweakBoxPlistRow: View {
                     } label: {
                         TweakBoxListRow(icon: "plus",
                                         title: "添加子项".tweakBoxLocalized,
-                                        indent: CGFloat(depth + 1) * 18,
-                                        titleFont: TweakBoxTheme.bodyFont)
+                                        options: .init(indent: CGFloat(depth + 1) * 18, titleFont: TweakBoxTheme.bodyFont))
                     }
                     .buttonStyle(.plain)
                     .tweakBoxListRow(vertical: 5)
@@ -428,8 +427,7 @@ struct TweakBoxPlistRow: View {
     private var rowLabel: some View {
         TweakBoxListRow(icon: node.kind.icon, title: label,
                         subtitle: node.preview,
-                        indent: CGFloat(depth) * 18,
-                        titleLineLimit: 1, subtitleLineLimit: 1) {
+                        options: .init(indent: CGFloat(depth) * 18, titleLineLimit: 1, subtitleLineLimit: 1)) {
             Text(node.kind.rawValue.tweakBoxLocalized)
                 .font(TweakBoxTheme.footnoteFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -543,8 +541,7 @@ struct TweakBoxPlistNodeEditor: View {
     private var kindSection: some View {
         Section {
             Button { showKindMenu = true } label: {
-                TweakBoxListRow(icon: kind.icon, title: "类型".tweakBoxLocalized,
-                                titleFont: TweakBoxTheme.bodyFont) {
+                TweakBoxListRow(icon: kind.icon, title: "类型".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
                     Text(kind.rawValue.tweakBoxLocalized)
                         .font(TweakBoxTheme.bodyFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -622,8 +619,7 @@ struct TweakBoxPlistNodeEditor: View {
             .tweakBoxListRow(vertical: 5)
         case .array, .dict:
             TweakBoxListRow(icon: kind.icon,
-                            title: "%@ 项".tweakBoxFormat("\(node.childCount)"),
-                            titleFont: TweakBoxTheme.bodyFont)
+                            title: "%@ 项".tweakBoxFormat("\(node.childCount)"), options: .init(titleFont: TweakBoxTheme.bodyFont))
             .tweakBoxListRow(vertical: 5)
         }
     }
@@ -634,8 +630,7 @@ struct TweakBoxPlistNodeEditor: View {
                 onDelete?()
                 dismiss()
             } label: {
-                TweakBoxListRow(icon: "trash", title: "删除此项".tweakBoxLocalized,
-                                titleFont: TweakBoxTheme.bodyFont)
+                TweakBoxListRow(icon: "trash", title: "删除此项".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont))
             }
             .buttonStyle(.plain)
             .tweakBoxListRow(vertical: 5)

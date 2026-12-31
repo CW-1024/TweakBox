@@ -7,14 +7,14 @@ import SwiftUI
 /// 弹窗 / HUD 居中呈现，底栏只在键盘弹起时隐藏（不浮在键盘上方）。
 /// 浮层期间底栏关掉点按，菜单点按不穿到底栏切 Tab；
 /// 浮层出现/消失时计数增减，嵌套浮层全部关闭后才恢复点按。
-public final class TweakBoxOverlayState: ObservableObject {
-    @Published public private(set) var presentedCount = 0
-    @Published public private(set) var keyboardVisible = false
-    public var hidesTabBar: Bool { keyboardVisible }
+final class TweakBoxOverlayState: ObservableObject {
+    @Published private(set) var presentedCount = 0
+    @Published private(set) var keyboardVisible = false
+    var hidesTabBar: Bool { keyboardVisible }
     /// 浮层呈现期间底栏保持可见但不可点。
-    public var locksTabBar: Bool { presentedCount > 0 }
+    var locksTabBar: Bool { presentedCount > 0 }
 
-    public init() {
+    init() {
         let center = NotificationCenter.default
         center.addObserver(forName: UIResponder.keyboardWillShowNotification,
                            object: nil, queue: .main) { [weak self] _ in
@@ -66,20 +66,20 @@ public final class TweakBoxOverlayState: ObservableObject {
 /// 触感反馈：设置「通用」开关控制，默认开启。
 /// 关键操作触发：底栏切换、长按菜单、菜单/选项选择、开关、
 /// 弹窗确认、长任务成功/失败；普通点按不震，避免打扰。
-public enum TweakBoxHaptics {
-    public static var enabled: Bool {
+enum TweakBoxHaptics {
+    static var enabled: Bool {
         UserDefaults.standard.object(forKey: "TweakBoxHaptics") as? Bool ?? true
     }
     private static let selectionGenerator = UISelectionFeedbackGenerator()
     private static let lightGenerator = UIImpactFeedbackGenerator(style: .light)
 
     /// 选择变化：底栏、菜单项、选项、开关、多选勾选。
-    public static func selection() {
+    static func selection() {
         guard enabled else { return }
         selectionGenerator.selectionChanged()
     }
     /// 标准轻反馈：长按菜单、弹窗确认、长任务出结果，别太重。
-    public static func light() {
+    static func light() {
         guard enabled else { return }
         lightGenerator.impactOccurred()
     }
@@ -152,7 +152,7 @@ private struct TweakBoxItemNavigationDestination<Item: Equatable,
     }
 }
 
-public extension View {
+extension View {
     func tweakBoxTrackOverlay(resignKeyboard: Bool = false) -> some View {
         modifier(TweakBoxOverlayTracker(resignKeyboard: resignKeyboard))
     }
@@ -169,13 +169,13 @@ public extension View {
 
 /// 本地化：中文原文作键，Localizable.xcstrings 提供英文，
 /// 语言在设置里选择（默认跟随系统，也可手动切换中文 / English）。
-public extension Date {
+extension Date {
     /// zip 的 DOS 时间下限是 1980 年：包内没带时间时条目时间落在
     /// 纪元/DOS 下限附近，那不是真实修改时间，按无效处理。
     var tweakBoxIsValidFileTime: Bool { timeIntervalSince1970 > 315619200 }
 }
 
-public extension URL {
+extension URL {
     /// 显示用日期：修改时间有效用修改时间；无效（旧解压落下的纪元时间）
     /// 用创建日期，即导入/解压落盘那天；两者都无效时把修改时间修为
     /// 现在并显示，保证每个文件都有真实日期。
@@ -193,14 +193,14 @@ public extension URL {
     }
 }
 
-public extension Int64 {
+extension Int64 {
     /// 文件大小文案（文件页/项目/构建结果/属性共用同一口径）。
     var tweakBoxFileSize: String {
         ByteCountFormatter.string(fromByteCount: self, countStyle: .file)
     }
 }
 
-public extension String {
+extension String {
     var tweakBoxLocalized: String { TweakBoxLocalizedString(self) }
     func tweakBoxFormat(_ args: CVarArg...) -> String {
         String(format: tweakBoxLocalized, arguments: args)
@@ -210,15 +210,15 @@ public extension String {
 // MARK: - 主题常量
 
 /// 全局视觉令牌：深炭黑强调色、暖米灰绿底、大圆角卡片，深浅模式自适应。
-public enum TweakBoxTheme {
+enum TweakBoxTheme {
 
     /// 过渡动画统一参数：菜单/底栏高亮用同一弹簧，弹窗/HUD/底栏显隐用同一淡入淡出。
-    public static let glassSpring = Animation.spring(response: 0.34, dampingFraction: 0.88)
-    public static let glassFade = Animation.easeInOut(duration: 0.2)
+    static let glassSpring = Animation.spring(response: 0.34, dampingFraction: 0.88)
+    static let glassFade = Animation.easeInOut(duration: 0.2)
 
     /// 深炭黑强调色（滑杆、加号与文字按钮）：
     /// 浅色深炭黑，深色反转为暖浅灰。
-    public static var accentUIColor: UIColor {
+    static var accentUIColor: UIColor {
         UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(red: 0.92, green: 0.92, blue: 0.90, alpha: 1)
@@ -226,36 +226,36 @@ public enum TweakBoxTheme {
         }
     }
     /// 开关开启轨色：浅色深炭黑，深色深灰轨配白钮，不反转成浅灰。
-    public static var switchOnUIColor: UIColor {
+    static var switchOnUIColor: UIColor {
         UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(red: 0.23, green: 0.23, blue: 0.24, alpha: 1)
                 : UIColor(red: 0.20, green: 0.20, blue: 0.20, alpha: 1)
         }
     }
-    public static var switchOn: Color { Color(switchOnUIColor) }
+    static var switchOn: Color { Color(switchOnUIColor) }
     /// 强调色底上的文字/图标色：浅色白字，深色炭黑字。
-    public static var onAccentUIColor: UIColor {
+    static var onAccentUIColor: UIColor {
         UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(red: 0.16, green: 0.16, blue: 0.16, alpha: 1)
                 : .white
         }
     }
-    public static var onAccent: Color { Color(onAccentUIColor) }
+    static var onAccent: Color { Color(onAccentUIColor) }
     /// 选中底色透明度：与悬浮底栏选中胶囊同一档灰底、无描边，
     /// 单选、多选、分段、菜单、底栏共用；各控件形状保持原样。
-    public static func selectionFillOpacity(dark: Bool) -> Double {
+    static func selectionFillOpacity(dark: Bool) -> Double {
         dark ? 0.22 : 0.13
     }
 
     /// 图标单色：黑/深灰裸图标，深色模式自动反转。
-    public static var iconColor: Color { Color(.label) }
-    public static var accent: Color { Color(accentUIColor) }
+    static var iconColor: Color { Color(.label) }
+    static var accent: Color { Color(accentUIColor) }
 
     /// 栏体淡渐变透色：悬浮底栏的标志效果，多选底栏共用同一份，
     /// 垫在毛玻璃材质下透出来。
-    public static var glassBarGradient: LinearGradient {
+    static var glassBarGradient: LinearGradient {
         LinearGradient(
             colors: [Color(red: 0.85, green: 0.80, blue: 0.72).opacity(0.20),
                      Color(red: 0.62, green: 0.68, blue: 0.60).opacity(0.18),
@@ -264,7 +264,7 @@ public enum TweakBoxTheme {
     }
 
     /// 暖米色页面底，深色模式用深灰绿色。
-    public static var pageBackground: Color {
+    static var pageBackground: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(red: 0.09, green: 0.10, blue: 0.09, alpha: 1)
@@ -273,11 +273,11 @@ public enum TweakBoxTheme {
     }
     /// 卡片灰绿透色：毛玻璃卡、行、胶囊共用同一层，
     /// 浅色透出灰绿，深色透出深灰绿，与页面底同色系。
-    public static func cardTint(dark: Bool) -> Color {
+    static func cardTint(dark: Bool) -> Color {
         Color(red: 0.55, green: 0.60, blue: 0.55).opacity(dark ? 0.14 : 0.12)
     }
     /// 同上，UIKit 页（编辑器行号栏、系统工具栏外观）用。
-    public static var cardTintUIColor: UIColor {
+    static var cardTintUIColor: UIColor {
         UIColor { traits in
             UIColor(red: 0.55, green: 0.60, blue: 0.55,
                     alpha: traits.userInterfaceStyle == .dark ? 0.30 : 0.22)
@@ -285,49 +285,49 @@ public enum TweakBoxTheme {
     }
 
     /// 玻璃细白描边：卡、行、胶囊、图标底块共用同一档，深色弱一档。
-    public static func glassStroke(dark: Bool) -> Color {
+    static func glassStroke(dark: Bool) -> Color {
         Color.white.opacity(dark ? 0.18 : 0.60)
     }
 
-    public static var primaryText: Color { Color(.label) }
-    public static var secondaryText: Color { Color(.secondaryLabel) }
+    static var primaryText: Color { Color(.label) }
+    static var secondaryText: Color { Color(.secondaryLabel) }
 
     /// 圆角阶梯：分组大卡 28、玻璃卡 24、选择行 20、选项瓷砖与按钮 18、
     /// 输入框 14、图标底块 13，全 App 按层级取同一档。
-    public static let groupRadius: CGFloat = 28
-    public static let glassRadius: CGFloat = 24
-    public static let rowRadius: CGFloat = 20
-    public static let tileRadius: CGFloat = 18
-    public static let fieldRadius: CGFloat = 14
-    public static let badgeRadius: CGFloat = 13
+    static let groupRadius: CGFloat = 28
+    static let glassRadius: CGFloat = 24
+    static let rowRadius: CGFloat = 20
+    static let tileRadius: CGFloat = 18
+    static let fieldRadius: CGFloat = 14
+    static let badgeRadius: CGFloat = 13
     /// 项目图标圆角（图标块内嵌图片用）。
     /// 页面左右边距、卡片内边距、行内间距。
-    public static let pageInset: CGFloat = 16
-    public static let cardPadding: CGFloat = 12
-    public static let rowSpacing: CGFloat = 12
+    static let pageInset: CGFloat = 16
+    static let cardPadding: CGFloat = 12
+    static let rowSpacing: CGFloat = 12
     /// 图标块尺寸：设置行 / 文件行 / 项目行。
-    public static let fileIconBox: CGFloat = 42
+    static let fileIconBox: CGFloat = 42
     /// iPad 上内容最大宽度，避免卡片拉满横屏。
-    public static let contentMaxWidth: CGFloat = 760
+    static let contentMaxWidth: CGFloat = 760
     /// 悬浮底栏占高：栏体约 67 加底部边距 8，留白再多给几 pt，
     /// 页面最后一项滚到底时完整露在底栏上方。
-    public static let tabBarClearance: CGFloat = 84
+    static let tabBarClearance: CGFloat = 84
 
     // 字号阶梯：16 / 15 / 13，说明文字 12 / 11。
-    public static let titleFont: Font = .system(size: 16, weight: .semibold)
-    public static let bodyFont: Font = .system(size: 15)
-    public static let secondaryFont: Font = .system(size: 13)
-    public static let captionFont: Font = .system(size: 12)
-    public static let footnoteFont: Font = .system(size: 11)
+    static let titleFont: Font = .system(size: 16, weight: .semibold)
+    static let bodyFont: Font = .system(size: 15)
+    static let secondaryFont: Font = .system(size: 13)
+    static let captionFont: Font = .system(size: 12)
+    static let footnoteFont: Font = .system(size: 11)
     /// 顶栏文字按钮（选择/取消/完成等）字号字重；顶栏不显示标题。
-    public static let barTitleFont: Font = .system(size: 15, weight: .semibold)
+    static let barTitleFont: Font = .system(size: 15, weight: .semibold)
     /// 编辑器等宽字体，日志小一号。
-    public static let codeFont: Font = .system(size: 13, weight: .regular, design: .monospaced)
-    public static let logFont: Font = .system(size: 12, weight: .regular, design: .monospaced)
+    static let codeFont: Font = .system(size: 13, weight: .regular, design: .monospaced)
+    static let logFont: Font = .system(size: 12, weight: .regular, design: .monospaced)
 
     /// 文件类型图标单色：动态黑/灰分层，包与代码最深、媒体次之，
     /// 深浅模式自适应，整体中性灰和谐。
-    public static func fileColor(for path: String) -> Color {
+    static func fileColor(for path: String) -> Color {
         let ext = (path as NSString).pathExtension.lowercased()
         switch ext {
         case "deb", "ipa", "tipa", "dylib", "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2",
@@ -342,7 +342,7 @@ public enum TweakBoxTheme {
     }
 
     /// 文件类型 SF Symbol：与文件页分类一致。
-    public static func fileSymbol(for path: String) -> String {
+    static func fileSymbol(for path: String) -> String {
         let ext = (path as NSString).pathExtension.lowercased()
         switch ext {
         case "deb", "ipa", "tipa", "dylib", "app", "framework", "appex", "bundle": return "shippingbox.fill"
@@ -371,10 +371,10 @@ public enum TweakBoxTheme {
 
 /// 页面背景：暖米底加暖沙、灰绿渐变光晕，毛玻璃卡片透出底色。
 /// 静态渐变，长列表滚动不增加绘制负担。
-public struct TweakBoxGlassBackground: View {
+struct TweakBoxGlassBackground: View {
     @Environment(\.colorScheme) private var scheme
-    public init() {}
-    public var body: some View {
+    init() {}
+    var body: some View {
         ZStack {
             TweakBoxTheme.pageBackground
             LinearGradient(
@@ -394,10 +394,13 @@ public struct TweakBoxGlassBackground: View {
     }
 }
 
-public extension View {
+extension View {
     /// 自绘毛玻璃卡片：全系统同一套 ultraThinMaterial 加细白描边，无双轨。
-    func tweakBoxGlassCard(radius: CGFloat = TweakBoxTheme.glassRadius) -> some View {
-        modifier(TweakBoxGlassCard(radius: radius))
+    func tweakBoxGlassCard(radius: CGFloat = TweakBoxTheme.glassRadius,
+                           tint: Color? = nil, material: Bool = true,
+                           whiteBase: Bool = false) -> some View {
+        modifier(TweakBoxGlassCard(radius: radius, tint: tint,
+                                   material: material, whiteBase: whiteBase))
     }
     /// 顶栏背景微透：系统顶栏背景隐藏，自绘方形极淡毛玻璃垫底
     /// 向底边渐隐，无圆角无描边无投影，滚动内容从其下穿过仍可辨认；
@@ -482,17 +485,32 @@ public extension View {
     }
 }
 
-/// 玻璃胶囊底实现：全系统同一套 ultraThinMaterial 加灰透色与细白描边。
+/// 玻璃胶囊底实现：走共用玻璃底，胶囊形状。
 private struct TweakBoxGlassCapsule: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content
-            .background {
-                Capsule().fill(.ultraThinMaterial)
-                    .overlay(Capsule().fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
-                    .overlay(Capsule().strokeBorder(
-                        TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
+        content.background { TweakBoxGlassBackground(shape: Capsule()) }
+    }
+}
+
+/// 共用玻璃底：毛玻璃垫底（可关）加透色层（缺省卡片灰绿透色）
+/// 加细白描边；图标底块另叠一层白透色。卡、胶囊、行、瓷砖、
+/// 图标底块、左滑块全部走这一套，底色差异只传 tint。
+struct TweakBoxGlassBackground<ShapeType: InsettableShape>: View {
+    let shape: ShapeType
+    var tint: Color?
+    var material = true
+    var whiteBase = false
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            if material { shape.fill(.ultraThinMaterial) }
+            if whiteBase {
+                shape.fill(Color.white.opacity(scheme == .dark ? 0.06 : 0.28))
             }
+            shape.fill(tint ?? TweakBoxTheme.cardTint(dark: scheme == .dark))
+            shape.strokeBorder(TweakBoxTheme.glassStroke(dark: scheme == .dark),
+                               lineWidth: 0.8)
+        }
     }
 }
 
@@ -566,14 +584,14 @@ private struct TweakBoxGlassNavigationBar: ViewModifier {
 
 /// 液态玻璃搜索栏：放大镜加输入框加清除按钮，玻璃胶囊底，
 /// 替代系统 searchable 的灰底样式，全系统同效果。
-public struct TweakBoxGlassSearchBar: View {
+struct TweakBoxGlassSearchBar: View {
     @Binding var text: String
     let prompt: String
     @FocusState private var focused: Bool
-    public init(text: Binding<String>, prompt: String) {
+    init(text: Binding<String>, prompt: String) {
         self._text = text; self.prompt = prompt
     }
-    public var body: some View {
+    var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .semibold))
@@ -616,14 +634,14 @@ public struct TweakBoxGlassSearchBar: View {
 
 /// 自绘玻璃分段控件：玻璃胶囊托底，选中段灰底（与底栏选中同档）加半粗字，
 /// 未选次级色，替代系统分段控件外观，全 App 同一效果。
-public struct TweakBoxGlassSegmentedPicker<Option: Hashable>: View {
+struct TweakBoxGlassSegmentedPicker<Option: Hashable>: View {
     let options: [(Option, String)]
     @Binding var selection: Option
     @Environment(\.colorScheme) private var scheme
-    public init(options: [(Option, String)], selection: Binding<Option>) {
+    init(options: [(Option, String)], selection: Binding<Option>) {
         self.options = options; self._selection = selection
     }
-    public var body: some View {
+    var body: some View {
         HStack(spacing: 4) {
             ForEach(options.indices, id: \.self) { index in
                 let option = options[index]
@@ -669,18 +687,12 @@ private struct TweakBoxGlassRow: ViewModifier {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
-                                             style: .continuous)
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(selected
-                        ? Color.primary.opacity(
-                            TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark))
-                        : TweakBoxTheme.cardTint(dark: scheme == .dark)))
-                    .overlay(shape.strokeBorder(
-                        TweakBoxTheme.glassStroke(dark: scheme == .dark),
-                        lineWidth: 0.8))
-            }
+            .tweakBoxGlassCard(
+                radius: TweakBoxTheme.rowRadius,
+                tint: selected
+                    ? Color.primary.opacity(
+                        TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark))
+                    : nil)
             .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
                                            style: .continuous))
             .listRowBackground(Color.clear)
@@ -690,10 +702,10 @@ private struct TweakBoxGlassRow: ViewModifier {
 
 /// 设置分组大卡：分组小标题下的一整块大圆角玻璃卡，
 /// 行、开关、滑杆都在卡内以分隔线区分，全系统同效果。
-public struct TweakBoxGlassGroupCard<Content: View>: View {
+struct TweakBoxGlassGroupCard<Content: View>: View {
     let content: Content
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
-    public var body: some View {
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    var body: some View {
         VStack(spacing: 0) { content }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -702,25 +714,25 @@ public struct TweakBoxGlassGroupCard<Content: View>: View {
 }
 
 /// 组卡内分隔线：与行首图标对齐缩进。
-public struct TweakBoxGlassDivider: View {
-    public init() {}
-    public var body: some View {
+struct TweakBoxGlassDivider: View {
+    init() {}
+    var body: some View {
         Divider().padding(.leading, 60).padding(.vertical, 1)
     }
 }
 
 /// 横向选项瓷砖：图标在上、文字在下。单选（外观/语言/SDK 等）与
 /// 多选（DEB 类型）共用同一套选中反馈：底栏同档灰底、标题加粗，形状不变。
-public struct TweakBoxOptionTile: View {
+struct TweakBoxOptionTile: View {
     let icon: String
     let title: String
     var subtitle: String = ""
     let selected: Bool
     @Environment(\.colorScheme) private var scheme
-    public init(icon: String, title: String, subtitle: String = "", selected: Bool) {
+    init(icon: String, title: String, subtitle: String = "", selected: Bool) {
         self.icon = icon; self.title = title; self.subtitle = subtitle; self.selected = selected
     }
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 5) {
             Image(systemName: icon)
                 .font(.system(size: 21))
@@ -739,27 +751,23 @@ public struct TweakBoxOptionTile: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12).padding(.horizontal, 6)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
-                                         style: .continuous)
-            shape.fill(selected
+        .tweakBoxGlassCard(
+            radius: TweakBoxTheme.tileRadius,
+            tint: selected
                 ? Color.primary.opacity(
                     TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark))
-                : TweakBoxTheme.cardTint(dark: scheme == .dark))
-                .overlay(shape.strokeBorder(
-                    TweakBoxTheme.glassStroke(dark: scheme == .dark),
-                    lineWidth: 0.8))
-        }
+                : nil,
+            material: false)
         .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
                                        style: .continuous))
     }
 }
 
 /// 多选勾选圈：炭黑圆底对勾，用于文件/项目多选模式的勾选框。
-public struct TweakBoxSelectionCheck: View {
+struct TweakBoxSelectionCheck: View {
     var size: CGFloat = 24
-    public init(size: CGFloat = 24) { self.size = size }
-    public var body: some View {
+    init(size: CGFloat = 24) { self.size = size }
+    var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: size * 0.5, weight: .bold))
             .foregroundStyle(TweakBoxTheme.onAccent)
@@ -771,10 +779,10 @@ public struct TweakBoxSelectionCheck: View {
 /// 分组小标题：深灰半粗小字，左对齐，与设置分组一致。
 /// 用在 List 分组头时清掉系统白底，透出页面玻璃渐变；
 /// 用在滚动视图里时列表修饰不生效。
-public struct TweakBoxSectionTitle: View {
+struct TweakBoxSectionTitle: View {
     let title: String
-    public init(_ title: String) { self.title = title }
-    public var body: some View {
+    init(_ title: String) { self.title = title }
+    var body: some View {
         Text(title.tweakBoxLocalized)
             .font(TweakBoxTheme.barTitleFont)
             .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.72))
@@ -787,10 +795,10 @@ public struct TweakBoxSectionTitle: View {
 
 /// List 分组脚注：小字说明，清掉系统白底透出页面玻璃渐变。
 /// 文案由调用方本地化后传入。
-public struct TweakBoxSectionFooter: View {
+struct TweakBoxSectionFooter: View {
     let text: String
-    public init(_ text: String) { self.text = text }
-    public var body: some View {
+    init(_ text: String) { self.text = text }
+    var body: some View {
         Text(text)
             .font(TweakBoxTheme.captionFont)
             .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -802,14 +810,14 @@ public struct TweakBoxSectionFooter: View {
 }
 
 /// 全 App 统一空状态：图标加标题加可选说明，居中。
-public struct TweakBoxEmptyState: View {
+struct TweakBoxEmptyState: View {
     let icon: String
     let title: String
     var detail: String = ""
-    public init(icon: String, title: String, detail: String = "") {
+    init(icon: String, title: String, detail: String = "") {
         self.icon = icon; self.title = title; self.detail = detail
     }
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 10) {
             TweakBoxIconBadge(icon)
             Text(title.tweakBoxLocalized)
@@ -855,69 +863,55 @@ private struct TweakBoxGlassBarTextButton: ViewModifier {
 /// 行首统一图标：单色图标加圆角描边底块，设置行、各列表入口
 /// 与菜单行共用同一效果；菜单卡较窄，传小一档尺寸，图标与
 /// 圆角随底块等比缩放。
-public struct TweakBoxIconBadge: View {
+struct TweakBoxIconBadge: View {
     let icon: String
     var size: CGFloat = TweakBoxTheme.fileIconBox
-    @Environment(\.colorScheme) private var scheme
-    public init(_ icon: String, size: CGFloat = TweakBoxTheme.fileIconBox) {
+    init(_ icon: String, size: CGFloat = TweakBoxTheme.fileIconBox) {
         self.icon = icon; self.size = size
     }
-    public var body: some View {
+    var body: some View {
         Image(systemName: icon)
             .font(.system(size: size * 19 / TweakBoxTheme.fileIconBox,
                           weight: .medium))
             .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.85))
             .frame(width: size, height: size)
-            .background {
-                let shape = RoundedRectangle(
-                    cornerRadius: TweakBoxTheme.badgeRadius
-                        * size / TweakBoxTheme.fileIconBox,
-                    style: .continuous)
-                shape.fill(Color.white.opacity(scheme == .dark ? 0.06 : 0.28))
-                    .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
-                    .overlay(shape.strokeBorder(
-                        TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
-            }
+            .tweakBoxGlassCard(
+                radius: TweakBoxTheme.badgeRadius
+                    * size / TweakBoxTheme.fileIconBox,
+                material: false, whiteBase: true)
     }
 }
 
 /// 文件/文件夹类型图标：统一单色玻璃底块加单色图标，
 /// 文件页、文件夹选择、编辑器文件列表、构建结果共用，全系统同效果。
-public struct TweakBoxGlassFileIcon: View {
+struct TweakBoxGlassFileIcon: View {
     let icon: String
     let color: Color
     var size: CGFloat = TweakBoxTheme.fileIconBox
-    @Environment(\.colorScheme) private var scheme
-    public init(icon: String, color: Color, size: CGFloat = TweakBoxTheme.fileIconBox) {
+    init(icon: String, color: Color, size: CGFloat = TweakBoxTheme.fileIconBox) {
         self.icon = icon; self.color = color; self.size = size
     }
     /// 按路径分类（文件）；文件夹传 isDirectory 用单色 folder.fill。
-    public init(path: String, isDirectory: Bool = false,
+    init(path: String, isDirectory: Bool = false,
                 size: CGFloat = TweakBoxTheme.fileIconBox) {
         self.icon = isDirectory ? "folder.fill" : TweakBoxTheme.fileSymbol(for: path)
         self.color = isDirectory ? TweakBoxTheme.iconColor : TweakBoxTheme.fileColor(for: path)
         self.size = size
     }
-    public var body: some View {
+    var body: some View {
         Image(systemName: icon)
             .font(.system(size: size * 0.46, weight: .medium))
             .foregroundStyle(color)
             .frame(width: size, height: size)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.badgeRadius,
-                                             style: .continuous)
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color.white.opacity(scheme == .dark ? 0.06 : 0.28)))
-                    .overlay(shape.strokeBorder(
-                        TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
-            }
+            .tweakBoxGlassCard(radius: TweakBoxTheme.badgeRadius,
+                               tint: .clear, whiteBase: true)
     }
 }
 
 /// 行尾统一箭头。
-public struct TweakBoxChevron: View {
-    public init() {}
-    public var body: some View {
+struct TweakBoxChevron: View {
+    init() {}
+    var body: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Color(.tertiaryLabel))
@@ -926,52 +920,48 @@ public struct TweakBoxChevron: View {
 
 /// 共用列表行样式：独立玻璃卡、组卡内行、菜单胶囊行，
 /// 三种外观同一套排布，形状与内边距按样式取既有档位。
-public enum TweakBoxListRowStyle {
+enum TweakBoxListRowStyle {
     case card   // 独立大圆角玻璃卡，选中时换底栏同档灰底
     case group  // 分组大卡内的行，无独立底，靠分隔线区分
     case menu   // 吸附菜单内的胶囊行，底色由菜单按钮样式绘制
 }
-
-/// 列表行标题与副标题：标题 16 半粗、副标题 13 次级色为默认档，
-/// 特殊行（属性值、诊断、路径）按需换字号字色与行距。
-public struct TweakBoxListRowText: View {
-    let title: String
-    var subtitle = ""
+/// 列表行参数：样式、选中、缩进与标题副标题字样收拢一处，
+/// 调用方只传改动项，其余取默认档（标题 16 半粗、副标题 13 次级色）。
+struct TweakBoxListRowOptions {
+    var style: TweakBoxListRowStyle = .card
+    var selected = false
+    var indent: CGFloat = 0
+    var verticalPadding: CGFloat = 10  // 组卡内行上下内边距：设置行 10，构建设置行 9
     var titleFont = TweakBoxTheme.titleFont
     var titleColor = TweakBoxTheme.primaryText
     var subtitleFont = TweakBoxTheme.secondaryFont
     var subtitleColor = TweakBoxTheme.secondaryText
-    var spacing: CGFloat = 2
+    var textSpacing: CGFloat = 2
     var titleLineLimit: Int?
     var subtitleLineLimit: Int?
     var subtitleSelectable = false
-    public init(title: String, subtitle: String = "",
-                titleFont: Font = TweakBoxTheme.titleFont,
-                titleColor: Color = TweakBoxTheme.primaryText,
-                subtitleFont: Font = TweakBoxTheme.secondaryFont,
-                subtitleColor: Color = TweakBoxTheme.secondaryText,
-                spacing: CGFloat = 2, titleLineLimit: Int? = nil,
-                subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false) {
-        self.title = title; self.subtitle = subtitle
-        self.titleFont = titleFont; self.titleColor = titleColor
-        self.subtitleFont = subtitleFont; self.subtitleColor = subtitleColor
-        self.spacing = spacing; self.titleLineLimit = titleLineLimit
-        self.subtitleLineLimit = subtitleLineLimit
-        self.subtitleSelectable = subtitleSelectable
-    }
-    public var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
-            Text(title).font(titleFont).foregroundStyle(titleColor)
-                .lineLimit(titleLineLimit)
+}
+
+/// 列表行标题与副标题，字样由行参数决定。
+struct TweakBoxListRowText: View {
+    let title: String
+    var subtitle = ""
+    var options = TweakBoxListRowOptions()
+    var body: some View {
+        VStack(alignment: .leading, spacing: options.textSpacing) {
+            Text(title).font(options.titleFont)
+                .foregroundStyle(options.titleColor)
+                .lineLimit(options.titleLineLimit)
             if !subtitle.isEmpty {
-                if subtitleSelectable {
-                    Text(subtitle).font(subtitleFont)
-                        .foregroundStyle(subtitleColor)
-                        .lineLimit(subtitleLineLimit).textSelection(.enabled)
+                if options.subtitleSelectable {
+                    Text(subtitle).font(options.subtitleFont)
+                        .foregroundStyle(options.subtitleColor)
+                        .lineLimit(options.subtitleLineLimit)
+                        .textSelection(.enabled)
                 } else {
-                    Text(subtitle).font(subtitleFont)
-                        .foregroundStyle(subtitleColor)
-                        .lineLimit(subtitleLineLimit)
+                    Text(subtitle).font(options.subtitleFont)
+                        .foregroundStyle(options.subtitleColor)
+                        .lineLimit(options.subtitleLineLimit)
                 }
             }
         }
@@ -981,26 +971,21 @@ public struct TweakBoxListRowText: View {
 /// 全 App 共用列表行：左件加标题副标题（或自定义内容）加右件。
 /// 文件、项目、设置、构建、plist、菜单等所有列表行走这一套，
 /// 左件放图标底块/文件图标/勾选圈，右件放箭头/开关/值/勾选，
-/// 选中、缩进（plist 树）、标题色由参数控制，不再各页手写排布。
+/// 选中、缩进（plist 树）、标题色由行参数控制，不再各页手写排布。
 /// 标题副标题按原文显示，本地化由调用方传入前完成。
-public struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: View {
-    let style: TweakBoxListRowStyle
-    var selected = false
-    var indent: CGFloat = 0
-    var verticalPadding: CGFloat = 10  // 组卡内行上下内边距：设置行 10，构建设置行 9
+struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: View {
+    var options = TweakBoxListRowOptions()
     let leading: Leading
     let content: Content
     let trailing: Trailing
-    public init(style: TweakBoxListRowStyle = .card, selected: Bool = false,
-                indent: CGFloat = 0, verticalPadding: CGFloat = 10,
-                @ViewBuilder leading: () -> Leading,
-                @ViewBuilder content: () -> Content,
-                @ViewBuilder trailing: () -> Trailing) {
-        self.style = style; self.selected = selected
-        self.indent = indent; self.verticalPadding = verticalPadding
+    init(options: TweakBoxListRowOptions = .init(),
+         @ViewBuilder leading: () -> Leading,
+         @ViewBuilder content: () -> Content,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.options = options
         self.leading = leading(); self.content = content(); self.trailing = trailing()
     }
-    public var body: some View { styled.padding(.leading, indent) }
+    var body: some View { styled.padding(.leading, options.indent) }
     @ViewBuilder
     private var styled: some View {
         // 无左/右件时不占位也不留间距；无右件时不加 Spacer，
@@ -1010,12 +995,12 @@ public struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: Vie
             content
             if Trailing.self != EmptyView.self { Spacer(); trailing }
         }
-        switch style {
+        switch options.style {
         case .card:
-            row.tweakBoxGlassRow(selected: selected)
+            row.tweakBoxGlassRow(selected: options.selected)
         case .group:
             // 无右件时也要撑满组卡宽度，行首对齐、整行可点。
-            row.padding(.horizontal, 6).padding(.vertical, verticalPadding)
+            row.padding(.horizontal, 6).padding(.vertical, options.verticalPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         case .menu:
@@ -1029,147 +1014,78 @@ public struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: Vie
     }
 }
 
-public extension TweakBoxListRow where Content == TweakBoxListRowText {
+extension TweakBoxListRow where Content == TweakBoxListRowText {
     /// 标题副标题行：左件与右件由调用方拼（图标、勾选、箭头、开关等）。
     init(title: String, subtitle: String = "",
-         style: TweakBoxListRowStyle = .card, selected: Bool = false,
-         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
-         titleFont: Font = TweakBoxTheme.titleFont,
-         titleColor: Color = TweakBoxTheme.primaryText,
-         subtitleFont: Font = TweakBoxTheme.secondaryFont,
-         subtitleColor: Color = TweakBoxTheme.secondaryText,
-         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
-         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false,
+         options: TweakBoxListRowOptions = .init(),
          @ViewBuilder leading: () -> Leading,
          @ViewBuilder trailing: () -> Trailing) {
-        self.init(style: style, selected: selected, indent: indent,
-                  verticalPadding: verticalPadding, leading: leading,
-                  content: { TweakBoxListRowText(
-                      title: title, subtitle: subtitle, titleFont: titleFont,
-                      titleColor: titleColor, subtitleFont: subtitleFont,
-                      subtitleColor: subtitleColor, spacing: textSpacing,
-                      titleLineLimit: titleLineLimit,
-                      subtitleLineLimit: subtitleLineLimit,
-                      subtitleSelectable: subtitleSelectable) },
+        self.init(options: options, leading: leading,
+                  content: { TweakBoxListRowText(title: title,
+                                                 subtitle: subtitle,
+                                                 options: options) },
                   trailing: trailing)
     }
 }
 
-public extension TweakBoxListRow
+extension TweakBoxListRow
 where Leading == TweakBoxIconBadge, Content == TweakBoxListRowText {
     /// 图标底块行：设置、优化、属性等行首统一图标的行。
     init(icon: String, title: String, subtitle: String = "",
-         style: TweakBoxListRowStyle = .card, selected: Bool = false,
-         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
-         titleFont: Font = TweakBoxTheme.titleFont,
-         titleColor: Color = TweakBoxTheme.primaryText,
-         subtitleFont: Font = TweakBoxTheme.secondaryFont,
-         subtitleColor: Color = TweakBoxTheme.secondaryText,
-         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
-         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false,
+         options: TweakBoxListRowOptions = .init(),
          @ViewBuilder trailing: () -> Trailing) {
-        self.init(title: title, subtitle: subtitle, style: style,
-                  selected: selected, indent: indent,
-                  verticalPadding: verticalPadding, titleFont: titleFont,
-                  titleColor: titleColor, subtitleFont: subtitleFont,
-                  subtitleColor: subtitleColor, textSpacing: textSpacing,
-                  titleLineLimit: titleLineLimit,
-                  subtitleLineLimit: subtitleLineLimit,
-                  subtitleSelectable: subtitleSelectable,
+        self.init(title: title, subtitle: subtitle, options: options,
                   leading: { TweakBoxIconBadge(icon) }, trailing: trailing)
     }
 }
 
-public extension TweakBoxListRow
+extension TweakBoxListRow
 where Leading == TweakBoxIconBadge, Content == TweakBoxListRowText,
       Trailing == EmptyView {
     /// 图标底块行，无右件。
     init(icon: String, title: String, subtitle: String = "",
-         style: TweakBoxListRowStyle = .card, selected: Bool = false,
-         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
-         titleFont: Font = TweakBoxTheme.titleFont,
-         titleColor: Color = TweakBoxTheme.primaryText,
-         subtitleFont: Font = TweakBoxTheme.secondaryFont,
-         subtitleColor: Color = TweakBoxTheme.secondaryText,
-         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
-         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false) {
-        self.init(icon: icon, title: title, subtitle: subtitle, style: style,
-                  selected: selected, indent: indent,
-                  verticalPadding: verticalPadding, titleFont: titleFont,
-                  titleColor: titleColor, subtitleFont: subtitleFont,
-                  subtitleColor: subtitleColor, textSpacing: textSpacing,
-                  titleLineLimit: titleLineLimit,
-                  subtitleLineLimit: subtitleLineLimit,
-                  subtitleSelectable: subtitleSelectable,
-                  trailing: { EmptyView() })
+         options: TweakBoxListRowOptions = .init()) {
+        self.init(icon: icon, title: title, subtitle: subtitle,
+                  options: options, trailing: { EmptyView() })
     }
 }
 
-public extension TweakBoxListRow
+extension TweakBoxListRow
 where Content == TweakBoxListRowText, Trailing == EmptyView {
     /// 标题副标题行，无右件。
     init(title: String, subtitle: String = "",
-         style: TweakBoxListRowStyle = .card, selected: Bool = false,
-         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
-         titleFont: Font = TweakBoxTheme.titleFont,
-         titleColor: Color = TweakBoxTheme.primaryText,
-         subtitleFont: Font = TweakBoxTheme.secondaryFont,
-         subtitleColor: Color = TweakBoxTheme.secondaryText,
-         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
-         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false,
+         options: TweakBoxListRowOptions = .init(),
          @ViewBuilder leading: () -> Leading) {
-        self.init(title: title, subtitle: subtitle, style: style,
-                  selected: selected, indent: indent,
-                  verticalPadding: verticalPadding, titleFont: titleFont,
-                  titleColor: titleColor, subtitleFont: subtitleFont,
-                  subtitleColor: subtitleColor, textSpacing: textSpacing,
-                  titleLineLimit: titleLineLimit,
-                  subtitleLineLimit: subtitleLineLimit,
-                  subtitleSelectable: subtitleSelectable,
+        self.init(title: title, subtitle: subtitle, options: options,
                   leading: leading, trailing: { EmptyView() })
     }
 }
 
-public extension TweakBoxListRow
+extension TweakBoxListRow
 where Leading == EmptyView, Content == TweakBoxListRowText, Trailing == EmptyView {
     /// 纯标题副标题行（构建汇总等无图标行）。
     init(title: String, subtitle: String = "",
-         style: TweakBoxListRowStyle = .card, selected: Bool = false,
-         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
-         titleFont: Font = TweakBoxTheme.titleFont,
-         titleColor: Color = TweakBoxTheme.primaryText,
-         subtitleFont: Font = TweakBoxTheme.secondaryFont,
-         subtitleColor: Color = TweakBoxTheme.secondaryText,
-         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
-         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false) {
-        self.init(title: title, subtitle: subtitle, style: style,
-                  selected: selected, indent: indent,
-                  verticalPadding: verticalPadding, titleFont: titleFont,
-                  titleColor: titleColor, subtitleFont: subtitleFont,
-                  subtitleColor: subtitleColor, textSpacing: textSpacing,
-                  titleLineLimit: titleLineLimit,
-                  subtitleLineLimit: subtitleLineLimit,
-                  subtitleSelectable: subtitleSelectable,
+         options: TweakBoxListRowOptions = .init()) {
+        self.init(title: title, subtitle: subtitle, options: options,
                   leading: { EmptyView() }, trailing: { EmptyView() })
     }
 }
 
 private struct TweakBoxGlassCard: ViewModifier {
     let radius: CGFloat
-    @Environment(\.colorScheme) private var scheme
+    var tint: Color?
+    var material = true
+    var whiteBase = false
     func body(content: Content) -> some View {
-        content
-            .background {
-                let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
-                    .overlay(shape.strokeBorder(
-                        TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
-            }
+        content.background {
+            TweakBoxGlassBackground(
+                shape: RoundedRectangle(cornerRadius: radius, style: .continuous),
+                tint: tint, material: material, whiteBase: whiteBase)
+        }
     }
 }
 
-public extension TweakBoxTheme {
+extension TweakBoxTheme {
     /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（存储空间、
     /// 编辑器），返回按钮样式统一。微透毛玻璃加极淡透色，
     /// 无圆角无底部分隔线，深浅模式随系统材质自适应，全系统同效果。

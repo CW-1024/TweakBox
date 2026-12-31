@@ -532,14 +532,15 @@ typedef NSArray *TweakBoxZipEntry;
 
 static NSString *ZipUniqueRelative(NSString *relative, NSMutableSet *seen) {
     NSString *candidate = relative;
-    NSUInteger index = 1;
+    NSUInteger index = 2;
     while ([seen containsObject:candidate.precomposedStringWithCanonicalMapping.lowercaseString]) {
         NSString *folder = relative.stringByDeletingLastPathComponent;
         NSString *leaf = relative.lastPathComponent;
         NSString *base = leaf.stringByDeletingPathExtension;
         NSString *ext = leaf.pathExtension;
-        NSString *renamed = ext.length ? [NSString stringWithFormat:@"%@-%lu.%@", base, (unsigned long)index, ext]
-                                       : [NSString stringWithFormat:@"%@-%lu", leaf, (unsigned long)index];
+        // 包内重名与文件页同一风格：name (2)、name (3)…
+        NSString *renamed = ext.length ? [NSString stringWithFormat:@"%@ (%lu).%@", base, (unsigned long)index, ext]
+                                       : [NSString stringWithFormat:@"%@ (%lu)", leaf, (unsigned long)index];
         candidate = folder.length ? [folder stringByAppendingPathComponent:renamed] : renamed;
         index++;
     }

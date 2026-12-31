@@ -44,21 +44,21 @@ private struct TweakBoxContentHeightKey: PreferenceKey {
 // MARK: - 长任务 HUD
 
 /// 长任务状态：进行中（可选进度）/ 成功 / 失败，液态玻璃卡片统一呈现。
-public struct TweakBoxTaskState: Equatable {
-    public var title: String
-    public var detail: String
-    public var progress: Double?
-    public var result: Bool?
-    public init(title: String, detail: String = "", progress: Double? = nil, result: Bool? = nil) {
+struct TweakBoxTaskState: Equatable {
+    var title: String
+    var detail: String
+    var progress: Double?
+    var result: Bool?
+    init(title: String, detail: String = "", progress: Double? = nil, result: Bool? = nil) {
         self.title = title; self.detail = detail; self.progress = progress; self.result = result
     }
 }
 
-public struct TweakBoxTaskHUD: View {
-    public let state: TweakBoxTaskState
-    public var onDismiss: (() -> Void)?
-    public var onCancel: (() -> Void)?
-    public init(state: TweakBoxTaskState, onDismiss: (() -> Void)? = nil,
+struct TweakBoxTaskHUD: View {
+    let state: TweakBoxTaskState
+    var onDismiss: (() -> Void)?
+    var onCancel: (() -> Void)?
+    init(state: TweakBoxTaskState, onDismiss: (() -> Void)? = nil,
                 onCancel: (() -> Void)? = nil) {
         self.state = state; self.onDismiss = onDismiss; self.onCancel = onCancel
     }
@@ -67,7 +67,7 @@ public struct TweakBoxTaskHUD: View {
         guard result != nil else { return }
         TweakBoxHaptics.light()
     }
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 12) {
             if let result = state.result {
                 Image(systemName: result ? "checkmark" : "exclamationmark")
@@ -129,7 +129,7 @@ public struct TweakBoxTaskHUD: View {
     }
 }
 
-public extension View {
+extension View {
     /// 长任务 HUD 居中浮层，带淡遮罩；state 为 nil 时不显示。
     func tweakBoxTaskOverlay(_ state: TweakBoxTaskState?, onDismiss: (() -> Void)? = nil,
                              onCancel: (() -> Void)? = nil) -> some View {
@@ -152,7 +152,7 @@ public extension View {
 
 /// 全 App 统一液态玻璃卡片弹窗：重命名、删除确认、新建、错误提示共用，
 /// 替代系统 alert 的不一致外观。深浅模式随材质自适应。
-public struct TweakBoxDialogCard: View {
+struct TweakBoxDialogCard: View {
     let title: String
     var message: String = ""
     var text: Binding<String>?
@@ -164,7 +164,7 @@ public struct TweakBoxDialogCard: View {
     let onConfirm: () -> Void
     @FocusState private var focused: Bool
 
-    public init(title: String, message: String = "", text: Binding<String>? = nil,
+    init(title: String, message: String = "", text: Binding<String>? = nil,
                 placeholder: String = "", confirmTitle: String,
                 showCancel: Bool = true, secure: Bool = false,
                 onCancel: @escaping () -> Void, onConfirm: @escaping () -> Void) {
@@ -174,7 +174,7 @@ public struct TweakBoxDialogCard: View {
         self.onCancel = onCancel; self.onConfirm = onConfirm
     }
 
-    public var body: some View {
+    var body: some View {
         VStack(spacing: 12) {
             Text(title.tweakBoxLocalized)
                 .font(TweakBoxTheme.titleFont)
@@ -242,7 +242,7 @@ public struct TweakBoxDialogCard: View {
     }
 }
 
-public extension View {
+extension View {
     /// 弹窗统一浮层：淡遮罩加卡片，dismissOnTap 时点遮罩关闭。
     private func tweakBoxDialogOverlay<Content: View>(
         isPresented: Binding<Bool>, dismissOnTap: Bool,
@@ -312,15 +312,15 @@ public extension View {
 // MARK: - 自绘液态玻璃菜单（长按 / 工具栏共用，不用系统 Menu 外观）
 
 /// 自绘菜单一项：图标加文字单色，可带分组间距与选中态。
-public struct TweakBoxGlassMenuItem: Identifiable {
-    public let id = UUID()
-    public let title: String
-    public let icon: String
-    public var selected = false
+struct TweakBoxGlassMenuItem: Identifiable {
+    let id = UUID()
+    let title: String
+    let icon: String
+    var selected = false
     /// 本项前多留一截间距与上一组分开，不画分隔线。
-    public var groupBreak = false
-    public let action: () -> Void
-    public init(_ title: String, icon: String,
+    var groupBreak = false
+    let action: () -> Void
+    init(_ title: String, icon: String,
                 selected: Bool = false,
                 groupBreak: Bool = false, action: @escaping () -> Void) {
         self.title = title; self.icon = icon
@@ -331,17 +331,17 @@ public struct TweakBoxGlassMenuItem: Identifiable {
 
 /// 长按菜单吸附侧：吸附在屏幕底部左侧或右侧（底栏上方），
 /// 在设置主界面的界面设置分组里选择，默认右侧，切换即时生效。
-public enum TweakBoxLongPressMenuSide: String, CaseIterable, Identifiable {
+enum TweakBoxLongPressMenuSide: String, CaseIterable, Identifiable {
     case left, right
 
-    public var id: String { rawValue }
-    public var title: String {
+    var id: String { rawValue }
+    var title: String {
         switch self {
         case .left: return "左侧"
         case .right: return "右侧"
         }
     }
-    public var icon: String {
+    var icon: String {
         switch self {
         case .left: return "sidebar.left"
         case .right: return "sidebar.right"
@@ -352,7 +352,7 @@ public enum TweakBoxLongPressMenuSide: String, CaseIterable, Identifiable {
 /// 菜单吸附位置：长按菜单吸附在屏幕底部一侧（左右在设置里选）；
 /// 顶栏按钮的菜单吸附在按钮下方对应一侧展开，
 /// 都不再占满整宽从底部升起。
-public enum TweakBoxGlassMenuAnchor {
+enum TweakBoxGlassMenuAnchor {
     case bottom, topLeading, topTrailing
 }
 
@@ -361,18 +361,18 @@ public enum TweakBoxGlassMenuAnchor {
 /// （菜单行紧凑，底块小一档），选中/按压加深，删除项与普通项同色。
 /// 长按菜单与顶栏吸附菜单同一样式；长列表在卡内滚动（不显示
 /// 滚动指示条），分组靠间距区分、不画分隔线，点行先关菜单再执行动作。
-public struct TweakBoxGlassMenuCard: View {
+struct TweakBoxGlassMenuCard: View {
     let items: [TweakBoxGlassMenuItem]
     let onDismiss: () -> Void
     /// 行区最大高度，由浮层按可用空间传入。
     var maxHeight: CGFloat = 400
     @Environment(\.colorScheme) private var scheme
-    public init(items: [TweakBoxGlassMenuItem], maxHeight: CGFloat = 400,
+    init(items: [TweakBoxGlassMenuItem], maxHeight: CGFloat = 400,
                 onDismiss: @escaping () -> Void) {
         self.items = items; self.maxHeight = maxHeight
         self.onDismiss = onDismiss
     }
-    public var body: some View {
+    var body: some View {
         // 少项菜单按行数实际高度显示，不留空白；
         // 多项时限高滚动，底部删除滑得出来。
         TweakBoxCappedScroll(maxHeight: maxHeight, showsIndicators: false) {
@@ -388,11 +388,9 @@ public struct TweakBoxGlassMenuCard: View {
                     } label: {
                         TweakBoxListRow(
                             title: item.title.tweakBoxLocalized,
-                            style: .menu,
-                            titleFont: item.selected
+                            options: .init(style: .menu, titleFont: item.selected
                                 ? .system(size: 14, weight: .semibold)
-                                : .system(size: 14),
-                            titleLineLimit: 1) {
+                                : .system(size: 14), titleLineLimit: 1)) {
                             TweakBoxIconBadge(item.icon, size: 32)
                         }
                     }
@@ -505,7 +503,7 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
     }
 }
 
-public extension View {
+extension View {
     /// 自绘玻璃菜单浮层：淡遮罩点外关闭，与弹窗、通知 HUD
     /// 同一套毛玻璃风格，全系统同效果。
     /// anchor 为 bottom 时卡片吸附在屏幕底部一侧（长按菜单，
@@ -553,16 +551,16 @@ public extension View {
 
 /// 自绘阅览/编辑顶栏：玻璃胶囊关闭按钮加可选右侧按钮，
 /// 替代系统导航栏外观，全系统同效果。顶栏不显示标题。
-public struct TweakBoxGlassChromeBar: View {
+struct TweakBoxGlassChromeBar: View {
     let onClose: () -> Void
     var trailingIcon: String?
     var onTrailing: (() -> Void)?
-    public init(onClose: @escaping () -> Void,
+    init(onClose: @escaping () -> Void,
                 trailingIcon: String? = nil, onTrailing: (() -> Void)? = nil) {
         self.onClose = onClose
         self.trailingIcon = trailingIcon; self.onTrailing = onTrailing
     }
-    public var body: some View {
+    var body: some View {
         HStack(spacing: 12) {
             Button(action: onClose) {
                 Image(systemName: "xmark")
@@ -588,19 +586,19 @@ public struct TweakBoxGlassChromeBar: View {
 /// 行点按处理在动作前调用 consume()，返回 true 时直接返回；
 /// 标记只吞一次且短时过期，不影响之后正常点按。
 /// 菜单打开期间的点按另由各页按菜单状态拦截（长按久持松手也覆盖）。
-public enum TweakBoxLongPressSuppressor {
+enum TweakBoxLongPressSuppressor {
     private static var suppressUntil: Date = .distantPast
 
-    public static func begin() {
+    static func begin() {
         suppressUntil = Date().addingTimeInterval(0.8)
     }
 
     /// 菜单关闭后清标记，之后的第一下正常点按不被吞。
-    public static func clear() {
+    static func clear() {
         suppressUntil = .distantPast
     }
 
-    public static func consume() -> Bool {
+    static func consume() -> Bool {
         guard Date() < suppressUntil else { return false }
         suppressUntil = .distantPast
         return true
@@ -616,20 +614,20 @@ extension Notification.Name {
 
 /// 左滑一项：图标加文字玻璃块，与长按菜单同一语义色：
 /// 普通操作单色、主要操作炭黑，删除与普通操作同色，不用系统方块色块。
-public struct TweakBoxSwipeAction: Identifiable {
-    public enum Kind { case normal, prominent }
-    public let id = UUID()
-    public let title: String
-    public let icon: String
-    public var kind: Kind = .normal
-    public let action: () -> Void
-    public init(_ title: String, icon: String, kind: Kind = .normal,
+struct TweakBoxSwipeAction: Identifiable {
+    enum Kind { case normal, prominent }
+    let id = UUID()
+    let title: String
+    let icon: String
+    var kind: Kind = .normal
+    let action: () -> Void
+    init(_ title: String, icon: String, kind: Kind = .normal,
                 action: @escaping () -> Void) {
         self.title = title; self.icon = icon; self.kind = kind; self.action = action
     }
 }
 
-public extension View {
+extension View {
     /// 左滑展开后点列表空白处（或任意行）自动还原：
     /// 与行点按并行识别，不拦截行本身的点按与操作块按钮。
     func tweakBoxCloseSwipeOnTap() -> some View {
@@ -767,16 +765,11 @@ private struct TweakBoxSwipeActions: ViewModifier {
             }
             .foregroundStyle(color)
             .frame(width: Self.tileSize, height: Self.tileSize)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
-                                             style: .continuous)
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(action.kind == .normal
-                        ? TweakBoxTheme.cardTint(dark: scheme == .dark)
-                        : color.opacity(scheme == .dark ? 0.24 : 0.14)))
-                    .overlay(shape.strokeBorder(
-                        TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
-            }
+            .tweakBoxGlassCard(
+                radius: TweakBoxTheme.tileRadius,
+                tint: action.kind == .normal
+                    ? nil
+                    : color.opacity(scheme == .dark ? 0.24 : 0.14))
             .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
                                            style: .continuous))
         }

@@ -62,8 +62,7 @@ struct TweakBoxFindReplaceView: View {
             if let message {
                 Section {
                     TweakBoxListRow(icon: "info.circle",
-                                    title: message.tweakBoxLocalized,
-                                    titleFont: TweakBoxTheme.bodyFont)
+                                    title: message.tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont))
                     .tweakBoxListRow(vertical: 5)
                 }
             }
@@ -185,14 +184,12 @@ struct TweakBoxProjectBuildSheet: View {
             if hasOutput {
                 Section {
                     Button { destination = .log } label: {
-                        TweakBoxListRow(icon: "scroll", title: "构建日志".tweakBoxLocalized,
-                                        titleFont: TweakBoxTheme.bodyFont) {
+                        TweakBoxListRow(icon: "scroll", title: "构建日志".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
                             TweakBoxChevron()
                         }
                     }.buttonStyle(.plain).tweakBoxListRow(vertical: 5)
                     Button { destination = .results } label: {
-                        TweakBoxListRow(icon: "shippingbox", title: "查看构建结果".tweakBoxLocalized,
-                                        titleFont: TweakBoxTheme.bodyFont) {
+                        TweakBoxListRow(icon: "shippingbox", title: "查看构建结果".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
                             TweakBoxChevron()
                         }
                     }.buttonStyle(.plain).tweakBoxListRow(vertical: 5)

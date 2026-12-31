@@ -4,40 +4,40 @@ import Foundation
 // MARK: - 模型
 
 /// 一个项目源码目录（Documents/Projects/<name>/<name>，旧扁平布局扫描时升级）。
-public struct TweakBoxProject: Identifiable, Hashable {
-    public let root: URL
-    public var id: String { root.path }
+struct TweakBoxProject: Identifiable, Hashable {
+    let root: URL
+    var id: String { root.path }
     /// 显示名优先级：control 的 Name > TweakBox.json 的 name > 文件夹名。
-    public let name: String
+    let name: String
     /// 是否为导入项目目录。
-    public let isImported: Bool
+    let isImported: Bool
     /// 目录内最新修改时间（或状态文件记录的保存时间）。
-    public let lastSaved: Date?
+    let lastSaved: Date?
     /// 文件数（不含隐藏文件和符号链接）。
-    public let fileCount: Int
+    let fileCount: Int
 
-    public var folderName: String { root.lastPathComponent }
+    var folderName: String { root.lastPathComponent }
     var container: URL? { TweakBoxProjectStore.container(for: root) }
 }
 
 // MARK: - 存储
 
 /// 读取磁盘上的项目集合，不缓存；列表出现和回前台时重新扫描。
-public enum TweakBoxProjectStore {
+enum TweakBoxProjectStore {
 
-    public static var documentsURL: URL {
+    static var documentsURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
     }
-    public static var projectsURL: URL {
+    static var projectsURL: URL {
         let url = documentsURL.appendingPathComponent("Projects", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
 
     /// 最近项目文件夹名存储键，最多 20 个。
-    public static let recentKey = "TweakBoxRecent"
+    static let recentKey = "TweakBoxRecent"
 
-    public static func isValidName(_ name: String) -> Bool {
+    static func isValidName(_ name: String) -> Bool {
         guard !name.isEmpty, name.count < 100,
               !name.contains("/"), !name.contains("\\"),
               name != ".", name != ".." else { return false }
@@ -45,7 +45,7 @@ public enum TweakBoxProjectStore {
     }
 
     /// control 文件的 Name 行，没有则为 nil。
-    public static func controlName(at root: URL) -> String? {
+    static func controlName(at root: URL) -> String? {
         guard let text = try? String(contentsOf: root.appendingPathComponent("control"), encoding: .utf8) else { return nil }
         for line in text.components(separatedBy: "\n") where line.hasPrefix("Name:") {
             let name = line.dropFirst(5).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -55,27 +55,27 @@ public enum TweakBoxProjectStore {
     }
 
     /// 解析后的 TweakBox.json，缺失或损坏时为空字典。
-    public static func manifest(at root: URL) -> [String: Any] {
+    static func manifest(at root: URL) -> [String: Any] {
         guard let data = try? Data(contentsOf: root.appendingPathComponent("TweakBox.json")),
               let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
         return value
     }
 
     /// 把配置写回 TweakBox.json（原子写）。
-    public static func writeManifest(_ manifest: [String: Any], at root: URL) throws {
+    static func writeManifest(_ manifest: [String: Any], at root: URL) throws {
         let data = try JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
         try data.write(to: root.appendingPathComponent("TweakBox.json"), options: .atomic)
     }
 
     /// 读出配置、改完写回并刷新保存时间，设置页改单项共用。
-    public static func updateManifest(at root: URL, _ mutate: (inout [String: Any]) -> Void) throws {
+    static func updateManifest(at root: URL, _ mutate: (inout [String: Any]) -> Void) throws {
         var manifest = manifest(at: root)
         mutate(&manifest)
         try writeManifest(manifest, at: root)
         markSaved(root)
     }
 
-    public static func displayName(at root: URL) -> String {
+    static func displayName(at root: URL) -> String {
         if let control = controlName(at: root) { return control }
         if let name = manifest(at: root)["name"] as? String, !name.isEmpty { return name }
         if root.lastPathComponent.hasPrefix("Imported-") { return "导入工程" }
@@ -83,7 +83,7 @@ public enum TweakBoxProjectStore {
     }
 
     /// 最后保存时间与文件数。
-    public static func lastSavedAndCount(at root: URL) -> (Date?, Int) {
+    static func lastSavedAndCount(at root: URL) -> (Date?, Int) {
         var latest: Date?
         if let data = try? Data(contentsOf: root.appendingPathComponent(".tweakbox-state.json")),
            let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -273,7 +273,7 @@ public enum TweakBoxProjectStore {
     }
 
     /// 项目列表，按最后保存时间排序。
-    public static func loadProjects() -> [TweakBoxProject] {
+    static func loadProjects() -> [TweakBoxProject] {
         let roots = projectRoots()
         var projects = roots.map { root -> TweakBoxProject in
             let (date, count) = lastSavedAndCount(at: root)
@@ -294,7 +294,7 @@ public enum TweakBoxProjectStore {
 
     // MARK: - 最近项目
 
-    public static func recordRecent(_ root: URL) {
+    static func recordRecent(_ root: URL) {
         var recent = UserDefaults.standard.stringArray(forKey: recentKey) ?? []
         recent.removeAll { $0 == root.lastPathComponent }
         recent.insert(root.lastPathComponent, at: 0)
@@ -335,7 +335,7 @@ public enum TweakBoxProjectStore {
 
     /// 重命名项目显示名：同步写 TweakBox.json 与 control，失败回滚。
     @discardableResult
-    public static func rename(_ project: TweakBoxProject, to name: String) -> Error? {
+    static func rename(_ project: TweakBoxProject, to name: String) -> Error? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         layoutLock.lock(); defer { layoutLock.unlock() }
         guard folderStem(trimmed, fallback: "") == trimmed else {
@@ -397,14 +397,14 @@ public enum TweakBoxProjectStore {
 
     // MARK: - 保存时间
 
-    public static func markSaved(_ root: URL) {
+    static func markSaved(_ root: URL) {
         let data = try? JSONSerialization.data(withJSONObject: ["lastSaved": Date().timeIntervalSince1970])
         try? data?.write(to: root.appendingPathComponent(".tweakbox-state.json"), options: .atomic)
     }
 
     // MARK: - 创建
 
-    public enum ProjectKind: String, CaseIterable {
+    enum ProjectKind: String, CaseIterable {
         case objc = "Objective-C"
         case logos = "Logos"
         case pureDylib = "纯动态库"
@@ -412,7 +412,7 @@ public enum TweakBoxProjectStore {
 
     /// 创建项目：主文件夹内临时目录写模板后升级为
     /// Documents/Projects/<name>/<name> 容器布局。
-    public static func createProject(name: String, package: String, author: String,
+    static func createProject(name: String, package: String, author: String,
                                      version: String, target: String,
                                      kind: ProjectKind) -> Result<URL, Error> {
         func fail(_ message: String) -> Result<URL, Error> {
@@ -475,7 +475,7 @@ public enum TweakBoxProjectStore {
     // MARK: - 分享
 
     /// 分享源码 ZIP 的文件清单（排除 Git 历史、本地状态、密钥与构建缓存）；完整归档含全部文件。
-    public static func shareableFiles(at root: URL, sourceOnly: Bool) -> [URL] {
+    static func shareableFiles(at root: URL, sourceOnly: Bool) -> [URL] {
         let fm = FileManager.default
         guard let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { return [] }
         var files: [URL] = []

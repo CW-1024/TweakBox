@@ -235,10 +235,8 @@ struct TweakBoxDiagnosticsView: View {
                             title: diagnostic.message.isEmpty ? diagnostic.severity : diagnostic.message,
                             subtitle: diagnostic.file.isEmpty ? ""
                                 : "\(diagnostic.file):\(diagnostic.line):\(diagnostic.column)",
-                            titleColor: diagnostic.severity == "error"
-                                ? Color.red : TweakBoxTheme.primaryText,
-                            subtitleFont: TweakBoxTheme.logFont,
-                            textSpacing: 4) {
+                            options: .init(titleColor: diagnostic.severity == "error"
+                                ? Color.red : TweakBoxTheme.primaryText, subtitleFont: TweakBoxTheme.logFont, textSpacing: 4)) {
                             TweakBoxGlassFileIcon(
                                 icon: diagnostic.severity == "error"
                                     ? "xmark.octagon.fill" : "exclamationmark.triangle.fill",
@@ -281,10 +279,7 @@ struct TweakBoxBuildResultsView: View {
                 ForEach(summary, id: \.0) { row in
                     TweakBoxListRow(title: row.0.tweakBoxLocalized,
                                     subtitle: row.1.tweakBoxLocalized,
-                                    titleFont: TweakBoxTheme.secondaryFont,
-                                    titleColor: TweakBoxTheme.secondaryText,
-                                    subtitleFont: TweakBoxTheme.bodyFont,
-                                    subtitleColor: TweakBoxTheme.primaryText)
+                                    options: .init(titleFont: TweakBoxTheme.secondaryFont, titleColor: TweakBoxTheme.secondaryText, subtitleFont: TweakBoxTheme.bodyFont, subtitleColor: TweakBoxTheme.primaryText))
                     .tweakBoxListRow(vertical: 5)
                 }
             } header: {
@@ -300,8 +295,7 @@ struct TweakBoxBuildResultsView: View {
                         Button { openFile(file) } label: {
                             TweakBoxListRow(
                                 title: file.name,
-                                subtitle: "\(Self.dateString(file.date)) · \(file.bytes.tweakBoxFileSize)",
-                                titleLineLimit: 2) {
+                                subtitle: "\(Self.dateString(file.date)) · \(file.bytes.tweakBoxFileSize)", options: .init(titleLineLimit: 2)) {
                                 TweakBoxGlassFileIcon(path: file.name)
                             }
                         }

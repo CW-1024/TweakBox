@@ -235,8 +235,7 @@ struct TweakBoxBuildPreferencesView: View {
     private func valueRow(icon: String, title: String, value: String,
                         action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                            style: .group, verticalPadding: 9) {
+            TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized, options: .init(style: .group, verticalPadding: 9)) {
                 Text(value)
                     .font(TweakBoxTheme.bodyFont)
                     .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -260,8 +259,7 @@ struct TweakBoxBuildPreferencesView: View {
     }
 
     private func toggleRow(icon: String, _ title: String, isOn: Binding<Bool>) -> some View {
-        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                        style: .group, verticalPadding: 9) {
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized, options: .init(style: .group, verticalPadding: 9)) {
             Toggle("", isOn: isOn).labelsHidden().tweakBoxGlassToggle()
                 .onChange(of: isOn.wrappedValue) { _ in TweakBoxHaptics.selection() }
         }
@@ -397,9 +395,6 @@ struct TweakBoxBuildPreferencesView: View {
     private func save() {
         if isGlobal {
             let defaults = UserDefaults.standard
-            // SDK 与最低系统已固定，旧版本写入的选择键一并清掉。
-            defaults.removeObject(forKey: "TweakBoxSDKVersion")
-            defaults.removeObject(forKey: "TweakBoxDeploymentTarget")
             defaults.set(cxxStandard, forKey: "TweakBoxCxxStandard")
             defaults.set(exportDeb, forKey: "TweakBoxPackageEnabled")
             defaults.set(exportDylib, forKey: "TweakBoxExportDylib")
@@ -415,9 +410,6 @@ struct TweakBoxBuildPreferencesView: View {
             return
         }
         updateManifest(project) { manifest in
-            // SDK 与最低系统已固定，旧项目配置里的选择键一并清掉。
-            manifest.removeValue(forKey: "sdkVersion")
-            manifest.removeValue(forKey: "deploymentTarget")
             if !inheritOutput {
                 manifest["package"] = exportDeb
                 manifest["exportDylib"] = exportDylib

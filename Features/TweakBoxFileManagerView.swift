@@ -118,16 +118,17 @@ extension TweakBoxFileItem {
     }
 }
 
-/// 同名自动改名：name、name-1、name-2…（文件操作、压缩暂存、分享接收共用）。
+/// 同名自动改名：name、name (2)、name (3)…，与项目/回收站同一风格
+/// （文件操作、压缩暂存、分享接收共用）。
 enum TweakBoxUniqueURL {
     static func make(in folder: URL, name: String) -> URL {
         var destination = folder.appendingPathComponent(name)
-        var index = 1
+        var index = 2
         while FileManager.default.fileExists(atPath: destination.path) {
             let base = (name as NSString).deletingPathExtension
             let ext = (name as NSString).pathExtension
             destination = folder.appendingPathComponent(
-                ext.isEmpty ? "\(base)-\(index)" : "\(base)-\(index).\(ext)")
+                ext.isEmpty ? "\(base) (\(index))" : "\(base) (\(index)).\(ext)")
             index += 1
         }
         return destination
@@ -879,14 +880,100 @@ struct TweakBoxFileManagerView: View {
     }
 
     private var loadingRow: some View {
-        TweakBoxListRow(title: "正在加载…".tweakBoxLocalized,
-                        titleFont: TweakBoxTheme.bodyFont) {
+        TweakBoxListRow(title: "正在加载…".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
             ProgressView().tint(TweakBoxTheme.accent)
         }
         .tweakBoxListRow(vertical: 5)
     }
 
-    var body: some View {
+    var body: some View { presented }
+
+    /// 主内容、弹窗、全屏页与菜单链拆段，避免单个 body 表达式
+    /// 过大触发类型检查超时；行为与原来一整条链一致。
+    private var presented: some View {
+        covered
+        .tweakBoxGlassMenu(isPresented: Binding(
+            get: { menuItem != nil }, set: { if !$0 { menuItem = nil } }),
+            aboveTabBar: !isPicking,
+            items: menuItem.map { item in
+                if isPicking {
+                    // 选择模式只给与多选导入一致的入口：可导入项才显示，
+                    // 其余文件长按不误导（点按仍可多选源码文件）。
+                    guard item.canImportProject else { return [] }
+                    return [TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
+                        onPick?([item.url])
+                    }]
+                }
+                return actions.menuItems(
+                    for: item, in: directory,
+                    mediaSiblings: items.filter(\.isMedia).sorted {
+                        $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                    }.map(\.url),
+                    onOpenText: { editingItem = $0 },
+                    onRename: { renameText = $0.name; renameItem = $0 },
+                    onDelete: { deleteItems = [$0] },
+                    onMoveTo: { target in
+                        actions.presentTransfer(
+                            TweakBoxTransfer(items: [target], isMove: true)) { _, urls, result in
+                            // 已移走的源文件不再是待粘贴内容，同步剔除。
+                            clipboard.remove(urls)
+                            reload()
+                            if result.failures > 0 {
+                                message = "%@ 项%@失败".tweakBoxFormat(
+                                    "\(result.failures)", "移动".tweakBoxLocalized)
+                            } else if result.skipped > 0 {
+                                message = "已在目标文件夹中，无需%@".tweakBoxFormat(
+                                    "移动".tweakBoxLocalized)
+                            }
+                        }
+                    },
+                    onImportProject: { importAsProject($0) },
+                    onChanged: { reload() })
+            } ?? [])
+        .tweakBoxGlassMenu(isPresented: $showCreateMenu,
+                           aboveTabBar: !isPicking, anchor: .topTrailing,
+                           items: createMenuItems)
+        .tweakBoxGlassMenu(isPresented: $showListMenu,
+                           aboveTabBar: !isPicking, anchor: .topLeading,
+                           items: listMenuItems)
+    }
+
+    private var covered: some View {
+        content
+        .fullScreenCover(item: $editingItem) { item in
+            TweakBoxTextFileEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
+        }
+        .tweakBoxFileActions(actions) { reload() }
+        .onChange(of: actions.share?.id) { id in
+            if id == nil, shareClearsSelection {
+                shareClearsSelection = false
+                selecting = false
+                selection.removeAll()
+            }
+        }
+        .sheet(isPresented: $showImporter) {
+            TweakBoxDocumentImportPicker(contentTypes: [.item], allowsMultipleSelection: true) { urls in
+                showImporter = false
+                importFiles(urls)
+            } onCancel: { showImporter = false }
+        }
+        .tweakBoxTextDialog(title: "新建空文件", placeholder: "文件名称", text: $newFileName,
+                         confirmTitle: "创建", isPresented: $showNewFile) { createFile() }
+        .tweakBoxTextDialog(title: "新建文件夹", placeholder: "文件夹名称", text: $newFolderName,
+                         confirmTitle: "创建", isPresented: $showNewFolder) { createFolder() }
+        .tweakBoxTextDialog(title: "重命名", placeholder: "新名称", text: $renameText,
+                         confirmTitle: "保存", isPresented: Binding(
+                            get: { renameItem != nil }, set: { if !$0 { renameItem = nil } })) { rename() }
+        .tweakBoxConfirmDialog(title: "删除所选 %@ 项？".tweakBoxFormat("\(deleteItems.count)"),
+                            message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除",
+                            isPresented: Binding(
+                                get: { !deleteItems.isEmpty }, set: { if !$0 { deleteItems = [] } })) {
+            delete(deleteItems)
+        }
+        .tweakBoxMessageDialog(title: "提示", message: $message)
+    }
+
+    private var content: some View {
         List {
             if isLoading && items.isEmpty {
                 loadingRow
@@ -951,81 +1038,6 @@ struct TweakBoxFileManagerView: View {
                 .animation(TweakBoxTheme.glassSpring, value: selection.isEmpty)
                 .animation(TweakBoxTheme.glassSpring, value: selecting)
         }
-        .fullScreenCover(item: $editingItem) { item in
-            TweakBoxTextFileEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
-        }
-        .tweakBoxFileActions(actions) { reload() }
-        .onChange(of: actions.share?.id) { id in
-            if id == nil, shareClearsSelection {
-                shareClearsSelection = false
-                selecting = false
-                selection.removeAll()
-            }
-        }
-        .sheet(isPresented: $showImporter) {
-            TweakBoxDocumentImportPicker(contentTypes: [.item], allowsMultipleSelection: true) { urls in
-                showImporter = false
-                importFiles(urls)
-            } onCancel: { showImporter = false }
-        }
-        .tweakBoxTextDialog(title: "新建空文件", placeholder: "文件名称", text: $newFileName,
-                         confirmTitle: "创建", isPresented: $showNewFile) { createFile() }
-        .tweakBoxTextDialog(title: "新建文件夹", placeholder: "文件夹名称", text: $newFolderName,
-                         confirmTitle: "创建", isPresented: $showNewFolder) { createFolder() }
-        .tweakBoxTextDialog(title: "重命名", placeholder: "新名称", text: $renameText,
-                         confirmTitle: "保存", isPresented: Binding(
-                            get: { renameItem != nil }, set: { if !$0 { renameItem = nil } })) { rename() }
-        .tweakBoxConfirmDialog(title: "删除所选 %@ 项？".tweakBoxFormat("\(deleteItems.count)"),
-                            message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除",
-                            isPresented: Binding(
-                                get: { !deleteItems.isEmpty }, set: { if !$0 { deleteItems = [] } })) {
-            delete(deleteItems)
-        }
-        .tweakBoxMessageDialog(title: "提示", message: $message)
-        .tweakBoxGlassMenu(isPresented: Binding(
-            get: { menuItem != nil }, set: { if !$0 { menuItem = nil } }),
-            aboveTabBar: !isPicking,
-            items: menuItem.map { item in
-                if isPicking {
-                    // 选择模式只给与多选导入一致的入口：可导入项才显示，
-                    // 其余文件长按不误导（点按仍可多选源码文件）。
-                    guard item.canImportProject else { return [] }
-                    return [TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
-                        onPick?([item.url])
-                    }]
-                }
-                return actions.menuItems(
-                    for: item, in: directory,
-                    mediaSiblings: items.filter(\.isMedia).sorted {
-                        $0.name.localizedStandardCompare($1.name) == .orderedAscending
-                    }.map(\.url),
-                    onOpenText: { editingItem = $0 },
-                    onRename: { renameText = $0.name; renameItem = $0 },
-                    onDelete: { deleteItems = [$0] },
-                    onMoveTo: { target in
-                        actions.presentTransfer(
-                            TweakBoxTransfer(items: [target], isMove: true)) { _, urls, result in
-                            // 已移走的源文件不再是待粘贴内容，同步剔除。
-                            clipboard.remove(urls)
-                            reload()
-                            if result.failures > 0 {
-                                message = "%@ 项%@失败".tweakBoxFormat(
-                                    "\(result.failures)", "移动".tweakBoxLocalized)
-                            } else if result.skipped > 0 {
-                                message = "已在目标文件夹中，无需%@".tweakBoxFormat(
-                                    "移动".tweakBoxLocalized)
-                            }
-                        }
-                    },
-                    onImportProject: { importAsProject($0) },
-                    onChanged: { reload() })
-            } ?? [])
-        .tweakBoxGlassMenu(isPresented: $showCreateMenu,
-                           aboveTabBar: !isPicking, anchor: .topTrailing,
-                           items: createMenuItems)
-        .tweakBoxGlassMenu(isPresented: $showListMenu,
-                           aboveTabBar: !isPicking, anchor: .topLeading,
-                           items: listMenuItems)
     }
 
     @ToolbarContentBuilder
@@ -1263,8 +1275,7 @@ struct TweakBoxFileManagerView: View {
     private func row(_ item: TweakBoxFileItem) -> some View {
         let label = TweakBoxListRow(
             title: item.name, subtitle: subtitle(item),
-            selected: selecting && selection.contains(item.id),
-            textSpacing: 3, titleLineLimit: 1) {
+            options: .init(selected: selecting && selection.contains(item.id), textSpacing: 3, titleLineLimit: 1)) {
             if selecting {
                 if selection.contains(item.id) {
                     TweakBoxSelectionCheck()

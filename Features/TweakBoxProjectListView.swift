@@ -46,61 +46,32 @@ struct TweakBoxProjectListView: View {
         return list
     }
 
-    var body: some View {
-        List {
-            if visibleProjects.isEmpty {
-                TweakBoxEmptyState(
-                    icon: searchText.isEmpty ? "shippingbox" : "magnifyingglass",
-                    title: searchText.isEmpty ? "还没有项目" : "没有匹配的项目",
-                    detail: searchText.isEmpty
-                        ? "点右上角 … 创建或导入第一个插件。" : "")
-                    .tweakBoxListRow()
-            } else {
-                ForEach(visibleProjects) { project in
-                    TweakBoxProjectRow(project: project, selecting: selectionMode,
-                                       selected: selection.contains(project.id))
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            // 长按菜单刚弹出时抑制松手点按误开项目。
-                            guard menuProject == nil,
-                                  !TweakBoxLongPressSuppressor.consume() else { return }
-                            NotificationCenter.default.post(
-                                name: .tweakBoxSwipeOpened, object: "")
-                            if selectionMode {
-                                TweakBoxHaptics.selection()
-                                if selection.contains(project.id) { selection.remove(project.id) }
-                                else { selection.insert(project.id) }
-                            } else {
-                                path.append(TweakBoxProjectDestination.workspace(project))
-                            }
-                        }
-                        .tweakBoxLongPress(enabled: !selectionMode) { menuProject = project }
-                        .tweakBoxSwipeActions(id: "project:\(project.id)", enabled: !selectionMode,
-                                              actions: TweakBoxProjectMenu.swipeActions(
-                            rename: { renameText = project.name; projectToRename = project },
-                            share: { path.append(TweakBoxProjectDestination.shareProject(project)) },
-                            delete: { projectToDelete = project }))
-                        .tweakBoxListRow(vertical: 5)
-                }
-            }
-        }
-        .listStyle(.plain)
-        .background(TweakBoxGlassBackground())
-        .scrollContentBackground(.hidden)
-        .tweakBoxGlassNavigationBar()
-        .safeAreaInset(edge: .top) {
-            TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
-                .padding(.horizontal, TweakBoxTheme.pageInset)
-                .padding(.vertical, 8)
-        }
-        .toolbar { toolbar }
-        .safeAreaInset(edge: .bottom, spacing: 0) { selectionBottomBar }
-        .animation(TweakBoxTheme.glassSpring, value: selection.isEmpty)
-        .animation(TweakBoxTheme.glassSpring, value: selectionMode)
-        .onChange(of: searchText) { _ in
-            // 被搜索过滤掉的已选项目同步取消，不连隐藏的一起删。
-            selection.formIntersection(Set(visibleProjects.map(\.id)))
-        }
+    var body: some View { presented }
+
+    /// 主内容、弹窗、全屏页与菜单链拆段，避免单个 body 表达式
+    /// 过大触发类型检查超时；行为与原来一整条链一致。
+    private var presented: some View {
+        covered
+        .scrollDismissesKeyboard(.immediately)
+        .onAppear(perform: reload)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in reload() }
+        .tweakBoxGlassMenu(isPresented: Binding(
+            get: { menuProject != nil }, set: { if !$0 { menuProject = nil } }),
+            items: menuProject.map { projectMenuItems($0) } ?? [])
+        .tweakBoxGlassMenu(isPresented: $showListMenu,
+                          anchor: .topLeading, items: listMenuItems)
+        .tweakBoxGlassMenu(isPresented: $showCreateMenu,
+                          anchor: .topTrailing, items: [
+            TweakBoxGlassMenuItem("创建项目", icon: "plus.square") { showCreate = true },
+            TweakBoxGlassMenuItem("系统文件", icon: "doc.badge.plus") {
+                path.append(TweakBoxProjectDestination.importFiles)
+            },
+            TweakBoxGlassMenuItem("文件管理器", icon: "folder") { showFileImport = true },
+        ])
+    }
+
+    private var covered: some View {
+        content
         .tweakBoxConfirmDialog(title: "确认删除所选项目？",
                             message: "所选的 %@ 个项目将移入回收站保留 7 天，过期后永久删除。".tweakBoxFormat("\(selection.count)"),
                             confirmTitle: "删除", isPresented: $showDeleteConfirm) {
@@ -172,22 +143,63 @@ struct TweakBoxProjectListView: View {
             if let url = pendingArchiveImport { importer.importArchiveURL(url) }
             pendingArchiveImport = nil
         }
-        .scrollDismissesKeyboard(.immediately)
-        .onAppear(perform: reload)
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in reload() }
-        .tweakBoxGlassMenu(isPresented: Binding(
-            get: { menuProject != nil }, set: { if !$0 { menuProject = nil } }),
-            items: menuProject.map { projectMenuItems($0) } ?? [])
-        .tweakBoxGlassMenu(isPresented: $showListMenu,
-                          anchor: .topLeading, items: listMenuItems)
-        .tweakBoxGlassMenu(isPresented: $showCreateMenu,
-                          anchor: .topTrailing, items: [
-            TweakBoxGlassMenuItem("创建项目", icon: "plus.square") { showCreate = true },
-            TweakBoxGlassMenuItem("系统文件", icon: "doc.badge.plus") {
-                path.append(TweakBoxProjectDestination.importFiles)
-            },
-            TweakBoxGlassMenuItem("文件管理器", icon: "folder") { showFileImport = true },
-        ])
+    }
+
+    private var content: some View {
+        List {
+            if visibleProjects.isEmpty {
+                TweakBoxEmptyState(
+                    icon: searchText.isEmpty ? "shippingbox" : "magnifyingglass",
+                    title: searchText.isEmpty ? "还没有项目" : "没有匹配的项目",
+                    detail: searchText.isEmpty
+                        ? "点右上角 … 创建或导入第一个插件。" : "")
+                    .tweakBoxListRow()
+            } else {
+                ForEach(visibleProjects) { project in
+                    TweakBoxProjectRow(project: project, selecting: selectionMode,
+                                       selected: selection.contains(project.id))
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            // 长按菜单刚弹出时抑制松手点按误开项目。
+                            guard menuProject == nil,
+                                  !TweakBoxLongPressSuppressor.consume() else { return }
+                            NotificationCenter.default.post(
+                                name: .tweakBoxSwipeOpened, object: "")
+                            if selectionMode {
+                                TweakBoxHaptics.selection()
+                                if selection.contains(project.id) { selection.remove(project.id) }
+                                else { selection.insert(project.id) }
+                            } else {
+                                path.append(TweakBoxProjectDestination.workspace(project))
+                            }
+                        }
+                        .tweakBoxLongPress(enabled: !selectionMode) { menuProject = project }
+                        .tweakBoxSwipeActions(id: "project:\(project.id)", enabled: !selectionMode,
+                                              actions: TweakBoxProjectMenu.swipeActions(
+                            rename: { renameText = project.name; projectToRename = project },
+                            share: { path.append(TweakBoxProjectDestination.shareProject(project)) },
+                            delete: { projectToDelete = project }))
+                        .tweakBoxListRow(vertical: 5)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .background(TweakBoxGlassBackground())
+        .scrollContentBackground(.hidden)
+        .tweakBoxGlassNavigationBar()
+        .safeAreaInset(edge: .top) {
+            TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
+                .padding(.horizontal, TweakBoxTheme.pageInset)
+                .padding(.vertical, 8)
+        }
+        .toolbar { toolbar }
+        .safeAreaInset(edge: .bottom, spacing: 0) { selectionBottomBar }
+        .animation(TweakBoxTheme.glassSpring, value: selection.isEmpty)
+        .animation(TweakBoxTheme.glassSpring, value: selectionMode)
+        .onChange(of: searchText) { _ in
+            // 被搜索过滤掉的已选项目同步取消，不连隐藏的一起删。
+            selection.formIntersection(Set(visibleProjects.map(\.id)))
+        }
     }
 
     /// 项目长按自绘菜单：打开、编辑、分享、删除（与左滑操作一致）。
@@ -358,8 +370,7 @@ struct TweakBoxProjectRow: View {
     var body: some View {
         TweakBoxListRow(title: project.name,
                         subtitle: Self.subtitle(for: project),
-                        selected: selecting && selected,
-                        titleLineLimit: 1, subtitleLineLimit: 1) {
+                        options: .init(selected: selecting && selected, titleLineLimit: 1, subtitleLineLimit: 1)) {
             if selecting {
                 if selected {
                     TweakBoxSelectionCheck()
@@ -651,8 +662,7 @@ struct TweakBoxProjectShareView: View {
             .buttonStyle(.plain)
             .tweakBoxListRow(vertical: 4)
             if working {
-                TweakBoxListRow(title: "正在压缩…".tweakBoxLocalized,
-                                titleFont: TweakBoxTheme.bodyFont) {
+                TweakBoxListRow(title: "正在压缩…".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
                     ProgressView().tint(TweakBoxTheme.accent)
                 }
                 .tweakBoxListRow(vertical: 5)
