@@ -961,8 +961,8 @@ private struct TweakBoxGlassCard: ViewModifier {
 }
 
 public extension TweakBoxTheme {
-    /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（头文件导出、
-    /// 存储空间、编辑器），返回按钮和标题样式统一。毛玻璃模糊加
+    /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（存储空间、
+    /// 编辑器），返回按钮和标题样式统一。毛玻璃模糊加
     /// 中性淡透色，无底部分隔线，深浅模式随系统材质自适应，全系统同效果。
     static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()

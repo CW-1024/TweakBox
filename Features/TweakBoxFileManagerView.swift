@@ -114,6 +114,12 @@ struct TweakBoxShareItems: Identifiable {
     let items: [URL]
 }
 
+/// 头文件导出结果弹窗内容：汇总文案与可分享的 ZIP。
+struct TweakBoxHeaderExportResult {
+    let message: String
+    let zipURL: URL?
+}
+
 struct TweakBoxTransfer: Identifiable {
     let id = UUID()
     let items: [TweakBoxFileItem]
@@ -187,7 +193,7 @@ struct TweakBoxFileManagerView: View {
     @State private var hexItem: TweakBoxFileItem?
     @State private var machOItem: TweakBoxFileItem?
     @State private var plistItem: TweakBoxFileItem?
-    @State private var classDumpItem: TweakBoxFileItem?
+    @State private var headerExportResult: TweakBoxHeaderExportResult?
     @State private var certificateTarget: TweakBoxCertificateTarget?
     @State private var mediaSelection: TweakBoxMediaSelection?
     @State private var message: String?
@@ -381,10 +387,6 @@ struct TweakBoxFileManagerView: View {
         .fullScreenCover(item: $mediaSelection) { selection in
             TweakBoxMediaPlayerView(selection: selection).tweakBoxGlassFullScreen()
         }
-        .fullScreenCover(item: $classDumpItem) { item in
-            NavigationStack { TweakBoxClassDumpHostView(url: item.url).tweakBoxGlassNavigationBar() }
-                .tweakBoxGlassFullScreen()
-        }
         .fullScreenCover(item: $certificateTarget) { target in
             TweakBoxPlistEditorView(item: target.item, readOnly: true,
                                     initialObject: target.object)
@@ -410,6 +412,18 @@ struct TweakBoxFileManagerView: View {
             delete(deleteItems)
         }
         .tweakBoxMessageDialog(title: "提示", message: $message)
+        // 头文件导出结果弹窗：汇总加分享，不进单独页面。
+        .tweakBoxConfirmDialog(
+            title: "头文件导出完成",
+            message: headerExportResult?.message ?? "",
+            confirmTitle: headerExportResult?.zipURL == nil ? "好" : "分享",
+            isPresented: Binding(
+                get: { headerExportResult != nil },
+                set: { if !$0 { headerExportResult = nil } })) {
+                if let zipURL = headerExportResult?.zipURL {
+                    share = TweakBoxShareItems(items: [zipURL])
+                }
+            }
         .tweakBoxTextDialog(title: "输入解压密码", placeholder: "密码", text: $passwordText,
                          confirmTitle: "解压", isPresented: Binding(
                             get: { passwordItem != nil },
@@ -733,7 +747,7 @@ struct TweakBoxFileManagerView: View {
         }
         if item.canExportHeaders {
             items.append(TweakBoxGlassMenuItem("导出头文件", icon: "doc.text.magnifyingglass") {
-                classDumpItem = item
+                exportHeaders(item)
             })
         }
         if !item.isDirectory {
@@ -1150,6 +1164,54 @@ struct TweakBoxFileManagerView: View {
                 if taskState?.result == nil {
                     taskState = TweakBoxTaskState(title: title, detail: detail)
                 }
+            }
+        }
+    }
+
+    /// 长按导出头文件：HUD 显示进度（可取消），完成后弹窗展示
+    /// 汇总并可直接分享 ZIP，副本同时发布到「头文件导出」文件夹。
+    private func exportHeaders(_ item: TweakBoxFileItem) {
+        taskState = TweakBoxTaskState(title: "正在导出头文件…", detail: item.name)
+        let token = TweakBoxTaskBegin("头文件导出")
+        let progress = Progress(totalUnitCount: 100)
+        taskProgress = progress
+        DispatchQueue.global(qos: .userInitiated).async {
+            var error: NSError?
+            let result = TweakBoxClassDumpExport(item.url, progress, { value, text in
+                DispatchQueue.main.async {
+                    if taskState?.result == nil {
+                        taskState = TweakBoxTaskState(
+                            title: "正在导出头文件…", detail: text, progress: value)
+                    }
+                }
+            }, &error)
+            DispatchQueue.main.async {
+                taskProgress = nil
+                guard let result else {
+                    finishTask(token: token, ok: false,
+                               title: progress.isCancelled ? "已取消" : "头文件导出失败",
+                               text: error?.localizedDescription
+                                   ?? "未知错误".tweakBoxLocalized)
+                    return
+                }
+                var lines = ["已导出 %@ 个头文件 · %@ 个镜像".tweakBoxFormat(
+                    "\(result["headers"] ?? 0)",
+                    "\((result["binaries"] as? [Any])?.count ?? 0)")]
+                if let skipped = result["skippedHeaders"] as? Int, skipped > 0 {
+                    lines.append("跳过 %@ 个无效文件名".tweakBoxFormat("\(skipped)"))
+                }
+                if let warning = result["publishWarning"] as? String {
+                    lines.append(warning)
+                } else {
+                    lines.append("已保存到「头文件导出」文件夹。".tweakBoxLocalized)
+                }
+                taskState = nil
+                TweakBoxTaskEnd(token, true, lines.joined(separator: "\n"))
+                reload()
+                headerExportResult = TweakBoxHeaderExportResult(
+                    message: lines.joined(separator: "\n"),
+                    zipURL: (result["zipPath"] as? String)
+                        .map { URL(fileURLWithPath: $0) })
             }
         }
     }

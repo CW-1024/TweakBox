@@ -33,38 +33,6 @@
         }
       }
     },
-    " · 跳过 %@ 个无效文件名": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " · Skipped %@ invalid filenames"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " · 跳过 %@ 个无效文件名"
-          }
-        }
-      }
-    },
-    " · 跳过 %lu 个无效文件名": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " · Skipped %lu invalid filenames"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " · 跳过 %lu 个无效文件名"
-          }
-        }
-      }
-    },
     " 值不受支持": {
       "localizations": {
         "en": {
@@ -225,22 +193,6 @@
         }
       }
     },
-    "%@ · 头文件 · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Headers · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 头文件 · %@"
-          }
-        }
-      }
-    },
     "%@ · 头文件 · %@ · %@": {
       "localizations": {
         "en": {
@@ -253,22 +205,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 头文件 · %@ · %@"
-          }
-        }
-      }
-    },
-    "%@ · 头文件.zip": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Headers.zip"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 头文件.zip"
           }
         }
       }
@@ -333,22 +269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 个文件导入失败"
-          }
-        }
-      }
-    },
-    "%@ 个类 · %@ 个分类 · %@ 个头文件%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ classes · %@ categories · %@ headers%@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 个类 · %@ 个分类 · %@ 个头文件%@"
           }
         }
       }
@@ -1809,22 +1729,6 @@
         }
       }
     },
-    "从 IPA / Mach-O 导出 class-dump 头文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Export class-dump Headers from IPA / Mach-O"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从 IPA / Mach-O 导出 class-dump 头文件"
-          }
-        }
-      }
-    },
     "从 Objective-C 元数据恢复声明，不包含方法实现。独立 protocol 声明和纯 Swift 类型暂未导出；加密镜像会跳过。": {
       "localizations": {
         "en": {
@@ -2557,22 +2461,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "写入解压文件失败，请检查剩余存储空间"
-          }
-        }
-      }
-    },
-    "准备导入…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparing import…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "准备导入…"
           }
         }
       }
@@ -4129,18 +4017,18 @@
         }
       }
     },
-    "发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）": {
+    "发布到「头文件导出」失败：%@（头文件仍可通过分享保存）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to publish to “Header Exports”: %@ (headers can still be shared from the top right)"
+            "value": "Failed to publish to “Header Exports”: %@ (headers can still be saved via Share)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）"
+            "value": "发布到「头文件导出」失败：%@（头文件仍可通过分享保存）"
           }
         }
       }
@@ -4205,6 +4093,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试"
+          }
+        }
+      }
+    },
+    "取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "取消构建": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Build"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消构建"
+          }
+        }
+      }
+    },
+    "取消粘贴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Paste"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消粘贴"
+          }
+        }
+      }
+    },
+    "只读": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读"
           }
         }
       }

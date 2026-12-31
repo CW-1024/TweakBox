@@ -91,7 +91,7 @@ enum TweakBoxTab: Hashable, CaseIterable {
 
 /// 设置子页目的地：值式导航，点当前 Tab 清 path 回主设置页。
 enum TweakBoxSettingsDestination: Hashable {
-    case buildPreferences, classDump, storage, appearance, language
+    case buildPreferences, storage, appearance, language
 }
 
 // MARK: - App 入口
@@ -140,13 +140,6 @@ struct TweakBoxApp: App {
                             case .buildPreferences:
                                 TweakBoxBuildPreferencesView()
                                     .tweakBoxTabBarInset()
-                            case .classDump:
-                                TweakBoxClassDumpHostView()
-                                    .background(TweakBoxGlassBackground())
-                                    .tweakBoxTabBarInset()
-                                    .tweakBoxGlassNavigationBar()
-                                    .navigationTitle("头文件导出")
-                                    .navigationBarTitleDisplayMode(.inline)
                             case .storage:
                                 TweakBoxStorageHostView()
                                     .background(TweakBoxGlassBackground())
@@ -322,11 +315,6 @@ struct TweakBoxSettingsView: View {
                     NavigationLink(value: TweakBoxSettingsDestination.buildPreferences) {
                         row(icon: "hammer", title: "构建设置",
                             subtitle: "SDK、优化等级与打包方式", chevron: true)
-                    }
-                    TweakBoxGlassDivider()
-                    NavigationLink(value: TweakBoxSettingsDestination.classDump) {
-                        row(icon: "doc.text.magnifyingglass", title: "头文件导出",
-                            subtitle: "从 IPA / Mach-O 导出 class-dump 头文件", chevron: true)
                     }
                     TweakBoxGlassDivider()
                     row(icon: "shippingbox", title: "SDK",
@@ -534,14 +522,6 @@ struct TweakBoxLanguageSettingsView: View {
 }
 
 // MARK: - UIKit 页面宿主
-
-struct TweakBoxClassDumpHostView: UIViewControllerRepresentable {
-    var url: URL?
-    func makeUIViewController(context: Context) -> UIViewController {
-        url.map { TweakBoxClassDumpControllerForURL($0) } ?? TweakBoxClassDumpController()
-    }
-    func updateUIViewController(_ vc: UIViewController, context: Context) {}
-}
 
 struct TweakBoxStorageHostView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {

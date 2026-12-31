@@ -1,38 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "构建后，错误与警告会列在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After a build, errors and warnings will be listed here."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建后，错误与警告会列在这里。"
-          }
-        }
-      }
-    },
-    "构建失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Failed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败"
-          }
-        }
-      }
-    },
     "构建失败，请查看日志和报告": {
       "localizations": {
         "en": {
@@ -541,6 +509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在导入工程…"
+          }
+        }
+      }
+    },
+    "正在导出头文件…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporting headers…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在导出头文件…"
           }
         }
       }
@@ -2881,6 +2865,22 @@
         }
       }
     },
+    "跳过 %@ 个无效文件名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped %@ invalid filenames"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过 %@ 个无效文件名"
+          }
+        }
+      }
+    },
     "输入解压密码": {
       "localizations": {
         "en": {
@@ -3101,38 +3101,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择"
-          }
-        }
-      }
-    },
-    "选择 IPA / Mach-O": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select IPA / Mach-O"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择 IPA / Mach-O"
-          }
-        }
-      }
-    },
-    "选择 IPA / Mach-O / 应用包": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose IPA / Mach-O / app bundle"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择 IPA / Mach-O / 应用包"
           }
         }
       }

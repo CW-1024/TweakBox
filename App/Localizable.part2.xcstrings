@@ -1,70 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "取消": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消"
-          }
-        }
-      }
-    },
-    "取消构建": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel Build"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消构建"
-          }
-        }
-      }
-    },
-    "取消粘贴": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel Paste"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消粘贴"
-          }
-        }
-      }
-    },
-    "只读": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read only"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只读"
-          }
-        }
-      }
-    },
     "可直接选择当前文件夹。": {
       "localizations": {
         "en": {
@@ -1313,6 +1249,22 @@
         }
       }
     },
+    "已保存到「头文件导出」文件夹。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to the “Header Exports” folder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存到「头文件导出」文件夹。"
+          }
+        }
+      }
+    },
     "已保存，仍有 %@ 处未保存修改": {
       "localizations": {
         "en": {
@@ -1553,18 +1505,18 @@
         }
       }
     },
-    "已导出 %@ 个头文件 · %lu 个镜像%@": {
+    "已导出 %@ 个头文件 · %@ 个镜像": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exported %@ headers · %lu images%@"
+            "value": "Exported %@ headers · %@ images"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已导出 %@ 个头文件 · %lu 个镜像%@"
+            "value": "已导出 %@ 个头文件 · %@ 个镜像"
           }
         }
       }
@@ -4097,22 +4049,6 @@
         }
       }
     },
-    "本机离线读取 IPA / tipa / 应用包中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个包。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reads Objective-C metadata from an IPA / tipa / app bundle locally and offline, exporting .h files for the main executable and frameworks. The selected program is never run and the package is never uploaded. Encrypted images are skipped; pure Swift types and standalone protocol declarations are not exported yet."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本机离线读取 IPA / tipa / 应用包中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个包。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。"
-          }
-        }
-      }
-    },
     "本次构建": {
       "localizations": {
         "en": {
@@ -4189,6 +4125,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建包类型未包含当前目标"
+          }
+        }
+      }
+    },
+    "构建后，错误与警告会列在这里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a build, errors and warnings will be listed here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建后，错误与警告会列在这里。"
+          }
+        }
+      }
+    },
+    "构建失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败"
           }
         }
       }

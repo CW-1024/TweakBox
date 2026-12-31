@@ -4,11 +4,6 @@
 #import "TweakBoxClassDumpCore.h"
 #import <stdatomic.h>
 #import <errno.h>
-#if __has_include(<UIKit/UIKit.h>)
-#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
-#import "TweakBoxTaskSupport.h"
-#import "TweakBoxGlassSupport.h"
-#endif
 #import "archive.h"
 #import "archive_entry.h"
 
@@ -619,350 +614,53 @@ static NSString *JobRoot(NSString *jobID) {
     return [[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject]
         stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:jobID]];
 }
-#if __has_include(<UIKit/UIKit.h>)
-#pragma mark - 头文件导出页面
+#pragma mark - 导出入口
 
-@interface TweakBoxClassDumpViewController : UIViewController<UIDocumentPickerDelegate, UITableViewDataSource, UITableViewDelegate>
-@property (nonatomic, strong) NSProgress *operation;
-@property (nonatomic, strong) UIProgressView *bar;
-@property (nonatomic, strong) UIVisualEffectView *barBox;
-@property (nonatomic, strong) UILabel *status;
-@property (nonatomic, strong) UIButton *pick;
-@property (nonatomic, strong) UITableView *table;
-@property (nonatomic, strong) NSDictionary *result;
-@property (nonatomic, copy) NSString *jobID;
-@property (nonatomic, strong) NSURL *initialURL;
-- (void)startExportURL:(NSURL *)url;
-@end
-@implementation TweakBoxClassDumpViewController
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.title = NSLocalizedString(@"头文件导出", nil);
-    TweakBoxGlassInstallPageBackground(self.view);
-    // 左上角关闭按钮在 viewWillAppear 按呈现方式决定：
-    // 设置页推入时用系统返回（不手动 pop SwiftUI 导航栈），
-    // 文件页弹窗根页才显示关闭。
-    self.navigationItem.rightBarButtonItem =
-        TweakBoxGlassBarIconButtonItem(@"square.and.arrow.up", self, @selector(share));
-    self.navigationItem.rightBarButtonItem.accessibilityLabel = NSLocalizedString(@"分享", nil);
-    TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, NO);
-    // 说明、选择按钮、状态与进度放进玻璃组卡，与设置页同风格。
-    UIView *card = TweakBoxGlassCardView(28);
-    card.translatesAutoresizingMaskIntoConstraints = NO;
-    UIStackView *cardStack = [[UIStackView alloc] init];
-    cardStack.axis = UILayoutConstraintAxisVertical;
-    cardStack.spacing = 12;
-    cardStack.translatesAutoresizingMaskIntoConstraints = NO;
-    [card addSubview:cardStack];
-    [NSLayoutConstraint activateConstraints:@[
-        [cardStack.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
-        [cardStack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:12],
-        [cardStack.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-12],
-        [cardStack.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-12]
-    ]];
-    UILabel *description = [UILabel new];
-    description.text = NSLocalizedString(
-        @"本机离线读取 IPA / tipa / 应用包中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个包。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。",
-        nil);
-    description.numberOfLines = 0;
-    description.font = [UIFont systemFontOfSize:13];
-    description.textColor = UIColor.secondaryLabelColor;
-    [cardStack addArrangedSubview:description];
-    self.pick = [UIButton buttonWithType:UIButtonTypeSystem];
-    UIButtonConfiguration *pickConfiguration = [UIButtonConfiguration filledButtonConfiguration];
-    pickConfiguration.baseBackgroundColor = TweakBoxAccentColor();
-    pickConfiguration.baseForegroundColor = TweakBoxOnAccentColor();
-    pickConfiguration.background.cornerRadius = 18;
-    pickConfiguration.cornerStyle = UIButtonConfigurationCornerStyleFixed;
-    pickConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(11, 18, 11, 18);
-    pickConfiguration.image = [UIImage systemImageNamed:@"doc.text.magnifyingglass"];
-    pickConfiguration.imagePadding = 8;
-    pickConfiguration.title = NSLocalizedString(@"选择 IPA / Mach-O / 应用包", nil);
-    pickConfiguration.titleTextAttributesTransformer =
-        ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *attributes) {
-            NSMutableDictionary *result = [attributes mutableCopy];
-            result[NSFontAttributeName] = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-            return result;
-        };
-    self.pick.configuration = pickConfiguration;
-    [self.pick addTarget:self action:@selector(selectFile) forControlEvents:UIControlEventTouchUpInside];
-    [cardStack addArrangedSubview:self.pick];
-    self.status = [UILabel new];
-    self.status.numberOfLines = 0;
-    self.status.font = [UIFont systemFontOfSize:13];
-    self.status.textColor = UIColor.secondaryLabelColor;
-    self.status.hidden = YES;
-    [cardStack addArrangedSubview:self.status];
-    // 进度条置于玻璃胶囊内，轨道与系统进度条统一用次级填充色。
-    self.barBox = TweakBoxGlassBlurView(10);
-    self.barBox.translatesAutoresizingMaskIntoConstraints = NO;
-    self.barBox.hidden = YES;
-    self.bar = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
-    self.bar.progressTintColor = TweakBoxAccentColor();
-    self.bar.trackTintColor = UIColor.secondarySystemFillColor;
-    self.bar.translatesAutoresizingMaskIntoConstraints = NO;
-    // 毛玻璃子视图加进 contentView，不直接加在 UIVisualEffectView 上。
-    [self.barBox.contentView addSubview:self.bar];
-    [NSLayoutConstraint activateConstraints:@[
-        [self.barBox.heightAnchor constraintEqualToConstant:20],
-        [self.bar.leadingAnchor constraintEqualToAnchor:self.barBox.contentView.leadingAnchor constant:12],
-        [self.bar.trailingAnchor constraintEqualToAnchor:self.barBox.contentView.trailingAnchor constant:-12],
-        [self.bar.centerYAnchor constraintEqualToAnchor:self.barBox.contentView.centerYAnchor]
-    ]];
-    [cardStack addArrangedSubview:self.barBox];
-    self.table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
-    self.table.dataSource = self;
-    self.table.delegate = self;
-    self.table.translatesAutoresizingMaskIntoConstraints = NO;
-    self.table.rowHeight = UITableViewAutomaticDimension;
-    self.table.estimatedRowHeight = 60;
-    TweakBoxGlassStyleTableView(self.table);
-    // 说明卡左右各 16，结果表全宽、靠分组自身边距与说明卡对齐，不叠双重边距。
-    [self.view addSubview:card];
-    [self.view addSubview:self.table];
-    [NSLayoutConstraint activateConstraints:@[
-        [card.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:12],
-        [card.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
-        [card.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
-        [self.table.topAnchor constraintEqualToAnchor:card.bottomAnchor constant:14],
-        [self.table.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [self.table.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        // 底部给悬浮底栏留白，结果列表不被底栏盖住。
-        [self.table.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-92]
-    ]];
-    [self refreshEmptyState];
-    if (self.initialURL) {
-        NSURL *url = self.initialURL;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self startExportURL:url];
-        });
+NSDictionary *TweakBoxClassDumpExport(NSURL *url, NSProgress *cancel,
+                                       TweakBoxClassDumpProgress progress, NSError **error) {
+    NSString *jobID = NSUUID.UUID.UUIDString, *out = JobRoot(jobID);
+    NSError *failure = nil;
+    NSDictionary *result = TweakBoxClassDumpFile(url.path, out, cancel, progress, &failure);
+    if (!result) {
+        if (error)
+            *error = failure;
+        return nil;
     }
-}
-- (void)viewWillAppear:(BOOL)animated {
-    [super viewWillAppear:animated];
-    TweakBoxGlassApplyAppearancePreference(self);
-    if (self.navigationController.viewControllers.count > 1) {
-        self.navigationItem.leftBarButtonItem = nil;
-    } else if (!self.navigationItem.leftBarButtonItem) {
-        self.navigationItem.leftBarButtonItem =
-            TweakBoxGlassBarIconButtonItem(@"xmark", self, @selector(close));
-        self.navigationItem.leftBarButtonItem.accessibilityLabel = NSLocalizedString(@"关闭", nil);
+    TweakBoxDocumentHide(out);
+    [[NSJSONSerialization
+        dataWithJSONObject:@{@"name" : url.lastPathComponent ?: NSLocalizedString(@"应用", nil)}
+                   options:0
+                     error:nil]
+        writeToFile:[out stringByAppendingPathComponent:@".tweakbox-display-name.json"]
+         atomically:YES];
+    NSString *docs = out.stringByDeletingLastPathComponent,
+             *exports = [docs stringByAppendingPathComponent:@"HeaderExports"],
+             *zip = [exports stringByAppendingPathComponent:[jobID stringByAppendingPathExtension:@"zip"]];
+    NSError *publishError = nil;
+    BOOL published = TweakBoxDocumentUserDirectory(exports, &publishError) &&
+                     TweakBoxClassDumpZip(out, zip, &publishError) &&
+                     TweakBoxDocumentPublishHeaders(
+                         docs, jobID, url.lastPathComponent ?: NSLocalizedString(@"应用", nil), zip,
+                         &publishError);
+    NSMutableDictionary *summary = [result mutableCopy];
+    if (published) {
+        // 分享用发布到「头文件导出」文件夹的具名副本，不用内部 UUID 名。
+        NSString *name = TweakBoxDocumentJSON([zip stringByAppendingString:@".published.json"])[@"name"];
+        NSString *target = [name isKindOfClass:NSString.class] && [name isEqual:name.lastPathComponent] &&
+                                   [name.pathExtension isEqual:@"zip"] && ![name hasPrefix:@"."]
+                               ? [[docs stringByAppendingPathComponent:NSLocalizedString(@"头文件导出", nil)]
+                                     stringByAppendingPathComponent:name]
+                               : nil;
+        if (target && [NSFileManager.defaultManager fileExistsAtPath:target])
+            summary[@"zipPath"] = target;
+        else if ([NSFileManager.defaultManager fileExistsAtPath:zip])
+            summary[@"zipPath"] = zip;
+    } else {
+        summary[@"publishWarning"] = [NSString
+            stringWithFormat:NSLocalizedString(@"发布到「头文件导出」失败：%@（头文件仍可通过分享保存）", nil),
+                             publishError.localizedDescription ?: NSLocalizedString(@"未知错误", nil)];
+        if ([NSFileManager.defaultManager fileExistsAtPath:zip])
+            summary[@"zipPath"] = zip;
     }
+    return summary;
 }
-- (void)refreshEmptyState {
-    self.table.backgroundView = [self.result[@"binaries"] count]
-        ? nil
-        : TweakBoxGlassEmptyBackgroundView(NSLocalizedString(@"暂无记录", nil),
-                                           @"doc.text.magnifyingglass");
-}
-- (void)close {
-    [self.operation cancel];
-    [self dismissViewControllerAnimated:YES completion:nil];
-}
-- (void)selectFile {
-    if (self.operation && !self.operation.finished)
-        return;
-    UIDocumentPickerViewController *picker =
-        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeData, UTTypeArchive, UTTypeFolder ] asCopy:YES];
-    picker.delegate = self;
-    picker.view.tintColor = TweakBoxAccentColor();
-    picker.overrideUserInterfaceStyle = self.traitCollection.userInterfaceStyle;
-    [self presentViewController:picker animated:YES completion:nil];
-}
-- (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
-    NSURL *url = urls.firstObject;
-    if (url)
-        [self startExportURL:url];
-}
-- (void)startExportURL:(NSURL *)url {
-    if (self.operation && !self.operation.finished)
-        return;
-    self.operation = [NSProgress progressWithTotalUnitCount:100];
-    self.pick.enabled = NO;
-    self.status.hidden = NO;
-    self.barBox.hidden = NO;
-    self.bar.progress = 0;
-    self.status.text = NSLocalizedString(@"准备导入…", nil);
-    self.result = nil;
-    TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, NO);
-    [self refreshEmptyState];
-    [self.table reloadData];
-    self.jobID = NSUUID.UUID.UUIDString;
-    NSString *jobID = self.jobID, *out = JobRoot(jobID);
-    NSProgress *op = self.operation;
-    id task = TweakBoxTaskBegin(NSLocalizedString(@"头文件导出", nil));
-    __weak typeof(self) weak = self;
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        BOOL scoped = [url startAccessingSecurityScopedResource];
-        NSString *temp = [NSTemporaryDirectory()
-            stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:NSUUID.UUID.UUIDString]];
-        __block NSError *error = nil;
-        [NSFileManager.defaultManager createDirectoryAtPath:temp
-                                withIntermediateDirectories:YES
-                                                 attributes:nil
-                                                      error:&error];
-        NSString *documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)
-                                  .firstObject;
-        BOOL inSandbox = [url.path hasPrefix:[documents stringByAppendingString:@"/"]];
-        NSString *input = inSandbox ? url.path
-                                    : [temp stringByAppendingPathComponent:url.lastPathComponent];
-        if (!error && !inSandbox) {
-            NSFileCoordinator *coordinator = [[NSFileCoordinator alloc] init];
-            [coordinator coordinateReadingItemAtURL:url
-                                            options:NSFileCoordinatorReadingWithoutChanges
-                                              error:&error
-                                         byAccessor:^(NSURL *newURL) {
-                                             NSError *copyError = nil;
-                                             if (![NSFileManager.defaultManager copyItemAtPath:newURL.path
-                                                                                        toPath:input
-                                                                                         error:&copyError])
-                                                 error = copyError;
-                                         }];
-        }
-        if (scoped)
-            [url stopAccessingSecurityScopedResource];
-        NSDictionary *result =
-            error ? nil
-                  : TweakBoxClassDumpFile(
-                        input, out, op,
-                        ^(double progress, NSString *message) {
-                            dispatch_async(dispatch_get_main_queue(), ^{
-                                weak.bar.progress = progress;
-                                weak.status.text = [NSString stringWithFormat:@"%.0f%% · %@", progress * 100, message];
-                            });
-                        },
-                        &error);
-        __block NSString *publishWarning = nil;
-        if (result) {
-            TweakBoxDocumentHide(out);
-            [[NSJSONSerialization
-                dataWithJSONObject:@{@"name" : url.lastPathComponent ?: NSLocalizedString(@"应用", nil)}
-                           options:0
-                             error:nil]
-                writeToFile:[out stringByAppendingPathComponent:@".tweakbox-display-name.json"]
-                 atomically:YES];
-            NSString *docs = out.stringByDeletingLastPathComponent,
-                     *exports = [docs stringByAppendingPathComponent:@"HeaderExports"],
-                     *zip = [exports stringByAppendingPathComponent:[jobID stringByAppendingPathExtension:@"zip"]];
-            NSError *publishError = nil;
-            BOOL published = TweakBoxDocumentUserDirectory(exports, &publishError) &&
-                             TweakBoxClassDumpZip(out, zip, &publishError) &&
-                             TweakBoxDocumentPublishHeaders(
-                                 docs, jobID, url.lastPathComponent ?: NSLocalizedString(@"应用", nil), zip,
-                                 &publishError);
-            if (!published)
-                publishWarning = [NSString
-                    stringWithFormat:NSLocalizedString(@"发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）", nil),
-                                     publishError.localizedDescription
-                                         ?: NSLocalizedString(@"未知错误", nil)];
-        }
-        [NSFileManager.defaultManager removeItemAtPath:temp error:nil];
-        op.completedUnitCount = 100;
-        TweakBoxTaskEnd(task, result != nil && !publishWarning,
-                     publishWarning ?: (result ? NSLocalizedString(@"头文件导出完成", nil)
-                                                : (error.localizedDescription
-                                                       ?: NSLocalizedString(@"头文件导出失败", nil))));
-        dispatch_async(dispatch_get_main_queue(), ^{
-            typeof(self) strong = weak;
-            if (!strong)
-                return;
-            strong.pick.enabled = YES;
-            strong.result = result;
-            strong.status.text =
-                result
-                    ? [NSString stringWithFormat:NSLocalizedString(@"已导出 %@ 个头文件 · %lu 个镜像%@", nil),
-                                                 result[@"headers"], (unsigned long)[result[@"binaries"] count],
-                                                 [result[@"skippedHeaders"] integerValue]
-                                                     ? [NSString stringWithFormat:NSLocalizedString(
-                                                                                      @" · 跳过 %@ 个无效文件名", nil),
-                                                                                  result[@"skippedHeaders"]]
-                                                     : @""]
-                    : error.localizedDescription;
-            if (result && publishWarning)
-                strong.status.text = [strong.status.text stringByAppendingFormat:@"\n%@", publishWarning];
-            TweakBoxGlassSetBarButtonEnabled(strong.navigationItem.rightBarButtonItem, result != nil);
-            [strong refreshEmptyState];
-            [strong.table reloadData];
-        });
-    });
-}
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return [self.result[@"binaries"] count];
-}
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    UITableViewCell *cell = TweakBoxGlassSubtitleCell();
-    NSDictionary *item = self.result[@"binaries"][indexPath.row];
-    cell.textLabel.text = item[@"binary"];
-    cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    BOOL success = [item[@"status"] isEqual:@"success"], partial = [item[@"status"] isEqual:@"partial"];
-    // 成功保持单色主文字色，失败与部分成功用动态次级色，不加彩色。
-    cell.imageView.image = TweakBoxGlassBadgeImage(
-        success ? @"checkmark.circle.fill" : @"exclamationmark.triangle.fill",
-        success ? UIColor.labelColor : UIColor.secondaryLabelColor, self.traitCollection);
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    cell.detailTextLabel.text =
-        success || partial
-            ? [NSString
-                  stringWithFormat:NSLocalizedString(@"%@ 个类 · %@ 个分类 · %@ 个头文件%@", nil), item[@"classes"],
-                                   item[@"categories"], item[@"headers"],
-                                   partial
-                                       ? [NSString stringWithFormat:NSLocalizedString(@" · 跳过 %lu 个无效文件名", nil),
-                                                                    (unsigned long)[item[@"skipped_headers"] count]]
-                                       : @""]
-            : item[@"message"];
-    cell.detailTextLabel.numberOfLines = 3;
-    return cell;
-}
-- (void)share {
-    if (!self.result)
-        return;
-    NSString *directory = JobRoot(self.jobID);
-    // 每次分享用 UUID 临时目录，二次分享不因同名 ZIP 已存在而失败。
-    NSString *shareDirectory = [NSTemporaryDirectory()
-        stringByAppendingPathComponent:[@"TweakBoxHeaderShare-" stringByAppendingString:NSUUID.UUID.UUIDString]];
-    [NSFileManager.defaultManager createDirectoryAtPath:shareDirectory
-                            withIntermediateDirectories:YES
-                                             attributes:nil
-                                                  error:nil];
-    NSString *zip = [shareDirectory
-        stringByAppendingPathComponent:[NSString
-                                           stringWithFormat:NSLocalizedString(@"%@ · 头文件.zip", nil),
-                                                            TweakBoxDocumentSafeName(
-                                                                TweakBoxDocumentInputName(
-                                                                    directory.stringByDeletingLastPathComponent,
-                                                                    self.jobID)
-                                                                    .stringByDeletingPathExtension)]];
-    TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, NO);
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSError *error = nil;
-        BOOL ok = TweakBoxClassDumpZip(directory, zip, &error);
-        dispatch_async(dispatch_get_main_queue(), ^{
-            TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, YES);
-            // 打包期间已关页时不再从不在窗口层级的页面弹分享面板。
-            if (!self.view.window)
-                return;
-            if (ok) {
-                UIActivityViewController *share =
-                    [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:zip] ]
-                                                      applicationActivities:nil];
-                share.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItem;
-                share.view.tintColor = TweakBoxAccentColor();
-                share.overrideUserInterfaceStyle = self.traitCollection.userInterfaceStyle;
-                [self presentViewController:share animated:YES completion:nil];
-            } else
-                self.status.text = error.localizedDescription;
-        });
-    });
-}
-@end
-#pragma mark - 入口
-
-UIViewController *TweakBoxClassDumpController(void) {
-    return [TweakBoxClassDumpViewController new];
-}
-UIViewController *TweakBoxClassDumpControllerForURL(NSURL *url) {
-    TweakBoxClassDumpViewController *controller = [TweakBoxClassDumpViewController new];
-    controller.initialURL = url;
-    return controller;
-}
-#endif
