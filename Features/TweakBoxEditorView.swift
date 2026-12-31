@@ -1460,7 +1460,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             // 行号栏走全量片段计算，保证续行占位准确。
             let wide = CharacterSet(charactersIn: "\t")
                 .union(CharacterSet(
-                    range: UnicodeScalar(128)!...UnicodeScalar(0xFFFF)!))
+                    charactersIn: UnicodeScalar(128)!...UnicodeScalar(0xFFFF)!))
             hasWideOrTab = ns.rangeOfCharacter(from: wide).location
                 != NSNotFound
         }
@@ -2197,8 +2197,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                             forGlyphRange: NSRange(
                                 location: glyphRange.location, length: 1),
                             actualGlyphRange: nil).location
-                        while nextLineStart < lineStarts.count,
-                              lineStarts[nextLineStart] <= charIndex {
+                        while nextLineStart < self.lineStarts.count,
+                              self.lineStarts[nextLineStart] <= charIndex {
                             line += 1
                             nextLineStart += 1
                         }
