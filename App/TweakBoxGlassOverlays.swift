@@ -845,6 +845,7 @@ private struct TweakBoxSwipeActions: ViewModifier {
             VStack(spacing: 4) {
                 Image(systemName: action.icon)
                     .font(.system(size: 18))
+                    .tweakBoxFixedSymbol()
                 Text(action.title.tweakBoxLocalized)
                     .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)

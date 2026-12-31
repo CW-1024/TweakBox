@@ -839,20 +839,36 @@ struct TweakBoxGlassDivider: View {
 
 /// 横向选项瓷砖：图标在上、文字在下。单选（外观/语言/SDK 等）与
 /// 多选（DEB 类型）共用同一套选中反馈：底栏同档灰底、标题加粗，形状不变。
+extension View {
+    /// SF Symbol 字形图标固定英文版式，不随界面语言变（AA 不变大小）。
+    func tweakBoxFixedSymbol() -> some View {
+        environment(\.locale, Locale(identifier: "en_US"))
+    }
+}
+
 struct TweakBoxOptionTile: View {
     let icon: String
+    /// 固定文字图标（如语言瓷砖「中文 / 英文」），非空时替代 SF Symbol。
+    var iconText: String = ""
     let title: String
     var subtitle: String = ""
     let selected: Bool
     @Environment(\.colorScheme) private var scheme
-    init(icon: String, title: String, subtitle: String = "", selected: Bool) {
-        self.icon = icon; self.title = title; self.subtitle = subtitle; self.selected = selected
+    init(icon: String, iconText: String = "", title: String, subtitle: String = "", selected: Bool) {
+        self.icon = icon; self.iconText = iconText; self.title = title; self.subtitle = subtitle; self.selected = selected
     }
     var body: some View {
         VStack(spacing: 5) {
-            Image(systemName: icon)
-                .font(.system(size: 21))
-                .foregroundStyle(TweakBoxTheme.primaryText)
+            if iconText.isEmpty {
+                Image(systemName: icon)
+                    .font(.system(size: 21))
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                    .tweakBoxFixedSymbol()
+            } else {
+                Text(iconText)
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+            }
             Text(title)
                 .font(selected ? TweakBoxTheme.bodyFont.weight(.semibold)
                                : TweakBoxTheme.bodyFont)
@@ -989,6 +1005,7 @@ struct TweakBoxIconBadge: View {
         Image(systemName: icon)
             .font(.system(size: size * 19 / TweakBoxTheme.fileIconBox,
                           weight: .medium))
+            .tweakBoxFixedSymbol()
             .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.85))
             .frame(width: size, height: size)
             .tweakBoxGlassCard(
@@ -1017,6 +1034,7 @@ struct TweakBoxGlassFileIcon: View {
     var body: some View {
         Image(systemName: icon)
             .font(.system(size: size * 0.46, weight: .medium))
+            .tweakBoxFixedSymbol()
             .foregroundStyle(color)
             .frame(width: size, height: size)
             .tweakBoxGlassCard(radius: TweakBoxTheme.badgeRadius,

@@ -40,19 +40,26 @@ enum TweakBoxLanguageOption: String, CaseIterable, Identifiable {
     case english = "en"
 
     var id: String { rawValue }
-    /// 跟随系统用当前界面语言显示；中文 / English 用各自语言显示。
+    /// 跟随系统用当前界面语言显示；中文 / 英文固定显示不随界面语言变。
     var title: String {
         switch self {
         case .system: return "跟随系统"
-        case .chinese: return "中文"
+        case .chinese: return "简体中文"
         case .english: return "English"
+        }
+    }
+    /// 瓷砖上方固定文字：中文 / 英文，不用随语言变的字形图标。
+    var iconText: String {
+        switch self {
+        case .system: return ""
+        case .chinese: return "中文"
+        case .english: return "英文"
         }
     }
     var icon: String {
         switch self {
         case .system: return "globe"
-        case .chinese: return "character"
-        case .english: return "textformat.abc"
+        case .chinese, .english: return ""
         }
     }
     /// 实际生效的语言标识：跟随系统时取系统偏好里第一个中文或英文。
@@ -537,8 +544,8 @@ struct TweakBoxSettingsView: View {
     private var languageGroup: some View {
         group("语言") {
             tileRow(TweakBoxLanguageOption.allCases.map { option in
-                TileOption(id: option.id, icon: option.icon,
-                           title: option.title,
+                TileOption(id: option.id, icon: option.icon, iconText: option.iconText,
+                           title: option.title, fixedTitle: option != .system,
                            selected: languageRaw == option.rawValue) {
                     languageRaw = option.rawValue
                     TweakBoxSetLanguage(option.rawValue)
@@ -574,7 +581,10 @@ struct TweakBoxSettingsView: View {
     private struct TileOption: Identifiable {
         let id: String
         let icon: String
+        var iconText: String = ""
         let title: String
+        /// 固定文案不走本地化（语言瓷砖）。
+        var fixedTitle: Bool = false
         let selected: Bool
         let action: () -> Void
     }
@@ -587,8 +597,8 @@ struct TweakBoxSettingsView: View {
                     TweakBoxHaptics.selection()
                     option.action()
                 } label: {
-                    TweakBoxOptionTile(icon: option.icon,
-                                       title: option.title.tweakBoxLocalized,
+                    TweakBoxOptionTile(icon: option.icon, iconText: option.iconText,
+                                       title: option.fixedTitle ? option.title : option.title.tweakBoxLocalized,
                                        selected: option.selected)
                 }
                 .buttonStyle(.plain)
