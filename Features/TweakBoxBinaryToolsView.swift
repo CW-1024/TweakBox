@@ -5,6 +5,7 @@ import SwiftUI
 // MARK: - Hex 查看与编辑
 
 struct TweakBoxHexEditorView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     let item: TweakBoxFileItem
@@ -503,6 +504,7 @@ enum TweakBoxMachO {
 }
 
 struct TweakBoxMachOEditorView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Environment(\.dismiss) private var dismiss
     let item: TweakBoxFileItem
     var onSaved: () -> Void = {}

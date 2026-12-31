@@ -8,6 +8,7 @@ import UIKit
 /// 全部替换都在编辑器本页完成，匹配在代码区实时高亮，
 /// 当前匹配滚动到可见处；项目编辑器与文件 Tab 文本编辑共用。
 struct TweakBoxFindReplaceBar: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Binding var text: String
     /// 查找词与当前匹配由调用方持有，传给代码视图画高亮。
     @Binding var query: String
@@ -194,6 +195,7 @@ struct TweakBoxFindReplaceBar: View {
 /// 文件 Tab 点开 txt/代码/配置文件的编辑页：复用项目编辑器代码视图，
 /// 编码自动检测并按原编码保存，未保存关闭需确认放弃。
 struct TweakBoxTextFileEditorView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let item: TweakBoxFileItem
     var onSaved: () -> Void
     @Environment(\.dismiss) private var dismiss

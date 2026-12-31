@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct TweakBoxProjectSettingsView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let project: TweakBoxProject
     @Environment(\.dismiss) private var dismiss
 

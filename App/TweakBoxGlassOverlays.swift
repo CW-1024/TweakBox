@@ -54,6 +54,7 @@ struct TweakBoxTaskState: Equatable {
 }
 
 struct TweakBoxTaskHUD: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let state: TweakBoxTaskState
     var onDismiss: (() -> Void)?
     var onCancel: (() -> Void)?
@@ -152,6 +153,7 @@ extension View {
 /// 全 App 统一液态玻璃卡片弹窗：重命名、删除确认、新建、错误提示共用，
 /// 替代系统 alert 的不一致外观。深浅模式随材质自适应。
 struct TweakBoxDialogCard: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let title: String
     var message: String = ""
     var text: Binding<String>?
@@ -359,6 +361,7 @@ enum TweakBoxGlassMenuAnchor {
 /// 长按菜单与顶栏吸附菜单同一样式；长列表在卡内滚动（不显示
 /// 滚动指示条），行间隔统一、不画分隔线，点行先关菜单再执行动作。
 struct TweakBoxGlassMenuCard: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let items: [TweakBoxGlassMenuItem]
     let onDismiss: () -> Void
     /// 行区最大高度，由浮层按可用空间传入。
@@ -580,6 +583,7 @@ extension View {
 /// 自绘阅览/编辑顶栏：玻璃胶囊关闭按钮、中央胶囊标题与可选右侧按钮，
 /// 替代系统导航栏外观，全系统同效果。标题跟随打开的文件名。
 struct TweakBoxGlassChromeBar: View {
+    @TweakBoxLanguageWatch private var languageWatch
     var title: String?
     let onClose: () -> Void
     var trailingIcon: String?
@@ -695,6 +699,7 @@ extension View {
 }
 
 private struct TweakBoxSwipeActions: ViewModifier {
+    @TweakBoxLanguageWatch private var languageWatch
     let id: String
     let enabled: Bool
     let actions: [TweakBoxSwipeAction]

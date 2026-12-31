@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 /// 项目 Tab 列表。导航 path 由 App 持有，点当前 Tab 清 path 回主界面。
 struct TweakBoxProjectListView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Binding var path: NavigationPath
     @State private var projects: [TweakBoxProject] = []
     @State private var searchText = ""
@@ -362,6 +363,7 @@ enum TweakBoxProjectDestination: Hashable {
 // MARK: - 项目行
 
 struct TweakBoxProjectRow: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let project: TweakBoxProject
     /// 多选模式与选中态：与文件页同一套勾选圈加选中行底色。
     var selecting = false
@@ -417,6 +419,7 @@ struct TweakBoxProjectRow: View {
 
 /// 创建项目表单：名称、包标识、作者、版本、目标 Bundle ID，类型可选 Objective-C / Logos / 纯动态库。
 struct TweakBoxCreateProjectView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     var onCreated: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = "HelloTweak"
@@ -501,6 +504,7 @@ struct TweakBoxCreateProjectView: View {
 // MARK: - 项目导入与接收
 
 struct TweakBoxProjectImportView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let open: (String) -> Void
     @State private var importer = TweakBoxCompilerController()
     @State private var showArchivePicker = false
@@ -607,6 +611,7 @@ struct TweakBoxDocumentImportPicker: UIViewControllerRepresentable {
 /// 项目 Tab 根视图：path 由 App 持有（点当前 Tab 清 path 回根），
 /// 这里接好全部目的地。
 struct TweakBoxProjectsTabView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Binding var path: NavigationPath
 
     var body: some View {
@@ -640,6 +645,7 @@ struct TweakBoxProjectsTabView: View {
 
 /// 分享项目：源码 ZIP / 完整归档 ZIP，压缩后走系统分享面板。
 struct TweakBoxProjectShareView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let project: TweakBoxProject
     @State private var share: TweakBoxShareItems?
     @State private var working = false

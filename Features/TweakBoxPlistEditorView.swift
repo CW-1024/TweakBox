@@ -159,6 +159,7 @@ final class TweakBoxPlistNode: Identifiable, ObservableObject {
 // MARK: - 编辑器
 
 struct TweakBoxPlistEditorView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Environment(\.dismiss) private var dismiss
     let item: TweakBoxFileItem
     var onSaved: () -> Void = {}
@@ -317,6 +318,7 @@ struct TweakBoxPlistEditorView: View {
 // MARK: - 树行
 
 struct TweakBoxPlistRow: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let label: String
     @ObservedObject var node: TweakBoxPlistNode
     var isRoot = false
@@ -470,6 +472,7 @@ struct TweakBoxPlistRow: View {
 // MARK: - 节点编辑（键、类型、值）
 
 struct TweakBoxPlistNodeEditor: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Environment(\.dismiss) private var dismiss
     let label: String
     let node: TweakBoxPlistNode

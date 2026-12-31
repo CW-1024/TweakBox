@@ -10,6 +10,7 @@ func tweakBoxCodeFontSize(_ stored: Int) -> CGFloat {
 // MARK: - 编辑器页面
 
 struct TweakBoxEditorView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @AppStorage("TweakBoxFont") private var editorFontSize = 14
     @AppStorage("TweakBoxEditorHighlight") private var editorHighlight = true
     @AppStorage("TweakBoxEditorAutoIndent") private var editorAutoIndent = true
@@ -882,6 +883,7 @@ struct TweakBoxEditorView: View {
 // MARK: - 编辑器标签
 
 struct TweakBoxEditorTab: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Environment(\.colorScheme) private var scheme
     let file: URL
     let isCurrent: Bool

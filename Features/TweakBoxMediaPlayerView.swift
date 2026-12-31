@@ -451,6 +451,7 @@ enum TweakBoxMediaKind {
 // MARK: - 播放页面
 
 struct TweakBoxMediaPlayerView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let selection: TweakBoxMediaSelection
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme

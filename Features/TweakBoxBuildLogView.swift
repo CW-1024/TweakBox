@@ -96,6 +96,7 @@ enum TweakBoxBuildLog {
 /// 构建日志面板内容：编辑器底部控制台展开后显示，
 /// 筛选与复制都在面板内，不再跳全屏页。
 struct TweakBoxLogView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let project: TweakBoxProject
     @State private var filter: LogFilter = .all
     @State private var logText: String = ""
@@ -204,6 +205,7 @@ struct TweakBoxColoredLogText: View {
 // MARK: - 构建结果
 
 struct TweakBoxBuildResultsView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let project: TweakBoxProject
     @Environment(\.dismiss) private var dismiss
     @State private var summary: [(String, String)] = []

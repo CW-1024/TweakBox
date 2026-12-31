@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct TweakBoxOptimizationPickerView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @State private var selected = ""
     @State private var symbolPolicy = "auto"
 

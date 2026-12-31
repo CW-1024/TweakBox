@@ -279,6 +279,7 @@ enum TweakBoxTrashStore {
 /// 共用回收站页：文件页与项目入口打开同一页。
 /// 长按/左滑恢复或永久删除，顶栏可清空。
 struct TweakBoxTrashView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @State private var entries: [TweakBoxTrashEntry] = []
     @State private var menuEntry: TweakBoxTrashEntry?
     @State private var deleteEntry: TweakBoxTrashEntry?

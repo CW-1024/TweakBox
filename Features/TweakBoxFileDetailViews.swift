@@ -15,6 +15,7 @@ struct TweakBoxPreviewTarget: Identifiable {
 /// 自绘阅览页：微透顶栏（关闭/分享）加圆角玻璃内容卡，
 /// 不用系统 QuickLook 全屏外观；全系统同效果。
 struct TweakBoxGlassPreviewView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let url: URL
     let onClose: () -> Void
     @Environment(\.colorScheme) private var scheme
@@ -64,6 +65,7 @@ private struct TweakBoxQuickLookContent: UIViewControllerRepresentable {
 // MARK: - 目标文件夹选择（移动/复制）
 
 struct TweakBoxFolderPickerView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let directory: URL
     /// 移动时禁选的源文件夹（自身与子目录不能作目标）。
     var excluded: [URL] = []
@@ -174,6 +176,7 @@ struct TweakBoxFolderPickerView: View {
 // MARK: - 属性
 
 struct TweakBoxFilePropertiesView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Environment(\.dismiss) private var dismiss
     let item: TweakBoxFileItem
     @State private var folderSize: Int64?

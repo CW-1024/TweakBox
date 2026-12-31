@@ -207,6 +207,15 @@ extension String {
     }
 }
 
+/// 语言切换观察：标题等组件入参是中文键、内部本地化，
+/// 语言变了入参不变，SwiftUI 会跳过重绘残留旧语言；
+/// 挂上这个观察，切换语言时页面与组件随之刷新。
+@propertyWrapper
+struct TweakBoxLanguageWatch: DynamicProperty {
+    @AppStorage("TweakBoxLanguage") private var raw = "zh-Hans"
+    var wrappedValue: String { raw }
+}
+
 // MARK: - 主题常量
 
 /// 全局视觉令牌：深炭黑强调色、暖米灰绿底、大圆角卡片，深浅模式自适应。
@@ -442,6 +451,7 @@ extension View {
 /// 按钮多少忽大忽小；定宽后短名贴合、长名中间截断，
 /// 不挤左右按钮。
 struct TweakBoxGlassBarTitle: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let title: String
     var localized = true
     private var text: String { localized ? title.tweakBoxLocalized : title }
@@ -701,6 +711,7 @@ private struct TweakBoxGlassBackButtonInstaller: UIViewControllerRepresentable {
 /// 液态玻璃搜索栏：放大镜加输入框加清除按钮，玻璃胶囊底，
 /// 替代系统 searchable 的灰底样式，全系统同效果。
 struct TweakBoxGlassSearchBar: View {
+    @TweakBoxLanguageWatch private var languageWatch
     @Binding var text: String
     let prompt: String
     @FocusState private var focused: Bool
@@ -751,6 +762,7 @@ struct TweakBoxGlassSearchBar: View {
 /// 自绘玻璃分段控件：玻璃胶囊托底，选中段灰底（与底栏选中同档）加半粗字，
 /// 未选次级色，替代系统分段控件外观，全 App 同一效果。
 struct TweakBoxGlassSegmentedPicker<Option: Hashable>: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let options: [(Option, String)]
     @Binding var selection: Option
     @Environment(\.colorScheme) private var scheme
@@ -913,6 +925,7 @@ struct TweakBoxSelectionCheck: View {
 /// 用在 List 分组头时清掉系统白底，透出页面玻璃渐变；
 /// 用在滚动视图里时列表修饰不生效。
 struct TweakBoxSectionTitle: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let title: String
     init(_ title: String) { self.title = title }
     var body: some View {
@@ -944,6 +957,7 @@ struct TweakBoxSectionFooter: View {
 
 /// 全 App 统一空状态：图标加标题加可选说明，居中。
 struct TweakBoxEmptyState: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let icon: String
     let title: String
     var detail: String = ""

@@ -809,6 +809,7 @@ extension View {
 // MARK: - 文件页
 
 struct TweakBoxFileManagerView: View {
+    @TweakBoxLanguageWatch private var languageWatch
     let directory: URL
     var onPick: (([URL]) -> Void)?
     /// 所在导航栈的 path：进子文件夹 append 目录 URL，

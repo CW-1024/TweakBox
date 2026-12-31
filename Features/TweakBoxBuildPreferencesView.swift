@@ -4,6 +4,7 @@ import SwiftUI
 
 /// 构建设置：全局配置，对所有项目生效。
 struct TweakBoxBuildPreferencesView: View {
+    @TweakBoxLanguageWatch private var languageWatch
 
     @State private var cxxStandard = "gnu++17"
     @State private var exportDylib = true
