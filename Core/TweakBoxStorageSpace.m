@@ -927,13 +927,9 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         presentConfirmFrom:self
                      title:[NSString stringWithFormat:NSLocalizedString(@"清理约 %@？", nil),
                                                       Bytes(self.selectedBytes)]
-                   message:[[lines componentsJoinedByString:@"
-
-"]
+                   message:[[lines componentsJoinedByString:@"\n\n"]
                                stringByAppendingString:NSLocalizedString(
-                                   @"
-
-这些内容将直接删除，请确认已保存需要的文件。", nil)]
+                                   @"\n\n这些内容将直接删除，请确认已保存需要的文件。", nil)]
               confirmTitle:NSLocalizedString(@"确认清理", nil)
                destructive:YES
              cancelHandler:nil
