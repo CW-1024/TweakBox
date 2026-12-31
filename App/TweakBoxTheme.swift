@@ -472,7 +472,7 @@ public struct TweakBoxChevron: View {
     }
 }
 
-/// 设置类行：图标加标题副标题，设置页与源码页共用。
+/// 设置类行：图标加标题副标题，设置页共用。
 public struct TweakBoxSettingsRow: View {
     let icon: String
     let title: String

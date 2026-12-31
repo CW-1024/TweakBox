@@ -233,11 +233,6 @@ struct TweakBoxSettingsView: View {
                     TweakBoxGlassDivider()
                     row(icon: "shippingbox", title: "SDK",
                         subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
-                    TweakBoxGlassDivider()
-                    NavigationLink { TweakBoxSourceView() } label: {
-                        row(icon: "curlybraces", title: "TweakBox 源码",
-                            subtitle: "释放源码离线编辑、导出与恢复", chevron: true)
-                    }
                 }
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
