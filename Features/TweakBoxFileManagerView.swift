@@ -11,6 +11,9 @@ struct TweakBoxFileItem: Identifiable {
     let isDirectory: Bool
     var size: Int64
     var modified: Date
+    /// 文件夹直属内容个数（文件与子文件夹合计，后台补齐；
+    /// 与进入文件夹后看到的条目数一致，隐藏文件跟随显示开关）。
+    var itemCount: Int?
     /// 是否 Mach-O 镜像（后台读文件头魔数判定，无扩展名主程序也认）。
     var isMachO = false
     /// 大小/日期是否已后台补齐（先显示文件名，详情延迟刷新）。
@@ -646,7 +649,9 @@ struct TweakBoxFileManagerView: View {
         }
         let date = item.modified.formatted(date: .numeric, time: .shortened)
         if item.isBundleDirectory { return "%@ · 应用包".tweakBoxFormat(date) }
-        if item.isDirectory { return "%@ · 文件夹".tweakBoxFormat(date) }
+        if item.isDirectory {
+            return "\(date) · " + "%@ 项".tweakBoxFormat("\(item.itemCount ?? 0)")
+        }
         return "\(date) · \(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))"
     }
 
@@ -714,21 +719,30 @@ struct TweakBoxFileManagerView: View {
                 displayLimit = 200
                 isLoading = false
                 refreshVisible()
-                loadDetails(generation: generation)
+                loadDetails(generation: generation, showHidden: hidden)
             }
         }
     }
 
-    /// 后台补齐大小/日期，完成后一次性刷新（按大小/日期排序时重排）。
-    private func loadDetails(generation: Int) {
-        let urls = items.map(\.url)
+    /// 后台补齐大小/日期与文件夹直属个数，完成后一次性刷新
+    /// （按大小/日期排序时重排）。个数只数直属内容不递归，
+    /// 大文件夹也不拖慢列表；递归总数在属性页看。
+    private func loadDetails(generation: Int, showHidden: Bool) {
+        let entries = items.map { ($0.url, $0.isDirectory) }
         DispatchQueue.global(qos: .utility).async {
-            var details: [String: (Int64, Date)] = [:]
-            for url in urls {
+            var details: [String: (Int64, Date, Int?)] = [:]
+            for (url, isDirectory) in entries {
                 let values = try? url.resourceValues(
                     forKeys: [.fileSizeKey, .contentModificationDateKey])
+                var count: Int?
+                if isDirectory {
+                    let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+                    count = showHidden ? names.count
+                        : names.filter { !$0.hasPrefix(".") }.count
+                }
                 details[url.path] = (Int64(values?.fileSize ?? 0),
-                                     values?.contentModificationDate ?? .distantPast)
+                                     values?.contentModificationDate ?? .distantPast,
+                                     count)
             }
             DispatchQueue.main.async {
                 guard generation == loadGeneration else { return }
@@ -737,6 +751,7 @@ struct TweakBoxFileManagerView: View {
                     var updated = item
                     updated.size = detail.0
                     updated.modified = detail.1
+                    updated.itemCount = detail.2
                     updated.detailsLoaded = true
                     return updated
                 }
@@ -1067,6 +1082,8 @@ struct TweakBoxFolderPickerView: View {
     let directory: URL
     let onSelect: (URL) -> Void
     @State private var folders: [URL] = []
+    /// 各子文件夹直属内容个数（不含隐藏项，与选择器可见口径一致）。
+    @State private var itemCounts: [String: Int] = [:]
 
     init(directory: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0],
          onSelect: @escaping (URL) -> Void) {
@@ -1094,8 +1111,15 @@ struct TweakBoxFolderPickerView: View {
                 } label: {
                     HStack(spacing: TweakBoxTheme.rowSpacing) {
                         TweakBoxGlassFileIcon(path: "", isDirectory: true)
-                        Text(folder.lastPathComponent).font(TweakBoxTheme.titleFont)
-                            .foregroundStyle(TweakBoxTheme.primaryText)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(folder.lastPathComponent).font(TweakBoxTheme.titleFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
+                            if let count = itemCounts[folder.path] {
+                                Text("%@ 项".tweakBoxFormat("\(count)"))
+                                    .font(TweakBoxTheme.secondaryFont)
+                                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                            }
+                        }
                         Spacer()
                         TweakBoxChevron()
                     }
@@ -1119,7 +1143,12 @@ struct TweakBoxFolderPickerView: View {
                     !$0.lastPathComponent.hasPrefix(".")
                         && ((try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false)
                 }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-                DispatchQueue.main.async { folders = loaded }
+                var counts: [String: Int] = [:]
+                for folder in loaded {
+                    let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+                    counts[folder.path] = names.filter { !$0.hasPrefix(".") }.count
+                }
+                DispatchQueue.main.async { folders = loaded; itemCounts = counts }
             }
         }
     }

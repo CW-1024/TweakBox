@@ -273,18 +273,18 @@
         }
       }
     },
-    "%@ · 文件夹": {
+    "%@ · 应用包": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · Folder"
+            "value": "%@ · App bundle"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · 文件夹"
+            "value": "%@ · 应用包"
           }
         }
       }
@@ -349,6 +349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 个类 · %@ 个分类 · %@ 个头文件%@"
+          }
+        }
+      }
+    },
+    "%@ 个项目删除失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to delete %@ projects"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个项目删除失败"
           }
         }
       }
@@ -493,6 +509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 项%@失败"
+          }
+        }
+      }
+    },
+    "%@ 项删除失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to delete %@ items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 项删除失败"
           }
         }
       }
@@ -717,70 +749,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Debian 包缺少有效版本、唯一内容层或控制层"
-          }
-        }
-      }
-    },
-    "TweakBox 占用": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox Storage"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox 占用"
-          }
-        }
-      }
-    },
-    "TweakBox 本机目录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox Local Directory"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox 本机目录"
-          }
-        }
-      }
-    },
-    "TweakBox App、内置 SDK 与随应用提供的资源，可浏览，不可删除。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The TweakBox app, built-in SDK, and resources bundled with the app; browsable, not deletable."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox App、内置 SDK 与随应用提供的资源，可浏览，不可删除。"
-          }
-        }
-      }
-    },
-    "TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox app, SDK bundled with the app, and built-in resources; browsable, not deletable"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除"
           }
         }
       }
@@ -1089,22 +1057,6 @@
         }
       }
     },
-    "TweakBox.json 应为 JSON 对象": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox.json must be a JSON object"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox.json 应为 JSON 对象"
-          }
-        }
-      }
-    },
     "SDK 与兼容系统": {
       "localizations": {
         "en": {
@@ -1249,6 +1201,118 @@
         }
       }
     },
+    "SHA-1 指纹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-1 fingerprint"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-1 指纹"
+          }
+        }
+      }
+    },
+    "TweakBox App、内置 SDK 与随应用提供的资源，可浏览，不可删除。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TweakBox app, built-in SDK, and resources bundled with the app; browsable, not deletable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox App、内置 SDK 与随应用提供的资源，可浏览，不可删除。"
+          }
+        }
+      }
+    },
+    "TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox app, SDK bundled with the app, and built-in resources; browsable, not deletable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除"
+          }
+        }
+      }
+    },
+    "TweakBox 占用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox Storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox 占用"
+          }
+        }
+      }
+    },
+    "TweakBox 本机目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox Local Directory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox 本机目录"
+          }
+        }
+      }
+    },
+    "TweakBox.json 应为 JSON 对象": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox.json must be a JSON object"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TweakBox.json 应为 JSON 对象"
+          }
+        }
+      }
+    },
+    "control 的 Package 只能用小写字母、数字、+、-、. 且不能含下划线，请修正后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Package field in control may only use lowercase letters, digits, +, -, . and no underscores. Fix it and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "control 的 Package 只能用小写字母、数字、+、-、. 且不能含下划线，请修正后重试。"
+          }
+        }
+      }
+    },
     "control 缺少字段：": {
       "localizations": {
         "en": {
@@ -1261,6 +1325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "control 缺少字段："
+          }
+        }
+      }
+    },
+    "cpuArchitecture 值不受支持": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported cpuArchitecture value"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cpuArchitecture 值不受支持"
           }
         }
       }
@@ -1361,6 +1441,22 @@
         }
       }
     },
+    "logosGenerator 值不受支持": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported logosGenerator value"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "logosGenerator 值不受支持"
+          }
+        }
+      }
+    },
     "packageSchemes 包类型无效": {
       "localizations": {
         "en": {
@@ -1405,6 +1501,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "resources 应为 source/destination 对象数组"
+          }
+        }
+      }
+    },
+    "sources 不能为空": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sources must not be empty"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sources 不能为空"
+          }
+        }
+      }
+    },
+    "一次只能导入一个项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one project can be imported at a time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次只能导入一个项目"
           }
         }
       }
@@ -1485,6 +1613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一首"
+          }
+        }
+      }
+    },
+    "不支持 libhooker 生成器：未内置 libhooker/libblackjack.h 头文件与 libblackjack 链接库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The libhooker generator is not supported: libhooker/libblackjack.h and the libblackjack library are not bundled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持 libhooker 生成器：未内置 libhooker/libblackjack.h 头文件与 libblackjack 链接库。"
           }
         }
       }
@@ -1697,6 +1841,22 @@
         }
       }
     },
+    "代码左侧行号栏": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line number gutter"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码左侧行号栏"
+          }
+        }
+      }
+    },
     "任务通知": {
       "localizations": {
         "en": {
@@ -1841,6 +2001,22 @@
         }
       }
     },
+    "保存前备份原文件，保留最近 5 版": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up before saving, keep last 5 versions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存前备份原文件，保留最近 5 版"
+          }
+        }
+      }
+    },
     "保存后需要重新签名才能使用。": {
       "localizations": {
         "en": {
@@ -1853,6 +2029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存后需要重新签名才能使用。"
+          }
+        }
+      }
+    },
+    "保存备份": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup on save"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存备份"
           }
         }
       }
@@ -1885,6 +2077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存失败：%@"
+          }
+        }
+      }
+    },
+    "保存将覆盖外部修改，确定继续？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving will overwrite the external changes. Continue?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存将覆盖外部修改，确定继续？"
           }
         }
       }
@@ -2157,6 +2365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部项目（%@）"
+          }
+        }
+      }
+    },
+    "关键字、字符串、注释着色": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color keywords, strings and comments"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关键字、字符串、注释着色"
           }
         }
       }
@@ -2525,6 +2749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享项目"
+          }
+        }
+      }
+    },
+    "切后台争取继续完成，系统可能挂起长任务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try to finish in the background; the system may suspend long tasks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切后台争取继续完成，系统可能挂起长任务"
           }
         }
       }
@@ -3313,6 +3553,22 @@
         }
       }
     },
+    "包标识只能用小写字母、数字、+、-、. 且不能含下划线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The package identifier may only use lowercase letters, digits, +, -, . and no underscores"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包标识只能用小写字母、数字、+、-、. 且不能含下划线"
+          }
+        }
+      }
+    },
     "包类型无效": {
       "localizations": {
         "en": {
@@ -3373,22 +3629,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "单曲循环"
-          }
-        }
-      }
-    },
-    "导入项目": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import Project"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入项目"
           }
         }
       }
@@ -3533,262 +3773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "压缩包已损坏或使用了尚未支持的压缩方式"
-          }
-        }
-      }
-    },
-    "压缩包有重名文件：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Archive contains duplicate file names: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包有重名文件：%@"
-          }
-        }
-      }
-    },
-    "压缩包条目超过 100000 个": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Archive contains more than 100,000 entries"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包条目超过 100000 个"
-          }
-        }
-      }
-    },
-    "压缩包校验失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Archive verification failed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包校验失败"
-          }
-        }
-      }
-    },
-    "压缩包根目录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Archive Root Folder"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包根目录"
-          }
-        }
-      }
-    },
-    "压缩包识别失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed to recognize archive"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包识别失败"
-          }
-        }
-      }
-    },
-    "压缩包读取失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed to read archive"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包读取失败"
-          }
-        }
-      }
-    },
-    "压缩包读取失败：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed to read archive: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包读取失败：%@"
-          }
-        }
-      }
-    },
-    "压缩包需要密码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Archive requires a password"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包需要密码"
-          }
-        }
-      }
-    },
-    "压缩失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compression failed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩失败"
-          }
-        }
-      }
-    },
-    "压缩完成": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compression complete"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩完成"
-          }
-        }
-      }
-    },
-    "压缩文件没有有效的文件名": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compressed file has no valid file name"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩文件没有有效的文件名"
-          }
-        }
-      }
-    },
-    "发布产物更小，完整副本另存本机。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The release product is smaller; a full copy is saved separately on this device."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发布产物更小，完整副本另存本机。"
-          }
-        }
-      }
-    },
-    "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The code, runtime data, or exception unwinding sections after release stripping do not match the full copy; export and packaging have been stopped."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。"
-          }
-        }
-      }
-    },
-    "发布裁剪失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Release stripping failed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发布裁剪失败"
-          }
-        }
-      }
-    },
-    "发现多个 .plist 文件，无法确定目标过滤文件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Multiple .plist files were found, so the target filter file could not be determined."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发现多个 .plist 文件，无法确定目标过滤文件。"
-          }
-        }
-      }
-    },
-    "取消": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消"
           }
         }
       }
