@@ -333,8 +333,9 @@ final class TweakBoxIncomingCenter: ObservableObject {
     static let shared = TweakBoxIncomingCenter()
     /// 待提示的导入结果，入口取走后清空。
     @Published private(set) var messages: [String] = []
-    /// 近期处理过的源路径与时间：多路重复送达只认第一次。
-    private var handled: [String: Date] = [:]
+    /// 近期处理过的源路径：多路重复送达只认第一次，
+    /// 记录结果供同名重复送达时压掉多余的失败提示。
+    private var handled: [String: (date: Date, name: String, ok: Bool)] = [:]
 
     private init() {}
 
@@ -366,65 +367,87 @@ final class TweakBoxIncomingCenter: ObservableObject {
         let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        // 解析符号链接再比路径：/var 与 /private/var 是同一目录，
-        // 不解析会把 Documents 内的文件误判成外部文件重复拷贝，
-        // 去重键也用解析后路径，三路送达写法不同也能对上。
-        let sourcePath = url.resolvingSymlinksInPath().path
+        // 路径规范化再比对与去重：/var 与 /private/var 是同一目录，
+        // 文件已被另一路移走时符号链接解析不再生效，
+        // 只靠 resolvingSymlinksInPath 会对不上、重复处理并误报失败。
+        let sourcePath = Self.canonicalPath(url)
         let now = Date()
-        handled = handled.filter { now.timeIntervalSince($0.value) < 10 }
+        handled = handled.filter { now.timeIntervalSince($0.value.date) < 10 }
         guard handled[sourcePath] == nil else { return }
-        handled[sourcePath] = now
+        let name = url.lastPathComponent
         guard fm.fileExists(atPath: url.path) else {
-            messages.append("导入“%@”失败：%@".tweakBoxFormat(
-                url.lastPathComponent, "源文件不存在".tweakBoxLocalized))
+            // 同一分享的另一路已成功导入（源已被移走）：
+            // 这是重复送达，不再补一条失败提示。
+            let duplicate = handled.values.contains {
+                $0.ok && $0.name == name
+            }
+            handled[sourcePath] = (now, name, duplicate)
+            if !duplicate {
+                messages.append("导入“%@”失败：%@".tweakBoxFormat(
+                    name, "源文件不存在".tweakBoxLocalized))
+            }
             return
         }
-        let documentsPath = documents.resolvingSymlinksInPath().path
+        let documentsPath = Self.canonicalPath(documents)
         // 已在 Documents 里（原地打开，含子文件夹）不复制一份副本；
         // 系统分享落的 Inbox 副本除外，移到根目录不留双份。
-        let inboxPath = documents.appendingPathComponent("Inbox")
-            .resolvingSymlinksInPath().path
+        let inboxPath = Self.canonicalPath(
+            documents.appendingPathComponent("Inbox"))
         if sourcePath.hasPrefix(documentsPath + "/"),
            !sourcePath.hasPrefix(inboxPath + "/") {
+            handled[sourcePath] = (now, name, true)
             NotificationCenter.default.post(
                 name: .tweakBoxIncomingFile, object: url)
             messages.append("已导入“%@”，在文件 Tab 查看"
-                .tweakBoxFormat(url.lastPathComponent))
+                .tweakBoxFormat(name))
             return
         }
         let destination = TweakBoxUniqueURL.make(
-            in: documents, name: url.lastPathComponent)
+            in: documents, name: name)
         do {
             // 文件、文件夹、包目录同走 copy/move，不按扩展名过滤格式。
             if sourcePath.hasPrefix(inboxPath + "/") {
                 try fm.moveItem(at: url, to: destination)
             } else {
-                // 原地打开的沙盒外文件/文件夹/包：安全作用域内拷贝进来，
-                // 整树拷贝失败时逐项递归拷贝兜底，不只打开 App 没文件。
+                // 原地打开的沙盒外文件/文件夹/包：安全作用域内拷贝进来。
+                // 直拷失败先走文件协调读（等对方写完/物化，
+                // 有沙盒的 App 的 Documents 内文件常需协调），
+                // 再逐项递归拷贝兜底，不只打开 App 没文件。
                 do { try fm.copyItem(at: url, to: destination) }
                 catch {
                     try? fm.removeItem(at: destination)
-                    do { try copyTree(from: url, to: destination) }
+                    do { try coordinatedCopy(from: url, to: destination) }
                     catch {
-                        // 签名工具等 App 沙盒内文件直读可能被拦，
-                        // 再走文件协调读一次（等对方写完/物化）。
                         try? fm.removeItem(at: destination)
-                        try coordinatedCopy(from: url, to: destination)
+                        try copyTree(from: url, to: destination)
                     }
                 }
             }
         } catch {
             try? fm.removeItem(at: destination)
+            handled[sourcePath] = (now, name, false)
             messages.append("导入“%@”失败：%@".tweakBoxFormat(
-                url.lastPathComponent, error.localizedDescription))
+                name, error.localizedDescription))
             return
         }
+        handled[sourcePath] = (now, name, true)
         // 导入落盘统一当前时间，文件页看到的是导入日期。
         TweakBoxStampImportedTree(destination)
         NotificationCenter.default.post(
             name: .tweakBoxIncomingFile, object: destination)
         messages.append("已导入“%@”，在文件 Tab 查看"
             .tweakBoxFormat(destination.lastPathComponent))
+    }
+
+    /// 路径规范化：解析符号链接后把 /var、/tmp 等统一成
+    /// /private 前缀写法，文件不存在时解析不生效也对得上。
+    private static func canonicalPath(_ url: URL) -> String {
+        var path = url.resolvingSymlinksInPath().standardizedFileURL.path
+        for prefix in ["/var/", "/tmp/", "/etc/"]
+        where path.hasPrefix(prefix) {
+            path = "/private" + path
+        }
+        return path
     }
 
     /// 文件协调拷贝：协调读源文件再拷贝，失败抛协调或拷贝错误。

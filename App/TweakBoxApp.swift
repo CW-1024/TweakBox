@@ -105,8 +105,6 @@ struct TweakBoxApp: App {
     @State private var filesPath = NavigationPath()
     @State private var projectsPath = NavigationPath()
     @State private var settingsPath = NavigationPath()
-    @UIApplicationDelegateAdaptor(TweakBoxAppDelegate.self)
-    private var appDelegate
     @StateObject private var overlayState = TweakBoxOverlayState()
     @StateObject private var incomingCenter = TweakBoxIncomingCenter.shared
     @Environment(\.scenePhase) private var scenePhase
@@ -189,7 +187,7 @@ struct TweakBoxApp: App {
             .animation(TweakBoxTheme.glassFade, value: overlayState.hidesTabBar)
             // 左滑展开后点任意空白处（列表、搜索栏、工具栏、底栏）自动还原。
             .tweakBoxCloseSwipeOnTap()
-            // 分享/打开进来的文件统一进接收中心（与 AppDelegate、
+            // 分享/打开进来的文件统一进接收中心（与场景代理、
             // Inbox 扫描三路去重），结果逐条排队提示，不静默。
             .onOpenURL { TweakBoxIncomingCenter.shared.receive($0) }
             .onAppear { drainIncoming() }
@@ -249,25 +247,12 @@ struct TweakBoxApp: App {
 
 // MARK: - 外部文件接收兜底
 
-/// 场景生命周期下原地打开的文件 URL 只送达场景回调，
-/// AppDelegate 的 open url 与 launchOptions 不会被调用
-/// （真机证据：文件共享开时分享静默、关时靠 Inbox 扫描成功）。
-/// AppDelegate 只负责把场景交给 TweakBoxSceneDelegate 接收，
-/// 与 SwiftUI onOpenURL、Inbox 扫描在接收中心按源路径去重。
-final class TweakBoxAppDelegate: NSObject, UIApplicationDelegate {
-    func application(
-        _ application: UIApplication,
-        configurationForConnecting connectingSceneSession: UISceneSession,
-        options: UIScene.ConnectionOptions
-    ) -> UISceneConfiguration {
-        let configuration = UISceneConfiguration(
-            name: connectingSceneSession.configuration.name,
-            sessionRole: connectingSceneSession.role)
-        configuration.delegateClass = TweakBoxSceneDelegate.self
-        return configuration
-    }
-}
-
+/// 场景生命周期下原地打开的文件 URL 只送达场景回调：
+/// SwiftUI onOpenURL 收不到原地打开（有沙盒的 App 分享过来
+/// 静默无提示的根源），AppDelegate 的 open url 也不会被调用。
+/// 场景代理在 Info.plist 的 UIApplicationSceneManifest 里
+/// 注册（configurationForConnecting 在 SwiftUI 下不生效），
+/// 与 onOpenURL、Inbox 扫描在接收中心按源路径去重。
 /// 外部文件接收的场景入口：冷启动 URL 在连接选项里，
 /// 热启动走 openURLContexts，回前台再扫一遍 Inbox。
 final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
