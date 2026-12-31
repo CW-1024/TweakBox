@@ -71,7 +71,6 @@ struct TweakBoxProjectListView: View {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
                 .padding(.vertical, 8)
-                .background(.ultraThinMaterial)
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -103,7 +102,7 @@ struct TweakBoxProjectListView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { showFileImport = false }
+                        Button("取消") { showFileImport = false }.tweakBoxGlassBarTextButton()
                     }
                 }
             }
@@ -339,7 +338,6 @@ struct TweakBoxAllProjectsView: View {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
                 .padding(.vertical, 8)
-                .background(.ultraThinMaterial)
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -348,8 +346,9 @@ struct TweakBoxAllProjectsView: View {
                         selectionMode.toggle()
                         selection.removeAll()
                     }
+                    .tweakBoxGlassBarTextButton()
                     if !selectionMode {
-                        Button("回收站") { path.append(TweakBoxProjectDestination.trash) }
+                        Button("回收站") { path.append(TweakBoxProjectDestination.trash) }.tweakBoxGlassBarTextButton()
                     }
                 }
             }
@@ -357,14 +356,14 @@ struct TweakBoxAllProjectsView: View {
         .safeAreaInset(edge: .bottom) {
             if selectionMode {
                 HStack {
-                    Button("全选") { selection = Set(visible.map(\.id)) }
+                    Button("全选") { selection = Set(visible.map(\.id)) }.tweakBoxGlassBarTextButton()
                         .disabled(visible.isEmpty)
                     Spacer()
                     Text("已选 %@ 项".tweakBoxFormat("\(selection.count)"))
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                     Spacer()
-                    Button("删除（%@）".tweakBoxFormat("\(selection.count)"), role: .destructive) { showDeleteConfirm = true }
+                    Button("删除（%@）".tweakBoxFormat("\(selection.count)"), role: .destructive) { showDeleteConfirm = true }.tweakBoxGlassBarTextButton(destructive: true)
                         .disabled(selection.isEmpty)
                 }
                 .tweakBoxSelectionBar()
@@ -421,14 +420,19 @@ struct TweakBoxTrashView: View {
             } else {
                 ForEach(entries, id: \.project.id) { entry in
                     HStack {
+                        TweakBoxIconBadge("shippingbox")
                         VStack(alignment: .leading, spacing: 4) {
                             Text(entry.originalName).font(TweakBoxTheme.titleFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
                             Text("删除于 %@ · 保留 7 天".tweakBoxFormat(entry.deletedAt.map { TweakBoxProjectRow.savedLabel($0) } ?? "未知时间".tweakBoxLocalized))
                                 .font(TweakBoxTheme.secondaryFont)
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                         }
                         Spacer()
                     }
+                    .tweakBoxGlassRow()
+                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button { restore(entry) } label: { Label("恢复", systemImage: "arrow.counterclockwise") }
                             .tint(TweakBoxTheme.accent)
@@ -494,7 +498,7 @@ struct TweakBoxCreateProjectView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("取消") { dismiss() }
+                Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("创建") {
@@ -506,6 +510,7 @@ struct TweakBoxCreateProjectView: View {
                         errorMessage = error.localizedDescription
                     }
                 }
+                .tweakBoxGlassBarTextButton(prominent: true)
             }
         }
         .tweakBoxMessageDialog(title: "创建失败", message: $errorMessage)
@@ -533,19 +538,14 @@ struct TweakBoxProjectImportView: View {
 
     var body: some View {
         List {
-            Button { showArchivePicker = true } label: {
-                Label("选择压缩包", systemImage: "archivebox")
-            }
-            Button { showSourcePicker = true } label: {
-                Label("选择源码及配置文件", systemImage: "doc.on.doc")
-            }
-            Button { importer.loadDocumentsProject() } label: {
-                Label("从 App 内工程目录载入", systemImage: "folder")
-            }
+            TweakBoxGlassActionRow("选择压缩包", icon: "archivebox") { showArchivePicker = true }
+            TweakBoxGlassActionRow("选择源码及配置文件", icon: "doc.on.doc") { showSourcePicker = true }
+            TweakBoxGlassActionRow("从 App 内工程目录载入", icon: "folder") { importer.loadDocumentsProject() }
         }
         .tweakBoxPageStyle()
         .navigationTitle("导入项目")
         .navigationBarTitleDisplayMode(.inline)
+        .listStyle(.plain)
         .background(TweakBoxImporterHost(importer: importer, open: open).allowsHitTesting(false))
         // 两个导入入口分开挂 modifier，取消后立即切换也能弹对选择器。
         .sheet(isPresented: $showArchivePicker) {
@@ -656,14 +656,12 @@ struct TweakBoxProjectShareView: View {
 
     var body: some View {
         List {
-            Button { makeShare(sourceOnly: true) } label: {
-                Label("分享源码 ZIP", systemImage: "doc.text")
-            }
-            Button { makeShare(sourceOnly: false) } label: {
-                Label("分享完整归档 ZIP", systemImage: "archivebox")
-            }
-            if working { ProgressView("正在压缩…").tint(TweakBoxTheme.accent) }
+            TweakBoxGlassActionRow("分享源码 ZIP", icon: "doc.text") { makeShare(sourceOnly: true) }
+            TweakBoxGlassActionRow("分享完整归档 ZIP", icon: "archivebox") { makeShare(sourceOnly: false) }
+            if working { ProgressView("正在压缩…").tint(TweakBoxTheme.accent)
+                .tweakBoxListRow() }
         }
+        .listStyle(.plain)
         .tweakBoxPageStyle()
         .navigationTitle("分享项目")
         .navigationBarTitleDisplayMode(.inline)

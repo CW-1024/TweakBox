@@ -123,7 +123,7 @@ struct TweakBoxLogView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("完成") { dismiss() }
+                Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showActionsMenu = true } label: {
@@ -215,7 +215,12 @@ struct TweakBoxDiagnosticsView: View {
                                     .foregroundStyle(TweakBoxTheme.secondaryText)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .tweakBoxGlassRow()
                     }
+                    .buttonStyle(.plain)
+                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
                 }
             }
         }
@@ -225,7 +230,7 @@ struct TweakBoxDiagnosticsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("完成") { dismiss() }
+                Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
             }
         }
         .onAppear { diagnostics = TweakBoxBuildLog.diagnostics(for: project) }
@@ -249,7 +254,12 @@ struct TweakBoxBuildResultsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.0.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
                         Text(row.1.tweakBoxLocalized).font(TweakBoxTheme.bodyFont)
+                            .foregroundStyle(TweakBoxTheme.primaryText)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .tweakBoxGlassRow()
+                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
                 }
             }
             Section {
@@ -272,9 +282,12 @@ struct TweakBoxBuildResultsView: View {
                                 TweakBoxChevron()
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .tweakBoxGlassRow()
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                             bottom: 5, trailing: TweakBoxTheme.pageInset))
                     }
                 }
             } header: {
@@ -285,17 +298,17 @@ struct TweakBoxBuildResultsView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .tweakBoxPageStyle()
         .navigationTitle("构建结果")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("完成") { dismiss() }
+                Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { shareItems = TweakBoxShareItems(items: files.map(\.url)) } label: {
-                    Image(systemName: "square.and.arrow.up")
+                    Image(systemName: "square.and.arrow.up").tweakBoxGlassBarButton()
                 }
                 .disabled(files.isEmpty)
             }
@@ -319,7 +332,7 @@ struct TweakBoxBuildResultsView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("完成") { self.preview = nil }
+                        Button("完成") { self.preview = nil }.tweakBoxGlassBarTextButton(prominent: true)
                     }
                 }
             }

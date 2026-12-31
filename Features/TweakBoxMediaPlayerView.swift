@@ -466,7 +466,7 @@ struct TweakBoxMediaPlayerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
                 }
             }
         }

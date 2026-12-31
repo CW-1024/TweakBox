@@ -193,7 +193,6 @@ struct TweakBoxPlistEditorView: View {
                 }
                 .padding(.horizontal, TweakBoxTheme.pageInset)
                 .padding(.vertical, 8)
-                .background(.ultraThinMaterial)
             }
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
@@ -204,10 +203,11 @@ struct TweakBoxPlistEditorView: View {
                     Button("关闭") {
                         if isDirty { confirmClose = true } else { dismiss() }
                     }
+                    .tweakBoxGlassBarTextButton()
                 }
                 if !readOnly {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("保存") { save() }
+                        Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                             .font(TweakBoxTheme.bodyFont.weight(.semibold))
                             .disabled(root == nil || !isDirty)
                     }
@@ -324,7 +324,7 @@ struct TweakBoxPlistRow: View {
                         onChanged()
                     } label: {
                         Label("添加子项", systemImage: "plus.circle.fill")
-                            .foregroundStyle(TweakBoxTheme.accent)
+                            .tweakBoxGlassBarTextButton(prominent: true)
                     }
                     }
                 } label: {
@@ -334,6 +334,8 @@ struct TweakBoxPlistRow: View {
                 rowLabel
             }
         }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
         .tweakBoxLongPress(enabled: !readOnly) { showMenu = true }
         .tweakBoxGlassMenu(isPresented: $showMenu, title: label,
                            subtitle: node.preview, items: menuItems)
@@ -454,9 +456,12 @@ struct TweakBoxPlistNodeEditor: View {
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                             TweakBoxChevron()
                         }
+                        .tweakBoxGlassRow()
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
                 }
                 Section("值") {
                     switch kind {
@@ -492,8 +497,13 @@ struct TweakBoxPlistNodeEditor: View {
                             onDelete()
                             dismiss()
                         } label: {
-                            Label("删除此项", systemImage: "trash")
+                            HStack { TweakBoxIconBadge("trash")
+                                Text("删除此项").foregroundStyle(Color.red)
+                                Spacer() }.tweakBoxGlassRow()
                         }
+                        .buttonStyle(.plain)
+                        .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                             bottom: 5, trailing: TweakBoxTheme.pageInset))
                     }
                 }
             }
@@ -502,10 +512,10 @@ struct TweakBoxPlistNodeEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") { apply() }
+                    Button("保存") { apply() }.tweakBoxGlassBarTextButton(prominent: true)
                         .font(TweakBoxTheme.bodyFont.weight(.semibold))
                 }
             }

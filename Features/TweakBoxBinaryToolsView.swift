@@ -52,15 +52,16 @@ struct TweakBoxHexEditorView: View {
                     Button("关闭") {
                         if edits.isEmpty { dismiss() } else { confirmClose = true }
                     }
+                    .tweakBoxGlassBarTextButton()
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { jumpText = ""; showJump = true } label: {
-                        Image(systemName: "arrow.right.to.line")
+                        Image(systemName: "arrow.right.to.line").tweakBoxGlassBarButton()
                     }
                     Button { searchText = ""; showSearch = true } label: {
-                        Image(systemName: "magnifyingglass")
+                        Image(systemName: "magnifyingglass").tweakBoxGlassBarButton()
                     }
-                    Button("保存") { save() }
+                    Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                         .disabled(edits.isEmpty)
                         .fontWeight(.semibold)
                 }
@@ -141,7 +142,7 @@ struct TweakBoxHexEditorView: View {
     private var bottomBar: some View {
         HStack(spacing: 12) {
             Button { loadWindow(start: max(0, windowStart - pageSize)) } label: {
-                Label("上一页", systemImage: "chevron.left")
+                Label("上一页", systemImage: "chevron.left").tweakBoxGlassBarTextButton()
             }
             .disabled(windowStart <= 0)
             Spacer()
@@ -155,7 +156,7 @@ struct TweakBoxHexEditorView: View {
             }
             Spacer()
             Button { loadWindow(start: windowStart + pageSize) } label: {
-                Label("下一页", systemImage: "chevron.right")
+                Label("下一页", systemImage: "chevron.right").tweakBoxGlassBarTextButton()
             }
             .disabled(windowStart + pageSize >= fileSize)
         }
@@ -163,7 +164,6 @@ struct TweakBoxHexEditorView: View {
         .foregroundStyle(TweakBoxTheme.accent)
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 10)
-        .background(.ultraThinMaterial)
     }
 
     /// 窗口加载：只读当前页字节，大文件不全读。
@@ -512,8 +512,12 @@ struct TweakBoxMachOEditorView: View {
                                                 .font(TweakBoxTheme.footnoteFont)
                                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                                         }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .tweakBoxGlassRow()
                                     }
-                                    .listRowBackground(Color.clear)
+                                    .buttonStyle(.plain)
+                                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
                                 }
                             }
                         }
@@ -531,11 +535,13 @@ struct TweakBoxMachOEditorView: View {
                     Button("关闭") {
                         if edits.isEmpty { dismiss() } else { confirmClose = true }
                     }
+                    .tweakBoxGlassBarTextButton()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("保存") {
                         if anySigned { confirmSave = true } else { save() }
                     }
+                    .tweakBoxGlassBarTextButton(prominent: true)
                     .disabled(edits.isEmpty)
                     .fontWeight(.semibold)
                 }

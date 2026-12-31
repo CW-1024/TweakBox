@@ -173,7 +173,7 @@ struct TweakBoxBuildPreferencesView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { pendingPicker = nil }
+                        Button("取消") { pendingPicker = nil }.tweakBoxGlassBarTextButton()
                     }
                 }
             }
@@ -497,7 +497,7 @@ struct TweakBoxPatternEditor: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("取消") { dismiss() }
+                Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("完成") {
@@ -506,6 +506,7 @@ struct TweakBoxPatternEditor: View {
                     onSave()
                     dismiss()
                 }
+                .tweakBoxGlassBarTextButton(prominent: true)
             }
         }
         .onAppear {

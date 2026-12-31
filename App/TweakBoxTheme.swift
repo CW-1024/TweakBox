@@ -219,6 +219,13 @@ public extension View {
         self.frame(width: 36, height: 36)
             .tweakBoxGlassCard(radius: 18)
     }
+    /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选等全 App 同一样式，
+    /// 不再是裸蓝色文字。确认类用蓝色字，删除类用红色字。
+    func tweakBoxGlassBarTextButton(destructive: Bool = false,
+                                    prominent: Bool = false) -> some View {
+        modifier(TweakBoxGlassBarTextButton(destructive: destructive,
+                                            prominent: prominent))
+    }
     /// 子页统一页面样式：液态玻璃背景加毛玻璃顶栏，
     /// Form/List 隐藏系统滚动底色透出渐变。
     func tweakBoxPageStyle() -> some View {
@@ -261,7 +268,9 @@ public extension View {
     }
     /// 输入框玻璃底：毛玻璃加大圆角细描边，弹窗与表单共用。
     func tweakBoxGlassField() -> some View {
-        self.padding(.horizontal, 14)
+        self.listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background {
                 let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -355,6 +364,8 @@ private struct TweakBoxGlassRow: ViewModifier {
             }
             .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
                                            style: .continuous))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
 
@@ -476,8 +487,57 @@ public struct TweakBoxEmptyState: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 36)
+        .padding(.vertical, 28)
         .padding(.horizontal, TweakBoxTheme.pageInset)
+        .tweakBoxGlassCard(radius: 28)
+        .padding(.horizontal, TweakBoxTheme.pageInset)
+        .padding(.vertical, 12)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+}
+
+/// 顶栏文字按钮实现：玻璃胶囊底加语义字色，禁用时变淡。
+private struct TweakBoxGlassBarTextButton: ViewModifier {
+    let destructive: Bool
+    let prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(destructive ? Color.red
+                             : prominent ? TweakBoxTheme.accent
+                             : TweakBoxTheme.primaryText)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .tweakBoxGlassCard(radius: 18)
+            .opacity(isEnabled ? 1 : 0.4)
+    }
+}
+
+/// 玻璃操作行：导入/分享等列表入口统一玻璃行加单色图标加箭头。
+public struct TweakBoxGlassActionRow: View {
+    let title: String
+    let icon: String
+    let action: () -> Void
+    public init(_ title: String, icon: String, action: @escaping () -> Void) {
+        self.title = title; self.icon = icon; self.action = action
+    }
+    public var body: some View {
+        Button(action: action) {
+            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                TweakBoxIconBadge(icon)
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.bodyFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                Spacer()
+                TweakBoxChevron()
+            }
+            .tweakBoxGlassRow()
+        }
+        .buttonStyle(.plain)
+        .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                             bottom: 5, trailing: TweakBoxTheme.pageInset))
     }
 }
 

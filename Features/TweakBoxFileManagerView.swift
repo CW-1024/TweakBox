@@ -268,7 +268,6 @@ struct TweakBoxFileManagerView: View {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索文件")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
                 .padding(.vertical, 8)
-                .background(.ultraThinMaterial)
         }
         .refreshable { reload() }
         .onAppear { reload() }
@@ -298,11 +297,12 @@ struct TweakBoxFileManagerView: View {
                     performTransfer(transfer, to: destination)
                     self.transfer = nil
                 }
+                .tweakBoxGlassNavigationBar()
                 .navigationTitle(transfer.isMove ? "移动到" : "复制到")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { self.transfer = nil }
+                        Button("取消") { self.transfer = nil }.tweakBoxGlassBarTextButton()
                     }
                 }
             }
@@ -387,18 +387,16 @@ struct TweakBoxFileManagerView: View {
                 Button((selection.count == visibleItems.count && !visibleItems.isEmpty ? "取消全选" : "全选").tweakBoxLocalized) {
                     selection = selection.count == visibleItems.count ? [] : Set(visibleItems.map(\.id))
                 }
+                .tweakBoxGlassBarTextButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("完成") { selecting = false; selection.removeAll() }
+                Button("完成") { selecting = false; selection.removeAll() }.tweakBoxGlassBarTextButton(prominent: true)
             }
         } else {
             ToolbarItem(placement: .topBarLeading) {
                 Button { selecting = true } label: {
                     Text("选择")
-                        .font(TweakBoxTheme.bodyFont.weight(.medium))
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .tweakBoxGlassCard(radius: 18)
+                        .tweakBoxGlassBarTextButton()
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -425,7 +423,7 @@ struct TweakBoxFileManagerView: View {
                         onPick?(selectedItems.map(\.url))
                     }
                 }
-                .font(TweakBoxTheme.bodyFont.weight(.semibold))
+                .tweakBoxGlassBarTextButton(prominent: true)
                 .disabled(selection.isEmpty)
                 Spacer()
             } else {
@@ -1127,6 +1125,7 @@ struct TweakBoxFolderPickerView: View {
                 .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
             }
         }
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
@@ -1186,7 +1185,7 @@ struct TweakBoxFilePropertiesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
                 }
             }
             .onAppear { computeFolderSize() }

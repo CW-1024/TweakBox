@@ -84,10 +84,10 @@ struct TweakBoxProjectSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("取消") { dismiss() }
+                Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("保存") { save() }
+                Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                     .disabled(!canSave)
             }
         }

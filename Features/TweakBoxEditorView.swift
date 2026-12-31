@@ -83,7 +83,6 @@ struct TweakBoxEditorView: View {
                     .padding(.horizontal, TweakBoxTheme.pageInset)
                 }
                 .frame(height: 40)
-                .background(.ultraThinMaterial)
             }
             if let current = currentFile {
                 TweakBoxCodeTextView(text: $text, onChange: {
@@ -243,7 +242,11 @@ struct TweakBoxEditorView: View {
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                         }
                         Spacer()
+                        TweakBoxChevron()
                     }
+                    .tweakBoxGlassRow()
+                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
                     .contentShape(Rectangle())
                     .onTapGesture {
                         guard menuFile == nil,
@@ -909,9 +912,9 @@ struct TweakBoxFindReplaceView: View {
                     .autocorrectionDisabled()
             }
             Section {
-                Button("查找下一个") { findNext() }
-                Button("替换并查找下一个") { replaceAndFindNext() }
-                Button("全部替换") { replaceAll() }
+                TweakBoxGlassActionRow("查找下一个", icon: "magnifyingglass") { findNext() }
+                TweakBoxGlassActionRow("替换并查找下一个", icon: "arrow.2.squarepath") { replaceAndFindNext() }
+                TweakBoxGlassActionRow("全部替换", icon: "arrow.triangle.2.circlepath") { replaceAll() }
             }
             if let message {
                 Section { Text(message.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText) }
@@ -922,7 +925,7 @@ struct TweakBoxFindReplaceView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("完成") { dismiss() }
+                Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
             }
         }
     }
@@ -988,13 +991,22 @@ private struct TweakBoxProjectBuildSheet: View {
                         cancelling = true
                         compiler.cancel()
                     }
+                    .tweakBoxGlassBarTextButton(destructive: true)
                     .disabled(cancelling)
                 }
             }
             if hasOutput {
                 Section {
-                    NavigationLink("构建日志") { TweakBoxLogView(project: project) }
-                    NavigationLink("查看构建结果") { TweakBoxBuildResultsView(project: project) }
+                    NavigationLink { TweakBoxLogView(project: project) } label: {
+                        HStack { TweakBoxIconBadge("scroll")
+                            Text("构建日志").foregroundStyle(TweakBoxTheme.primaryText)
+                            Spacer(); TweakBoxChevron() }.tweakBoxGlassRow()
+                    }.tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    NavigationLink { TweakBoxBuildResultsView(project: project) } label: {
+                        HStack { TweakBoxIconBadge("shippingbox")
+                            Text("查看构建结果").foregroundStyle(TweakBoxTheme.primaryText)
+                            Spacer(); TweakBoxChevron() }.tweakBoxGlassRow()
+                    }.tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
                 }
             }
         }
@@ -1004,7 +1016,7 @@ private struct TweakBoxProjectBuildSheet: View {
         .toolbar {
             if !building {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("完成") { dismiss() }
+                    Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
                 }
             }
         }
@@ -1104,7 +1116,6 @@ struct TweakBoxTextFileEditorView: View {
                 }
                 .padding(.horizontal, TweakBoxTheme.pageInset)
                 .padding(.vertical, 8)
-                .background(.ultraThinMaterial)
             }
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
@@ -1115,6 +1126,7 @@ struct TweakBoxTextFileEditorView: View {
                     Button("关闭") {
                         if isDirty { showDiscardConfirm = true } else { dismiss() }
                     }
+                    .tweakBoxGlassBarTextButton()
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showFindReplace = true } label: {
@@ -1122,7 +1134,7 @@ struct TweakBoxTextFileEditorView: View {
                     }
                     .accessibilityLabel("查找与替换")
                     .disabled(!loaded)
-                    Button("保存") { save() }
+                    Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                         .font(TweakBoxTheme.bodyFont.weight(.semibold))
                         .disabled(!loaded || !isDirty)
                 }
