@@ -1002,6 +1002,35 @@ extension View {
 /// 只在绘制层画，不改文本本身。大文件跳过，与语法高亮同一上限。
 private final class TweakBoxCodeLayoutManager: NSLayoutManager {
     var codeFont = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+    /// 空白符标记的字体、属性与宽度按字号缓存：绘制只发生在
+    /// 可见区，但每个空格都量一次文本宽度会拖慢滚动帧率。
+    private var cachedFontSize: CGFloat = 0
+    private var cachedFont = UIFont.monospacedSystemFont(
+        ofSize: 14, weight: .regular)
+    private var cachedAttributes: [NSAttributedString.Key: Any] = [:]
+    private var cachedAdvance: CGFloat = 0
+    private var cachedMarkWidths: [String: CGFloat] = [:]
+
+    private func markStyle() -> (font: UIFont,
+                                  attributes: [NSAttributedString.Key: Any]) {
+        if cachedFontSize != codeFont.pointSize {
+            cachedFontSize = codeFont.pointSize
+            cachedFont = UIFont.monospacedSystemFont(
+                ofSize: codeFont.pointSize, weight: .regular)
+            cachedAttributes = [
+                .font: cachedFont,
+                .foregroundColor: TweakBoxCodePalette.invisible,
+            ]
+            cachedAdvance = (" " as NSString)
+                .size(withAttributes: cachedAttributes).width
+            cachedMarkWidths = Dictionary(
+                uniqueKeysWithValues: ["·", "→", "↵"].map {
+                    ($0, ($0 as NSString)
+                        .size(withAttributes: cachedAttributes).width)
+                })
+        }
+        return (cachedFont, cachedAttributes)
+    }
 
     override func drawBackground(forGlyphRange glyphsToShow: NSRange,
                                  at origin: CGPoint) {
@@ -1011,14 +1040,14 @@ private final class TweakBoxCodeLayoutManager: NSLayoutManager {
                                    actualGlyphRange: nil)
         guard chars.length > 0 else { return }
         let ns = storage.string as NSString
-        let font = UIFont.monospacedSystemFont(
-            ofSize: codeFont.pointSize, weight: .regular)
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font, .foregroundColor: TweakBoxCodePalette.invisible,
-        ]
-        for index in chars.location..<NSMaxRange(chars) {
+        let (font, attributes) = markStyle()
+        // 可见区字符一次批量取出，不逐字跨桥查询。
+        var buffer = [unichar](repeating: 0, count: chars.length)
+        ns.getCharacters(&buffer, range: chars)
+        for (offsetInRange, character) in buffer.enumerated() {
+            let index = chars.location + offsetInRange
             let mark: String
-            switch ns.character(at: index) {
+            switch character {
             case 32: mark = "·"
             case 9: mark = "→"
             case 10: mark = "↵"
@@ -1030,7 +1059,7 @@ private final class TweakBoxCodeLayoutManager: NSLayoutManager {
             let fragment = lineFragmentRect(forGlyphAt: glyph,
                                             effectiveRange: nil)
             let location = location(forGlyphAt: glyph)
-            let size = (mark as NSString).size(withAttributes: attributes)
+            let markWidth = cachedMarkWidths[mark] ?? 0
             var x = origin.x + fragment.minX + location.x
             if mark == "↵" {
                 // 换行符画在上一字形之后的行尾，不落到下一行行首。
@@ -1047,12 +1076,16 @@ private final class TweakBoxCodeLayoutManager: NSLayoutManager {
                             in: container).maxX + 2
                     }
                 }
+            } else if mark == "·" {
+                // 空格是等宽字形，宽度已知，不逐个查包围盒；
+                // Tab 宽度随制表位变化，才需要查实际包围盒。
+                x += max(0, (cachedAdvance - markWidth) / 2)
             } else if let container = textContainer(
                 forGlyphAt: glyph, effectiveRange: nil) {
                 let width = boundingRect(
                     forGlyphRange: NSRange(location: glyph, length: 1),
                     in: container).width
-                x += max(0, (width - size.width) / 2)
+                x += max(0, (width - markWidth) / 2)
             }
             let y = origin.y + fragment.minY + location.y - font.ascender
             (mark as NSString).draw(at: CGPoint(x: x, y: y),
@@ -1178,11 +1211,11 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    func makeUIView(context: Context) -> UIScrollView {
-        let scroll = UIScrollView()
-        scroll.showsVerticalScrollIndicator = false
-        scroll.showsHorizontalScrollIndicator = false
-        scroll.backgroundColor = TweakBoxCodePalette.background
+    func makeUIView(context: Context) -> UIView {
+        // 代码视图自身滚动、行号栏同步偏移：TextKit 只布局绘制
+        // 可见区，长文件滚动不背整篇高度的图层。
+        let containerView = UIView()
+        containerView.backgroundColor = TweakBoxCodePalette.background
         let gutter = UITextView()
         gutter.backgroundColor = TweakBoxCodePalette.gutterBackground
         gutter.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
@@ -1190,7 +1223,9 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         gutter.textAlignment = .right
         gutter.isEditable = false
         gutter.isSelectable = false
-        gutter.isScrollEnabled = false
+        gutter.isUserInteractionEnabled = false
+        gutter.showsVerticalScrollIndicator = false
+        gutter.showsHorizontalScrollIndicator = false
         // 与正文相同的顶部内边距，行号和代码行对齐。
         gutter.textContainerInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 10)
         gutter.textContainer.lineFragmentPadding = 0
@@ -1214,8 +1249,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         textView.autocorrectionType = .no
         textView.smartQuotesType = .no
         textView.smartDashesType = .no
-        // 外层 UIScrollView 负责滚动；文本视图按内容撑高，行号栏随之增长。
-        textView.isScrollEnabled = false
+        textView.showsVerticalScrollIndicator = false
+        textView.showsHorizontalScrollIndicator = false
         textView.backgroundColor = TweakBoxCodePalette.background
         textView.textColor = TweakBoxCodePalette.foreground
         textView.tintColor = TweakBoxCodePalette.cursor
@@ -1234,15 +1269,12 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         stack.spacing = 0
         stack.alignment = .fill
         stack.translatesAutoresizingMaskIntoConstraints = false
-        scroll.addSubview(stack)
+        containerView.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: scroll.topAnchor),
-            stack.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
-            stack.bottomAnchor.constraint(equalTo: scroll.bottomAnchor),
-            stack.widthAnchor.constraint(equalTo: scroll.widthAnchor),
-            // 内容短时也撑满可视高度，行号栏底色不半截。
-            stack.heightAnchor.constraint(greaterThanOrEqualTo: scroll.heightAnchor),
+            stack.topAnchor.constraint(equalTo: containerView.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
         ])
         let gutterWidth = gutter.widthAnchor.constraint(equalToConstant: 52)
         gutterWidth.isActive = true
@@ -1251,11 +1283,16 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         context.coordinator.gutterSeparator = separator
         context.coordinator.layoutManager = layout
         context.coordinator.textView = textView
-        context.coordinator.scrollView = scroll
-        return scroll
+        return containerView
     }
 
-    func updateUIView(_ scroll: UIScrollView, context: Context) {
+    /// 代码区占满父级给的空间，不按内容高度撑高。
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIView,
+                      context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
+    }
+
+    func updateUIView(_ containerView: UIView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
         if let textView = coordinator.textView {
@@ -1269,19 +1306,61 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                     .foregroundColor: TweakBoxCodePalette.foreground,
                     .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
                 ]
+                // 字号变化才需要整篇换字体/段落（低频操作）。
+                let storage = textView.textStorage
+                if storage.length > 0 {
+                    storage.addAttributes([
+                        .font: font,
+                        .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+                    ], range: NSRange(location: 0, length: storage.length))
+                }
                 coordinator.updateGutter(force: true)
                 coordinator.scheduleHighlight()
             }
             if textView.text != text {
-                textView.text = text
-                coordinator.updateGutter()
+                // 外部换文本（切文件/替换全部/切编码）：带基础
+                // 属性一次落盘，高亮只改颜色、不再整篇重排版；
+                // 当前行与括号状态随旧文本一并清掉。
+                textView.attributedText = NSAttributedString(
+                    string: text,
+                    attributes: [
+                        .font: UIFont.monospacedSystemFont(
+                            ofSize: fontSize, weight: .regular),
+                        .foregroundColor: TweakBoxCodePalette.foreground,
+                        .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+                    ])
+                coordinator.resetForNewText()
+                coordinator.updateGutter(force: true)
                 coordinator.scheduleHighlight()
             }
             textView.isEditable = isEditable
             coordinator.gutter?.isHidden = !showLineNumbers
             coordinator.gutterSeparator?.isHidden = !showLineNumbers
-            coordinator.gutterWidth?.constant = showLineNumbers
+            let gutterTargetWidth: CGFloat = showLineNumbers
                 ? (diagnosticLines.isEmpty ? 52 : 64) : 0
+            if coordinator.gutterWidth?.constant != gutterTargetWidth {
+                coordinator.gutterWidth?.constant = gutterTargetWidth
+                // 代码区宽度随之变化，布局落定后按新宽度重算占位。
+                DispatchQueue.main.async { [weak coordinator] in
+                    coordinator?.updateGutter(force: true)
+                }
+            }
+            if coordinator.lastShowLineNumbers != showLineNumbers {
+                coordinator.lastShowLineNumbers = showLineNumbers
+                if showLineNumbers { coordinator.updateGutter(force: true) }
+            }
+            // 宽度变化（旋转/分屏）后换行位置变了，行号占位
+            // 要按新宽度重算；等布局落定再算。
+            let width = containerView.bounds.width
+            if width > 0, abs(width - coordinator.lastContainerWidth) > 1 {
+                let firstLayout = coordinator.lastContainerWidth == 0
+                coordinator.lastContainerWidth = width
+                if !firstLayout {
+                    DispatchQueue.main.async { [weak coordinator] in
+                        coordinator?.updateGutter(force: true)
+                    }
+                }
+            }
             coordinator.refreshAccessory()
             if coordinator.lastFindQuery != findQuery
                 || coordinator.lastFindCurrent != findCurrent {
@@ -1297,7 +1376,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         }
     }
 
-    static func dismantleUIView(_ uiView: UIScrollView, coordinator: Coordinator) {
+    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
         coordinator.dismissSymbolPopup()
     }
 
@@ -1311,14 +1390,98 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         private weak var redoButton: UIButton?
         private var currentLine = 1
         private var currentLineRange: NSRange?
-        weak var scrollView: UIScrollView?
         var gutterWidth: NSLayoutConstraint?
         private var lastLineCount = -1
         var lastFindQuery = ""
         var lastFindCurrent: NSRange?
         var lastDiagnosticLines: [Int: String] = [:]
+        var lastShowLineNumbers = true
+        var lastContainerWidth: CGFloat = 0
         private var highlightWork: DispatchWorkItem?
         private var bracketRanges: [NSRange] = []
+        /// 语法高亮正则只编译一次，顺序与 applyHighlight 的
+        /// 配色顺序一一对应（后者覆盖前者）。
+        private static let highlightRegexes: [NSRegularExpression] = [
+            "\\b\\d[\\w.]*\\b",
+            "\\b[A-Z][A-Za-z0-9_]*\\b",
+            "\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()",
+            "\\b(import|struct|class|enum|extension|func|var|let|return|if|else|for|while|switch|case|guard|self|nil|true|false|void|int|BOOL|id|static|const|@interface|@implementation|@end|@property|@synthesize|@autoreleasepool)\\b",
+            "%(hook|end|orig|new|ctor|group|init|log|c)\\b",
+            "(?m)^\\s*#\\w+",
+            "(?m)^\\s*#(?:import|include)\\s*<[^>\\n]+>",
+            "\"(?:\\\\.|[^\"\\\\])*\"",
+            "//[^\n]*",
+            "/\\*[\\s\\S]*?\\*/",
+        ].compactMap { try? NSRegularExpression(pattern: $0) }
+        /// 行首偏移索引：文本变化时重建一次，光标行号二分查找，
+        /// 不再每次选区变化从头数换行。附带最长行与宽字符标记，
+        /// 行号栏判断是否需要全量换行片段计算。
+        private var lineStarts: [Int] = [0]
+        private var indexedLength = -1
+        private var maxLineLength = 0
+        private var hasWideOrTab = false
+        /// 行号栏里每行数字的范围：当前行变亮只改两行属性，
+        /// 不整栏重建。
+        private var gutterNumberRanges: [Int: NSRange] = [:]
+
+        /// 外部换文本后清旧文本相关的行/括号/索引状态。
+        func resetForNewText() {
+            currentLine = 1
+            currentLineRange = nil
+            bracketRanges = []
+            lastLineCount = -1
+            indexedLength = -1
+        }
+
+        /// 重建行首索引（文本变化时调用，选区变化不重建）。
+        private func rebuildLineIndexIfNeeded() {
+            guard let textView else { return }
+            let ns = textView.text as NSString
+            guard indexedLength != ns.length else { return }
+            indexedLength = ns.length
+            lineStarts = [0]
+            var searchFrom = 0
+            while searchFrom < ns.length {
+                let found = ns.range(
+                    of: "\n",
+                    range: NSRange(location: searchFrom,
+                                   length: ns.length - searchFrom))
+                guard found.location != NSNotFound else { break }
+                lineStarts.append(found.location + 1)
+                searchFrom = found.location + 1
+            }
+            maxLineLength = 0
+            for index in lineStarts.indices {
+                let end = index + 1 < lineStarts.count
+                    ? lineStarts[index + 1] - 1 : ns.length
+                maxLineLength = max(maxLineLength, end - lineStarts[index])
+            }
+            // Tab 展开宽度与宽字符都会让等宽估算失效，标记后
+            // 行号栏走全量片段计算，保证续行占位准确。
+            let wide = CharacterSet(charactersIn: "\t")
+                .union(CharacterSet(
+                    range: UnicodeScalar(128)!...UnicodeScalar(0xFFFF)!))
+            hasWideOrTab = ns.rangeOfCharacter(from: wide).location
+                != NSNotFound
+        }
+
+        /// 偏移所在行号（1 起），二分查找行首索引。
+        private func lineNumber(forOffset offset: Int) -> Int {
+            rebuildLineIndexIfNeeded()
+            var low = 0
+            var high = lineStarts.count - 1
+            while low < high {
+                let mid = (low + high + 1) / 2
+                if lineStarts[mid] <= offset { low = mid } else { high = mid - 1 }
+            }
+            return low + 1
+        }
+
+        /// 代码滚动时行号栏同步偏移，两栏始终对齐。
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            guard scrollView === textView else { return }
+            gutter?.contentOffset.y = scrollView.contentOffset.y
+        }
 
         /// 符号条长按浮层：Tab 长按出方向键移光标，其余符号键长按出
         /// 相关常用符号；浮层胶囊走 GitHub 色板随深浅模式切换。
@@ -1729,13 +1892,11 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 return
             }
             textView.selectedRange = NSRange(location: target, length: 0)
-            if let scrollView,
-               let position = textView.position(
+            if let position = textView.position(
                    from: textView.beginningOfDocument, offset: target) {
-                let caret = textView.convert(
-                    textView.caretRect(for: position), to: scrollView)
-                let visible = CGRect(origin: scrollView.contentOffset,
-                                     size: scrollView.bounds.size)
+                let caret = textView.caretRect(for: position)
+                let visible = CGRect(origin: textView.contentOffset,
+                                     size: textView.bounds.size)
                 if caret.minY < visible.minY + 40
                     || caret.maxY > visible.maxY - 40 {
                     scrollTo(range: NSRange(location: target, length: 0))
@@ -1772,6 +1933,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
 
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
+            indexedLength = -1
             updateGutter()
             scheduleHighlight()
             refreshAccessory()
@@ -1797,14 +1959,33 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                                      range: range)
                 currentLineRange = range
             }
-            var line = 1
-            for byte in ns.substring(to: cursor).utf8 where byte == 10 {
-                line += 1
-            }
+            let line = lineNumber(forOffset: cursor)
             if line != currentLine {
+                let previous = currentLine
                 currentLine = line
-                updateGutter(force: true)
+                updateGutterCurrentLine(from: previous, to: line)
             }
+        }
+
+        /// 当前行行号变亮/还原：只改行号栏里新旧两行数字的
+        /// 属性，不整栏重建、不全量布局。
+        private func updateGutterCurrentLine(from previous: Int, to line: Int) {
+            guard parent.showLineNumbers, let gutter else { return }
+            let storage = gutter.textStorage
+            func restyle(_ number: Int, current: Bool) {
+                guard let range = gutterNumberRanges[number],
+                      NSMaxRange(range) <= storage.length else { return }
+                storage.addAttributes([
+                    .font: UIFont.monospacedSystemFont(
+                        ofSize: parent.fontSize,
+                        weight: current ? .semibold : .regular),
+                    .foregroundColor: current
+                        ? TweakBoxCodePalette.foreground
+                        : TweakBoxCodePalette.lineNumber,
+                ], range: range)
+            }
+            restyle(previous, current: false)
+            restyle(line, current: true)
         }
 
         /// 自动缩进：回车沿用当前行缩进，行尾是 { 时再加一级。
@@ -1842,22 +2023,42 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 let step = opening.contains(ch) ? 1 : -1
                 var depth = 0
                 var i = at
+                // 分块批量取字符扫描：不配对的括号要扫到文件
+                // 另一端，逐字跨桥查询在长文件里会卡选区变化。
                 while i >= 0 && i < ns.length {
-                    let c = ns.character(at: i)
-                    if c == ch { depth += 1 }
-                    if c == mate {
-                        depth -= 1
-                        if depth == 0 {
-                            let color = TweakBoxCodePalette.cursor
-                                .withAlphaComponent(0.30)
-                            for r in [NSRange(location: at, length: 1), NSRange(location: i, length: 1)] {
-                                storage.addAttribute(.backgroundColor, value: color, range: r)
-                                bracketRanges.append(r)
+                    let chunkStart = step > 0 ? i : max(0, i - 8191)
+                    let chunkLength = step > 0
+                        ? min(8192, ns.length - i)
+                        : i - chunkStart + 1
+                    var buffer = [unichar](
+                        repeating: 0, count: chunkLength)
+                    ns.getCharacters(
+                        &buffer,
+                        range: NSRange(location: chunkStart,
+                                       length: chunkLength))
+                    var j = i
+                    while j >= chunkStart
+                            && j < chunkStart + chunkLength {
+                        let c = buffer[j - chunkStart]
+                        if c == ch { depth += 1 }
+                        if c == mate {
+                            depth -= 1
+                            if depth == 0 {
+                                let color = TweakBoxCodePalette.cursor
+                                    .withAlphaComponent(0.30)
+                                for r in [NSRange(location: at, length: 1),
+                                          NSRange(location: j, length: 1)] {
+                                    storage.addAttribute(
+                                        .backgroundColor, value: color,
+                                        range: r)
+                                    bracketRanges.append(r)
+                                }
+                                return
                             }
-                            return
                         }
+                        j += step
                     }
-                    i += step
+                    i = j
                 }
                 return
             }
@@ -1884,36 +2085,51 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             let font = UIFont.monospacedSystemFont(ofSize: parent.fontSize, weight: .regular)
             let storage = textView.textStorage
             let full = NSRange(location: 0, length: storage.length)
-            // 只改属性不替换整篇 attributedText：光标、选区、
-            // 撤销栈与括号底色都不受影响。
+            // 只改颜色属性不替换整篇 attributedText：光标、选区、
+            // 撤销栈不受影响，排版也不因每次高亮整篇失效。
+            // 字体/段落只在确有异样（粘贴富文本带入）时才整篇
+            // 归一，平时跳过，避免长文件每次停顿都全量重排。
+            var needsBaseStyle = false
+            if storage.length > 0 {
+                storage.enumerateAttribute(.font, in: full) { value, _, stop in
+                    let existing = value as? UIFont
+                    if existing?.pointSize != font.pointSize
+                        || existing?.fontName != font.fontName {
+                        needsBaseStyle = true
+                        stop.pointee = true
+                    }
+                }
+            }
             storage.beginEditing()
-            storage.addAttributes([
-                .font: font,
-                .foregroundColor: TweakBoxCodePalette.foreground,
-                .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
-            ], range: full)
+            if needsBaseStyle {
+                storage.addAttributes([
+                    .font: font,
+                    .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+                ], range: full)
+            }
+            storage.addAttribute(
+                .foregroundColor, value: TweakBoxCodePalette.foreground,
+                range: full)
             storage.removeAttribute(.backgroundColor, range: full)
             bracketRanges = []
             currentLineRange = nil
-            func paint(_ pattern: String, _ color: UIColor) {
-                guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
-                for match in regex.matches(in: text, range: full) {
-                    storage.addAttribute(.foregroundColor, value: color, range: match.range)
-                }
-            }
             // GitHub 配色，顺序：数字、类型、函数、关键字、Logos 指令、
             // 预处理、字符串、注释（后者覆盖前者）。
             if parent.highlight {
-            paint("\\b\\d[\\w.]*\\b", TweakBoxCodePalette.number)
-            paint("\\b[A-Z][A-Za-z0-9_]*\\b", TweakBoxCodePalette.type)
-            paint("\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()", TweakBoxCodePalette.function)
-            paint("\\b(import|struct|class|enum|extension|func|var|let|return|if|else|for|while|switch|case|guard|self|nil|true|false|void|int|BOOL|id|static|const|@interface|@implementation|@end|@property|@synthesize|@autoreleasepool)\\b", TweakBoxCodePalette.keyword)
-            paint("%(hook|end|orig|new|ctor|group|init|log|c)\\b", TweakBoxCodePalette.keyword)
-            paint("(?m)^\\s*#\\w+", TweakBoxCodePalette.keyword)
-            paint("(?m)^\\s*#(?:import|include)\\s*<[^>\\n]+>", TweakBoxCodePalette.string)
-            paint("\"(?:\\\\.|[^\"\\\\])*\"", TweakBoxCodePalette.string)
-            paint("//[^\n]*", TweakBoxCodePalette.comment)
-            paint("/\\*[\\s\\S]*?\\*/", TweakBoxCodePalette.comment)
+                let colors = [
+                    TweakBoxCodePalette.number, TweakBoxCodePalette.type,
+                    TweakBoxCodePalette.function, TweakBoxCodePalette.keyword,
+                    TweakBoxCodePalette.keyword, TweakBoxCodePalette.keyword,
+                    TweakBoxCodePalette.string, TweakBoxCodePalette.string,
+                    TweakBoxCodePalette.comment, TweakBoxCodePalette.comment,
+                ]
+                for (regex, color) in zip(Self.highlightRegexes, colors) {
+                    for match in regex.matches(in: text, range: full) {
+                        storage.addAttribute(
+                            .foregroundColor, value: color,
+                            range: match.range)
+                    }
+                }
             }
             // 当前行底色先铺，查找匹配再盖在其上。
             refreshCurrentLine()
@@ -1936,101 +2152,125 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 }
             }
             storage.endEditing()
-            updateGutter(force: true)
+            // 高亮不改变行数与换行，行号栏不用跟着重建。
         }
 
         /// 增量行号：行数没变不重建，大文件按键不卡。
         /// 诊断行在行号旁打点（错误红、警告橙），与原版 gutter 一致。
         func updateGutter(force: Bool = false) {
             guard let textView else { return }
-            var lines = 1
-            for byte in textView.text.utf8 where byte == 10 { lines += 1 }
+            rebuildLineIndexIfNeeded()
+            let lines = lineStarts.count
             guard force || lines != lastLineCount else { return }
             lastLineCount = lines
+            // 行号关着时不构建，重新打开时由 updateUIView 强制重建。
+            guard parent.showLineNumbers else { return }
             let font = UIFont.monospacedSystemFont(
                 ofSize: parent.fontSize, weight: .regular)
             // 自动换行续行在行号栏留空行占位，行号与代码行始终对齐。
+            // 纯 ASCII 且最长行放得下时不可能换行，跳过全量布局与
+            // 片段枚举；有宽字符/Tab 或长行才走全量计算。
             var fragmentsPerLine: [Int: Int] = [:]
             if let layoutManager, let container = layoutManager.textContainers.first,
                container.size.width > 0, textView.textStorage.length > 0,
                textView.text.utf8.count <= 256 * 1024 {
-                layoutManager.ensureLayout(for: container)
-                let ns = textView.text as NSString
-                var newlinePositions: [Int] = []
-                for index in 0..<ns.length where ns.character(at: index) == 10 {
-                    newlinePositions.append(index)
-                }
-                var line = 1
-                var nextNewline = 0
-                layoutManager.enumerateLineFragments(
-                    forGlyphRange: NSRange(
-                        location: 0,
-                        length: layoutManager.numberOfGlyphs)) {
-                        _, _, _, glyphRange, _ in
-                    // 末尾空行片段可能没有字形，按最后一行计。
-                    guard glyphRange.location < layoutManager.numberOfGlyphs else {
-                        fragmentsPerLine[lines, default: 0] += 1
-                        return
-                    }
-                    let charIndex = layoutManager.characterRange(
+                let advance = (" " as NSString).size(
+                    withAttributes: [.font: font]).width
+                let capacity = advance > 0
+                    ? Int(container.size.width / advance) : 0
+                if hasWideOrTab || maxLineLength > capacity {
+                    layoutManager.ensureLayout(for: container)
+                    var line = 1
+                    var nextLineStart = 1
+                    layoutManager.enumerateLineFragments(
                         forGlyphRange: NSRange(
-                            location: glyphRange.location, length: 1),
-                        actualGlyphRange: nil).location
-                    while nextNewline < newlinePositions.count,
-                          newlinePositions[nextNewline] < charIndex {
-                        line += 1
-                        nextNewline += 1
+                            location: 0,
+                            length: layoutManager.numberOfGlyphs)) {
+                            _, _, _, glyphRange, _ in
+                        // 末尾空行片段可能没有字形，按最后一行计。
+                        guard glyphRange.location
+                                < layoutManager.numberOfGlyphs else {
+                            fragmentsPerLine[lines, default: 0] += 1
+                            return
+                        }
+                        let charIndex = layoutManager.characterRange(
+                            forGlyphRange: NSRange(
+                                location: glyphRange.location, length: 1),
+                            actualGlyphRange: nil).location
+                        while nextLineStart < lineStarts.count,
+                              lineStarts[nextLineStart] <= charIndex {
+                            line += 1
+                            nextLineStart += 1
+                        }
+                        fragmentsPerLine[line, default: 0] += 1
                     }
-                    fragmentsPerLine[line, default: 0] += 1
                 }
             }
-            let result = NSMutableAttributedString()
+            // 整串一次成型、基础属性一次铺满，再点当前行与诊断点，
+            // 不逐行拼带属性的片段（行数多时差距明显）。
+            var segments: [String] = []
+            segments.reserveCapacity(lines)
+            var numberRanges: [Int: NSRange] = [:]
+            var dotRanges: [(NSRange, String)] = []
+            var offset = 0
             for line in 1...lines {
-                if line > 1 { result.append(NSAttributedString(string: "\n")) }
+                var segment = ""
                 if let severity = parent.diagnosticLines[line] {
-                    result.append(NSAttributedString(
-                        string: "●",
-                        attributes: [.font: font,
-                                     .foregroundColor: severity == "error"
-                                        ? UIColor.systemRed : UIColor.systemOrange]))
+                    dotRanges.append(
+                        (NSRange(location: offset, length: 1), severity))
+                    segment += "●"
                 }
-                // 当前行行号变亮加粗，其余 GitHub 灰；段落行高与代码一致对齐。
-                let isCurrent = line == currentLine
-                result.append(NSAttributedString(
-                    string: String(line),
-                    attributes: [
-                        .font: UIFont.monospacedSystemFont(
-                            ofSize: parent.fontSize,
-                            weight: isCurrent ? .semibold : .regular),
-                        .foregroundColor: isCurrent
-                            ? TweakBoxCodePalette.foreground
-                            : TweakBoxCodePalette.lineNumber,
-                        .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
-                    ]))
-                for _ in 1..<max(1, fragmentsPerLine[line] ?? 1) {
-                    result.append(NSAttributedString(
-                        string: "\n",
-                        attributes: [
-                            .font: font,
-                            .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
-                        ]))
-                }
+                let number = String(line)
+                numberRanges[line] = NSRange(
+                    location: offset + segment.count, length: number.count)
+                segment += number
+                segment += String(
+                    repeating: "\n",
+                    count: max(1, fragmentsPerLine[line] ?? 1) - 1)
+                segments.append(segment)
+                offset += segment.count + 1
             }
+            let result = NSMutableAttributedString(
+                string: segments.joined(separator: "\n"),
+                attributes: [
+                    .font: font,
+                    .foregroundColor: TweakBoxCodePalette.lineNumber,
+                    .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+                ])
+            // 当前行行号变亮加粗，其余 GitHub 灰。
+            if let range = numberRanges[currentLine] {
+                result.addAttributes([
+                    .font: UIFont.monospacedSystemFont(
+                        ofSize: parent.fontSize, weight: .semibold),
+                    .foregroundColor: TweakBoxCodePalette.foreground,
+                ], range: range)
+            }
+            for (range, severity) in dotRanges {
+                result.addAttribute(
+                    .foregroundColor,
+                    value: severity == "error"
+                        ? UIColor.systemRed : UIColor.systemOrange,
+                    range: range)
+            }
+            gutterNumberRanges = numberRanges
             gutter?.attributedText = result
+            // 重建行号文本会重置其滚动偏移，恢复与代码对齐。
+            gutter?.contentOffset.y = textView.contentOffset.y
         }
 
         /// 滚动到指定范围可见处（查找当前匹配用，不抢光标焦点）。
         func scrollTo(range: NSRange) {
-            guard let textView, let scrollView,
+            guard let textView,
                   let position = textView.position(
                     from: textView.beginningOfDocument, offset: range.location)
             else { return }
             let caret = textView.caretRect(for: position)
-            let target = textView.convert(caret, to: scrollView)
-            let y = min(max(0, target.minY - 80),
-                        max(0, scrollView.contentSize.height
-                            - scrollView.bounds.height))
-            scrollView.setContentOffset(CGPoint(x: 0, y: y), animated: true)
+            let maxY = max(0, textView.contentSize.height
+                           - textView.bounds.height
+                           + textView.adjustedContentInset.bottom)
+            let y = min(max(-textView.adjustedContentInset.top,
+                            caret.minY - 80), maxY)
+            textView.setContentOffset(CGPoint(x: 0, y: y), animated: true)
         }
     }
 }

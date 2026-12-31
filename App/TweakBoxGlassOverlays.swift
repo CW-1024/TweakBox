@@ -701,6 +701,10 @@ private struct TweakBoxSwipeActions: ViewModifier {
     @State private var offset: CGFloat = 0
     @State private var dragBase: CGFloat?
     @State private var horizontal: Bool?
+    /// 手势进行中标记走 GestureState：手势被系统取消（滚动接管、
+    /// 来电打断等）时自动复位，不像普通 State 那样残留，
+    /// 残留的方向判定会让之后每次左滑都静默无反应。
+    @GestureState private var dragActive = false
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var overlay: TweakBoxOverlayState
 
@@ -734,6 +738,21 @@ private struct TweakBoxSwipeActions: ViewModifier {
             if (note.object as? String) != id { close() }
         }
         .onChange(of: enabled) { if !$0 { close() } }
+        .onChange(of: dragActive) { active in
+            // 手势取消时 onEnded 不触发：拖拽状态还残留就说明是
+            // 取消而非正常结束，按当前位置吸附展开/收起并清状态，
+            // 下一次左滑从干净状态重新判定方向。
+            guard !active, dragBase != nil else { return }
+            let target: CGFloat = offset < -totalWidth * 0.45
+                ? -totalWidth : 0
+            dragBase = nil
+            horizontal = nil
+            withAnimation(TweakBoxTheme.glassSpring) { offset = target }
+            if target != 0 {
+                NotificationCenter.default.post(
+                    name: .tweakBoxSwipeOpened, object: id)
+            }
+        }
         .onDisappear { offset = 0; dragBase = nil; horizontal = nil }
         // VoiceOver 自定义操作：左滑块手势不可达时仍可触发同一批操作。
         .accessibilityActions {
@@ -747,6 +766,7 @@ private struct TweakBoxSwipeActions: ViewModifier {
 
     private var drag: some Gesture {
         DragGesture(minimumDistance: 14)
+            .updating($dragActive) { _, state, _ in state = true }
             .onChanged { value in
                 // 菜单/弹窗/HUD 打开后手指继续拖动不再滑行。
                 guard enabled, !actions.isEmpty,
@@ -754,15 +774,25 @@ private struct TweakBoxSwipeActions: ViewModifier {
                     if offset != 0 { close() }
                     return
                 }
-                if dragBase == nil {
-                    // 首个位移定方向：竖向是列表滚动，不抢手势；
-                    // 在已展开行上竖滑滚动时顺手收起。
-                    horizontal = abs(value.translation.width) >= abs(value.translation.height)
-                    dragBase = offset
-                    if horizontal == false {
-                        // 任意行竖滑滚动都收起已展开的左滑，与系统列表一致。
-                        NotificationCenter.default.post(
-                            name: .tweakBoxSwipeOpened, object: "")
+                if dragBase == nil { dragBase = offset }
+                if horizontal == nil {
+                    // 方向等位移明显偏向一轴再定：首个位移常带
+                    // 竖向抖动，按首帧定方向会把斜着的左滑误判
+                    // 成滚动，整段手势都不响应。竖向是列表滚动，
+                    // 不抢手势，并顺手收起已展开的左滑。
+                    let width = abs(value.translation.width)
+                    let height = abs(value.translation.height)
+                    if width > height * 1.25 {
+                        horizontal = true
+                    } else if height > width * 1.25
+                                || max(width, height) > 44 {
+                        horizontal = width >= height
+                        if horizontal == false {
+                            NotificationCenter.default.post(
+                                name: .tweakBoxSwipeOpened, object: "")
+                        }
+                    } else {
+                        return
                     }
                 }
                 guard horizontal == true, let base = dragBase else { return }
@@ -775,7 +805,12 @@ private struct TweakBoxSwipeActions: ViewModifier {
             }
             .onEnded { value in
                 defer { dragBase = nil; horizontal = nil }
-                guard enabled, horizontal == true else { return }
+                // 方向未定/竖向、或取消吸附已处理过：不重复动作。
+                guard horizontal == true else { return }
+                guard enabled, overlay.presentedCount == 0 else {
+                    if offset != 0 { close() }
+                    return
+                }
                 let shouldOpen = offset < -totalWidth * 0.45
                     || value.predictedEndTranslation.width < -totalWidth * 0.8
                 let target: CGFloat = shouldOpen ? -totalWidth : 0
@@ -790,6 +825,9 @@ private struct TweakBoxSwipeActions: ViewModifier {
     }
 
     private func close() {
+        // 非拖拽中收起时一并清拖拽状态，不留残留影响下一次左滑；
+        // 拖拽中被通知收起（如竖滑滚动）不清，当前手势还要用。
+        if !dragActive { dragBase = nil; horizontal = nil }
         guard offset != 0 else { return }
         withAnimation(TweakBoxTheme.glassSpring) { offset = 0 }
     }
