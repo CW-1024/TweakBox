@@ -333,11 +333,13 @@ enum TweakBoxIncomingFile {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard fm.fileExists(atPath: url.path) else { return nil }
-        let sourcePath = url.standardizedFileURL.path
-        let documentsPath = documents.standardizedFileURL.path
+        // 解析符号链接再比路径：/var 与 /private/var 是同一目录，
+        // 不解析会把 Documents 内的文件误判成外部文件重复拷贝。
+        let sourcePath = url.resolvingSymlinksInPath().path
+        let documentsPath = documents.resolvingSymlinksInPath().path
         // 已在 Documents 里（原地打开，含子文件夹）不复制一份副本；
         // 系统分享落的 Inbox 副本除外，移到根目录不留双份。
-        let inboxPath = documents.appendingPathComponent("Inbox").standardizedFileURL.path
+        let inboxPath = documents.appendingPathComponent("Inbox").resolvingSymlinksInPath().path
         if sourcePath.hasPrefix(documentsPath + "/"), !sourcePath.hasPrefix(inboxPath + "/") {
             NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: url)
             return url
@@ -348,13 +350,34 @@ enum TweakBoxIncomingFile {
             if sourcePath.hasPrefix(inboxPath + "/") {
                 try fm.moveItem(at: url, to: destination)
             } else {
-                try fm.copyItem(at: url, to: destination)
+                // 原地打开的沙盒外文件/文件夹/包：安全作用域内拷贝进来，
+                // 整树拷贝失败时逐项递归拷贝兜底，不只打开 App 没文件。
+                do { try fm.copyItem(at: url, to: destination) }
+                catch {
+                    try? fm.removeItem(at: destination)
+                    try copyTree(from: url, to: destination)
+                }
             }
         } catch { return nil }
         // 导入落盘统一当前时间，文件页看到的是导入日期。
         TweakBoxStampImportedTree(destination)
         NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: destination)
         return destination
+    }
+
+    /// 逐项递归拷贝目录树（文件、子文件夹、包目录），符号链接按链接本身复制。
+    private static func copyTree(from source: URL, to destination: URL) throws {
+        let fm = FileManager.default
+        let values = try source.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        if values.isSymbolicLink == true || values.isDirectory != true {
+            try fm.copyItem(at: source, to: destination)
+            return
+        }
+        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        for child in try fm.contentsOfDirectory(at: source, includingPropertiesForKeys: nil) {
+            try copyTree(from: child,
+                         to: destination.appendingPathComponent(child.lastPathComponent))
+        }
     }
 }
 

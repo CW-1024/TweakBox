@@ -114,11 +114,12 @@ struct TweakBoxApp: App {
 
     init() {
         TweakBoxTheme.configureNavigationBarAppearance()
-        // 启动即建 Documents/Projects：文件共享已在 Info.plist 开启
-        // （只开 UIFileSharingEnabled；原地打开关着，别的 App 分享
-        // 文件时系统先拷贝到 Documents/Inbox，接收逻辑才接得住），
-        // 但 Documents 为空时系统「文件」App 会隐藏整个 App 文件夹，
-        // 先落一个可见目录，「我的 iPhone > TweakBox」才稳定出现。
+        // 启动即建 Documents/Projects：Info.plist 里 UIFileSharingEnabled
+        // 与 LSSupportsOpeningDocumentsInPlace 必须都为 true，系统
+        // 「文件」App 才在「我的 iPhone」下显示 TweakBox 文件夹
+        // （只开前者不显示）；Documents 为空时文件夹也会被隐藏，
+        // 先落一个可见目录保证稳定出现。原地打开时别的 App 分享
+        // 进来的文件由接收逻辑安全作用域拷贝进 Documents。
         _ = TweakBoxProjectStore.projectsURL
     }
 
