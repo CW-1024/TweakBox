@@ -862,6 +862,10 @@ struct TweakBoxFileManagerView: View {
     }
 
     private var isPicking: Bool { onPick != nil }
+    /// 文件主界面（Documents 根目录且非导入选择）：中央胶囊标题只在这里。    private var isRoot: Bool {
+        !isPicking && directory.standardizedFileURL
+            == FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].standardizedFileURL
+    }
     private var selectedItems: [TweakBoxFileItem] { items.filter { selection.contains($0.id) } }
 
     /// 分页显示：先 200 条，滚动到底部行出现时加载下一批。
@@ -1048,6 +1052,9 @@ struct TweakBoxFileManagerView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        if isRoot {
+            ToolbarItem(placement: .principal) { TweakBoxGlassBarTitle(title: "文件") }
+        }
         if selecting {
             ToolbarItem(placement: .topBarLeading) {
                 // 全选后不切换成取消全选：要退出多选点右上角取消。

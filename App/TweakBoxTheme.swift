@@ -405,8 +405,9 @@ extension View {
     /// 顶栏背景微透：系统顶栏背景隐藏，自绘方形极淡毛玻璃垫底
     /// 向底边渐隐，无圆角无描边无投影，滚动内容从其下穿过仍可辨认；
     /// 返回、左右按钮与搜索栏保持自带底的胶囊浮在其上。
-    /// 顶栏不显示标题：空标题占住 inline 档位，返回是玻璃胶囊箭头，
-    /// 不出现系统「返回」字样，左右按钮位置不被挤偏。
+    /// 子页顶栏不显示标题：空标题占住 inline 档位，返回是玻璃胶囊箭头，
+    /// 不出现系统「返回」字样，左右按钮位置不被挤偏；
+    /// 三个主界面另在中央放胶囊标题（TweakBoxGlassBarTitle）。
     func tweakBoxGlassNavigationBar() -> some View {
         self.navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -425,7 +426,22 @@ extension View {
             .tweakBoxGlassCard(radius: TweakBoxTheme.tileRadius)
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
     }
-    /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选/删除等全 App 同一样式，
+    /// 主界面顶栏中央胶囊标题：文件/项目/设置三主界面共用，
+/// 与左右玻璃按钮同高同材质，文字居中；子页面不加。
+struct TweakBoxGlassBarTitle: View {
+    let title: String
+    var body: some View {
+        Text(title.tweakBoxLocalized)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(TweakBoxTheme.primaryText)
+            .padding(.horizontal, 18)
+            .frame(height: 36)
+            .tweakBoxGlassCapsule()
+            .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
+    }
+}
+
+/// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选/删除等全 App 同一样式，
     /// 不再是裸彩色文字。确认类用炭黑字，其余单色。
     func tweakBoxGlassBarTextButton(prominent: Bool = false,
                                     height: CGFloat = 36) -> some View {

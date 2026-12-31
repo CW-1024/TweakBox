@@ -214,6 +214,7 @@ struct TweakBoxProjectListView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) { TweakBoxGlassBarTitle(title: "项目") }
         if selectionMode {
             ToolbarItem(placement: .topBarLeading) {
                 // 全选后不切换成取消全选：要退出多选点右上角取消，
