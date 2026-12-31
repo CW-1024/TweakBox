@@ -497,6 +497,27 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
     }
 }
 
+/// 底部面板外观：玻璃渐变背景加分组大卡圆角，深浅模式
+/// 随 TweakBoxGlassBackground 同步；iOS 16.4 以下没有
+/// presentationBackground/CornerRadius，背景靠内容层铺满，
+/// 圆角用系统默认。拖拽条与 detents 不变。
+private struct TweakBoxBottomPanelStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground { TweakBoxGlassBackground() }
+                .presentationCornerRadius(TweakBoxTheme.groupRadius)
+        } else {
+            content
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .background(TweakBoxGlassBackground())
+        }
+    }
+}
+
 extension View {
     /// 自绘玻璃菜单浮层：淡遮罩点外关闭，与弹窗、通知 HUD
     /// 同一套毛玻璃风格，全系统同效果。
@@ -538,14 +559,14 @@ extension View {
 
     /// 底部玻璃面板：半屏起步、上拉近全屏、下滑关闭，
     /// 编辑器控制台日志、诊断、项目设置、构建结果共用；
-    /// 内容自带玻璃背景，面板只管高度与拖拽把手。
+    /// 面板背景与圆角和整体一致（暖奶油/鼠尾草玻璃渐变、
+    /// 分组大卡圆角），不露系统 sheet 白底小圆角。
     func tweakBoxBottomPanel<Content: View>(
         isPresented: Binding<Bool>,
         @ViewBuilder content: @escaping () -> Content) -> some View {
         sheet(isPresented: isPresented) {
             content()
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+                .modifier(TweakBoxBottomPanelStyle())
         }
     }
 
