@@ -173,9 +173,12 @@ struct TweakBoxBuildPreferencesView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
+                // 完成按钮玻璃胶囊，与顶栏文字按钮同一套，不用系统贴边灰条样式。
                 Button("完成") { focusedPattern = nil }
+                    .tweakBoxGlassBarTextButton(prominent: true)
             }
         }
+        .toolbarBackground(.hidden, for: .keyboard)
         .onChange(of: focusedPattern) { new in
             // 失焦时去掉首尾空白并保存；聚焦时滚动到输入框，避免键盘遮挡。
             if new == nil { trimPattern(.deb); trimPattern(.dylib) }

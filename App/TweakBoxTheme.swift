@@ -276,7 +276,7 @@ public enum TweakBoxTheme {
     public static func cardTint(dark: Bool) -> Color {
         Color(red: 0.55, green: 0.60, blue: 0.55).opacity(dark ? 0.14 : 0.12)
     }
-    /// 同上，UIKit 页（编辑器行号栏、键盘附件栏）用。
+    /// 同上，UIKit 页（编辑器行号栏、系统工具栏外观）用。
     public static var cardTintUIColor: UIColor {
         UIColor { traits in
             UIColor(red: 0.55, green: 0.60, blue: 0.55,
@@ -1221,7 +1221,7 @@ public extension TweakBoxTheme {
         bar.compactScrollEdgeAppearance = appearance
         bar.tintColor = accentUIColor
         // 剩余 UIKit 控件统一：开关深轨白钮开、灰轨关，分段选中浅灰底，
-        // 进度/滑杆炭黑，工具栏毛玻璃，覆盖 UIKit 托管页与键盘附件栏，
+        // 进度/滑杆炭黑，工具栏毛玻璃，覆盖 UIKit 托管页与系统键盘工具栏，
         // 与自绘玻璃组件同一效果，全系统同效果。
         let toggle = UISwitch.appearance()
         toggle.onTintColor = switchOnUIColor

@@ -784,6 +784,110 @@ struct TweakBoxEditorTab: View {
     }
 }
 
+// MARK: - 键盘符号条
+
+/// 键盘上方符号条：与编辑器状态栏同一套悬浮玻璃胶囊
+/// （左右留边 18、高 44、圆角 22、栏体渐变加毛玻璃加细白描边加投影），
+/// 容器透明，胶囊浮在键盘上方；深浅模式随材质与动态色自适应。
+private final class TweakBoxKeyboardAccessoryBar: UIView {
+    private let capsule = UIView()
+    private let clip = UIView()
+    private let gradient = CAGradientLayer()
+
+    init(buttons: [UIButton]) {
+        super.init(frame: CGRect(x: 0, y: 0, width: 0, height: 56))
+        autoresizingMask = [.flexibleWidth]
+        backgroundColor = .clear
+        capsule.translatesAutoresizingMaskIntoConstraints = false
+        capsule.layer.cornerRadius = 22
+        capsule.layer.cornerCurve = .continuous
+        capsule.layer.shadowColor = UIColor.black.cgColor
+        capsule.layer.shadowRadius = 18
+        capsule.layer.shadowOffset = CGSize(width: 0, height: 6)
+        addSubview(capsule)
+        clip.translatesAutoresizingMaskIntoConstraints = false
+        clip.layer.cornerRadius = 22
+        clip.layer.cornerCurve = .continuous
+        clip.layer.borderWidth = 0.8
+        clip.clipsToBounds = true
+        capsule.addSubview(clip)
+        let effect = UIVisualEffectView(
+            effect: UIBlurEffect(style: .systemUltraThinMaterial))
+        effect.translatesAutoresizingMaskIntoConstraints = false
+        clip.addSubview(effect)
+        // 栏体淡渐变与状态栏 glassBarGradient 同一份参数。
+        gradient.colors = [
+            UIColor(red: 0.85, green: 0.80, blue: 0.72, alpha: 0.20).cgColor,
+            UIColor(red: 0.62, green: 0.68, blue: 0.60, alpha: 0.18).cgColor,
+            UIColor(red: 0.62, green: 0.68, blue: 0.60, alpha: 0.22).cgColor,
+        ]
+        gradient.startPoint = CGPoint(x: 0, y: 0.5)
+        gradient.endPoint = CGPoint(x: 1, y: 0.5)
+        clip.layer.addSublayer(gradient)
+        // 鼠尾草透色与玻璃卡 cardTint 同一档，动态色随深浅模式切换。
+        let tint = UIView()
+        tint.backgroundColor = UIColor { traits in
+            UIColor(red: 0.55, green: 0.60, blue: 0.55,
+                    alpha: traits.userInterfaceStyle == .dark ? 0.14 : 0.12)
+        }
+        tint.translatesAutoresizingMaskIntoConstraints = false
+        clip.addSubview(tint)
+        let stack = UIStackView(arrangedSubviews: buttons)
+        stack.axis = .horizontal
+        stack.distribution = .fillEqually
+        stack.alignment = .fill
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        capsule.addSubview(stack)
+        NSLayoutConstraint.activate([
+            capsule.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
+            capsule.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -18),
+            capsule.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            capsule.heightAnchor.constraint(equalToConstant: 44),
+            clip.topAnchor.constraint(equalTo: capsule.topAnchor),
+            clip.leadingAnchor.constraint(equalTo: capsule.leadingAnchor),
+            clip.trailingAnchor.constraint(equalTo: capsule.trailingAnchor),
+            clip.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
+            effect.topAnchor.constraint(equalTo: clip.topAnchor),
+            effect.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+            effect.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
+            effect.bottomAnchor.constraint(equalTo: clip.bottomAnchor),
+            tint.topAnchor.constraint(equalTo: clip.topAnchor),
+            tint.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+            tint.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
+            tint.bottomAnchor.constraint(equalTo: clip.bottomAnchor),
+            stack.topAnchor.constraint(equalTo: capsule.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: capsule.leadingAnchor, constant: 6),
+            stack.trailingAnchor.constraint(equalTo: capsule.trailingAnchor, constant: -6),
+            stack.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
+        ])
+        updateAppearance()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        gradient.frame = clip.bounds
+        capsule.layer.shadowPath = UIBezierPath(
+            roundedRect: capsule.bounds, cornerRadius: 22).cgPath
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
+            updateAppearance()
+        }
+    }
+
+    /// 描边与投影随深浅模式取档，与玻璃栏表面一致。
+    private func updateAppearance() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        clip.layer.borderColor = UIColor.white
+            .withAlphaComponent(dark ? 0.18 : 0.60).cgColor
+        capsule.layer.shadowOpacity = dark ? 0.35 : 0.14
+    }
+}
+
 // MARK: - 代码文本视图（行号栏）
 
 /// SwiftUI 包装的 UITextView，带随滚动的行号栏，等宽纯文本。
@@ -900,40 +1004,42 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
 
         init(_ parent: TweakBoxCodeTextView) { self.parent = parent }
 
-        /// 键盘附件栏：毛玻璃底，常用符号一键插入，撤销/重做。
-        func makeAccessoryBar() -> UIToolbar {
-            let bar = UIToolbar()
-            bar.barStyle = .default
-            bar.isTranslucent = true
-            bar.tintColor = TweakBoxTheme.accentUIColor
-            // 玻璃胶囊感附件栏：去系统底图，毛玻璃透出键盘上方内容。
-            bar.setBackgroundImage(UIImage(), forToolbarPosition: .any, barMetrics: .default)
-            bar.setShadowImage(UIImage(), forToolbarPosition: .any)
-            bar.backgroundColor = TweakBoxTheme.cardTintUIColor
-            func symbol(_ title: String, _ insert: String) -> UIBarButtonItem {
-                let item = UIBarButtonItem(title: title, style: .plain,
-                                           target: self, action: #selector(insertSymbol(_:)))
-                item.accessibilityValue = insert
-                return item
+        /// 键盘符号条：与状态栏同款悬浮玻璃胶囊，常用符号一键插入，撤销/重做。
+        func makeAccessoryBar() -> UIView {
+            func button(image: String? = nil, title: String? = nil,
+                        insert: String? = nil, action: Selector) -> UIButton {
+                let button = UIButton(type: .system)
+                button.tintColor = TweakBoxTheme.accentUIColor
+                if let image {
+                    button.setImage(UIImage(
+                        systemName: image,
+                        withConfiguration: UIImage.SymbolConfiguration(
+                            pointSize: 16, weight: .regular)), for: .normal)
+                }
+                if let title {
+                    button.setTitle(title, for: .normal)
+                    button.setTitleColor(TweakBoxTheme.accentUIColor, for: .normal)
+                    button.titleLabel?.font = .systemFont(ofSize: 16)
+                }
+                button.accessibilityValue = insert
+                button.addTarget(self, action: action, for: .touchUpInside)
+                return button
             }
-            bar.items = [
-                UIBarButtonItem(image: UIImage(systemName: "arrow.uturn.backward"),
-                                style: .plain, target: self, action: #selector(undoEdit)),
-                UIBarButtonItem(image: UIImage(systemName: "arrow.uturn.forward"),
-                                style: .plain, target: self, action: #selector(redoEdit)),
-                .flexibleSpace(),
+            func symbol(_ title: String, _ insert: String) -> UIButton {
+                button(title: title, insert: insert, action: #selector(insertSymbol(_:)))
+            }
+            return TweakBoxKeyboardAccessoryBar(buttons: [
+                button(image: "arrow.uturn.backward", action: #selector(undoEdit)),
+                button(image: "arrow.uturn.forward", action: #selector(redoEdit)),
                 symbol("Tab", "\t"), symbol("{ }", "{}"), symbol("( )", "()"),
                 symbol("[ ]", "[]"), symbol("\" \"", "\"\""), symbol(";", ";"),
                 symbol(":", ":"), symbol(".", "."),
-                .flexibleSpace(),
-                UIBarButtonItem(image: UIImage(systemName: "keyboard.chevron.compact.down"),
-                                style: .plain, target: self, action: #selector(dismissKeyboard)),
-            ]
-            bar.sizeToFit()
-            return bar
+                button(image: "keyboard.chevron.compact.down",
+                       action: #selector(dismissKeyboard)),
+            ])
         }
 
-        @objc private func insertSymbol(_ sender: UIBarButtonItem) {
+        @objc private func insertSymbol(_ sender: UIButton) {
             guard let textView, let insert = sender.accessibilityValue else { return }
             textView.insertText(insert)
             // 成对符号把光标放回中间。
