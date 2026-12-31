@@ -3809,22 +3809,6 @@
         }
       }
     },
-    "隐藏隐藏文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide Hidden Files"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隐藏隐藏文件"
-          }
-        }
-      }
-    },
     "需要密码才能查看证书内容": {
       "localizations": {
         "en": {

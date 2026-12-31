@@ -778,7 +778,7 @@ struct TweakBoxFileManagerView: View {
         return items
     }
 
-    /// 工具栏 + 自绘菜单：新建、排序（选中态）、显示隐藏文件。
+    /// 工具栏 + 自绘菜单：新建、排序（选中态）。
     private var createMenuItems: [TweakBoxGlassMenuItem] {
         var items: [TweakBoxGlassMenuItem] = [
             TweakBoxGlassMenuItem("文件夹", icon: "folder.badge.plus") {
@@ -794,11 +794,6 @@ struct TweakBoxFileManagerView: View {
                 "排序".tweakBoxLocalized + " · " + option.rawValue.tweakBoxLocalized, icon: "arrow.up.arrow.down",
                 selected: sort == option, separatorBefore: index == 0) { sort = option })
         }
-        items.append(TweakBoxGlassMenuItem(
-            showHidden ? "隐藏隐藏文件" : "显示隐藏文件",
-            icon: showHidden ? "eye.slash" : "eye", separatorBefore: true) {
-            showHidden.toggle(); reload()
-        })
         return items
     }
 

@@ -304,7 +304,6 @@ struct TweakBoxFloatingTabBar: View {
 struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
-    @AppStorage("TweakBoxShowHiddenFiles") private var showHiddenFiles = false
     @AppStorage("TweakBoxHaptics") private var haptics = true
     @AppStorage("TweakBoxBackgroundRun") private var backgroundRun = true
     @AppStorage("TweakBoxTaskNotifications") private var taskNotifications = true
@@ -314,6 +313,7 @@ struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxEditorLineNumbers") private var editorLineNumbers = true
     @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
     @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
+    @AppStorage("TweakBoxShowHiddenFiles") private var showHiddenFiles = false
 
     var body: some View {
         ScrollView {
@@ -347,6 +347,9 @@ struct TweakBoxSettingsView: View {
                     TweakBoxGlassDivider()
                     toggleRow(icon: "clock.arrow.circlepath", title: "保存备份",
                               subtitle: "保存前备份原文件，保留最近 5 版", isOn: $editorBackup)
+                    TweakBoxGlassDivider()
+                    toggleRow(icon: "eye", title: "显示隐藏文件",
+                              subtitle: "文件页显示以 . 开头的文件", isOn: $showHiddenFiles)
                     TweakBoxGlassDivider()
                     HStack(spacing: TweakBoxTheme.rowSpacing) {
                         TweakBoxSettingsRow(icon: "textformat.size", title: "编辑器字号",
@@ -402,9 +405,6 @@ struct TweakBoxSettingsView: View {
                     TweakBoxGlassDivider()
                     toggleRow(icon: "waveform", title: "触感反馈",
                               subtitle: "点按、长按与任务完成时震动", isOn: $haptics)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "eye", title: "显示隐藏文件",
-                              subtitle: "文件页显示以 . 开头的文件", isOn: $showHiddenFiles)
                     TweakBoxGlassDivider()
                     toggleRow(icon: "bolt", title: "后台运行",
                               subtitle: "切后台争取继续完成，系统可能挂起长任务", isOn: $backgroundRun)
