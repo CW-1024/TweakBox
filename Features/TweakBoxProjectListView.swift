@@ -254,7 +254,7 @@ struct TweakBoxProjectRow: View {
             }
             Image(systemName: "shippingbox.fill")
                 .font(.system(size: 22))
-                .foregroundStyle(.white)
+                .foregroundStyle(TweakBoxTheme.onAccent)
                 .frame(width: TweakBoxTheme.projectIconBox, height: TweakBoxTheme.projectIconBox)
                 .background(TweakBoxTheme.accent)
                 .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius + 3, style: .continuous))

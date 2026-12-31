@@ -11,7 +11,9 @@ id TweakBoxTaskBegin(NSString *name);
 void TweakBoxTaskEnd(id _Nullable token, BOOL success, NSString *_Nullable message);
 /// 是否有长任务（编译/导入/压缩/解压/头文件导出）正在执行。
 BOOL TweakBoxTaskIsActive(void);
-/// 蓝色强调色，和 SwiftUI 主题一致，深浅自适应。
+/// 深炭黑强调色，和 SwiftUI 主题一致，深浅自适应。
 UIColor *TweakBoxAccentColor(void);
+/// 强调色底上的文字色：浅色白字，深色炭黑字。
+UIColor *TweakBoxOnAccentColor(void);
 
 NS_ASSUME_NONNULL_END

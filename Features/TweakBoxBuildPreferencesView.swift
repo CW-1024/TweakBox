@@ -3,6 +3,7 @@ import SwiftUI
 
 /// 构建设置：project 为 nil 时编辑全局默认，否则编辑该项目的覆盖配置。
 struct TweakBoxBuildPreferencesView: View {
+    @Environment(\.colorScheme) private var scheme
     let project: TweakBoxProject?
 
     init(project: TweakBoxProject? = nil) { self.project = project }
@@ -254,10 +255,13 @@ struct TweakBoxBuildPreferencesView: View {
                         .foregroundStyle(TweakBoxTheme.accent)
                 }
                 .padding(10)
-                .background(Color(.tertiarySystemFill))
-                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius, style: .continuous)
-                    .strokeBorder(Color(.separator), lineWidth: 1))
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    shape.fill(.ultraThinMaterial)
+                        .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
+                        .overlay(shape.strokeBorder(
+                            Color.white.opacity(scheme == .dark ? 0.16 : 0.55), lineWidth: 0.8))
+                }
                 Text(preview(for: kind))
                     .font(TweakBoxTheme.captionFont)
                     .foregroundStyle(TweakBoxTheme.secondaryText)

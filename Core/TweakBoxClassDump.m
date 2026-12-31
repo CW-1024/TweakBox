@@ -672,7 +672,7 @@ static NSString *JobRoot(NSString *jobID) {
     self.pick = [UIButton buttonWithType:UIButtonTypeSystem];
     UIButtonConfiguration *pickConfiguration = [UIButtonConfiguration filledButtonConfiguration];
     pickConfiguration.baseBackgroundColor = TweakBoxAccentColor();
-    pickConfiguration.baseForegroundColor = UIColor.whiteColor;
+    pickConfiguration.baseForegroundColor = TweakBoxOnAccentColor();
     pickConfiguration.background.cornerRadius = 18;
     pickConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(11, 18, 11, 18);
     pickConfiguration.image = [UIImage systemImageNamed:@"doc.text.magnifyingglass"];

@@ -26,8 +26,16 @@ void TweakBoxRequestNotificationAuthorization(void) {
 UIColor *TweakBoxAccentColor(void) {
     return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
         return traits.userInterfaceStyle == UIUserInterfaceStyleDark
-                   ? [UIColor colorWithRed:0.04 green:0.52 blue:1.00 alpha:1]
-                   : [UIColor colorWithRed:0.00 green:0.48 blue:1.00 alpha:1];
+                   ? [UIColor colorWithRed:0.92 green:0.92 blue:0.90 alpha:1]
+                   : [UIColor colorWithRed:0.20 green:0.20 blue:0.20 alpha:1];
+    }];
+}
+
+UIColor *TweakBoxOnAccentColor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return traits.userInterfaceStyle == UIUserInterfaceStyleDark
+                   ? [UIColor colorWithRed:0.16 green:0.16 blue:0.16 alpha:1]
+                   : UIColor.whiteColor;
     }];
 }
 

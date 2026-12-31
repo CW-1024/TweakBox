@@ -275,7 +275,7 @@
     MBProgressHUD *hud = [MBProgressHUD showHUDAddedTo:view animated:YES];
     self.archiveHUD = hud;
     hud.removeFromSuperViewOnHide = YES;
-    // 液态玻璃风格：毛玻璃底、蓝色强调色、大圆角，深浅自适应。
+    // 液态玻璃风格：毛玻璃底、深炭黑强调色、大圆角，深浅自适应。
     hud.bezelView.style = MBProgressHUDBackgroundStyleBlur;
     hud.bezelView.blurEffectStyle = UIBlurEffectStyleSystemUltraThinMaterial;
     hud.bezelView.layer.cornerRadius = 24;

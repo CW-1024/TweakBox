@@ -167,7 +167,7 @@ public struct TweakBoxDialogCard: View {
                 }
                 Button(confirmTitle.tweakBoxLocalized, action: confirm)
                     .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(destructive ? Color.white : TweakBoxTheme.onAccent)
                     .frame(maxWidth: .infinity).frame(height: 44)
                     .background(destructive ? Color.red : TweakBoxTheme.accent)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -536,7 +536,7 @@ extension Notification.Name {
 }
 
 /// 左滑一项：图标加文字玻璃块，与长按菜单同一语义色：
-/// 普通操作单色、主要操作蓝色、危险操作红色，不用系统方块色块。
+/// 普通操作单色、主要操作炭黑、危险操作红色，不用系统方块色块。
 public struct TweakBoxSwipeAction: Identifiable {
     public enum Kind { case normal, prominent, destructive }
     public let id = UUID()
@@ -561,7 +561,7 @@ public extension View {
 
     /// 自绘左滑：行卡左移露出圆角玻璃操作块，替代系统 swipeActions
     /// 的全高方块色块（与玻璃行卡圆角、边距、语义色都不搭，
-    /// 且根 tint 会把删除的红色盖成蓝色）。id 区分行，展开一行收起其他行；
+    /// 且根 tint 会盖掉删除的红色）。id 区分行，展开一行收起其他行；
     /// enabled 为 false（多选/选择模式）时不响应并收起。
     func tweakBoxSwipeActions(id: String, enabled: Bool = true,
                               actions: [TweakBoxSwipeAction]) -> some View {
@@ -693,7 +693,7 @@ private struct TweakBoxSwipeActions: ViewModifier {
                 let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
                 shape.fill(.ultraThinMaterial)
                     .overlay(shape.fill(action.kind == .normal
-                        ? Color.primary.opacity(scheme == .dark ? 0.12 : 0.06)
+                        ? TweakBoxTheme.cardTint(dark: scheme == .dark)
                         : color.opacity(scheme == .dark ? 0.24 : 0.14)))
                     .overlay(shape.strokeBorder(
                         Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))

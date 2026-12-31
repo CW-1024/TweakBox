@@ -1,9 +1,10 @@
 // TweakBoxGlassSupport.m — 导航控制器外观实现。
 #import "TweakBoxGlassSupport.h"
+#import "TweakBoxTaskSupport.h"
 
 #pragma mark - UIKit 页玻璃样式
 
-/// 页面渐变底：中性灰白加淡蓝光晕，与 SwiftUI 的 TweakBoxGlassBackground 一致，
+/// 页面渐变底：暖米加灰绿光晕，与 SwiftUI 的 TweakBoxGlassBackground 一致，
 /// 深浅模式切换时按当前 trait 重新取色。
 @interface TweakBoxGlassBackgroundView : UIView
 @end
@@ -21,12 +22,12 @@
 - (void)refreshColors {
     BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
     NSArray<UIColor *> *colors = dark
-        ? @[ [UIColor colorWithRed:0.13 green:0.13 blue:0.14 alpha:1],
-             [UIColor colorWithRed:0.11 green:0.11 blue:0.12 alpha:1],
-             [UIColor colorWithRed:0.10 green:0.12 blue:0.16 alpha:1] ]
-        : @[ [UIColor colorWithRed:0.93 green:0.94 blue:0.95 alpha:1],
-             [UIColor colorWithRed:0.96 green:0.96 blue:0.96 alpha:1],
-             [UIColor colorWithRed:0.90 green:0.93 blue:0.97 alpha:1] ];
+        ? @[ [UIColor colorWithRed:0.13 green:0.12 blue:0.10 alpha:1],
+             [UIColor colorWithRed:0.09 green:0.10 blue:0.09 alpha:1],
+             [UIColor colorWithRed:0.10 green:0.13 blue:0.10 alpha:1] ]
+        : @[ [UIColor colorWithRed:0.96 green:0.93 blue:0.89 alpha:1],
+             [UIColor colorWithRed:0.95 green:0.94 blue:0.90 alpha:1],
+             [UIColor colorWithRed:0.87 green:0.90 blue:0.84 alpha:1] ];
     NSMutableArray *cgColors = [NSMutableArray new];
     for (UIColor *color in colors)
         [cgColors addObject:(id)color.CGColor];
@@ -125,7 +126,7 @@ void TweakBoxGlassStyleHeaderFooter(UIView *view) {
 
 #pragma mark - 导航栏外观
 
-/// 导航栏与悬浮底栏同一效果：毛玻璃模糊加蓝灰透色（底栏渐变同色系），
+/// 导航栏与悬浮底栏同一效果：毛玻璃模糊加暖米灰绿透色（底栏渐变同色系），
 /// 无底部分隔线；与 SwiftUI 页的自绘垫底一致。
 static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
@@ -133,8 +134,8 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     bar.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
     bar.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
         return traits.userInterfaceStyle == UIUserInterfaceStyleDark
-            ? [UIColor colorWithRed:0.30 green:0.40 blue:0.55 alpha:0.22]
-            : [UIColor colorWithRed:0.80 green:0.86 blue:0.94 alpha:0.42];
+            ? [UIColor colorWithRed:0.35 green:0.40 blue:0.35 alpha:0.28]
+            : [UIColor colorWithRed:0.90 green:0.90 blue:0.84 alpha:0.45];
     }];
     bar.shadowColor = UIColor.clearColor;
     // 与 SwiftUI 页同一套标题：居中小字，15pt 半粗、主文字色，
@@ -319,10 +320,11 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
                                      selector:@selector(cancelTapped)];
         [buttons addArrangedSubview:cancel];
     }
-    UIColor *accent = [UIColor colorWithRed:0.00 green:0.48 blue:1.00 alpha:1];
     UIButton *confirm = [self dialogButton:self.confirmTitle ?: NSLocalizedString(@"好", nil)
-                                background:self.destructive ? UIColor.systemRedColor : accent
-                                     color:UIColor.whiteColor
+                                background:self.destructive ? UIColor.systemRedColor
+                                                            : TweakBoxAccentColor()
+                                     color:self.destructive ? UIColor.whiteColor
+                                                            : TweakBoxOnAccentColor()
                                   selector:@selector(confirmTapped)];
     [buttons addArrangedSubview:confirm];
     [stack addArrangedSubview:buttons];

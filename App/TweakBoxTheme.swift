@@ -148,22 +148,32 @@ public extension String {
 
 // MARK: - 主题常量
 
-/// 全局视觉令牌：蓝色强调色、中性灰底、大圆角卡片，深浅模式自适应。
+/// 全局视觉令牌：深炭黑强调色、暖米灰绿底、大圆角卡片，深浅模式自适应。
 public enum TweakBoxTheme {
 
     /// 过渡动画统一参数：菜单/底栏高亮用同一弹簧，弹窗/HUD/底栏显隐用同一淡入淡出。
     public static let glassSpring = Animation.spring(response: 0.34, dampingFraction: 0.88)
     public static let glassFade = Animation.easeInOut(duration: 0.2)
 
-    /// 蓝色强调色（选中描边、开关、滑杆）。浅色 #007AFF，深色 #0A84FF。
+    /// 深炭黑强调色（选中描边、开关、滑杆、加号与文字按钮）：
+    /// 浅色深炭黑，深色反转为暖浅灰。
     public static var accentUIColor: UIColor {
         UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.04, green: 0.52, blue: 1.00, alpha: 1)
-                : UIColor(red: 0.00, green: 0.48, blue: 1.00, alpha: 1)
+                ? UIColor(red: 0.92, green: 0.92, blue: 0.90, alpha: 1)
+                : UIColor(red: 0.20, green: 0.20, blue: 0.20, alpha: 1)
         }
     }
-    /// 选中底色透明度：单选与多选共用同一档，轻灰底加蓝色描边。
+    /// 强调色底上的文字/图标色：浅色白字，深色炭黑字。
+    public static var onAccentUIColor: UIColor {
+        UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.16, green: 0.16, blue: 0.16, alpha: 1)
+                : .white
+        }
+    }
+    public static var onAccent: Color { Color(onAccentUIColor) }
+    /// 选中底色透明度：单选与多选共用同一档，轻灰底加炭黑描边。
     public static func selectionFillOpacity(dark: Bool) -> Double {
         dark ? 0.18 : 0.10
     }
@@ -176,18 +186,31 @@ public enum TweakBoxTheme {
     /// 垫在毛玻璃材质下透出来，顶底两栏看起来是同一块玻璃。
     public static var glassBarGradient: LinearGradient {
         LinearGradient(
-            colors: [Color.gray.opacity(0.14), Color.blue.opacity(0.10),
-                     Color.blue.opacity(0.12)],
+            colors: [Color(red: 0.85, green: 0.80, blue: 0.72).opacity(0.20),
+                     Color(red: 0.62, green: 0.68, blue: 0.60).opacity(0.18),
+                     Color(red: 0.62, green: 0.68, blue: 0.60).opacity(0.22)],
             startPoint: .leading, endPoint: .trailing)
     }
 
-    /// 中性灰白页面底，深色模式用系统分组底。
+    /// 暖米色页面底，深色模式用深灰绿色。
     public static var pageBackground: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? .systemGroupedBackground
-                : UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 1)
+                ? UIColor(red: 0.09, green: 0.10, blue: 0.09, alpha: 1)
+                : UIColor(red: 0.96, green: 0.94, blue: 0.91, alpha: 1)
         })
+    }
+    /// 卡片灰绿透色：毛玻璃卡、行、胶囊共用同一层，
+    /// 浅色透出灰绿，深色透出深灰绿，与页面底同色系。
+    public static func cardTint(dark: Bool) -> Color {
+        Color(red: 0.55, green: 0.60, blue: 0.55).opacity(dark ? 0.14 : 0.12)
+    }
+    /// 同上，UIKit 页（编辑器行号栏、键盘附件栏）用。
+    public static var cardTintUIColor: UIColor {
+        UIColor { traits in
+            UIColor(red: 0.55, green: 0.60, blue: 0.55,
+                    alpha: traits.userInterfaceStyle == .dark ? 0.30 : 0.22)
+        }
     }
 
     public static var primaryText: Color { Color(.label) }
@@ -268,7 +291,7 @@ public enum TweakBoxTheme {
 
 // MARK: - 液态玻璃
 
-/// 页面背景：中性灰白底加淡灰、淡蓝渐变光晕，毛玻璃卡片透出底色。
+/// 页面背景：暖米底加暖沙、灰绿渐变光晕，毛玻璃卡片透出底色。
 /// 静态渐变，长列表滚动不增加绘制负担。
 public struct TweakBoxGlassBackground: View {
     @Environment(\.colorScheme) private var scheme
@@ -278,11 +301,15 @@ public struct TweakBoxGlassBackground: View {
             TweakBoxTheme.pageBackground
             LinearGradient(
                 colors: scheme == .dark
-                    ? [Color.gray.opacity(0.10), Color.clear, Color.blue.opacity(0.08)]
-                    : [Color.gray.opacity(0.12), Color.clear, Color.blue.opacity(0.10)],
+                    ? [Color(red: 0.45, green: 0.40, blue: 0.32).opacity(0.16), Color.clear,
+                       Color(red: 0.35, green: 0.42, blue: 0.35).opacity(0.18)]
+                    : [Color(red: 0.93, green: 0.87, blue: 0.79).opacity(0.55), Color.clear,
+                       Color(red: 0.78, green: 0.84, blue: 0.76).opacity(0.55)],
                 startPoint: .topLeading, endPoint: .bottomTrailing)
             LinearGradient(
-                colors: [Color.clear, Color.blue.opacity(scheme == .dark ? 0.06 : 0.08)],
+                colors: [Color.clear,
+                         Color(red: 0.62, green: 0.68, blue: 0.60)
+                            .opacity(scheme == .dark ? 0.10 : 0.16)],
                 startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea()
@@ -320,7 +347,7 @@ public extension View {
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
     }
     /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选等全 App 同一样式，
-    /// 不再是裸蓝色文字。确认类用蓝色字，删除类用红色字。
+    /// 不再是裸彩色文字。确认类用炭黑字，删除类用红色字。
     func tweakBoxGlassBarTextButton(destructive: Bool = false,
                                     prominent: Bool = false) -> some View {
         modifier(TweakBoxGlassBarTextButton(destructive: destructive,
@@ -368,6 +395,9 @@ public extension View {
     }
     /// 输入框玻璃底：毛玻璃加大圆角细描边，弹窗与表单共用。
     func tweakBoxGlassField() -> some View {
+        modifier(TweakBoxGlassField())
+    }
+    fileprivate func tweakBoxGlassFieldBody(dark: Bool) -> some View {
         self.listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .padding(.horizontal, 12)
@@ -375,17 +405,18 @@ public extension View {
             .background {
                 let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
                 shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color.primary.opacity(0.05)))
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                    .overlay(shape.fill(TweakBoxTheme.cardTint(dark: dark)))
+                    .overlay(shape.strokeBorder(
+                        Color.white.opacity(dark ? 0.16 : 0.55), lineWidth: 0.8))
             }
     }
-    /// 开关统一蓝色开启色，与液态玻璃行底色协调。
+    /// 开关统一深炭黑开启色（深色模式暖浅灰），与灰绿卡片协调。
     func tweakBoxGlassToggle() -> some View { tint(TweakBoxTheme.accent) }
     /// 分段控件玻璃胶囊托底，选中段由系统材质呈现。
     func tweakBoxGlassSegmented() -> some View {
         self.padding(4).tweakBoxGlassCapsule()
     }
-    /// 进度条统一蓝色，线性进度置于玻璃胶囊内。
+    /// 进度条统一深炭黑，线性进度置于玻璃胶囊内。
     func tweakBoxGlassProgress() -> some View {
         self.tint(TweakBoxTheme.accent)
             .padding(.horizontal, 12)
@@ -401,10 +432,18 @@ private struct TweakBoxGlassCapsule: ViewModifier {
         content
             .background {
                 Capsule().fill(.ultraThinMaterial)
-                    .overlay(Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.10 : 0.055)))
+                    .overlay(Capsule().fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
                     .overlay(Capsule().strokeBorder(
                         Color.white.opacity(scheme == .dark ? 0.16 : 0.50), lineWidth: 0.8))
             }
+    }
+}
+
+/// 输入框玻璃底实现：按深浅模式取灰绿透色与描边。
+private struct TweakBoxGlassField: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.tweakBoxGlassFieldBody(dark: scheme == .dark)
     }
 }
 
@@ -504,7 +543,7 @@ public struct TweakBoxGlassSearchBar: View {
     }
 }
 
-/// 液态玻璃选择行底：毛玻璃加灰透色，选中轻灰底加蓝色描边，
+/// 液态玻璃选择行底：毛玻璃加灰绿透色，选中轻灰底加炭黑描边，
 /// 单选行与多选行同一效果。
 private struct TweakBoxGlassRow: ViewModifier {
     let selected: Bool
@@ -518,9 +557,10 @@ private struct TweakBoxGlassRow: ViewModifier {
                 let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
                                              style: .continuous)
                 shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color.primary.opacity(
-                        selected ? TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark)
-                                 : (scheme == .dark ? 0.10 : 0.055))))
+                    .overlay(shape.fill(selected
+                        ? Color.primary.opacity(
+                            TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark))
+                        : TweakBoxTheme.cardTint(dark: scheme == .dark)))
                     .overlay(shape.strokeBorder(
                         selected ? TweakBoxTheme.accent
                                  : Color.white.opacity(scheme == .dark ? 0.16 : 0.50),
@@ -537,16 +577,18 @@ private struct TweakBoxGlassRow: ViewModifier {
 /// 行、开关、滑杆都在卡内以分隔线区分，全系统同效果。
 public struct TweakBoxGlassGroupCard<Content: View>: View {
     let content: Content
+    @Environment(\.colorScheme) private var scheme
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
     public var body: some View {
         VStack(spacing: 0) { content }
-            .padding(10)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
                 shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color.primary.opacity(0.045)))
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                    .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
+                    .overlay(shape.strokeBorder(
+                        Color.white.opacity(scheme == .dark ? 0.18 : 0.65), lineWidth: 0.8))
             }
     }
 }
@@ -555,12 +597,12 @@ public struct TweakBoxGlassGroupCard<Content: View>: View {
 public struct TweakBoxGlassDivider: View {
     public init() {}
     public var body: some View {
-        Divider().padding(.leading, 46).padding(.vertical, 1)
+        Divider().padding(.leading, 60).padding(.vertical, 1)
     }
 }
 
 /// 横向选项瓷砖：图标在上、文字在下。单选（外观/语言/SDK 等）与
-/// 多选（DEB 类型）共用同一套选中反馈：轻灰底、蓝色描边、标题加粗。
+/// 多选（DEB 类型）共用同一套选中反馈：轻灰底、炭黑描边、标题加粗。
 public struct TweakBoxOptionTile: View {
     let icon: String
     let title: String
@@ -603,27 +645,27 @@ public struct TweakBoxOptionTile: View {
     }
 }
 
-/// 多选勾选圈：蓝色圆底白对勾，用于文件/项目多选模式的勾选框。
+/// 多选勾选圈：炭黑圆底对勾，用于文件/项目多选模式的勾选框。
 public struct TweakBoxSelectionCheck: View {
     var size: CGFloat = 24
     public init(size: CGFloat = 24) { self.size = size }
     public var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: size * 0.5, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(TweakBoxTheme.onAccent)
             .frame(width: size, height: size)
             .background(Circle().fill(TweakBoxTheme.accent))
     }
 }
 
-/// 分组小标题：灰色小字，左对齐，与选择面板分组一致。
+/// 分组小标题：深灰半粗小字，左对齐，与设置分组一致。
 public struct TweakBoxSectionTitle: View {
     let title: String
     public init(_ title: String) { self.title = title }
     public var body: some View {
         Text(title.tweakBoxLocalized)
-            .font(TweakBoxTheme.secondaryFont)
-            .foregroundStyle(TweakBoxTheme.secondaryText)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.72))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 6)
     }
@@ -708,15 +750,23 @@ public struct TweakBoxGlassActionRow: View {
     }
 }
 
-/// 行首统一图标：裸图标无底框，与液态玻璃选择面板一致。
+/// 行首统一图标：单色图标加圆角描边底块，设置行与各列表入口共用。
 public struct TweakBoxIconBadge: View {
     let icon: String
+    @Environment(\.colorScheme) private var scheme
     public init(_ icon: String) { self.icon = icon }
     public var body: some View {
         Image(systemName: icon)
-            .font(.system(size: 18))
-            .foregroundStyle(TweakBoxTheme.primaryText)
-            .frame(width: 28)
+            .font(.system(size: 19, weight: .medium))
+            .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.85))
+            .frame(width: 42, height: 42)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+                shape.fill(Color.white.opacity(scheme == .dark ? 0.06 : 0.28))
+                    .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
+                    .overlay(shape.strokeBorder(
+                        Color.white.opacity(scheme == .dark ? 0.18 : 0.65), lineWidth: 0.8))
+            }
     }
 }
 
@@ -726,6 +776,7 @@ public struct TweakBoxGlassFileIcon: View {
     let icon: String
     let color: Color
     var size: CGFloat = TweakBoxTheme.fileIconBox
+    @Environment(\.colorScheme) private var scheme
     public init(icon: String, color: Color, size: CGFloat = TweakBoxTheme.fileIconBox) {
         self.icon = icon; self.color = color; self.size = size
     }
@@ -744,8 +795,9 @@ public struct TweakBoxGlassFileIcon: View {
             .background {
                 let shape = RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
                 shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color.primary.opacity(0.06)))
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                    .overlay(shape.fill(Color.white.opacity(scheme == .dark ? 0.06 : 0.28)))
+                    .overlay(shape.strokeBorder(
+                        Color.white.opacity(scheme == .dark ? 0.18 : 0.65), lineWidth: 0.8))
             }
     }
 }
@@ -774,7 +826,7 @@ public struct TweakBoxSettingsRow: View {
             TweakBoxIconBadge(icon)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.bodyFont.weight(.semibold))
+                    .font(TweakBoxTheme.titleFont)
                     .foregroundStyle(TweakBoxTheme.primaryText)
                 Text(subtitle.tweakBoxLocalized)
                     .font(TweakBoxTheme.secondaryFont)
@@ -783,7 +835,7 @@ public struct TweakBoxSettingsRow: View {
             Spacer()
             if chevron { TweakBoxChevron() }
         }
-        .padding(.horizontal, 6).padding(.vertical, 9)
+        .padding(.horizontal, 6).padding(.vertical, 10)
         .contentShape(Rectangle())
     }
 }
@@ -796,9 +848,9 @@ private struct TweakBoxGlassCard: ViewModifier {
             .background {
                 let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
                 shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color.primary.opacity(0.045)))
+                    .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
                     .overlay(shape.strokeBorder(
-                        Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+                        Color.white.opacity(scheme == .dark ? 0.18 : 0.60), lineWidth: 0.8))
             }
     }
 }
@@ -811,11 +863,11 @@ public extension TweakBoxTheme {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
         appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
-        // 蓝灰透色与悬浮底栏渐变同色系，毛玻璃模糊下呈现同一效果。
+        // 暖米灰绿透色与悬浮底栏渐变同色系，毛玻璃模糊下呈现同一效果。
         appearance.backgroundColor = UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.30, green: 0.40, blue: 0.55, alpha: 0.22)
-                : UIColor(red: 0.80, green: 0.86, blue: 0.94, alpha: 0.42)
+                ? UIColor(red: 0.35, green: 0.40, blue: 0.35, alpha: 0.28)
+                : UIColor(red: 0.90, green: 0.90, blue: 0.84, alpha: 0.45)
         }
         appearance.shadowColor = .clear
         // 标题全 App 统一居中小字：与顶栏文字按钮（选择等）同一
@@ -831,12 +883,12 @@ public extension TweakBoxTheme {
         bar.compactAppearance = appearance
         bar.compactScrollEdgeAppearance = appearance
         bar.tintColor = accentUIColor
-        // 剩余 UIKit 控件统一：开关/分段/进度/滑杆蓝色，工具栏毛玻璃，
+        // 剩余 UIKit 控件统一：开关/分段/进度/滑杆深炭黑，工具栏毛玻璃，
         // 覆盖 UIKit 托管页与键盘附件栏，全系统同效果。
         UISwitch.appearance().onTintColor = accentUIColor
         let segmented = UISegmentedControl.appearance()
         segmented.selectedSegmentTintColor = accentUIColor
-        segmented.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        segmented.setTitleTextAttributes([.foregroundColor: onAccentUIColor], for: .selected)
         segmented.setTitleTextAttributes([.foregroundColor: UIColor.label], for: .normal)
         UIProgressView.appearance().progressTintColor = accentUIColor
         UIProgressView.appearance().trackTintColor = UIColor.secondarySystemFill

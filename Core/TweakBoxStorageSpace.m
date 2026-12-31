@@ -815,7 +815,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                                                                                 : @"lock.fill"]];
     choice.tintColor =
         selectable ? ((checked || partial)
-                          ? [UIColor colorWithRed:0.00 green:0.48 blue:1.00 alpha:1]
+                          ? TweakBoxAccentColor()
                           : ([g[@"bytes"] unsignedLongLongValue] > 0 ? UIColor.secondaryLabelColor
                                                                      : UIColor.tertiaryLabelColor))
                    : UIColor.tertiaryLabelColor;

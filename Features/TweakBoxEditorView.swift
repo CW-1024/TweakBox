@@ -680,7 +680,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         scroll.showsVerticalScrollIndicator = true
         scroll.backgroundColor = .clear
         let gutter = UILabel()
-        gutter.backgroundColor = UIColor.secondarySystemBackground.withAlphaComponent(0.55)
+        gutter.backgroundColor = TweakBoxTheme.cardTintUIColor
         gutter.numberOfLines = 0
         gutter.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
         gutter.textColor = .secondaryLabel
@@ -769,7 +769,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             // 玻璃胶囊感附件栏：去系统底图，毛玻璃透出键盘上方内容。
             bar.setBackgroundImage(UIImage(), forToolbarPosition: .any, barMetrics: .default)
             bar.setShadowImage(UIImage(), forToolbarPosition: .any)
-            bar.backgroundColor = UIColor.secondarySystemBackground.withAlphaComponent(0.55)
+            bar.backgroundColor = TweakBoxTheme.cardTintUIColor
             func symbol(_ title: String, _ insert: String) -> UIBarButtonItem {
                 let item = UIBarButtonItem(title: title, style: .plain,
                                            target: self, action: #selector(insertSymbol(_:)))
@@ -852,7 +852,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                     if c == mate {
                         depth -= 1
                         if depth == 0 {
-                            let color = UIColor.systemBlue.withAlphaComponent(0.25)
+                            let color = TweakBoxTheme.accentUIColor.withAlphaComponent(0.22)
                             for r in [NSRange(location: at, length: 1), NSRange(location: i, length: 1)] {
                                 storage.addAttribute(.backgroundColor, value: color, range: r)
                                 bracketRanges.append(r)
