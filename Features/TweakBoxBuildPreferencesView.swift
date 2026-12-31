@@ -45,118 +45,154 @@ struct TweakBoxBuildPreferencesView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
+            settingsScroll
+                .background(TweakBoxGlassBackground())
+                .tweakBoxGlassNavigationBar()
+                .navigationTitle((project == nil ? "构建设置" : "项目构建设置").tweakBoxLocalized)
+                .navigationBarTitleDisplayMode(.inline)
+                .fullScreenCover(isPresented: $showCxxPicker) { cxxPicker }
+                .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
+                .toolbar { keyboardToolbar }
+                .toolbarBackground(.hidden, for: .keyboard)
+                .onChange(of: focusedPattern) { new in
+                    // 失焦时去掉首尾空白并保存；聚焦时滚动到输入框，避免键盘遮挡。
+                    if new == nil { trimPattern(.deb); trimPattern(.dylib) }
+                    if let new {
+                        withAnimation { proxy.scrollTo(new, anchor: .center) }
+                    }
+                }
+                .onChange(of: debPattern) { _ in if loaded { save() } }
+                .onChange(of: dylibPattern) { _ in if loaded { save() } }
+                .onAppear { load() }
+        }
+    }
+
+    // MARK: - 页面分组
+
+    private var settingsScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                group("编译",
-                      footer: "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。") {
-                    valueRow(icon: "chevron.left.forwardslash.chevron.right", title: "C++ 标准", value: cxxStandard) { showCxxPicker = true }
-                }
-                group("构建产物", footer: "dylib 是可单独导出的动态库；deb 是包含动态库的安装包。至少选择一项。") {
-                    if project != nil {
-                        toggleRow(icon: "arrow.triangle.branch", "输出跟随全局", isOn: $inheritOutput)
-                            .onChange(of: inheritOutput) { _ in applyOutputInheritance() }
-                        TweakBoxGlassDivider()
-                    }
-                    toggleRow(icon: "shippingbox", "动态库 (.dylib)", isOn: Binding(
-                        get: { exportDylib },
-                        set: { if $0 || exportDeb { exportDylib = $0 } }))
-                        .onChange(of: exportDylib) { _ in outputChanged() }
-                        .disabled(inheritOutput)
-                    TweakBoxGlassDivider()
-                    toggleRow(icon: "archivebox", "Debian 包 (.deb)", isOn: Binding(
-                        get: { exportDeb },
-                        set: { if $0 || exportDylib { exportDeb = $0 } }))
-                        .onChange(of: exportDeb) { _ in outputChanged() }
-                        .disabled(inheritOutput)
-                }
-                group("DEB 类型 · 可多选", footer: "开启 deb 后启用包类型，首次开启默认无根。可同时构建多种包。") {
-                    if project != nil {
-                        toggleRow(icon: "arrow.triangle.branch", "包类型跟随全局", isOn: $inheritSchemes)
-                            .onChange(of: inheritSchemes) { on in
-                                if on {
-                                    schemes = Set((UserDefaults.standard.stringArray(forKey: "TweakBoxPackageSchemes") ?? ["rootless"]))
-                                    if schemes.isEmpty { schemes = ["rootless"] }
-                                }
-                                save()
-                            }
-                            .disabled(!exportDeb)
-                        TweakBoxGlassDivider()
-                    }
-                    HStack(spacing: 10) {
-                        ForEach(TweakBoxBuildPreferencesView.schemeRows, id: \.id) { row in
-                            Button {
-                                TweakBoxHaptics.selection()
-                                if schemes.contains(row.id) {
-                                    if schemes.count > 1 { schemes.remove(row.id) } else { return }
-                                } else { schemes.insert(row.id) }
-                                save()
-                            } label: {
-                                TweakBoxOptionTile(
-                                    icon: "shippingbox",
-                                    title: String(row.label.split(separator: "·").first ?? "")
-                                        .trimmingCharacters(in: .whitespaces).tweakBoxLocalized,
-                                    subtitle: String(row.label.split(separator: "·").last ?? "")
-                                        .trimmingCharacters(in: .whitespaces),
-                                    selected: schemes.contains(row.id))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(!exportDeb || inheritSchemes)
-                            .opacity(!exportDeb || inheritSchemes ? 0.45 : 1)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                group("自定义产物昵称 / 文件名模板",
-                      footer: "留空跟随全局。预览使用本项目元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。") {
-                    patternRow(kind: .deb, title: "Debian 包 (.deb)", pattern: debPattern)
-                        .disabled(!exportDeb).opacity(exportDeb ? 1 : 0.45)
-                    TweakBoxGlassDivider()
-                    patternRow(kind: .dylib, title: "动态库 (.dylib)", pattern: dylibPattern)
-                        .disabled(!exportDylib).opacity(exportDylib ? 1 : 0.45)
-                }
+                compileGroup
+                outputGroup
+                schemeGroup
+                patternGroup
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.vertical, 10)
             .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
             .frame(maxWidth: .infinity)
         }
-        .background(TweakBoxGlassBackground())
-        .tweakBoxGlassNavigationBar()
-        .navigationTitle((project == nil ? "构建设置" : "项目构建设置").tweakBoxLocalized)
-        .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $showCxxPicker) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        TweakBoxSectionTitle("C++ 标准")
-                        TweakBoxGlassGroupCard {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
-                                                GridItem(.flexible(), spacing: 10),
-                                                GridItem(.flexible(), spacing: 10)],
-                                      spacing: 10) {
-                                ForEach(cxxChoices, id: \.label) { choice in
-                                    Button {
-                                        TweakBoxHaptics.selection()
-                                        pickCxxStandard(choice.value)
-                                        showCxxPicker = false
-                                    } label: {
-                                        TweakBoxOptionTile(
-                                            icon: "chevron.left.forwardslash.chevron.right",
-                                            title: choice.label.tweakBoxLocalized,
-                                            selected: isCxxChoiceSelected(choice.value))
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
+    }
+
+    private var compileGroup: some View {
+        group("编译",
+              footer: "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。") {
+            valueRow(icon: "chevron.left.forwardslash.chevron.right", title: "C++ 标准", value: cxxStandard) { showCxxPicker = true }
+        }
+    }
+
+    private var outputGroup: some View {
+        group("构建产物", footer: "dylib 是可单独导出的动态库；deb 是包含动态库的安装包。至少选择一项。") {
+            if project != nil {
+                toggleRow(icon: "arrow.triangle.branch", "输出跟随全局", isOn: $inheritOutput)
+                    .onChange(of: inheritOutput) { _ in applyOutputInheritance() }
+                TweakBoxGlassDivider()
+            }
+            toggleRow(icon: "shippingbox", "动态库 (.dylib)", isOn: exportDylibBinding)
+                .onChange(of: exportDylib) { _ in outputChanged() }
+                .disabled(inheritOutput)
+            TweakBoxGlassDivider()
+            toggleRow(icon: "archivebox", "Debian 包 (.deb)", isOn: exportDebBinding)
+                .onChange(of: exportDeb) { _ in outputChanged() }
+                .disabled(inheritOutput)
+        }
+    }
+
+    /// 产物开关：至少保留一项开启，关掉最后一项不生效。
+    private var exportDylibBinding: Binding<Bool> {
+        Binding(get: { exportDylib },
+                set: { if $0 || exportDeb { exportDylib = $0 } })
+    }
+
+    private var exportDebBinding: Binding<Bool> {
+        Binding(get: { exportDeb },
+                set: { if $0 || exportDylib { exportDeb = $0 } })
+    }
+
+    private var schemeGroup: some View {
+        group("DEB 类型 · 可多选", footer: "开启 deb 后启用包类型，首次开启默认无根。可同时构建多种包。") {
+            if project != nil {
+                toggleRow(icon: "arrow.triangle.branch", "包类型跟随全局", isOn: $inheritSchemes)
+                    .onChange(of: inheritSchemes) { on in
+                        if on {
+                            schemes = Set((UserDefaults.standard.stringArray(forKey: "TweakBoxPackageSchemes") ?? ["rootless"]))
+                            if schemes.isEmpty { schemes = ["rootless"] }
                         }
-                        Text("GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。".tweakBoxLocalized)
-                            .font(TweakBoxTheme.captionFont)
-                            .foregroundStyle(TweakBoxTheme.secondaryText)
-                            .padding(.horizontal, 6)
+                        save()
                     }
-                    .padding(.horizontal, TweakBoxTheme.pageInset)
-                    .padding(.vertical, 12)
-                }
+                    .disabled(!exportDeb)
+                TweakBoxGlassDivider()
+            }
+            schemeTiles
+        }
+    }
+
+    private var schemeTiles: some View {
+        HStack(spacing: 10) {
+            ForEach(TweakBoxBuildPreferencesView.schemeRows, id: \.id) { row in
+                schemeTile(row)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func schemeTile(_ row: (id: String, label: String)) -> some View {
+        Button {
+            TweakBoxHaptics.selection()
+            if schemes.contains(row.id) {
+                if schemes.count > 1 { schemes.remove(row.id) } else { return }
+            } else { schemes.insert(row.id) }
+            save()
+        } label: {
+            TweakBoxOptionTile(
+                icon: "shippingbox",
+                title: String(row.label.split(separator: "·").first ?? "")
+                    .trimmingCharacters(in: .whitespaces).tweakBoxLocalized,
+                subtitle: String(row.label.split(separator: "·").last ?? "")
+                    .trimmingCharacters(in: .whitespaces),
+                selected: schemes.contains(row.id))
+        }
+        .buttonStyle(.plain)
+        .disabled(!exportDeb || inheritSchemes)
+        .opacity(!exportDeb || inheritSchemes ? 0.45 : 1)
+    }
+
+    private var patternGroup: some View {
+        group("自定义产物昵称 / 文件名模板",
+              footer: "留空跟随全局。预览使用本项目元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。") {
+            patternRow(kind: .deb, title: "Debian 包 (.deb)", pattern: debPattern)
+                .disabled(!exportDeb).opacity(exportDeb ? 1 : 0.45)
+            TweakBoxGlassDivider()
+            patternRow(kind: .dylib, title: "动态库 (.dylib)", pattern: dylibPattern)
+                .disabled(!exportDylib).opacity(exportDylib ? 1 : 0.45)
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var keyboardToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .keyboard) {
+            Spacer()
+            // 完成按钮玻璃胶囊，与顶栏文字按钮同一套，不用系统贴边灰条样式。
+            Button("完成") { focusedPattern = nil }
+                .tweakBoxGlassBarTextButton(prominent: true)
+        }
+    }
+
+    // MARK: - C++ 标准选择页
+
+    private var cxxPicker: some View {
+        NavigationStack {
+            cxxPickerScroll
                 .background(TweakBoxGlassBackground())
                 .tweakBoxGlassNavigationBar()
                 .navigationTitle("C++ 标准".tweakBoxLocalized)
@@ -166,30 +202,48 @@ struct TweakBoxBuildPreferencesView: View {
                         Button("取消") { showCxxPicker = false }.tweakBoxGlassBarTextButton()
                     }
                 }
+        }
+        .tweakBoxGlassFullScreen()
+    }
+
+    private var cxxPickerScroll: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                TweakBoxSectionTitle("C++ 标准")
+                TweakBoxGlassGroupCard { cxxGrid }
+                Text("GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。".tweakBoxLocalized)
+                    .font(TweakBoxTheme.captionFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                    .padding(.horizontal, 6)
             }
-            .tweakBoxGlassFullScreen()
+            .padding(.horizontal, TweakBoxTheme.pageInset)
+            .padding(.vertical, 12)
         }
-        .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                // 完成按钮玻璃胶囊，与顶栏文字按钮同一套，不用系统贴边灰条样式。
-                Button("完成") { focusedPattern = nil }
-                    .tweakBoxGlassBarTextButton(prominent: true)
+    }
+
+    private var cxxGrid: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                            GridItem(.flexible(), spacing: 10),
+                            GridItem(.flexible(), spacing: 10)],
+                  spacing: 10) {
+            ForEach(cxxChoices, id: \.label) { choice in
+                cxxTile(choice)
             }
         }
-        .toolbarBackground(.hidden, for: .keyboard)
-        .onChange(of: focusedPattern) { new in
-            // 失焦时去掉首尾空白并保存；聚焦时滚动到输入框，避免键盘遮挡。
-            if new == nil { trimPattern(.deb); trimPattern(.dylib) }
-            if let new {
-                withAnimation { proxy.scrollTo(new, anchor: .center) }
-            }
+    }
+
+    private func cxxTile(_ choice: (label: String, value: String?)) -> some View {
+        Button {
+            TweakBoxHaptics.selection()
+            pickCxxStandard(choice.value)
+            showCxxPicker = false
+        } label: {
+            TweakBoxOptionTile(
+                icon: "chevron.left.forwardslash.chevron.right",
+                title: choice.label.tweakBoxLocalized,
+                selected: isCxxChoiceSelected(choice.value))
         }
-        .onChange(of: debPattern) { _ in if loaded { save() } }
-        .onChange(of: dylibPattern) { _ in if loaded { save() } }
-        .onAppear { load() }
-        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - 设置行
