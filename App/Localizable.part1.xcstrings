@@ -2689,38 +2689,6 @@
         }
       }
     },
-    "分享导出": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share Export"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分享导出"
-          }
-        }
-      }
-    },
-    "分享当前源码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share Current Source"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分享当前源码"
-          }
-        }
-      }
-    },
     "分享构建结果": {
       "localizations": {
         "en": {
@@ -3101,6 +3069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除所选 %@ 项？"
+          }
+        }
+      }
+    },
+    "删除文件“%@”？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete file “%@”?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除文件“%@”？"
           }
         }
       }
@@ -4205,6 +4189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发现多个 .plist 文件，无法确定目标过滤文件。"
+          }
+        }
+      }
+    },
+    "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple .plist files found; cannot determine the target filter file. Keep only one and try again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试"
           }
         }
       }

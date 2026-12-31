@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Multiple .plist files found; cannot determine the target filter file. Keep only one and try again"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试"
-          }
-        }
-      }
-    },
     "取消": {
       "localizations": {
         "en": {
@@ -4189,6 +4173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建产物"
+          }
+        }
+      }
+    },
+    "构建包类型未包含当前目标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The build package type does not include the current target."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建包类型未包含当前目标"
           }
         }
       }

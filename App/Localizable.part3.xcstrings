@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "构建包类型未包含当前目标": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The build package type does not include the current target."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建包类型未包含当前目标"
-          }
-        }
-      }
-    },
     "构建后，错误与警告会列在这里。": {
       "localizations": {
         "en": {

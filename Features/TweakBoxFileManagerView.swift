@@ -746,7 +746,7 @@ struct TweakBoxFileManagerView: View {
                 items.append(TweakBoxGlassMenuItem("Mach-O 依赖", icon: "link") { machOItem = item })
             }
         }
-        items.append(TweakBoxGlassMenuItem("分享导出", icon: "square.and.arrow.up",
+        items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
                                            separatorBefore: !items.isEmpty) {
             shareURLs([item.url])
         })

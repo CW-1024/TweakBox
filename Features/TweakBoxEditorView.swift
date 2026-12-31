@@ -40,6 +40,8 @@ struct TweakBoxEditorView: View {
     @State private var pendingJump: TweakBoxDiagnostic?
     @State private var showActionsMenu = false
     @State private var menuFile: URL?
+    /// 待确认删除的文件（文件长按菜单与工程操作菜单共用）。
+    @State private var deleteFile: URL?
     @State private var encoding: TweakBoxTextEncoding = .utf8
     @State private var loadedMTime: Date?
     @State private var showEncodingMenu = false
@@ -185,19 +187,31 @@ struct TweakBoxEditorView: View {
             if save(force: true) { pendingConflictAction?() }
             pendingConflictAction = nil
         }
+        .tweakBoxConfirmDialog(title: "删除文件“%@”？".tweakBoxFormat(
+                                   deleteFile?.lastPathComponent ?? ""),
+                               message: "删除后无法恢复。", confirmTitle: "删除",
+                               destructive: true,
+                               isPresented: Binding(
+                                   get: { deleteFile != nil },
+                                   set: { if !$0 { deleteFile = nil } })) {
+            if let file = deleteFile { performDelete(file) }
+            deleteFile = nil
+        }
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
             title: menuFile?.lastPathComponent ?? "",
             items: menuFile.map { file in
                 [
                     TweakBoxGlassMenuItem("打开", icon: "doc.text") { open(file) },
-                    TweakBoxGlassMenuItem("分享当前源码", icon: "square.and.arrow.up") {
+                    TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
                         if file == currentFile, isDirty {
                             saveThen { shareItems = TweakBoxShareItems(items: [file]) }
                         } else {
                             shareItems = TweakBoxShareItems(items: [file])
                         }
                     },
+                    TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                          separatorBefore: true) { deleteFile = file },
                 ]
             } ?? [])
         .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "工程操作", items: [
@@ -216,11 +230,14 @@ struct TweakBoxEditorView: View {
             TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") { showDiagnostics = true },
             TweakBoxGlassMenuItem("查找与替换", icon: "magnifyingglass",
                                   disabled: currentFile == nil || loadFailed) { showFindReplace = true },
-            TweakBoxGlassMenuItem("分享当前源码", icon: "square.and.arrow.up",
+            TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
                                   disabled: currentFile == nil,
-                                  separatorBefore: true) { shareCurrentSource() },
+                                  separatorBefore: true) { shareCurrentFile() },
             TweakBoxGlassMenuItem("构建日志", icon: "scroll") { showLog = true },
             TweakBoxGlassMenuItem("分享构建结果", icon: "shippingbox") { showBuildResults = true },
+            TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                  disabled: currentFile == nil,
+                                  separatorBefore: true) { deleteFile = currentFile },
         ])
         .sheet(item: $shareItems) { items in
             TweakBoxShareSheet(items: items.items)
@@ -610,10 +627,56 @@ struct TweakBoxEditorView: View {
         } catch { errorMessage = error.localizedDescription }
     }
 
-    private func shareCurrentSource() {
+    private func shareCurrentFile() {
         guard let file = currentFile, !loadFailed else { return }
         // 保存失败不分享旧版本冒充当前内容；冲突确认后自动分享。
         saveThen { shareItems = TweakBoxShareItems(items: [file]) }
+    }
+
+    /// 删除项目内文件：配置里引用的路径一并移除，
+    /// 已打开的标签关闭，草稿清除，不保存已删内容。
+    private func performDelete(_ file: URL) {
+        do {
+            try FileManager.default.removeItem(at: file)
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
+        let relative = file.path.replacingOccurrences(of: project.root.path + "/", with: "")
+        let manifestURL = project.root.appendingPathComponent("TweakBox.json")
+        if file.path != manifestURL.path,
+           FileManager.default.fileExists(atPath: manifestURL.path) {
+            var config = TweakBoxProjectStore.manifest(at: project.root)
+            var changed = false
+            for key in ["sources", "forcedIncludes"] {
+                if let paths = config[key] as? [String], paths.contains(relative) {
+                    config[key] = paths.filter { $0 != relative }
+                    changed = true
+                }
+            }
+            if (config["prefixHeader"] as? String) == relative {
+                config["prefixHeader"] = nil
+                changed = true
+            }
+            if changed {
+                do {
+                    try TweakBoxProjectStore.writeManifest(config, at: project.root)
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
+        TweakBoxEditorStore.clearDraft(for: file)
+        if file == currentFile {
+            draftWork?.cancel()
+            draftWork = nil
+            isDirty = false
+            performClose(file)
+        } else {
+            opened.removeAll { $0 == file }
+        }
+        TweakBoxProjectStore.markSaved(project.root)
+        reloadFiles()
     }
 
     /// 跳到诊断处：打开项目内文件，光标定位到行/列（UTF-8 字节转 UTF-16 偏移）。
