@@ -413,6 +413,9 @@ void TweakBoxGlassSetBarButtonEnabled(UIBarButtonItem *item, BOOL enabled) {
 #pragma mark - 列表样式
 
 void TweakBoxGlassStyleTableView(UITableView *tableView) {
+    // 全 App 不显示滚动条，横竖都隐藏。
+    tableView.showsVerticalScrollIndicator = NO;
+    tableView.showsHorizontalScrollIndicator = NO;
     tableView.backgroundColor = UIColor.clearColor;
     tableView.separatorColor = [UIColor.labelColor colorWithAlphaComponent:0.10];
     tableView.separatorInset = UIEdgeInsetsMake(0, TweakBoxGlassSeparatorLeadingInset, 0, 0);
@@ -613,6 +616,7 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
         message.translatesAutoresizingMaskIntoConstraints = NO;
         UIScrollView *scroll = [UIScrollView new];
         scroll.showsVerticalScrollIndicator = NO;
+        scroll.showsHorizontalScrollIndicator = NO;
         scroll.translatesAutoresizingMaskIntoConstraints = NO;
         [scroll addSubview:message];
         [NSLayoutConstraint activateConstraints:@[

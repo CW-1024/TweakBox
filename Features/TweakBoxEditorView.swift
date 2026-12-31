@@ -1179,7 +1179,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIScrollView {
         let scroll = UIScrollView()
-        scroll.showsVerticalScrollIndicator = true
+        scroll.showsVerticalScrollIndicator = false
+        scroll.showsHorizontalScrollIndicator = false
         scroll.backgroundColor = .clear
         let gutter = UITextView()
         gutter.backgroundColor = TweakBoxTheme.cardTintUIColor

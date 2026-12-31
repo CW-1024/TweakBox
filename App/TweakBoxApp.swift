@@ -209,6 +209,8 @@ struct TweakBoxApp: App {
             // 环境值放最外层：根层弹窗的浮层登记也要拿到
             // overlayState 与语言，挂在内层会因取不到而崩溃。
             .environmentObject(overlayState)
+            // 全 App 不显示滚动条（横竖都隐藏），滚动本身不受影响。
+            .scrollIndicators(.hidden)
             .tint(TweakBoxTheme.accent)
             .preferredColorScheme(TweakBoxAppearance(rawValue: appearanceRaw)?.colorScheme)
             .environment(\.locale, Locale(identifier: (TweakBoxLanguageOption(rawValue: languageRaw) ?? .system).effectiveLocaleIdentifier))

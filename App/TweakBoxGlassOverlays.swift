@@ -10,7 +10,6 @@ import SwiftUI
 /// 因此与重命名等紧凑弹窗同高，长内容仍限高滚动。
 private struct TweakBoxCappedScroll<Content: View>: View {
     let maxHeight: CGFloat
-    var showsIndicators = true
     @ViewBuilder let content: () -> Content
     @State private var contentHeight: CGFloat = 0
     var body: some View {
@@ -24,7 +23,7 @@ private struct TweakBoxCappedScroll<Content: View>: View {
                     }
                 }
         }
-        .scrollIndicators(showsIndicators ? .visible : .hidden)
+        .scrollIndicators(.hidden)
         .frame(height: contentHeight > 0
                ? min(contentHeight, maxHeight) : nil)
         .onPreferenceChange(TweakBoxContentHeightKey.self) {
@@ -375,7 +374,7 @@ struct TweakBoxGlassMenuCard: View {
     var body: some View {
         // 少项菜单按行数实际高度显示，不留空白；
         // 多项时限高滚动，底部删除滑得出来。
-        TweakBoxCappedScroll(maxHeight: maxHeight, showsIndicators: false) {
+        TweakBoxCappedScroll(maxHeight: maxHeight) {
             VStack(spacing: 5) {
                 ForEach(items) { item in
                     if item.groupBreak {

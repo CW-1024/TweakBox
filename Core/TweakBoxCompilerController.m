@@ -35,7 +35,6 @@
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 24, 0);
-    self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 24, 0);
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 60;
     self.title = @""; // 顶栏不显示标题
@@ -138,7 +137,6 @@
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 24, 0);
-    self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 24, 0);
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 60;
     self.title = @""; // 顶栏不显示标题

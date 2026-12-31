@@ -582,7 +582,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor]
     ]];
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 84, 0);
-    self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 84, 0);
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 60;
@@ -671,7 +670,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     // 清理按钮浮在列表上方时底留白加大，最后一行不被按钮盖住。
     CGFloat bottomInset = self.cleanButton.hidden ? 84 : 142;
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, bottomInset, 0);
-    self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, bottomInset, 0);
     TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, !self.working);
 }
 - (void)scan {
@@ -1148,7 +1146,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 92, 0);
-    self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 92, 0);
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 60;
     self.navigationItem.rightBarButtonItem =
