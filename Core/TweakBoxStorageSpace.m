@@ -733,7 +733,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         if ([item[@"category"] isEqual:key])
             partial = YES;
     UIColor *color = !selectable                                       ? UIColor.secondaryLabelColor
-                     : [key isEqual:@"trash"]                          ? UIColor.systemRedColor
+                     : [key isEqual:@"trash"]                          ? UIColor.darkGrayColor
                      : [key isEqual:@"headers"]                     ? UIColor.darkGrayColor
                      : [@[ @"builds", @"exports" ] containsObject:key] ? UIColor.labelColor
                                                                        : UIColor.grayColor;

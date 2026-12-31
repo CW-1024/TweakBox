@@ -46,7 +46,7 @@ struct TweakBoxProjectListView: View {
                             Button { renameText = project.name; projectToRename = project } label: {
                                 Label("编辑", systemImage: "pencil")
                             }
-                            .tint(.orange)
+                            .tint(Color(.darkGray))
                             Button { path.append(TweakBoxProjectDestination.shareProject(project)) } label: {
                                 Label("分享", systemImage: "square.and.arrow.up")
                             }

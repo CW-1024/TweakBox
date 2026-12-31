@@ -708,7 +708,7 @@ static NSString *JobRoot(NSString *jobID) {
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
     BOOL success = [item[@"status"] isEqual:@"success"], partial = [item[@"status"] isEqual:@"partial"];
     cell.imageView.image = [UIImage systemImageNamed:success ? @"checkmark.circle.fill" : @"exclamationmark.triangle"];
-    cell.imageView.tintColor = success ? TweakBoxAccentColor() : UIColor.systemOrangeColor;
+    cell.imageView.tintColor = success ? UIColor.labelColor : UIColor.grayColor;
     cell.detailTextLabel.text =
         success || partial
             ? [NSString

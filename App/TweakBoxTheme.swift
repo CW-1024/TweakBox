@@ -553,7 +553,7 @@ public struct TweakBoxTaskHUD: View {
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(result ? Color.primary : Color.orange))
+                    .background(Circle().fill(result ? Color.primary : Color(.darkGray)))
             } else if let progress = state.progress {
                 ProgressView(value: min(max(progress, 0), 1))
                     .progressViewStyle(.linear)

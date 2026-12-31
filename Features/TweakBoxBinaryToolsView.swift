@@ -112,7 +112,7 @@ struct TweakBoxHexEditorView: View {
                 } label: {
                     Text(String(format: "%02X", byte(at: offset)))
                         .font(TweakBoxTheme.logFont)
-                        .foregroundStyle(edits[offset] != nil ? Color.orange
+                        .foregroundStyle(edits[offset] != nil ? TweakBoxTheme.accent
                             : selected == offset ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
                         .frame(width: 26, height: 22)
                         .background(selected == offset
@@ -151,7 +151,7 @@ struct TweakBoxHexEditorView: View {
             if !edits.isEmpty {
                 Text("%@ 处修改".tweakBoxFormat("\(edits.count)"))
                     .font(TweakBoxTheme.captionFont)
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
             }
             Spacer()
             Button { loadWindow(start: windowStart + pageSize) } label: {
@@ -481,7 +481,7 @@ struct TweakBoxMachOEditorView: View {
                                 Label("已签名，修改后签名失效，需重新签名。",
                                       systemImage: "exclamationmark.triangle")
                                     .font(TweakBoxTheme.secondaryFont)
-                                    .foregroundStyle(Color.orange)
+                                    .foregroundStyle(TweakBoxTheme.secondaryText)
                             }
                         }
                         .listRowBackground(Color.clear)
@@ -499,7 +499,7 @@ struct TweakBoxMachOEditorView: View {
                                             Text(edits[entry.id] ?? entry.value)
                                                 .font(TweakBoxTheme.logFont)
                                                 .foregroundStyle(edits[entry.id] != nil
-                                                    ? Color.orange : TweakBoxTheme.primaryText)
+                                                    ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
                                                 .multilineTextAlignment(.leading)
                                             Text("最多 %@ 字节".tweakBoxFormat("\(entry.capacity)"))
                                                 .font(TweakBoxTheme.footnoteFont)

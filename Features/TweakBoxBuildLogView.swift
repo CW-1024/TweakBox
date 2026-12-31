@@ -208,7 +208,7 @@ struct TweakBoxDiagnosticsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(diagnostic.message.isEmpty ? diagnostic.severity : diagnostic.message)
                                 .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(diagnostic.severity == "error" ? Color.red : Color.orange)
+                                .foregroundStyle(diagnostic.severity == "error" ? Color.red : TweakBoxTheme.secondaryText)
                             if !diagnostic.file.isEmpty {
                                 Text("\(diagnostic.file):\(diagnostic.line):\(diagnostic.column)")
                                     .font(TweakBoxTheme.logFont)

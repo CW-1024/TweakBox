@@ -46,7 +46,7 @@ struct TweakBoxProjectSettingsView: View {
             Section("目标过滤") {
                 if ambiguousFilter {
                     Text("发现多个 .plist 文件，无法确定目标过滤文件。")
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
                         .font(TweakBoxTheme.bodyFont)
                 } else if let filterName {
                     TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles).tweakBoxGlassField()

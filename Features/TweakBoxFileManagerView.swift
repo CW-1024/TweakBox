@@ -209,7 +209,7 @@ struct TweakBoxFileManagerView: View {
                             }.tint(TweakBoxTheme.accent)
                             Button { renameText = item.name; renameItem = item } label: {
                                 Label("重命名", systemImage: "pencil")
-                            }.tint(.orange)
+                            }.tint(Color(.darkGray))
                         }
                     }
                     .tweakBoxLongPress(enabled: !selecting) { menuItem = item }
