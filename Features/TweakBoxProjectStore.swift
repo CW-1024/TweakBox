@@ -309,7 +309,9 @@ public enum TweakBoxProjectStore {
                 userInfo: [NSLocalizedDescriptionKey: message])
     }
 
-    private static func relocateContainer(_ container: URL, source: URL, destination: URL) throws {
+    /// 移动项目容器：重名时源码子目录与布局标记同步改名，失败回滚。
+    /// 项目重命名与回收站恢复共用，不各写一套。
+    static func relocateContainer(_ container: URL, source: URL, destination: URL) throws {
         let fm = FileManager.default
         let name = destination.lastPathComponent
         let oldName = source.lastPathComponent

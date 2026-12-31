@@ -163,7 +163,6 @@ public struct TweakBoxDialogCard: View {
     let onCancel: () -> Void
     let onConfirm: () -> Void
     @FocusState private var focused: Bool
-    @Environment(\.colorScheme) private var scheme
 
     public init(title: String, message: String = "", text: Binding<String>? = nil,
                 placeholder: String = "", confirmTitle: String,
@@ -215,17 +214,7 @@ public struct TweakBoxDialogCard: View {
                             .font(TweakBoxTheme.bodyFont.weight(.medium))
                             .foregroundStyle(TweakBoxTheme.primaryText)
                             .frame(maxWidth: .infinity).frame(height: 44)
-                            .background {
-                                let shape = RoundedRectangle(
-                                    cornerRadius: TweakBoxTheme.tileRadius,
-                                    style: .continuous)
-                                shape.fill(.ultraThinMaterial)
-                                    .overlay(shape.fill(TweakBoxTheme.cardTint(
-                                        dark: scheme == .dark)))
-                                    .overlay(shape.strokeBorder(
-                                        TweakBoxTheme.glassStroke(dark: scheme == .dark),
-                                        lineWidth: 0.8))
-                            }
+                            .tweakBoxGlassCard(radius: TweakBoxTheme.tileRadius)
                     }
                     .buttonStyle(.plain)
                 }
@@ -420,14 +409,7 @@ public struct TweakBoxGlassMenuCard: View {
         }
         // 吸附下拉菜单窄卡宽度，长按与顶栏菜单共用。
         .frame(maxWidth: 236)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
-                                         style: .continuous)
-            shape.fill(.ultraThinMaterial)
-                .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
-                .overlay(shape.strokeBorder(
-                    TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
-        }
+        .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
         .shadow(color: .black.opacity(0.18), radius: 24, y: 8)
         .padding(.horizontal, 14)
     }
@@ -493,7 +475,7 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
                                 isPresented = false
                             }
                             .padding(.top, anchor == .bottom ? 0 : 8)
-                            // 底栏页的宿主已用 tabBarInset 预留底栏占高，
+                            // 底栏页的宿主已用 tweakBoxTabBarInset 预留底栏占高，
                             // 浮层几何区底部即底栏上方约 8pt 处，
                             // 这里只再留几 pt，不重复叠加 clearance。
                             .padding(.bottom, anchor == .bottom
@@ -563,7 +545,7 @@ public extension View {
     }
 
     /// 自绘全屏玻璃容器：阅览/编辑页不用系统 sheet 卡片外观，
-    /// 全屏呈现加液态玻璃背景，内容自带玻璃顶栏，全系统同效果。
+    /// 全屏呈现加液态玻璃背景，内容自带微透顶栏，全系统同效果。
     func tweakBoxGlassFullScreen() -> some View {
         background(TweakBoxGlassBackground())
     }

@@ -398,7 +398,7 @@ enum TweakBoxMachO {
                 } else {
                     offset = Int64(read32(data, cursor + 8, bigEndian: true))
                 }
-                guard let slice = parseSlice(data, base: Int(offset), index: index,
+                guard let slice = parseSlice(data, base: Int(offset),
                                              cpu: cpu, subtype: subtype) else { return nil }
                 slices.append(slice)
                 cursor += entrySize
@@ -407,7 +407,7 @@ enum TweakBoxMachO {
         }
         let cpu = data.count >= 8 ? read32(data, 4, bigEndian: isBigEndian(magic)) : 0
         let subtype = data.count >= 12 ? read32(data, 8, bigEndian: isBigEndian(magic)) : 0
-        guard let slice = parseSlice(data, base: 0, index: 0, cpu: cpu, subtype: subtype)
+        guard let slice = parseSlice(data, base: 0, cpu: cpu, subtype: subtype)
         else { return nil }
         return [slice]
     }
@@ -416,7 +416,7 @@ enum TweakBoxMachO {
         magic == [0xFE, 0xED, 0xFA, 0xCF] || magic == [0xFE, 0xED, 0xFA, 0xCE]
     }
 
-    private static func parseSlice(_ data: Data, base: Int, index: Int,
+    private static func parseSlice(_ data: Data, base: Int,
                                    cpu: UInt32, subtype: UInt32) -> TweakBoxMachOSlice? {
         guard base + 4 <= data.count else { return nil }
         let magic = [UInt8](data[base..<(base + 4)])

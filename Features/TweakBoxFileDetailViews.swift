@@ -12,7 +12,7 @@ struct TweakBoxPreviewTarget: Identifiable {
     var id: String { url.path }
 }
 
-/// 自绘阅览页：玻璃顶栏（关闭/分享）加圆角玻璃内容卡，
+/// 自绘阅览页：微透顶栏（关闭/分享）加圆角玻璃内容卡，
 /// 不用系统 QuickLook 全屏外观；全系统同效果。
 struct TweakBoxGlassPreviewView: View {
     let url: URL

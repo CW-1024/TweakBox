@@ -109,7 +109,7 @@ struct TweakBoxEditorView: View {
                                                 style: .continuous))
                     .padding(.horizontal, TweakBoxTheme.pageInset)
                     .padding(.vertical, 8)
-                statusBar(for: current)
+                statusBar()
             } else {
                 // 文件列表兼作空状态。
                 fileList
@@ -326,7 +326,7 @@ struct TweakBoxEditorView: View {
         }
     }
 
-    private func statusBar(for file: URL) -> some View {
+    private func statusBar() -> some View {
         HStack(spacing: 10) {
             Circle()
                 .fill(isDirty ? Color.orange : TweakBoxTheme.accent)

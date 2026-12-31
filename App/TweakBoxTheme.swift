@@ -471,22 +471,6 @@ public extension View {
     func tweakBoxGlassField() -> some View {
         modifier(TweakBoxGlassField())
     }
-    fileprivate func tweakBoxGlassFieldBody(dark: Bool) -> some View {
-        self.font(TweakBoxTheme.bodyFont)
-            .foregroundStyle(TweakBoxTheme.primaryText)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.fieldRadius,
-                                             style: .continuous)
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(TweakBoxTheme.cardTint(dark: dark)))
-                    .overlay(shape.strokeBorder(
-                        TweakBoxTheme.glassStroke(dark: dark), lineWidth: 0.8))
-            }
-    }
     /// 开关统一开启轨色：浅色深炭黑，深色深灰轨白钮。
     func tweakBoxGlassToggle() -> some View { tint(TweakBoxTheme.switchOn) }
     /// 进度条统一深炭黑，线性进度置于玻璃胶囊内。
@@ -512,11 +496,17 @@ private struct TweakBoxGlassCapsule: ViewModifier {
     }
 }
 
-/// 输入框玻璃底实现：按深浅模式取灰绿透色与描边。
+/// 输入框玻璃底实现：玻璃卡底加内边距，弹窗与表单共用。
 private struct TweakBoxGlassField: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.tweakBoxGlassFieldBody(dark: scheme == .dark)
+        content
+            .font(TweakBoxTheme.bodyFont)
+            .foregroundStyle(TweakBoxTheme.primaryText)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .tweakBoxGlassCard(radius: TweakBoxTheme.fieldRadius)
     }
 }
 
@@ -702,20 +692,12 @@ private struct TweakBoxGlassRow: ViewModifier {
 /// 行、开关、滑杆都在卡内以分隔线区分，全系统同效果。
 public struct TweakBoxGlassGroupCard<Content: View>: View {
     let content: Content
-    @Environment(\.colorScheme) private var scheme
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
     public var body: some View {
         VStack(spacing: 0) { content }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.groupRadius,
-                                             style: .continuous)
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(TweakBoxTheme.cardTint(dark: scheme == .dark)))
-                    .overlay(shape.strokeBorder(
-                        TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
-            }
+            .tweakBoxGlassCard(radius: TweakBoxTheme.groupRadius)
     }
 }
 

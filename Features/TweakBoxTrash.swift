@@ -180,7 +180,7 @@ enum TweakBoxTrashStore {
         do {
             try fm.createDirectory(at: parentURL, withIntermediateDirectories: true)
             if entry.kind == .project, let source = projectSource(in: entry.payload) {
-                try relocateProjectContainer(entry.payload, source: source,
+                try TweakBoxProjectStore.relocateContainer(entry.payload, source: source,
                                              destination: dest)
             } else {
                 try fm.moveItem(at: entry.payload, to: dest)
@@ -283,29 +283,6 @@ enum TweakBoxTrashStore {
         else { return nil }
         let source = container.appendingPathComponent(name, isDirectory: true)
         return isDirectory(source) ? source : nil
-    }
-
-    /// 恢复项目容器且重名改名时，源码子目录与布局标记同步改名。
-    private static func relocateProjectContainer(
-        _ container: URL, source: URL, destination: URL) throws {
-        let fm = FileManager.default
-        let name = destination.lastPathComponent
-        let oldName = source.lastPathComponent
-        let stagedSource = container.appendingPathComponent(name)
-        let marker = container.appendingPathComponent(layoutMarker)
-        let nameChanged = name != oldName
-        if nameChanged { try fm.moveItem(at: source, to: stagedSource) }
-        do {
-            if nameChanged { try name.write(to: marker, atomically: true,
-                                            encoding: .utf8) }
-            try fm.moveItem(at: container, to: destination)
-        } catch {
-            if nameChanged {
-                try? fm.moveItem(at: stagedSource, to: source)
-                try? oldName.write(to: marker, atomically: true, encoding: .utf8)
-            }
-            throw error
-        }
     }
 
     private static func trashError(_ message: String) -> NSError {

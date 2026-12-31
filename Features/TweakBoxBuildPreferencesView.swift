@@ -166,10 +166,10 @@ struct TweakBoxBuildPreferencesView: View {
     private var patternGroup: some View {
         group("自定义产物昵称 / 文件名模板",
               footer: "留空跟随全局。预览使用本项目元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。") {
-            patternRow(kind: .deb, title: "Debian 包 (.deb)", pattern: debPattern)
+            patternRow(kind: .deb, title: "Debian 包 (.deb)")
                 .disabled(!exportDeb).opacity(exportDeb ? 1 : 0.45)
             TweakBoxGlassDivider()
-            patternRow(kind: .dylib, title: "动态库 (.dylib)", pattern: dylibPattern)
+            patternRow(kind: .dylib, title: "动态库 (.dylib)")
                 .disabled(!exportDylib).opacity(exportDylib ? 1 : 0.45)
         }
     }
@@ -275,7 +275,7 @@ struct TweakBoxBuildPreferencesView: View {
 
     /// 产物文件名模板：框内直接输入，预览实时更新，输入即自动保存；
     /// 键盘回车键为「完成」，点完成收键盘（失焦去空白保存）。
-    private func patternRow(kind: PatternKind, title: String, pattern: String) -> some View {
+    private func patternRow(kind: PatternKind, title: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.tweakBoxLocalized)
                 .font(TweakBoxTheme.secondaryFont.weight(.semibold))
