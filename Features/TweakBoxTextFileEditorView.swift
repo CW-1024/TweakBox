@@ -30,20 +30,33 @@ struct TweakBoxFindReplaceView: View {
                 TweakBoxSectionTitle("查找与替换")
             }
             Section {
-                TweakBoxGlassActionRow("查找下一个", icon: "magnifyingglass") { findNext() }
-                TweakBoxGlassActionRow("替换并查找下一个", icon: "arrow.2.squarepath") { replaceAndFindNext() }
-                TweakBoxGlassActionRow("全部替换", icon: "arrow.triangle.2.circlepath") { replaceAll() }
+                Button { findNext() } label: {
+                    TweakBoxListRow(icon: "magnifyingglass", title: "查找下一个".tweakBoxLocalized) {
+                        TweakBoxChevron()
+                    }
+                }
+                .buttonStyle(.plain)
+                .tweakBoxListRow(vertical: 4)
+                Button { replaceAndFindNext() } label: {
+                    TweakBoxListRow(icon: "arrow.2.squarepath", title: "替换并查找下一个".tweakBoxLocalized) {
+                        TweakBoxChevron()
+                    }
+                }
+                .buttonStyle(.plain)
+                .tweakBoxListRow(vertical: 4)
+                Button { replaceAll() } label: {
+                    TweakBoxListRow(icon: "arrow.triangle.2.circlepath", title: "全部替换".tweakBoxLocalized) {
+                        TweakBoxChevron()
+                    }
+                }
+                .buttonStyle(.plain)
+                .tweakBoxListRow(vertical: 4)
             }
             if let message {
                 Section {
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
-                        TweakBoxIconBadge("info.circle")
-                        Text(message.tweakBoxLocalized)
-                            .font(TweakBoxTheme.bodyFont)
-                            .foregroundStyle(TweakBoxTheme.primaryText)
-                        Spacer()
-                    }
-                    .tweakBoxGlassRow()
+                    TweakBoxListRow(icon: "info.circle",
+                                    title: message.tweakBoxLocalized,
+                                    titleFont: TweakBoxTheme.bodyFont)
                     .tweakBoxListRow(vertical: 5)
                 }
             }
@@ -139,15 +152,16 @@ struct TweakBoxProjectBuildSheet: View {
                     ProgressView(value: progress).tweakBoxGlassProgress()
                         .tweakBoxListRow(vertical: 5)
                 }
-                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                TweakBoxListRow {
                     TweakBoxIconBadge("hammer")
+                } content: {
                     Text(status.tweakBoxLocalized)
                         .font(TweakBoxTheme.bodyFont)
                         .foregroundStyle(TweakBoxTheme.primaryText)
                         .accessibilityIdentifier("project.build.status")
-                    Spacer()
+                } trailing: {
+                    EmptyView()
                 }
-                .tweakBoxGlassRow()
                 .tweakBoxListRow(vertical: 5)
                 if building {
                     Button("取消构建", role: .destructive) {
@@ -166,22 +180,16 @@ struct TweakBoxProjectBuildSheet: View {
             if hasOutput {
                 Section {
                     Button { destination = .log } label: {
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge("scroll")
-                            Text("构建日志".tweakBoxLocalized)
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer(); TweakBoxChevron()
-                        }.tweakBoxGlassRow()
+                        TweakBoxListRow(icon: "scroll", title: "构建日志".tweakBoxLocalized,
+                                        titleFont: TweakBoxTheme.bodyFont) {
+                            TweakBoxChevron()
+                        }
                     }.buttonStyle(.plain).tweakBoxListRow(vertical: 5)
                     Button { destination = .results } label: {
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge("shippingbox")
-                            Text("查看构建结果".tweakBoxLocalized)
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer(); TweakBoxChevron()
-                        }.tweakBoxGlassRow()
+                        TweakBoxListRow(icon: "shippingbox", title: "查看构建结果".tweakBoxLocalized,
+                                        titleFont: TweakBoxTheme.bodyFont) {
+                            TweakBoxChevron()
+                        }
                     }.buttonStyle(.plain).tweakBoxListRow(vertical: 5)
                 } header: {
                     TweakBoxSectionTitle("构建输出")

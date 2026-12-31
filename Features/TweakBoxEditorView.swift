@@ -305,19 +305,10 @@ struct TweakBoxEditorView: View {
                         .tweakBoxListRow()
                 }
                 ForEach(visibleFiles, id: \.self) { file in
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxListRow(title: file.lastPathComponent,
+                                    subtitle: Self.fileDetail(file)) {
                         TweakBoxGlassFileIcon(path: file.path)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(file.lastPathComponent)
-                                .font(TweakBoxTheme.titleFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Text(Self.fileDetail(file))
-                                .font(TweakBoxTheme.secondaryFont)
-                                .foregroundStyle(TweakBoxTheme.secondaryText)
-                        }
-                        Spacer()
                     }
-                    .tweakBoxGlassRow()
                     .tweakBoxListRow(vertical: 5)
                     .contentShape(Rectangle())
                     .onTapGesture {

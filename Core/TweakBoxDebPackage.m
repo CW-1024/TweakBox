@@ -172,12 +172,12 @@ NSString *TweakBoxControlForScheme(NSString *control, NSString *scheme) {
 }
 #pragma mark - control 组装
 
-// Depends 的 firmware 下限至少跟随 deploymentTarget（已有更高要求时保留）。
+// Depends 的 firmware 下限至少为固定最低系统 15.0（已有更高要求时保留）。
 static NSString *ControlWithFirmware(NSString *control, NSDictionary *config) {
     id target = config[@"deploymentTarget"];
     if (![target isKindOfClass:NSString.class] ||
         ![target rangeOfString:@"^[0-9]{1,2}\\.[0-9]{1,2}(\\.[0-9]{1,2})?$" options:NSRegularExpressionSearch].length)
-        target = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxDeploymentTarget"] ?: @"15.0";
+        target = @"15.0";
     NSRegularExpression *firmware = [NSRegularExpression
         regularExpressionWithPattern:@"firmware\\s*\\(\\s*>=\\s*([0-9]+(?:\\.[0-9]+)*)\\s*\\)"
                              options:NSRegularExpressionCaseInsensitive

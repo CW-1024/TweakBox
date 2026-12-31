@@ -26,7 +26,7 @@ iOS 上的离线插件开发与文件管理工具：编辑源码、本地编译�
 
 ## SDK 与工具链
 
-iOS 26.0 SDK 已预置（`Resources/SDK26.zip` 及校验清单），首次构建时自动解压，之后纯离线使用；插件部署目标可选 iOS 15.0 起。工具链（clang、lld、libLLVM、perl、ios_system）与头文件导出库均以 xcframework 形式预置在 `Vendor/`，开箱可用。
+iOS 26.0 SDK 已预置（`Resources/SDK26.zip` 及校验清单），首次构建时自动解压，之后纯离线使用；编译 SDK 固定 iOS 26.0，插件最低系统固定 iOS 15.0。工具链（clang、lld、libLLVM、perl、ios_system）与头文件导出库均以 xcframework 形式预置在 `Vendor/`，开箱可用。
 
 ## 构建
 

@@ -904,8 +904,8 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
             }
     }
     for (NSString *key in @[
-             @"name", @"productName", @"prefixHeader", @"optimization", @"logosGenerator", @"sdkVersion",
-             @"deploymentTarget", @"cxxStandard", @"cStandard", @"symbolPolicy", @"outputPattern-deb",
+             @"name", @"productName", @"prefixHeader", @"optimization", @"logosGenerator",
+             @"cxxStandard", @"cStandard", @"symbolPolicy", @"outputPattern-deb",
              @"outputPattern-dylib"
          ])
         if (config[key] && ![config[key] isKindOfClass:NSString.class]) {

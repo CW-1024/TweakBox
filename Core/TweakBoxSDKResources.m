@@ -1,4 +1,4 @@
-// TweakBoxSDKResources.m — 内置 SDK 准备与构建设置实现。
+// TweakBoxSDKResources.m — 内置 SDK 准备与固定构建版本实现。
 #import "TweakBoxSDKResources.h"
 #import "TweakBoxArchiveImport.h"
 #import <CommonCrypto/CommonDigest.h>
@@ -6,34 +6,8 @@
 static NSError *SDKError(NSInteger code, NSString *message) {
     return [NSError errorWithDomain:@"com.tweakbox.sdk" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
 }
-NSDictionary *TweakBoxSDKBuildSettings(NSDictionary *config, NSUserDefaults *defaults, NSError **error) {
-    id sdk = config[@"sdkVersion"] ?: [defaults objectForKey:@"TweakBoxSDKVersion"] ?: @"26.0";
-    id minimum = config[@"deploymentTarget"] ?: [defaults objectForKey:@"TweakBoxDeploymentTarget"] ?: @"15.0";
-    if (![sdk isKindOfClass:NSString.class] || ![sdk isEqual:@"26.0"]) {
-        if (error)
-            *error = SDKError(4, NSLocalizedString(@"SDK 仅支持 iOS 26.0（已预置）", nil));
-        return nil;
-    }
-    NSRegularExpression *versionPattern =
-        [NSRegularExpression regularExpressionWithPattern:@"^[0-9]{1,2}\\.[0-9]{1,2}(?:\\.[0-9]{1,2})?$"
-                                                  options:0
-                                                    error:nil];
-    if (![minimum isKindOfClass:NSString.class] ||
-        ![versionPattern firstMatchInString:minimum options:0 range:NSMakeRange(0, [minimum length])]) {
-        if (error)
-            *error = SDKError(4, NSLocalizedString(@"最低系统版本格式如 15.0、16.4 或 26.0", nil));
-        return nil;
-    }
-    if ([minimum compare:@"15.0" options:NSNumericSearch] == NSOrderedAscending ||
-        [minimum compare:sdk options:NSNumericSearch] == NSOrderedDescending) {
-        if (error)
-            *error = SDKError(4, [NSString
-                stringWithFormat:NSLocalizedString(@"最低系统版本应在 15.0 到 %@ 之间；这是当前内嵌工具链支持范围。",
-                                                   nil),
-                                 sdk]);
-        return nil;
-    }
-    return @{@"sdkVersion" : sdk, @"deploymentTarget" : minimum};
+NSDictionary *TweakBoxSDKBuildSettings(void) {
+    return @{@"sdkVersion" : @"26.0", @"deploymentTarget" : @"15.0"};
 }
 // 内置 SDK 压缩包里的符号链接丢了链接类型：链接文件是只写着
 // 目标相对路径的普通小文件（如 libSystem.tbd 里只有

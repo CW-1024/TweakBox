@@ -362,15 +362,10 @@ struct TweakBoxPlistRow: View {
                         expanded = true
                         onChanged()
                     } label: {
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge("plus")
-                            Text("添加子项".tweakBoxLocalized)
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer()
-                        }
-                        .tweakBoxGlassRow()
-                        .padding(.leading, CGFloat(depth + 1) * 18)
+                        TweakBoxListRow(icon: "plus",
+                                        title: "添加子项".tweakBoxLocalized,
+                                        indent: CGFloat(depth + 1) * 18,
+                                        titleFont: TweakBoxTheme.bodyFont)
                     }
                     .buttonStyle(.plain)
                     .tweakBoxListRow(vertical: 5)
@@ -433,19 +428,10 @@ struct TweakBoxPlistRow: View {
     }
 
     private var rowLabel: some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxIconBadge(node.kind.icon)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                    .lineLimit(1)
-                Text(node.preview)
-                    .font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                    .lineLimit(1)
-            }
-            Spacer()
+        TweakBoxListRow(icon: node.kind.icon, title: label,
+                        subtitle: node.preview,
+                        indent: CGFloat(depth) * 18,
+                        titleLineLimit: 1, subtitleLineLimit: 1) {
             Text(node.kind.rawValue.tweakBoxLocalized)
                 .font(TweakBoxTheme.footnoteFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
@@ -461,8 +447,6 @@ struct TweakBoxPlistRow: View {
                 TweakBoxChevron()
             }
         }
-        .tweakBoxGlassRow()
-        .padding(.leading, CGFloat(depth) * 18)
         .tweakBoxListRow(vertical: 5)
         .contentShape(Rectangle())
         // 长按只挂行标签本身：挂在含子树的 Group 上会让
@@ -557,19 +541,13 @@ struct TweakBoxPlistNodeEditor: View {
     private var kindSection: some View {
         Section {
             Button { showKindMenu = true } label: {
-                HStack(spacing: TweakBoxTheme.rowSpacing) {
-                    TweakBoxIconBadge(kind.icon)
-                    Text("类型".tweakBoxLocalized)
-                        .font(TweakBoxTheme.bodyFont)
-                        .foregroundStyle(TweakBoxTheme.primaryText)
-                    Spacer()
+                TweakBoxListRow(icon: kind.icon, title: "类型".tweakBoxLocalized,
+                                titleFont: TweakBoxTheme.bodyFont) {
                     Text(kind.rawValue.tweakBoxLocalized)
                         .font(TweakBoxTheme.bodyFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                     TweakBoxChevron()
                 }
-                .tweakBoxGlassRow()
-                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .tweakBoxListRow(vertical: 5)
@@ -606,15 +584,17 @@ struct TweakBoxPlistNodeEditor: View {
                 .keyboardType(.numbersAndPunctuation)
                 .tweakBoxListRow(vertical: 5)
         case .bool:
-            HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxListRow {
                 TweakBoxIconBadge(TweakBoxPlistKind.bool.icon)
+            } content: {
                 Toggle("布尔值".tweakBoxLocalized, isOn: $boolValue)
                     .font(TweakBoxTheme.bodyFont)
                     .foregroundStyle(TweakBoxTheme.primaryText)
                     .tweakBoxGlassToggle()
                     .onChange(of: boolValue) { _ in TweakBoxHaptics.selection() }
+            } trailing: {
+                EmptyView()
             }
-            .tweakBoxGlassRow()
             .tweakBoxListRow(vertical: 5)
         case .data:
             TextField("Base64 数据", text: $valueText, axis: .vertical)
@@ -624,24 +604,21 @@ struct TweakBoxPlistNodeEditor: View {
                 .autocorrectionDisabled()
                 .tweakBoxListRow(vertical: 5)
         case .date:
-            HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxListRow {
                 TweakBoxIconBadge(TweakBoxPlistKind.date.icon)
+            } content: {
                 DatePicker("日期值".tweakBoxLocalized, selection: $dateValue)
                     .font(TweakBoxTheme.bodyFont)
                     .foregroundStyle(TweakBoxTheme.primaryText)
                     .tint(TweakBoxTheme.accent)
+            } trailing: {
+                EmptyView()
             }
-            .tweakBoxGlassRow()
             .tweakBoxListRow(vertical: 5)
         case .array, .dict:
-            HStack(spacing: TweakBoxTheme.rowSpacing) {
-                TweakBoxIconBadge(kind.icon)
-                Text("%@ 项".tweakBoxFormat("\(node.childCount)"))
-                    .font(TweakBoxTheme.bodyFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Spacer()
-            }
-            .tweakBoxGlassRow()
+            TweakBoxListRow(icon: kind.icon,
+                            title: "%@ 项".tweakBoxFormat("\(node.childCount)"),
+                            titleFont: TweakBoxTheme.bodyFont)
             .tweakBoxListRow(vertical: 5)
         }
     }
@@ -652,13 +629,9 @@ struct TweakBoxPlistNodeEditor: View {
                 onDelete?()
                 dismiss()
             } label: {
-                HStack(spacing: TweakBoxTheme.rowSpacing) {
-                    TweakBoxIconBadge("trash")
-                    Text("删除此项".tweakBoxLocalized)
-                        .font(TweakBoxTheme.bodyFont)
-                        .foregroundStyle(Color.red)
-                    Spacer()
-                }.tweakBoxGlassRow()
+                TweakBoxListRow(icon: "trash", title: "删除此项".tweakBoxLocalized,
+                                titleFont: TweakBoxTheme.bodyFont,
+                                titleColor: Color.red)
             }
             .buttonStyle(.plain)
             .tweakBoxListRow(vertical: 5)

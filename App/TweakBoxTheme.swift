@@ -465,12 +465,12 @@ public extension View {
         tweakBoxListRow(insets: EdgeInsets(top: vertical, leading: TweakBoxTheme.pageInset,
                                            bottom: vertical, trailing: TweakBoxTheme.pageInset))
     }
-    /// 液态玻璃选择行：每行独立大圆角毛玻璃卡，选中行底色加深。
+    /// 共用列表行卡片样式的底：独立大圆角毛玻璃卡，选中行底色加深，
     /// 全系统同一套 ultraThinMaterial 叠灰透色，无版本分支。
-    func tweakBoxGlassRow(selected: Bool = false) -> some View {
+    /// 只供 TweakBoxListRow 内部使用，各页不再直接拼行。
+    fileprivate func tweakBoxGlassRow(selected: Bool = false) -> some View {
         modifier(TweakBoxGlassRow(selected: selected))
     }
-    /// Form/List 内的玻璃选择行：行卡加透明行底与行间距。
 
     /// 玻璃胶囊底：搜索栏、分段控件、进度条共用，全系统同效果。
     func tweakBoxGlassCapsule() -> some View {
@@ -880,31 +880,6 @@ private struct TweakBoxGlassBarTextButton: ViewModifier {
     }
 }
 
-/// 玻璃操作行：导入/分享等列表入口统一玻璃行加单色图标加箭头。
-public struct TweakBoxGlassActionRow: View {
-    let title: String
-    let icon: String
-    let action: () -> Void
-    public init(_ title: String, icon: String, action: @escaping () -> Void) {
-        self.title = title; self.icon = icon; self.action = action
-    }
-    public var body: some View {
-        Button(action: action) {
-            HStack(spacing: TweakBoxTheme.rowSpacing) {
-                TweakBoxIconBadge(icon)
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Spacer()
-                TweakBoxChevron()
-            }
-            .tweakBoxGlassRow()
-        }
-        .buttonStyle(.plain)
-        .tweakBoxListRow(vertical: 4)
-    }
-}
-
 /// 行首统一图标：单色图标加圆角描边底块，设置行、各列表入口
 /// 与菜单行共用同一效果；菜单卡较窄，传小一档尺寸，图标与
 /// 圆角随底块等比缩放。color 只给菜单危险项的红色图标用。
@@ -979,31 +954,228 @@ public struct TweakBoxChevron: View {
     }
 }
 
-/// 设置类行：图标加标题副标题，设置页共用。
-public struct TweakBoxSettingsRow: View {
-    let icon: String
+/// 共用列表行样式：独立玻璃卡、组卡内行、菜单胶囊行，
+/// 三种外观同一套排布，形状与内边距按样式取既有档位。
+public enum TweakBoxListRowStyle {
+    case card   // 独立大圆角玻璃卡，选中时换底栏同档灰底
+    case group  // 分组大卡内的行，无独立底，靠分隔线区分
+    case menu   // 吸附菜单内的胶囊行，底色由菜单按钮样式绘制
+}
+
+/// 列表行标题与副标题：标题 16 半粗、副标题 13 次级色为默认档，
+/// 特殊行（属性值、诊断、路径）按需换字号字色与行距。
+public struct TweakBoxListRowText: View {
     let title: String
-    let subtitle: String
-    var chevron = false
-    public init(icon: String, title: String, subtitle: String, chevron: Bool = false) {
-        self.icon = icon; self.title = title; self.subtitle = subtitle; self.chevron = chevron
+    var subtitle = ""
+    var titleFont = TweakBoxTheme.titleFont
+    var titleColor = TweakBoxTheme.primaryText
+    var subtitleFont = TweakBoxTheme.secondaryFont
+    var subtitleColor = TweakBoxTheme.secondaryText
+    var spacing: CGFloat = 2
+    var titleLineLimit: Int?
+    var subtitleLineLimit: Int?
+    var subtitleSelectable = false
+    public init(title: String, subtitle: String = "",
+                titleFont: Font = TweakBoxTheme.titleFont,
+                titleColor: Color = TweakBoxTheme.primaryText,
+                subtitleFont: Font = TweakBoxTheme.secondaryFont,
+                subtitleColor: Color = TweakBoxTheme.secondaryText,
+                spacing: CGFloat = 2, titleLineLimit: Int? = nil,
+                subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false) {
+        self.title = title; self.subtitle = subtitle
+        self.titleFont = titleFont; self.titleColor = titleColor
+        self.subtitleFont = subtitleFont; self.subtitleColor = subtitleColor
+        self.spacing = spacing; self.titleLineLimit = titleLineLimit
+        self.subtitleLineLimit = subtitleLineLimit
+        self.subtitleSelectable = subtitleSelectable
     }
     public var body: some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxIconBadge(icon)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Text(subtitle.tweakBoxLocalized)
-                    .font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
+        VStack(alignment: .leading, spacing: spacing) {
+            Text(title).font(titleFont).foregroundStyle(titleColor)
+                .lineLimit(titleLineLimit)
+            if !subtitle.isEmpty {
+                if subtitleSelectable {
+                    Text(subtitle).font(subtitleFont)
+                        .foregroundStyle(subtitleColor)
+                        .lineLimit(subtitleLineLimit).textSelection(.enabled)
+                } else {
+                    Text(subtitle).font(subtitleFont)
+                        .foregroundStyle(subtitleColor)
+                        .lineLimit(subtitleLineLimit)
+                }
             }
-            Spacer()
-            if chevron { TweakBoxChevron() }
         }
-        .padding(.horizontal, 6).padding(.vertical, 10)
-        .contentShape(Rectangle())
+    }
+}
+
+/// 全 App 共用列表行：左件加标题副标题（或自定义内容）加右件。
+/// 文件、项目、设置、构建、plist、菜单等所有列表行走这一套，
+/// 左件放图标底块/文件图标/勾选圈，右件放箭头/开关/值/勾选，
+/// 选中、缩进（plist 树）、危险色由参数控制，不再各页手写排布。
+/// 标题副标题按原文显示，本地化由调用方传入前完成。
+public struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: View {
+    let style: TweakBoxListRowStyle
+    var selected = false
+    var indent: CGFloat = 0
+    var verticalPadding: CGFloat = 10  // 组卡内行上下内边距：设置行 10，构建设置行 9
+    let leading: Leading
+    let content: Content
+    let trailing: Trailing
+    public init(style: TweakBoxListRowStyle = .card, selected: Bool = false,
+                indent: CGFloat = 0, verticalPadding: CGFloat = 10,
+                @ViewBuilder leading: () -> Leading,
+                @ViewBuilder content: () -> Content,
+                @ViewBuilder trailing: () -> Trailing) {
+        self.style = style; self.selected = selected
+        self.indent = indent; self.verticalPadding = verticalPadding
+        self.leading = leading(); self.content = content(); self.trailing = trailing()
+    }
+    public var body: some View { styled.padding(.leading, indent) }
+    @ViewBuilder
+    private var styled: some View {
+        // 无左/右件时不占位也不留间距；无右件时不加 Spacer，
+        // 开关、日期选择等内容槽控件保持自身拉伸排布。
+        let row = HStack(spacing: TweakBoxTheme.rowSpacing) {
+            if Leading.self != EmptyView.self { leading }
+            content
+            if Trailing.self != EmptyView.self { Spacer(); trailing }
+        }
+        switch style {
+        case .card:
+            row.tweakBoxGlassRow(selected: selected)
+        case .group:
+            row.padding(.horizontal, 6).padding(.vertical, verticalPadding)
+                .contentShape(Rectangle())
+        case .menu:
+            // 行高只比图标底块多留几 pt，十项菜单仍一屏放完。
+            row.padding(.horizontal, 20).frame(height: 48)
+                .contentShape(Rectangle())
+        }
+    }
+}
+
+public extension TweakBoxListRow where Content == TweakBoxListRowText {
+    /// 标题副标题行：左件与右件由调用方拼（图标、勾选、箭头、开关等）。
+    init(title: String, subtitle: String = "",
+         style: TweakBoxListRowStyle = .card, selected: Bool = false,
+         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
+         titleFont: Font = TweakBoxTheme.titleFont,
+         titleColor: Color = TweakBoxTheme.primaryText,
+         subtitleFont: Font = TweakBoxTheme.secondaryFont,
+         subtitleColor: Color = TweakBoxTheme.secondaryText,
+         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
+         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false,
+         @ViewBuilder leading: () -> Leading,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.init(style: style, selected: selected, indent: indent,
+                  verticalPadding: verticalPadding, leading: leading,
+                  content: { TweakBoxListRowText(
+                      title: title, subtitle: subtitle, titleFont: titleFont,
+                      titleColor: titleColor, subtitleFont: subtitleFont,
+                      subtitleColor: subtitleColor, spacing: textSpacing,
+                      titleLineLimit: titleLineLimit,
+                      subtitleLineLimit: subtitleLineLimit,
+                      subtitleSelectable: subtitleSelectable) },
+                  trailing: trailing)
+    }
+}
+
+public extension TweakBoxListRow
+where Leading == TweakBoxIconBadge, Content == TweakBoxListRowText {
+    /// 图标底块行：设置、优化、属性等行首统一图标的行。
+    init(icon: String, title: String, subtitle: String = "",
+         style: TweakBoxListRowStyle = .card, selected: Bool = false,
+         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
+         titleFont: Font = TweakBoxTheme.titleFont,
+         titleColor: Color = TweakBoxTheme.primaryText,
+         subtitleFont: Font = TweakBoxTheme.secondaryFont,
+         subtitleColor: Color = TweakBoxTheme.secondaryText,
+         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
+         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.init(title: title, subtitle: subtitle, style: style,
+                  selected: selected, indent: indent,
+                  verticalPadding: verticalPadding, titleFont: titleFont,
+                  titleColor: titleColor, subtitleFont: subtitleFont,
+                  subtitleColor: subtitleColor, textSpacing: textSpacing,
+                  titleLineLimit: titleLineLimit,
+                  subtitleLineLimit: subtitleLineLimit,
+                  subtitleSelectable: subtitleSelectable,
+                  leading: { TweakBoxIconBadge(icon) }, trailing: trailing)
+    }
+}
+
+public extension TweakBoxListRow
+where Leading == TweakBoxIconBadge, Content == TweakBoxListRowText,
+      Trailing == EmptyView {
+    /// 图标底块行，无右件。
+    init(icon: String, title: String, subtitle: String = "",
+         style: TweakBoxListRowStyle = .card, selected: Bool = false,
+         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
+         titleFont: Font = TweakBoxTheme.titleFont,
+         titleColor: Color = TweakBoxTheme.primaryText,
+         subtitleFont: Font = TweakBoxTheme.secondaryFont,
+         subtitleColor: Color = TweakBoxTheme.secondaryText,
+         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
+         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false) {
+        self.init(icon: icon, title: title, subtitle: subtitle, style: style,
+                  selected: selected, indent: indent,
+                  verticalPadding: verticalPadding, titleFont: titleFont,
+                  titleColor: titleColor, subtitleFont: subtitleFont,
+                  subtitleColor: subtitleColor, textSpacing: textSpacing,
+                  titleLineLimit: titleLineLimit,
+                  subtitleLineLimit: subtitleLineLimit,
+                  subtitleSelectable: subtitleSelectable,
+                  trailing: { EmptyView() })
+    }
+}
+
+public extension TweakBoxListRow
+where Content == TweakBoxListRowText, Trailing == EmptyView {
+    /// 标题副标题行，无右件。
+    init(title: String, subtitle: String = "",
+         style: TweakBoxListRowStyle = .card, selected: Bool = false,
+         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
+         titleFont: Font = TweakBoxTheme.titleFont,
+         titleColor: Color = TweakBoxTheme.primaryText,
+         subtitleFont: Font = TweakBoxTheme.secondaryFont,
+         subtitleColor: Color = TweakBoxTheme.secondaryText,
+         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
+         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false,
+         @ViewBuilder leading: () -> Leading) {
+        self.init(title: title, subtitle: subtitle, style: style,
+                  selected: selected, indent: indent,
+                  verticalPadding: verticalPadding, titleFont: titleFont,
+                  titleColor: titleColor, subtitleFont: subtitleFont,
+                  subtitleColor: subtitleColor, textSpacing: textSpacing,
+                  titleLineLimit: titleLineLimit,
+                  subtitleLineLimit: subtitleLineLimit,
+                  subtitleSelectable: subtitleSelectable,
+                  leading: leading, trailing: { EmptyView() })
+    }
+}
+
+public extension TweakBoxListRow
+where Leading == EmptyView, Content == TweakBoxListRowText, Trailing == EmptyView {
+    /// 纯标题副标题行（构建汇总等无图标行）。
+    init(title: String, subtitle: String = "",
+         style: TweakBoxListRowStyle = .card, selected: Bool = false,
+         indent: CGFloat = 0, verticalPadding: CGFloat = 10,
+         titleFont: Font = TweakBoxTheme.titleFont,
+         titleColor: Color = TweakBoxTheme.primaryText,
+         subtitleFont: Font = TweakBoxTheme.secondaryFont,
+         subtitleColor: Color = TweakBoxTheme.secondaryText,
+         textSpacing: CGFloat = 2, titleLineLimit: Int? = nil,
+         subtitleLineLimit: Int? = nil, subtitleSelectable: Bool = false) {
+        self.init(title: title, subtitle: subtitle, style: style,
+                  selected: selected, indent: indent,
+                  verticalPadding: verticalPadding, titleFont: titleFont,
+                  titleColor: titleColor, subtitleFont: subtitleFont,
+                  subtitleColor: subtitleColor, textSpacing: textSpacing,
+                  titleLineLimit: titleLineLimit,
+                  subtitleLineLimit: subtitleLineLimit,
+                  subtitleSelectable: subtitleSelectable,
+                  leading: { EmptyView() }, trailing: { EmptyView() })
     }
 }
 

@@ -96,14 +96,10 @@ struct TweakBoxFolderPickerView: View {
     var body: some View {
         List {
             Button { onSelect(directory) } label: {
-                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                TweakBoxListRow(title: (isExcluded ? "不能移动到源文件夹内" : "选择此文件夹")
+                                    .tweakBoxLocalized) {
                     TweakBoxGlassFileIcon(path: "", isDirectory: true)
-                    Text(isExcluded ? "不能移动到源文件夹内" : "选择此文件夹")
-                        .font(TweakBoxTheme.titleFont)
-                        .foregroundStyle(TweakBoxTheme.primaryText)
-                    Spacer()
                 }
-                .tweakBoxGlassRow()
             }
             .buttonStyle(.plain)
             .disabled(isExcluded)
@@ -116,21 +112,16 @@ struct TweakBoxFolderPickerView: View {
             }
             ForEach(folders, id: \.path) { folder in
                 Button { nextFolder = folder } label: {
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxListRow(
+                        title: folder.lastPathComponent,
+                        subtitle: itemCounts[folder.path].map {
+                            "%@ 项".tweakBoxFormat("\($0)")
+                        } ?? "",
+                        textSpacing: 3) {
                         TweakBoxGlassFileIcon(path: "", isDirectory: true)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(folder.lastPathComponent).font(TweakBoxTheme.titleFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            if let count = itemCounts[folder.path] {
-                                Text("%@ 项".tweakBoxFormat("\(count)"))
-                                    .font(TweakBoxTheme.secondaryFont)
-                                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                            }
-                        }
-                        Spacer()
+                    } trailing: {
                         TweakBoxChevron()
                     }
-                    .tweakBoxGlassRow()
                 }
                 .buttonStyle(.plain)
                 .tweakBoxListRow(vertical: 5)
@@ -190,22 +181,14 @@ struct TweakBoxFilePropertiesView: View {
         NavigationStack {
             Form {
                 // 文件图标头：类型底块加名称与类型。
-                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                TweakBoxListRow(
+                    title: item.name,
+                    subtitle: item.isDirectory ? "文件夹".tweakBoxLocalized
+                        : (UTType(filenameExtension: item.url.pathExtension)?
+                            .localizedDescription ?? "文件".tweakBoxLocalized),
+                    titleLineLimit: 2) {
                     TweakBoxGlassFileIcon(path: item.name, isDirectory: item.isDirectory)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.name)
-                            .font(TweakBoxTheme.titleFont)
-                            .foregroundStyle(TweakBoxTheme.primaryText)
-                            .lineLimit(2)
-                        Text(item.isDirectory ? "文件夹".tweakBoxLocalized
-                            : (UTType(filenameExtension: item.url.pathExtension)?
-                                .localizedDescription ?? "文件".tweakBoxLocalized))
-                            .font(TweakBoxTheme.secondaryFont)
-                            .foregroundStyle(TweakBoxTheme.secondaryText)
-                    }
-                    Spacer()
                 }
-                .tweakBoxGlassRow()
                 .tweakBoxListRow(vertical: 5)
                 propertyRow(icon: "textformat", title: "名称", value: item.name)
                 propertyRow(icon: "doc", title: "类型",
@@ -227,20 +210,11 @@ struct TweakBoxFilePropertiesView: View {
                 propertyRow(icon: "calendar", title: "修改日期",
                             value: (freshModified ?? item.url.tweakBoxDisplayDate)
                                 .formatted(date: .long, time: .shortened))
-                HStack(spacing: TweakBoxTheme.rowSpacing) {
-                    TweakBoxIconBadge("link")
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("路径".tweakBoxLocalized)
-                            .font(TweakBoxTheme.bodyFont)
-                            .foregroundStyle(TweakBoxTheme.primaryText)
-                        Text(item.url.path)
-                            .font(TweakBoxTheme.captionFont)
-                            .foregroundStyle(TweakBoxTheme.secondaryText)
-                            .textSelection(.enabled)
-                    }
-                    Spacer()
-                }
-                .tweakBoxGlassRow()
+                TweakBoxListRow(icon: "link", title: "路径".tweakBoxLocalized,
+                                subtitle: item.url.path,
+                                titleFont: TweakBoxTheme.bodyFont,
+                                subtitleFont: TweakBoxTheme.captionFont,
+                                textSpacing: 4, subtitleSelectable: true)
                 .tweakBoxListRow(vertical: 5)
             }
             .scrollContentBackground(.hidden)
@@ -259,18 +233,13 @@ struct TweakBoxFilePropertiesView: View {
 
     /// 属性行：行首底块加名称与值。
     private func propertyRow(icon: String, title: String, value: String) -> some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxIconBadge(icon)
-            Text(title.tweakBoxLocalized)
-                .font(TweakBoxTheme.bodyFont)
-                .foregroundStyle(TweakBoxTheme.primaryText)
-            Spacer()
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
+                        titleFont: TweakBoxTheme.bodyFont) {
             Text(value)
                 .font(TweakBoxTheme.bodyFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
                 .multilineTextAlignment(.trailing)
         }
-        .tweakBoxGlassRow()
         .tweakBoxListRow(vertical: 5)
     }
 

@@ -561,6 +561,22 @@
         }
       }
     },
+    "C++ 标准与产物": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C++ standard and products"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C++ 标准与产物"
+          }
+        }
+      }
+    },
     "DEB gzip 压缩失败，未生成安装包": {
       "localizations": {
         "en": {
@@ -573,22 +589,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "DEB gzip 压缩失败，未生成安装包"
-          }
-        }
-      }
-    },
-    "DEB 文件名": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DEB File Name"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DEB 文件名"
           }
         }
       }
@@ -961,22 +961,6 @@
         }
       }
     },
-    "SDK 与兼容系统": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK and Compatibility"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK 与兼容系统"
-          }
-        }
-      }
-    },
     "SDK 与缓存": {
       "localizations": {
         "en": {
@@ -989,22 +973,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "SDK 与缓存"
-          }
-        }
-      }
-    },
-    "SDK 仅支持 iOS 26.0（已预置）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only the iOS 26.0 SDK is supported (preinstalled)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK 仅支持 iOS 26.0（已预置）"
           }
         }
       }
@@ -1025,38 +993,6 @@
         }
       }
     },
-    "SDK 决定可使用的接口；最低系统版本决定产物运行要求。选择后自动保存。新 API 请用 @available 判断。最低支持 iOS 15.0；SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The SDK determines which APIs you can use; the minimum system version determines the output's runtime requirements. Your selection is saved automatically. Use @available checks for new APIs. The minimum supported version is iOS 15.0; C++ in SDK 26 uses Clang 14-compatible standard library headers."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK 决定可使用的接口；最低系统版本决定产物运行要求。选择后自动保存。新 API 请用 @available 判断。最低支持 iOS 15.0；SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。"
-          }
-        }
-      }
-    },
-    "SDK 尚未安装": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK Not Installed Yet"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK 尚未安装"
-          }
-        }
-      }
-    },
     "SDK、优化等级与打包方式": {
       "localizations": {
         "en": {
@@ -1069,22 +1005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "SDK、优化等级与打包方式"
-          }
-        }
-      }
-    },
-    "SDK、最低系统与产物": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK, Minimum System, and Output"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK、最低系统与产物"
           }
         }
       }
@@ -1281,22 +1201,6 @@
         }
       }
     },
-    "iOS %@ SDK 当前未安装。安装后可返回这里选择。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The iOS %@ SDK is not currently installed. Install it, then return here to select it."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS %@ SDK 当前未安装。安装后可返回这里选择。"
-          }
-        }
-      }
-    },
     "iOS 26.0 SDK 已预置": {
       "localizations": {
         "en": {
@@ -1309,22 +1213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS 26.0 SDK 已预置"
-          }
-        }
-      }
-    },
-    "iOS 26.0 SDK 已预置，离线可用。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The iOS 26.0 SDK is preinstalled and available offline."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS 26.0 SDK 已预置，离线可用。"
           }
         }
       }
@@ -1661,22 +1549,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅导出 DEB：动态库已包含在安装包中。\n"
-          }
-        }
-      }
-    },
-    "仅改变插件产物的最低运行版本，不修改手机系统。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only changes the plugin output's minimum runtime version; does not modify the phone's system."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅改变插件产物的最低运行版本，不修改手机系统。"
           }
         }
       }
@@ -2445,6 +2317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "写入解压文件失败，请检查剩余存储空间"
+          }
+        }
+      }
+    },
+    "准备 SDK（首次构建需要解压）…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing SDK (first build extracts it)…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备 SDK（首次构建需要解压）…"
           }
         }
       }
@@ -3229,22 +3117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "动态库扩展 CodeDirectory 被截断"
-          }
-        }
-      }
-    },
-    "动态库文件名": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic library file name"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "动态库文件名"
           }
         }
       }
@@ -4173,6 +4045,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "可重新生成"
+          }
+        }
+      }
+    },
+    "右侧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右侧"
+          }
+        }
+      }
+    },
+    "同名文件已存在，请使用其他名称。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file with the same name already exists. Please use a different name."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名文件已存在，请使用其他名称。"
           }
         }
       }

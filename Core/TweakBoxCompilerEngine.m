@@ -558,15 +558,14 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
         TweakBoxLog(log, NSLocalizedString(@"准备本地 SDK（首次构建或缓存清理后需要解压）\n", nil).UTF8String);
         TweakBoxReportStage(self, NSLocalizedString(@"准备 SDK（首次构建需要解压）…", nil));
         NSError *sdkError = nil;
-        NSDictionary *sdkSettings = TweakBoxSDKBuildSettings(config, NSUserDefaults.standardUserDefaults, &sdkError);
+        NSDictionary *sdkSettings = TweakBoxSDKBuildSettings();
         NSString *sdkVersion = sdkSettings[@"sdkVersion"], *minimum = sdkSettings[@"deploymentTarget"];
         NSProgress *sdkCancellation = [NSProgress progressWithTotalUnitCount:1];
         __block NSUInteger sdkReportedFiles = 0;
-        NSString *sdk =
-            sdkSettings ? TweakBoxPrepareSelectedSDK(
-                              NSBundle.mainBundle,
-                              NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject,
-                              sdkVersion, sdkCancellation,
+        NSString *sdk = TweakBoxPrepareSelectedSDK(
+            NSBundle.mainBundle,
+            NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject,
+            sdkVersion, sdkCancellation,
                               ^(NSUInteger files) {
                                   // 解压回调很密：取消要立刻生效，
                                   // 界面文案每 100 个文件更新一次即可。
@@ -580,9 +579,8 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                                                                          @"解压 SDK…已处理 %lu 个文件", nil),
                                                                      (unsigned long)files]);
                                   }
-                              },
-                              &sdkError)
-                        : nil;
+            },
+            &sdkError);
         if (!sdk && self.cancelRequested) {
             TweakBoxFinishCancelled(self, build, log, input, startedAt, startedUptime,
                                     projectSources.count);

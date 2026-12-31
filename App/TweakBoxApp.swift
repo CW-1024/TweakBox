@@ -336,9 +336,10 @@ struct TweakBoxSettingsView: View {
                     toggleRow(icon: "eye", title: "显示隐藏文件",
                               subtitle: "文件页显示以 . 开头的文件", isOn: $showHiddenFiles)
                     TweakBoxGlassDivider()
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
-                        TweakBoxSettingsRow(icon: "textformat.size", title: "编辑器字号",
-                                            subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)")
+                    TweakBoxListRow(icon: "textformat.size",
+                                    title: "编辑器字号".tweakBoxLocalized,
+                                    subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)",
+                                    style: .group) {
                         // 自绘玻璃步进器，与顶栏按钮同一胶囊效果，
                         // 不用系统灰底 Stepper。
                         HStack(spacing: 0) {
@@ -373,7 +374,6 @@ struct TweakBoxSettingsView: View {
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel("编辑器字号".tweakBoxLocalized)
                     }
-                    .padding(.trailing, 6)
                 }
                 group("界面设置") {
                     VStack(alignment: .leading, spacing: 10) {
@@ -472,14 +472,13 @@ struct TweakBoxSettingsView: View {
 
     private func toggleRow(icon: String, title: String, subtitle: String,
                            isOn: Binding<Bool>) -> some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxSettingsRow(icon: icon, title: title, subtitle: subtitle)
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
+                        subtitle: subtitle.tweakBoxLocalized, style: .group) {
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .tweakBoxGlassToggle()
                 .onChange(of: isOn.wrappedValue) { _ in TweakBoxHaptics.selection() }
         }
-        .padding(.trailing, 6)
     }
 
     private func group<Content: View>(_ title: String,
@@ -491,7 +490,10 @@ struct TweakBoxSettingsView: View {
     }
 
     private func row(icon: String, title: String, subtitle: String, chevron: Bool) -> some View {
-        TweakBoxSettingsRow(icon: icon, title: title, subtitle: subtitle, chevron: chevron)
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
+                        subtitle: subtitle.tweakBoxLocalized, style: .group) {
+            if chevron { TweakBoxChevron() }
+        }
     }
 }
 

@@ -424,23 +424,19 @@ public struct TweakBoxGlassMenuCard: View {
                             onDismiss()
                             DispatchQueue.main.async { item.action() }
                         } label: {
-                            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                            TweakBoxListRow(
+                                title: item.title.tweakBoxLocalized,
+                                style: .menu,
+                                titleFont: item.selected
+                                    ? TweakBoxTheme.bodyFont.weight(.semibold)
+                                    : TweakBoxTheme.bodyFont,
+                                titleColor: item.destructive ? Color.red
+                                    : TweakBoxTheme.primaryText,
+                                titleLineLimit: 1) {
                                 TweakBoxIconBadge(
                                     item.icon, size: 38,
                                     color: item.destructive ? Color.red : nil)
-                                Text(item.title.tweakBoxLocalized)
-                                    .lineLimit(1)
-                                Spacer()
                             }
-                            .font(item.selected ? TweakBoxTheme.bodyFont.weight(.semibold)
-                                                : TweakBoxTheme.bodyFont)
-                            .foregroundStyle(item.destructive ? Color.red
-                                             : TweakBoxTheme.primaryText)
-                            .padding(.horizontal, 20)
-                            // 行高只比底块多留几 pt，十项菜单
-                            // 仍一屏放完，底部删除不被裁。
-                            .frame(height: 48)
-                            .contentShape(Rectangle())
                         }
                         .buttonStyle(TweakBoxGlassMenuRowStyle(
                             // 每行常驻浅灰胶囊底，选中再加深一档。

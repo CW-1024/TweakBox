@@ -640,20 +640,16 @@ struct TweakBoxMediaPlayerView: View {
             TweakBoxSectionTitle("播放列表")
             ForEach(Array(controller.urls.enumerated()), id: \.offset) { offset, url in
                 Button { controller.select(index: offset) } label: {
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
-                        // 选中只靠行卡底栏同档灰底，图标文字保持主色不叠强调。
+                    // 选中只靠行卡底栏同档灰底，图标文字保持主色不叠强调。
+                    TweakBoxListRow(title: url.lastPathComponent,
+                                    selected: offset == controller.index,
+                                    titleLineLimit: 1) {
                         TweakBoxGlassFileIcon(
                             icon: offset == controller.index && controller.isPlaying
                                 ? "speaker.wave.2.fill"
                                 : TweakBoxMediaKind.isVideo(url) ? "film.fill" : "music.note",
                             color: TweakBoxTheme.iconColor)
-                        Text(url.lastPathComponent)
-                            .font(TweakBoxTheme.titleFont)
-                            .foregroundStyle(TweakBoxTheme.primaryText)
-                            .lineLimit(1)
-                        Spacer()
                     }
-                    .tweakBoxGlassRow(selected: offset == controller.index)
                 }
                 .buttonStyle(.plain)
             }

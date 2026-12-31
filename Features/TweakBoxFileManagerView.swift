@@ -880,14 +880,10 @@ struct TweakBoxFileManagerView: View {
     }
 
     private var loadingRow: some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
+        TweakBoxListRow(title: "正在加载…".tweakBoxLocalized,
+                        titleFont: TweakBoxTheme.bodyFont) {
             ProgressView().tint(TweakBoxTheme.accent)
-            Text("正在加载…".tweakBoxLocalized)
-                .font(TweakBoxTheme.bodyFont)
-                .foregroundStyle(TweakBoxTheme.primaryText)
-            Spacer()
         }
-        .tweakBoxGlassRow()
         .tweakBoxListRow(vertical: 5)
     }
 
@@ -1266,7 +1262,10 @@ struct TweakBoxFileManagerView: View {
 
     @ViewBuilder
     private func row(_ item: TweakBoxFileItem) -> some View {
-        let label = HStack(spacing: TweakBoxTheme.rowSpacing) {
+        let label = TweakBoxListRow(
+            title: item.name, subtitle: subtitle(item),
+            selected: selecting && selection.contains(item.id),
+            textSpacing: 3, titleLineLimit: 1) {
             if selecting {
                 if selection.contains(item.id) {
                     TweakBoxSelectionCheck()
@@ -1278,19 +1277,11 @@ struct TweakBoxFileManagerView: View {
             // 图标分类走主题 fileSymbol/fileColor；应用包按包名取 shippingbox。
             TweakBoxGlassFileIcon(path: item.name,
                                   isDirectory: item.isDirectory && !item.isBundleDirectory)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.name)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                    .lineLimit(1)
-                Text(subtitle(item)).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
-            }
-            Spacer()
+        } trailing: {
             if item.isDirectory && !selecting {
                 TweakBoxChevron()
             }
         }
-        .tweakBoxGlassRow(selected: selecting && selection.contains(item.id))
         // 目录也走点按统一处理：长按菜单刚弹出时抑制随后的点按误触，
         // 避免松手同时导航进文件夹。
         label.onTapGesture {

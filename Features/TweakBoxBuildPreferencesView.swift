@@ -1,4 +1,5 @@
 // TweakBox 构建设置：全局默认与项目覆盖，打包开关联动。
+// 编译 SDK 固定 iOS 26.0、最低系统固定 iOS 15.0，不提供选择。
 import SwiftUI
 
 /// 构建设置：project 为 nil 时编辑全局默认，否则编辑该项目的覆盖配置。
@@ -7,8 +8,6 @@ struct TweakBoxBuildPreferencesView: View {
 
     init(project: TweakBoxProject? = nil) { self.project = project }
 
-    @State private var sdkVersion = "26.0"
-    @State private var deploymentTarget = "15.0"
     @State private var cxxStandard = "gnu++17"
     @State private var exportDylib = true
     @State private var exportDeb = true
@@ -18,13 +17,12 @@ struct TweakBoxBuildPreferencesView: View {
     @State private var inheritOutput = false
     @State private var inheritSchemes = false
     @State private var errorMessage: String?
-    @State private var showMissingSDK: String?
-    @State private var editingPattern: PatternKind?
-    @State private var pendingPicker: PickerKind?
+    @State private var showCxxPicker = false
+    @State private var loaded = false
+    @FocusState private var focusedPattern: PatternKind?
 
-    enum PatternKind: Identifiable {
+    enum PatternKind {
         case deb, dylib
-        var id: String { self == .deb ? "deb" : "dylib" }
     }
 
     private var isGlobal: Bool { project == nil }
@@ -32,7 +30,6 @@ struct TweakBoxBuildPreferencesView: View {
     private var effective: [String: Any] {
         let defaults = UserDefaults.standard
         var base: [String: Any] = [
-            "deploymentTarget": defaults.string(forKey: "TweakBoxDeploymentTarget") ?? "15.0",
             "cxxStandard": defaults.string(forKey: "TweakBoxCxxStandard") ?? "gnu++17",
             "package": defaults.object(forKey: "TweakBoxPackageEnabled") as? Bool ?? true,
             "exportDylib": defaults.object(forKey: "TweakBoxExportDylib") as? Bool ?? true,
@@ -47,15 +44,12 @@ struct TweakBoxBuildPreferencesView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                group("SDK 与兼容系统",
-                      footer: "SDK 决定可使用的接口；最低系统版本决定产物运行要求。选择后自动保存。新 API 请用 @available 判断。最低支持 iOS 15.0；SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。") {
-                    sdkRow(icon: "shippingbox", title: "编译 SDK", value: sdkVersion) { showSDKPicker(kind: .sdk) }
-                    TweakBoxGlassDivider()
-                    sdkRow(icon: "iphone", title: "最低系统", value: deploymentTarget) { showSDKPicker(kind: .deployment) }
-                    TweakBoxGlassDivider()
-                    sdkRow(icon: "chevron.left.forwardslash.chevron.right", title: "C++ 标准", value: cxxStandard) { showSDKPicker(kind: .cxx) }
+                group("编译",
+                      footer: "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。") {
+                    valueRow(icon: "chevron.left.forwardslash.chevron.right", title: "C++ 标准", value: cxxStandard) { showCxxPicker = true }
                 }
                 group("构建产物", footer: "dylib 是可单独导出的动态库；deb 是包含动态库的安装包。至少选择一项。") {
                     if project != nil {
@@ -128,43 +122,34 @@ struct TweakBoxBuildPreferencesView: View {
         }
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
-        .navigationTitle((project == nil ? "默认构建设置" : "项目构建设置").tweakBoxLocalized)
+        .navigationTitle((project == nil ? "构建设置" : "项目构建设置").tweakBoxLocalized)
         .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(item: $editingPattern) { kind in
-            NavigationStack {
-                TweakBoxPatternEditor(kind: kind, debPattern: $debPattern, dylibPattern: $dylibPattern) { save() }
-            }
-        }
-        .fullScreenCover(item: $pendingPicker) { kind in
+        .fullScreenCover(isPresented: $showCxxPicker) {
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        TweakBoxSectionTitle(kind == .sdk ? "编译 SDK"
-                                             : kind == .deployment ? "最低系统版本" : "C++ 标准")
+                        TweakBoxSectionTitle("C++ 标准")
                         TweakBoxGlassGroupCard {
                             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
                                                 GridItem(.flexible(), spacing: 10),
                                                 GridItem(.flexible(), spacing: 10)],
                                       spacing: 10) {
-                                ForEach(pickerChoices(for: kind), id: \.label) { choice in
+                                ForEach(cxxChoices, id: \.label) { choice in
                                     Button {
                                         TweakBoxHaptics.selection()
-                                        pickSDKValue(choice.value, kind: kind)
-                                        pendingPicker = nil
+                                        pickCxxStandard(choice.value)
+                                        showCxxPicker = false
                                     } label: {
                                         TweakBoxOptionTile(
-                                            icon: kind == .sdk ? "shippingbox"
-                                                : kind == .deployment ? "iphone" : "chevron.left.forwardslash.chevron.right",
+                                            icon: "chevron.left.forwardslash.chevron.right",
                                             title: choice.label.tweakBoxLocalized,
-                                            selected: isPickerChoiceSelected(choice.value, kind: kind))
+                                            selected: isCxxChoiceSelected(choice.value))
                                     }
                                     .buttonStyle(.plain)
                                 }
                             }
                         }
-                        Text(kind == .sdk ? "iOS 26.0 SDK 已预置，离线可用。"
-                             : kind == .deployment ? "仅改变插件产物的最低运行版本，不修改手机系统。"
-                             : "GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。")
+                        Text("GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。".tweakBoxLocalized)
                             .font(TweakBoxTheme.captionFont)
                             .foregroundStyle(TweakBoxTheme.secondaryText)
                             .padding(.horizontal, 6)
@@ -174,45 +159,50 @@ struct TweakBoxBuildPreferencesView: View {
                 }
                 .background(TweakBoxGlassBackground())
                 .tweakBoxGlassNavigationBar()
-                .navigationTitle((kind == .sdk ? "编译 SDK" : kind == .deployment ? "最低系统版本" : "C++ 标准").tweakBoxLocalized)
+                .navigationTitle("C++ 标准".tweakBoxLocalized)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { pendingPicker = nil }.tweakBoxGlassBarTextButton()
+                        Button("取消") { showCxxPicker = false }.tweakBoxGlassBarTextButton()
                     }
                 }
             }
             .tweakBoxGlassFullScreen()
         }
-        .tweakBoxMessageDialog(title: "SDK 尚未安装",
-                            message: "iOS %@ SDK 当前未安装。安装后可返回这里选择。".tweakBoxFormat(showMissingSDK ?? ""),
-                            isPresented: Binding(
-                                get: { showMissingSDK != nil }, set: { if !$0 { showMissingSDK = nil } }))
         .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") { focusedPattern = nil }
+            }
+        }
+        .onChange(of: focusedPattern) { new in
+            // 失焦时去掉首尾空白并保存；聚焦时滚动到输入框，避免键盘遮挡。
+            if new == nil { trimPattern(.deb); trimPattern(.dylib) }
+            if let new {
+                withAnimation { proxy.scrollTo(new, anchor: .center) }
+            }
+        }
+        .onChange(of: debPattern) { _ in if loaded { save() } }
+        .onChange(of: dylibPattern) { _ in if loaded { save() } }
         .onAppear { load() }
+        }
     }
 
     // MARK: - 设置行
 
-    private func sdkRow(icon: String, title: String, value: String,
+    private func valueRow(icon: String, title: String, value: String,
                         action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: TweakBoxTheme.rowSpacing) {
-                TweakBoxIconBadge(icon)
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Spacer(minLength: 12)
+            TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
+                            style: .group, verticalPadding: 9) {
                 Text(value)
                     .font(TweakBoxTheme.bodyFont)
                     .foregroundStyle(TweakBoxTheme.secondaryText)
                 TweakBoxChevron()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 6).padding(.vertical, 9)
     }
 
     /// 设置分组：小标题加大圆角玻璃组卡，说明在卡下。
@@ -229,16 +219,11 @@ struct TweakBoxBuildPreferencesView: View {
     }
 
     private func toggleRow(icon: String, _ title: String, isOn: Binding<Bool>) -> some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxIconBadge(icon)
-            Text(title.tweakBoxLocalized)
-                .font(TweakBoxTheme.titleFont)
-                .foregroundStyle(TweakBoxTheme.primaryText)
-            Spacer()
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
+                        style: .group, verticalPadding: 9) {
             Toggle("", isOn: isOn).labelsHidden().tweakBoxGlassToggle()
                 .onChange(of: isOn.wrappedValue) { _ in TweakBoxHaptics.selection() }
         }
-        .padding(.horizontal, 6).padding(.vertical, 9)
     }
 
     static let schemeRows: [(id: String, label: String)] = [
@@ -247,113 +232,75 @@ struct TweakBoxBuildPreferencesView: View {
         ("roothide", "隐根 · iphoneos-arm64e"),
     ]
 
+    /// 产物文件名模板：框内直接输入，预览实时更新，输入即自动保存。
     private func patternRow(kind: PatternKind, title: String, pattern: String) -> some View {
-        Button { editingPattern = kind } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.secondaryFont.weight(.semibold))
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                HStack(spacing: TweakBoxTheme.rowSpacing) {
-                    Text(pattern.isEmpty ? placeholder(for: kind) : pattern)
-                        .font(TweakBoxTheme.codeFont)
-                        .foregroundStyle(pattern.isEmpty ? TweakBoxTheme.secondaryText : TweakBoxTheme.primaryText)
-                        .lineLimit(2)
-                    Spacer()
-                    Image(systemName: "pencil")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title.tweakBoxLocalized)
+                .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+                .foregroundStyle(TweakBoxTheme.secondaryText)
+            TextField("", text: kind == .deb ? $debPattern : $dylibPattern,
+                      prompt: Text(placeholder(for: kind))
+                          .foregroundStyle(TweakBoxTheme.secondaryText),
+                      axis: .vertical)
+                .font(TweakBoxTheme.codeFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .lineLimit(2)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($focusedPattern, equals: kind)
+                .onSubmit { focusedPattern = nil }
                 .tweakBoxGlassField()
-                Text(preview(for: kind))
-                    .font(TweakBoxTheme.captionFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                Text("点击输入框编辑文件名模板")
-                    .font(TweakBoxTheme.footnoteFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-            }
+            Text(preview(for: kind))
+                .font(TweakBoxTheme.captionFont)
+                .foregroundStyle(TweakBoxTheme.secondaryText)
         }
-        .buttonStyle(.plain)
         .padding(.horizontal, 6).padding(.vertical, 9)
+        .id(kind)
+    }
+
+    private func trimPattern(_ kind: PatternKind) {
+        if kind == .deb {
+            debPattern = debPattern.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            dylibPattern = dylibPattern.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        save()
     }
 
     private func placeholder(for kind: PatternKind) -> String {
         kind == .deb ? "{name}_{version}_{architecture}" : "{name}"
     }
 
-    // MARK: - 选择器
+    // MARK: - C++ 标准选择
 
-    private enum PickerKind: String, Identifiable {
-        case sdk, deployment, cxx
-        var id: String { rawValue }
-    }
-
-    private func showSDKPicker(kind: PickerKind) { pendingPicker = kind }
-
-    /// SDK 与 C++ 标准选项。
-    /// 部署目标不超过所选 SDK。
-    private func pickerChoices(for kind: PickerKind) -> [(label: String, value: String?)] {
+    /// C++ 标准选项；项目可跟随全局（value 为 nil 清除覆盖）。
+    private var cxxChoices: [(label: String, value: String?)] {
         var rows: [(String, String?)] = []
-        if project != nil {
-            rows.append((kind == .cxx ? "跟随全局（gnu++17）" : "跟随全局", nil))
-        }
-        switch kind {
-        case .sdk:
-            rows.append(("iOS 26.0", "26.0"))
-        case .deployment:
-            for value in ["15.0", "16.0", "16.4", "17.0", "18.0", "26.0"]
-            where value.compare(sdkVersion, options: .numeric) != .orderedDescending {
-                rows.append(("iOS \(value)", value))
-            }
-        case .cxx:
-            for value in ["c++14", "gnu++14", "c++17", "gnu++17", "c++20", "gnu++20"] {
-                rows.append((value, value))
-            }
+        if project != nil { rows.append(("跟随全局（gnu++17）", nil)) }
+        for value in ["c++14", "gnu++14", "c++17", "gnu++17", "c++20", "gnu++20"] {
+            rows.append((value, value))
         }
         return rows
     }
 
-    private func isPickerChoiceSelected(_ value: String?, kind: PickerKind) -> Bool {
+    private func isCxxChoiceSelected(_ value: String?) -> Bool {
         // 跟随全局瓷砖：项目未写覆盖键时选中。
         guard let value else {
             guard let project else { return false }
-            let key: String
-            switch kind {
-            case .sdk: key = "sdkVersion"
-            case .deployment: key = "deploymentTarget"
-            case .cxx: key = "cxxStandard"
-            }
-            return TweakBoxProjectStore.manifest(at: project.root)[key] == nil
+            return TweakBoxProjectStore.manifest(at: project.root)["cxxStandard"] == nil
         }
-        switch kind {
-        case .sdk: return value == sdkVersion
-        case .deployment: return value == deploymentTarget
-        case .cxx: return value == cxxStandard
-        }
+        return value == cxxStandard
     }
 
-    private func pickSDKValue(_ value: String?, kind: PickerKind) {
+    private func pickCxxStandard(_ value: String?) {
         // value 为 nil 表示跟随全局：清除项目覆盖。
         if value == nil, let project {
-            let key: String
-            switch kind {
-            case .sdk: key = "sdkVersion"
-            case .deployment: key = "deploymentTarget"
-            case .cxx: key = "cxxStandard"
-            }
-            updateManifest(project) { $0.removeValue(forKey: key) }
+            updateManifest(project) { $0.removeValue(forKey: "cxxStandard") }
             load()
             return
         }
         guard let value else { return }
-        switch kind {
-        case .sdk:
-            guard isSDKInstalled(value) else { showMissingSDK = value; return }
-            sdkVersion = value
-        case .deployment:
-            deploymentTarget = value
-        case .cxx:
-            cxxStandard = value
-        }
+        cxxStandard = value
         save()
     }
 
@@ -361,8 +308,6 @@ struct TweakBoxBuildPreferencesView: View {
 
     private func load() {
         let eff = effective
-        sdkVersion = "26.0"
-        deploymentTarget = eff["deploymentTarget"] as? String ?? "15.0"
         cxxStandard = eff["cxxStandard"] as? String ?? "gnu++17"
         exportDeb = eff["package"] as? Bool ?? true
         exportDylib = eff["exportDylib"] as? Bool ?? true
@@ -379,6 +324,7 @@ struct TweakBoxBuildPreferencesView: View {
             debPattern = eff["outputPattern-deb"] as? String ?? ""
             dylibPattern = eff["outputPattern-dylib"] as? String ?? ""
         }
+        loaded = true
     }
 
     private func outputChanged() {
@@ -408,8 +354,9 @@ struct TweakBoxBuildPreferencesView: View {
     private func save() {
         if isGlobal {
             let defaults = UserDefaults.standard
-            defaults.set(sdkVersion, forKey: "TweakBoxSDKVersion")
-            defaults.set(deploymentTarget, forKey: "TweakBoxDeploymentTarget")
+            // SDK 与最低系统已固定，旧版本写入的选择键一并清掉。
+            defaults.removeObject(forKey: "TweakBoxSDKVersion")
+            defaults.removeObject(forKey: "TweakBoxDeploymentTarget")
             defaults.set(cxxStandard, forKey: "TweakBoxCxxStandard")
             defaults.set(exportDeb, forKey: "TweakBoxPackageEnabled")
             defaults.set(exportDylib, forKey: "TweakBoxExportDylib")
@@ -425,6 +372,9 @@ struct TweakBoxBuildPreferencesView: View {
             return
         }
         updateManifest(project) { manifest in
+            // SDK 与最低系统已固定，旧项目配置里的选择键一并清掉。
+            manifest.removeValue(forKey: "sdkVersion")
+            manifest.removeValue(forKey: "deploymentTarget")
             if !inheritOutput {
                 manifest["package"] = exportDeb
                 manifest["exportDylib"] = exportDylib
@@ -467,66 +417,5 @@ struct TweakBoxBuildPreferencesView: View {
         return result + (kind == .deb ? ".deb" : ".dylib")
     }
 
-    // MARK: - SDK 可用性
-
-    /// SDK 26.0 预置在包内（SDK26.zip），离线可用。
-    private func isSDKInstalled(_ version: String) -> Bool {
-        version == "26.0" && Bundle.main.url(forResource: "SDK26", withExtension: "zip") != nil
-    }
 }
 
-// MARK: - 命名模板编辑
-
-/// 命名模板编辑框（半屏等宽字体）。
-struct TweakBoxPatternEditor: View {
-    let kind: TweakBoxBuildPreferencesView.PatternKind
-    @Binding var debPattern: String
-    @Binding var dylibPattern: String
-    var onSave: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("留空跟随全局。支持 {name}、{version}、{platform}、{packageArch}、{scheme} 等模板参数；点完成后自动保存。")
-                .font(TweakBoxTheme.captionFont)
-                .foregroundStyle(TweakBoxTheme.secondaryText)
-            TextEditor(text: $text)
-                .font(TweakBoxTheme.codeFont)
-                .foregroundStyle(TweakBoxTheme.primaryText)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .padding(EdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12))
-                .scrollContentBackground(.hidden)
-                .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
-                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
-                                            style: .continuous))
-            Spacer()
-        }
-        .padding(.horizontal, TweakBoxTheme.pageInset)
-        .padding(.top, 16)
-        .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TweakBoxGlassBackground())
-        .tweakBoxGlassNavigationBar()
-        .navigationTitle((kind == .deb ? "DEB 文件名" : "动态库文件名").tweakBoxLocalized)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("完成") {
-                    let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if kind == .deb { debPattern = value } else { dylibPattern = value }
-                    onSave()
-                    dismiss()
-                }
-                .tweakBoxGlassBarTextButton(prominent: true)
-            }
-        }
-        .onAppear {
-            text = kind == .deb ? debPattern : dylibPattern
-        }
-    }
-}

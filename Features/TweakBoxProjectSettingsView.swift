@@ -28,15 +28,12 @@ struct TweakBoxProjectSettingsView: View {
         Form {
             if let validationError {
                 Section {
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxListRow(title: validationError.tweakBoxLocalized,
+                                    titleFont: TweakBoxTheme.bodyFont,
+                                    titleColor: Color.red) {
                         TweakBoxGlassFileIcon(icon: "exclamationmark.triangle.fill",
                                               color: Color.red)
-                        Text(validationError.tweakBoxLocalized)
-                            .foregroundStyle(Color.red)
-                            .font(TweakBoxTheme.bodyFont)
-                        Spacer()
                     }
-                    .tweakBoxGlassRow()
                     .tweakBoxListRow(vertical: 5)
                 } header: {
                     TweakBoxSectionTitle("请先修正工程配置")
@@ -64,15 +61,11 @@ struct TweakBoxProjectSettingsView: View {
             }
             Section {
                 if ambiguousFilter {
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxListRow(title: "发现多个 .plist 文件，无法确定目标过滤文件。".tweakBoxLocalized,
+                                    titleFont: TweakBoxTheme.bodyFont) {
                         TweakBoxGlassFileIcon(icon: "exclamationmark.triangle.fill",
                                               color: Color.orange)
-                        Text("发现多个 .plist 文件，无法确定目标过滤文件。".tweakBoxLocalized)
-                            .foregroundStyle(TweakBoxTheme.primaryText)
-                            .font(TweakBoxTheme.bodyFont)
-                        Spacer()
                     }
-                    .tweakBoxGlassRow()
                     .tweakBoxListRow(vertical: 5)
                 } else {
                     TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles)
@@ -92,7 +85,7 @@ struct TweakBoxProjectSettingsView: View {
             Section {
                 Button { destination = .build } label: {
                     buildRow(icon: "hammer", title: "构建设置",
-                             detail: "SDK、最低系统与产物".tweakBoxLocalized)
+                             detail: "C++ 标准与产物".tweakBoxLocalized)
                 }
                 .buttonStyle(.plain)
                 .tweakBoxListRow(vertical: 5)
@@ -131,20 +124,10 @@ struct TweakBoxProjectSettingsView: View {
     }
 
     private func buildRow(icon: String, title: String, detail: String) -> some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxIconBadge(icon)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Text(detail)
-                    .font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-            }
-            Spacer()
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
+                        subtitle: detail) {
             TweakBoxChevron()
         }
-        .tweakBoxGlassRow()
     }
 
     // MARK: - 读取与保存
@@ -200,7 +183,7 @@ struct TweakBoxProjectSettingsView: View {
                 return "%@ 只能包含字符串".tweakBoxFormat(key)
             }
         }
-        for key in ["name", "productName", "prefixHeader", "optimization", "logosGenerator", "sdkVersion", "deploymentTarget", "cxxStandard", "cStandard", "symbolPolicy", "packageScheme", "cpuArchitecture", "outputPattern-deb", "outputPattern-dylib"] {
+        for key in ["name", "productName", "prefixHeader", "optimization", "logosGenerator", "cxxStandard", "cStandard", "symbolPolicy", "packageScheme", "cpuArchitecture", "outputPattern-deb", "outputPattern-dylib"] {
             if manifest[key] != nil, !(manifest[key] is String) { return "%@ 应为字符串".tweakBoxFormat(key) }
         }
         if let schemes = manifest["packageSchemes"] as? [String] {
@@ -239,6 +222,9 @@ struct TweakBoxProjectSettingsView: View {
         var manifest = TweakBoxProjectStore.manifest(at: project.root)
         manifest["name"] = name.trimmingCharacters(in: .whitespacesAndNewlines)
         manifest["productName"] = productName.trimmingCharacters(in: .whitespacesAndNewlines)
+        // SDK 与最低系统已固定，旧项目配置里的选择键一并清掉。
+        manifest.removeValue(forKey: "sdkVersion")
+        manifest.removeValue(forKey: "deploymentTarget")
         if optimization.isEmpty { manifest.removeValue(forKey: "optimization") }
         else { manifest["optimization"] = optimization }
         if let sources = manifest["sources"] as? [String] {

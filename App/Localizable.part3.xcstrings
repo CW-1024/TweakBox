@@ -305,6 +305,22 @@
         }
       }
     },
+    "校验工程…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking project…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校验工程…"
+          }
+        }
+      }
+    },
     "根": {
       "localizations": {
         "en": {
@@ -1073,22 +1089,6 @@
         }
       }
     },
-    "点击输入框编辑文件名模板": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap the text field to edit the filename template"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点击输入框编辑文件名模板"
-          }
-        }
-      }
-    },
     "点击进入": {
       "localizations": {
         "en": {
@@ -1213,22 +1213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "界面设置"
-          }
-        }
-      }
-    },
-    "留空跟随全局。支持 {name}、{version}、{platform}、{packageArch}、{scheme} 等模板参数；点完成后自动保存。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave blank to follow the global setting. Supports template parameters such as {name}, {version}, {platform}, {packageArch}, and {scheme}; changes save automatically when you tap Done."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "留空跟随全局。支持 {name}、{version}、{platform}、{packageArch}、{scheme} 等模板参数；点完成后自动保存。"
           }
         }
       }
@@ -1713,18 +1697,18 @@
         }
       }
     },
-    "编译 SDK": {
+    "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compiler SDK"
+            "value": "The build SDK is fixed to iOS 26.0 and the minimum system to iOS 15.0. Use @available for newer APIs. The SDK 26 C++ headers use the Clang 14 compatible standard library headers."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "编译 SDK"
+            "value": "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。"
           }
         }
       }
@@ -1997,6 +1981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "解压"
+          }
+        }
+      }
+    },
+    "解压 SDK…已处理 %lu 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracting SDK… %lu files processed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解压 SDK…已处理 %lu 个文件"
           }
         }
       }
@@ -4049,22 +4049,6 @@
         }
       }
     },
-    "默认构建设置": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Default Build Settings"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "默认构建设置"
-          }
-        }
-      }
-    },
     "，全选或取消": {
       "localizations": {
         "en": {
@@ -4093,70 +4077,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "，选择或取消"
-          }
-        }
-      }
-    },
-    "校验工程…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checking project…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "校验工程…"
-          }
-        }
-      }
-    },
-    "处理 Logos：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Processing Logos: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "处理 Logos：%@"
-          }
-        }
-      }
-    },
-    "准备 SDK（首次构建需要解压）…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparing SDK (first build extracts it)…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "准备 SDK（首次构建需要解压）…"
-          }
-        }
-      }
-    },
-    "解压 SDK…已处理 %lu 个文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extracting SDK… %lu files processed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解压 SDK…已处理 %lu 个文件"
           }
         }
       }

@@ -257,7 +257,10 @@ struct TweakBoxProjectRow: View {
     var selected = false
 
     var body: some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
+        TweakBoxListRow(title: project.name,
+                        subtitle: Self.subtitle(for: project),
+                        selected: selecting && selected,
+                        titleLineLimit: 1, subtitleLineLimit: 1) {
             if selecting {
                 if selected {
                     TweakBoxSelectionCheck()
@@ -268,20 +271,9 @@ struct TweakBoxProjectRow: View {
             }
             TweakBoxGlassFileIcon(icon: "shippingbox.fill",
                                   color: TweakBoxTheme.iconColor)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(project.name)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                    .lineLimit(1)
-                Text(Self.subtitle(for: project))
-                    .font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                    .lineLimit(1)
-            }
-            Spacer()
+        } trailing: {
             if !selecting { TweakBoxChevron() }
         }
-        .tweakBoxGlassRow(selected: selecting && selected)
     }
 
     static func subtitle(for project: TweakBoxProject) -> String {
@@ -479,19 +471,13 @@ struct TweakBoxTrashView: View {
                     .tweakBoxListRow()
             } else {
                 ForEach(entries, id: \.project.id) { entry in
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxListRow(
+                        title: entry.originalName,
+                        subtitle: "删除于 %@ · 保留 7 天".tweakBoxFormat(TweakBoxProjectRow.savedLabel(entry.deletedAt.flatMap { $0.tweakBoxIsValidFileTime ? $0 : nil } ?? entry.project.root.tweakBoxDisplayDate)),
+                        textSpacing: 4) {
                         TweakBoxGlassFileIcon(icon: "shippingbox.fill",
                                               color: TweakBoxTheme.iconColor)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(entry.originalName).font(TweakBoxTheme.titleFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Text("删除于 %@ · 保留 7 天".tweakBoxFormat(TweakBoxProjectRow.savedLabel(entry.deletedAt.flatMap { $0.tweakBoxIsValidFileTime ? $0 : nil } ?? entry.project.root.tweakBoxDisplayDate)))
-                                .font(TweakBoxTheme.secondaryFont)
-                                .foregroundStyle(TweakBoxTheme.secondaryText)
-                        }
-                        Spacer()
                     }
-                    .tweakBoxGlassRow()
                     .tweakBoxLongPress { menuEntry = entry }
                     .tweakBoxSwipeActions(id: "trash:\(entry.project.id)", actions: [
                         TweakBoxSwipeAction("恢复", icon: "arrow.counterclockwise",
@@ -613,9 +599,27 @@ struct TweakBoxProjectImportView: View {
 
     var body: some View {
         List {
-            TweakBoxGlassActionRow("选择压缩包", icon: "archivebox") { showArchivePicker = true }
-            TweakBoxGlassActionRow("选择源码及配置文件", icon: "doc.on.doc") { showSourcePicker = true }
-            TweakBoxGlassActionRow("从 App 内工程目录载入", icon: "folder") { importer.loadDocumentsProject() }
+            Button { showArchivePicker = true } label: {
+                TweakBoxListRow(icon: "archivebox", title: "选择压缩包".tweakBoxLocalized) {
+                    TweakBoxChevron()
+                }
+            }
+            .buttonStyle(.plain)
+            .tweakBoxListRow(vertical: 4)
+            Button { showSourcePicker = true } label: {
+                TweakBoxListRow(icon: "doc.on.doc", title: "选择源码及配置文件".tweakBoxLocalized) {
+                    TweakBoxChevron()
+                }
+            }
+            .buttonStyle(.plain)
+            .tweakBoxListRow(vertical: 4)
+            Button { importer.loadDocumentsProject() } label: {
+                TweakBoxListRow(icon: "folder", title: "从 App 内工程目录载入".tweakBoxLocalized) {
+                    TweakBoxChevron()
+                }
+            }
+            .buttonStyle(.plain)
+            .tweakBoxListRow(vertical: 4)
         }
         .tweakBoxPageStyle()
         .navigationTitle("导入项目")
@@ -739,17 +743,25 @@ struct TweakBoxProjectShareView: View {
 
     var body: some View {
         List {
-            TweakBoxGlassActionRow("分享源码 ZIP", icon: "doc.text") { makeShare(sourceOnly: true) }
-            TweakBoxGlassActionRow("分享完整归档 ZIP", icon: "archivebox") { makeShare(sourceOnly: false) }
-            if working {
-                HStack(spacing: TweakBoxTheme.rowSpacing) {
-                    ProgressView().tint(TweakBoxTheme.accent)
-                    Text("正在压缩…".tweakBoxLocalized)
-                        .font(TweakBoxTheme.bodyFont)
-                        .foregroundStyle(TweakBoxTheme.primaryText)
-                    Spacer()
+            Button { makeShare(sourceOnly: true) } label: {
+                TweakBoxListRow(icon: "doc.text", title: "分享源码 ZIP".tweakBoxLocalized) {
+                    TweakBoxChevron()
                 }
-                .tweakBoxGlassRow()
+            }
+            .buttonStyle(.plain)
+            .tweakBoxListRow(vertical: 4)
+            Button { makeShare(sourceOnly: false) } label: {
+                TweakBoxListRow(icon: "archivebox", title: "分享完整归档 ZIP".tweakBoxLocalized) {
+                    TweakBoxChevron()
+                }
+            }
+            .buttonStyle(.plain)
+            .tweakBoxListRow(vertical: 4)
+            if working {
+                TweakBoxListRow(title: "正在压缩…".tweakBoxLocalized,
+                                titleFont: TweakBoxTheme.bodyFont) {
+                    ProgressView().tint(TweakBoxTheme.accent)
+                }
                 .tweakBoxListRow(vertical: 5)
             }
         }

@@ -52,18 +52,10 @@ struct TweakBoxOptimizationPickerView: View {
                     Button {
                         clearProjectOverride()
                     } label: {
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge("arrow.triangle.branch")
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("跟随全局").font(TweakBoxTheme.titleFont)
-                                    .foregroundStyle(TweakBoxTheme.primaryText)
-                                Text(Self.globalName().tweakBoxLocalized)
-                                    .font(TweakBoxTheme.secondaryFont)
-                                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                            }
-                            Spacer()
-                        }
-                        .tweakBoxGlassRow(selected: selected.isEmpty)
+                        TweakBoxListRow(icon: "arrow.triangle.branch",
+                                        title: "跟随全局".tweakBoxLocalized,
+                                        subtitle: Self.globalName().tweakBoxLocalized,
+                                        selected: selected.isEmpty)
                     }
                     .buttonStyle(.plain)
                 }
@@ -75,22 +67,14 @@ struct TweakBoxOptimizationPickerView: View {
                 Button {
                     advancedExpanded.toggle()
                 } label: {
-                    HStack(spacing: TweakBoxTheme.rowSpacing) {
-                        TweakBoxIconBadge("slider.horizontal.3")
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("高级选项").font(TweakBoxTheme.titleFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Text((advancedExpanded ? "收起其他编译参数" : "-O1、-O3、-Oz")
-                                    .tweakBoxLocalized)
-                                .font(TweakBoxTheme.secondaryFont)
-                                .foregroundStyle(TweakBoxTheme.secondaryText)
-                        }
-                        Spacer()
+                    TweakBoxListRow(icon: "slider.horizontal.3",
+                                    title: "高级选项".tweakBoxLocalized,
+                                    subtitle: (advancedExpanded ? "收起其他编译参数" : "-O1、-O3、-Oz")
+                                        .tweakBoxLocalized) {
                         Image(systemName: advancedExpanded ? "chevron.up" : "chevron.down")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(TweakBoxTheme.secondaryText)
                     }
-                    .tweakBoxGlassRow()
                 }
                 .buttonStyle(.plain)
                 if advancedExpanded {
@@ -165,17 +149,8 @@ struct TweakBoxOptimizationPickerView: View {
 
     private func checkRow(icon: String, title: String, detail: String,
                           checked: Bool) -> some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxIconBadge(icon)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.tweakBoxLocalized).font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Text(detail.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-            }
-            Spacer()
-        }
-        .tweakBoxGlassRow(selected: checked)
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
+                        subtitle: detail.tweakBoxLocalized, selected: checked)
     }
 
     private func symbolRow(value: String, title: String, detail: String, icon: String) -> some View {

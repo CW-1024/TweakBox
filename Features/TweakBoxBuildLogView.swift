@@ -232,27 +232,22 @@ struct TweakBoxDiagnosticsView: View {
                         dismiss()
                         onJump(diagnostic)
                     } label: {
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            // 诊断等级用语义色图标区分：错误红、警告橙。
+                        // 诊断等级用语义色图标区分：错误红、警告橙。
+                        TweakBoxListRow(
+                            title: diagnostic.message.isEmpty ? diagnostic.severity : diagnostic.message,
+                            subtitle: diagnostic.file.isEmpty ? ""
+                                : "\(diagnostic.file):\(diagnostic.line):\(diagnostic.column)",
+                            titleColor: diagnostic.severity == "error"
+                                ? Color.red : TweakBoxTheme.primaryText,
+                            subtitleFont: TweakBoxTheme.logFont,
+                            textSpacing: 4) {
                             TweakBoxGlassFileIcon(
                                 icon: diagnostic.severity == "error"
                                     ? "xmark.octagon.fill" : "exclamationmark.triangle.fill",
                                 color: diagnostic.severity == "error" ? Color.red : Color.orange)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(diagnostic.message.isEmpty ? diagnostic.severity : diagnostic.message)
-                                    .font(TweakBoxTheme.titleFont)
-                                    .foregroundStyle(diagnostic.severity == "error"
-                                        ? Color.red : TweakBoxTheme.primaryText)
-                                if !diagnostic.file.isEmpty {
-                                    Text("\(diagnostic.file):\(diagnostic.line):\(diagnostic.column)")
-                                        .font(TweakBoxTheme.logFont)
-                                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                                }
-                            }
-                            Spacer()
+                        } trailing: {
                             TweakBoxChevron()
                         }
-                        .tweakBoxGlassRow()
                     }
                     .buttonStyle(.plain)
                     .tweakBoxListRow(vertical: 5)
@@ -288,13 +283,12 @@ struct TweakBoxBuildResultsView: View {
         List {
             Section {
                 ForEach(summary, id: \.0) { row in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.0.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
-                        Text(row.1.tweakBoxLocalized).font(TweakBoxTheme.bodyFont)
-                            .foregroundStyle(TweakBoxTheme.primaryText)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .tweakBoxGlassRow()
+                    TweakBoxListRow(title: row.0.tweakBoxLocalized,
+                                    subtitle: row.1.tweakBoxLocalized,
+                                    titleFont: TweakBoxTheme.secondaryFont,
+                                    titleColor: TweakBoxTheme.secondaryText,
+                                    subtitleFont: TweakBoxTheme.bodyFont,
+                                    subtitleColor: TweakBoxTheme.primaryText)
                     .tweakBoxListRow(vertical: 5)
                 }
             } header: {
@@ -308,20 +302,12 @@ struct TweakBoxBuildResultsView: View {
                 } else {
                     ForEach(files, id: \.url) { file in
                         Button { openFile(file) } label: {
-                            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                            TweakBoxListRow(
+                                title: file.name,
+                                subtitle: "\(Self.dateString(file.date)) · \(file.bytes.tweakBoxFileSize)",
+                                titleLineLimit: 2) {
                                 TweakBoxGlassFileIcon(path: file.name)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(file.name).font(TweakBoxTheme.titleFont)
-                                        .foregroundStyle(TweakBoxTheme.primaryText).lineLimit(2)
-                                    Text("\(Self.dateString(file.date)) · \(file.bytes.tweakBoxFileSize)")
-                                        .font(TweakBoxTheme.secondaryFont)
-                                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                                }
-                                Spacer()
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .tweakBoxGlassRow()
-                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .tweakBoxLongPress { menuFile = file }

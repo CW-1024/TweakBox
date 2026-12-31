@@ -1,38 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "右侧": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Right"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右侧"
-          }
-        }
-      }
-    },
-    "同名文件已存在，请使用其他名称。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A file with the same name already exists. Please use a different name."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名文件已存在，请使用其他名称。"
-          }
-        }
-      }
-    },
     "同名项目已存在": {
       "localizations": {
         "en": {
@@ -269,6 +237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "基础优化，适合功能测试。"
+          }
+        }
+      }
+    },
+    "处理 Logos：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processing Logos: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "处理 Logos：%@"
           }
         }
       }
@@ -3613,70 +3597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "替换并查找下一个"
-          }
-        }
-      }
-    },
-    "最低系统": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimum OS"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最低系统"
-          }
-        }
-      }
-    },
-    "最低系统版本": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimum OS Version"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最低系统版本"
-          }
-        }
-      }
-    },
-    "最低系统版本应在 15.0 到 %@ 之间；这是当前内嵌工具链支持范围。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The minimum OS version must be between 15.0 and %@; this is the range supported by the current embedded toolchain."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最低系统版本应在 15.0 到 %@ 之间；这是当前内嵌工具链支持范围。"
-          }
-        }
-      }
-    },
-    "最低系统版本格式如 15.0、16.4 或 26.0": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimum OS version format, e.g. 15.0, 16.4, or 26.0"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最低系统版本格式如 15.0、16.4 或 26.0"
           }
         }
       }

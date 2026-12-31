@@ -533,26 +533,19 @@ struct TweakBoxMachOEditorView: View {
                 } else {
                     List {
                         Section {
-                            HStack(spacing: TweakBoxTheme.rowSpacing) {
-                                TweakBoxIconBadge("link")
-                                Text("点击条目修改路径，只能在预留空间内改名。".tweakBoxLocalized)
-                                    .font(TweakBoxTheme.bodyFont)
-                                    .foregroundStyle(TweakBoxTheme.primaryText)
-                                Spacer()
-                            }
-                            .tweakBoxGlassRow()
+                            TweakBoxListRow(icon: "link",
+                                            title: "点击条目修改路径，只能在预留空间内改名。".tweakBoxLocalized,
+                                            titleFont: TweakBoxTheme.bodyFont)
                             .tweakBoxListRow(vertical: 5)
                             if anySigned {
-                                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                                TweakBoxListRow(
+                                    title: "已签名，修改后签名失效，需重新签名。".tweakBoxLocalized,
+                                    titleFont: TweakBoxTheme.bodyFont,
+                                    titleColor: Color.orange) {
                                     TweakBoxGlassFileIcon(
                                         icon: "exclamationmark.triangle.fill",
                                         color: Color.orange)
-                                    Text("已签名，修改后签名失效，需重新签名。".tweakBoxLocalized)
-                                        .font(TweakBoxTheme.bodyFont)
-                                        .foregroundStyle(Color.orange)
-                                    Spacer()
                                 }
-                                .tweakBoxGlassRow()
                                 .tweakBoxListRow(vertical: 5)
                             }
                         }
@@ -563,12 +556,13 @@ struct TweakBoxMachOEditorView: View {
                                         editing = entry
                                         editText = edits[entry.id] ?? entry.value
                                     } label: {
-                                        HStack(spacing: TweakBoxTheme.rowSpacing) {
+                                        TweakBoxListRow {
                                             TweakBoxIconBadge(
                                                 entry.kind == "运行路径"
                                                     ? "arrow.triangle.branch"
                                                     : entry.kind == "安装名"
                                                         ? "shippingbox" : "link")
+                                        } content: {
                                             VStack(alignment: .leading, spacing: 3) {
                                                 Text(entry.kind.tweakBoxLocalized)
                                                     .font(TweakBoxTheme.captionFont.weight(.semibold))
@@ -582,10 +576,9 @@ struct TweakBoxMachOEditorView: View {
                                                     .font(TweakBoxTheme.footnoteFont)
                                                     .foregroundStyle(TweakBoxTheme.secondaryText)
                                             }
-                                            Spacer()
+                                        } trailing: {
                                             TweakBoxChevron()
                                         }
-                                        .tweakBoxGlassRow()
                                     }
                                     .buttonStyle(.plain)
                                     .tweakBoxListRow(vertical: 5)
