@@ -1681,22 +1681,6 @@
         }
       }
     },
-    "保存前备份原文件，保留最近 5 版": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back up before saving, keep last 5 versions"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存前备份原文件，保留最近 5 版"
-          }
-        }
-      }
-    },
     "保存后需要重新签名才能使用。": {
       "localizations": {
         "en": {
@@ -1709,22 +1693,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存后需要重新签名才能使用。"
-          }
-        }
-      }
-    },
-    "保存备份": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Backup on save"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存备份"
           }
         }
       }

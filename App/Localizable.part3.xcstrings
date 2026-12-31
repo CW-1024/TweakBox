@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "构建失败，请查看构建日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志"
+          }
+        }
+      }
+    },
     "构建失败，请查看构建日志。": {
       "localizations": {
         "en": {
@@ -285,22 +301,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "根"
-          }
-        }
-      }
-    },
-    "检测到上次未保存的草稿，恢复后将覆盖当前内容。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An unsaved draft was found. Restoring will replace the current content."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检测到上次未保存的草稿，恢复后将覆盖当前内容。"
           }
         }
       }
@@ -1649,22 +1649,6 @@
         }
       }
     },
-    "编辑停顿后存草稿，闪退可恢复": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save drafts while editing, recover after a crash"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑停顿后存草稿，闪退可恢复"
-          }
-        }
-      }
-    },
     "编辑器": {
       "localizations": {
         "en": {
@@ -1789,22 +1773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "自定义产物昵称 / 文件名模板"
-          }
-        }
-      }
-    },
-    "草稿自动保存": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draft autosave"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "草稿自动保存"
           }
         }
       }

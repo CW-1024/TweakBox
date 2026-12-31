@@ -123,6 +123,14 @@ struct TweakBoxApp: App {
         // 先落一个可见目录保证稳定出现。原地打开时别的 App 分享
         // 进来的文件由接收逻辑安全作用域拷贝进 Documents。
         _ = TweakBoxProjectStore.projectsURL
+        // 旧版草稿/备份数据清掉：功能已移除，残留目录与开关值不再保留。
+        if let support = FileManager.default.urls(for: .applicationSupportDirectory,
+                                                  in: .userDomainMask).first {
+            try? FileManager.default.removeItem(
+                at: support.appendingPathComponent("TweakBoxEditor", isDirectory: true))
+        }
+        UserDefaults.standard.removeObject(forKey: "TweakBoxEditorAutoDraft")
+        UserDefaults.standard.removeObject(forKey: "TweakBoxEditorBackup")
         TweakBoxIncomingDiag.logLaunch()
     }
 
@@ -365,8 +373,6 @@ struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxEditorHighlight") private var editorHighlight = true
     @AppStorage("TweakBoxEditorAutoIndent") private var editorAutoIndent = true
     @AppStorage("TweakBoxEditorLineNumbers") private var editorLineNumbers = true
-    @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
-    @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
     @AppStorage("TweakBoxShowHiddenFiles") private var showHiddenFiles = false
     @AppStorage("TweakBoxOptimization") private var optimizationRaw = "release-speed"
     @AppStorage("TweakBoxLongPressMenuSide")
@@ -420,12 +426,6 @@ struct TweakBoxSettingsView: View {
             TweakBoxGlassDivider()
             toggleRow(icon: "list.number", title: "显示行号",
                       subtitle: "代码左侧行号栏", isOn: $editorLineNumbers)
-            TweakBoxGlassDivider()
-            toggleRow(icon: "doc.badge.clock", title: "草稿自动保存",
-                      subtitle: "编辑停顿后存草稿，闪退可恢复", isOn: $editorAutoDraft)
-            TweakBoxGlassDivider()
-            toggleRow(icon: "clock.arrow.circlepath", title: "保存备份",
-                      subtitle: "保存前备份原文件，保留最近 5 版", isOn: $editorBackup)
             TweakBoxGlassDivider()
             toggleRow(icon: "eye", title: "显示隐藏文件",
                       subtitle: "文件页显示以 . 开头的文件", isOn: $showHiddenFiles)

@@ -1,4 +1,4 @@
-// TweakBox 文本编辑：查找替换内嵌条、文件 Tab 文本编辑、编码与草稿。
+// TweakBox 文本编辑：查找替换内嵌条、文件 Tab 文本编辑与编码。
 import SwiftUI
 import UIKit
 
@@ -12,7 +12,7 @@ struct TweakBoxFindReplaceBar: View {
     /// 查找词与当前匹配由调用方持有，传给代码视图画高亮。
     @Binding var query: String
     @Binding var currentMatch: NSRange?
-    /// 内容被替换后回调一次：调用方置脏并安排草稿。
+    /// 内容被替换后回调一次：调用方置脏。
     var onChanged: () -> Void
     var onClose: () -> Void
     @State private var replacement = ""
@@ -192,7 +192,7 @@ struct TweakBoxFindReplaceBar: View {
 // MARK: - 文件 Tab 文本编辑
 
 /// 文件 Tab 点开 txt/代码/配置文件的编辑页：复用项目编辑器代码视图，
-/// 编码自动检测并按原编码保存，草稿防丢，未保存关闭需确认放弃。
+/// 编码自动检测并按原编码保存，未保存关闭需确认放弃。
 struct TweakBoxTextFileEditorView: View {
     let item: TweakBoxFileItem
     var onSaved: () -> Void
@@ -201,17 +201,12 @@ struct TweakBoxTextFileEditorView: View {
     @AppStorage("TweakBoxEditorHighlight") private var editorHighlight = true
     @AppStorage("TweakBoxEditorAutoIndent") private var editorAutoIndent = true
     @AppStorage("TweakBoxEditorLineNumbers") private var editorLineNumbers = true
-    @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
-    @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
     @State private var text = ""
     @State private var loaded = false
     @State private var encoding: TweakBoxTextEncoding = .utf8
     @State private var loadedMTime: Date?
     @State private var showEncodingMenu = false
-    @State private var pendingDraft: String?
-    @State private var showRestoreDraft = false
     @State private var showConflict = false
-    @State private var draftWork: DispatchWorkItem?
     @State private var isDirty = false
     @State private var showFindReplace = false
     @State private var findQuery = ""
@@ -219,15 +214,13 @@ struct TweakBoxTextFileEditorView: View {
     @State private var errorMessage: String?
     @State private var showDiscardConfirm = false
     @State private var pendingConflictAction: (() -> Void)?
-    /// 磁盘上已加载/已保存的内容，作草稿基准校验。
-    @State private var loadedContent = ""
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 if loaded {
                     TweakBoxCodeTextView(text: $text,
-                                      onChange: { isDirty = true; scheduleDraft() },
+                                      onChange: { isDirty = true },
                                       fontSize: tweakBoxCodeFontSize(editorFontSize),
                                       findQuery: showFindReplace ? findQuery : "",
                                       findCurrent: showFindReplace ? findCurrent : nil,
@@ -248,7 +241,7 @@ struct TweakBoxTextFileEditorView: View {
                 if showFindReplace, loaded {
                     TweakBoxFindReplaceBar(
                         text: $text, query: $findQuery, currentMatch: $findCurrent,
-                        onChanged: { isDirty = true; scheduleDraft() },
+                        onChanged: { isDirty = true },
                         onClose: { showFindReplace = false })
                 }
                 HStack(spacing: 10) {
@@ -298,9 +291,6 @@ struct TweakBoxTextFileEditorView: View {
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
                                 confirmTitle: "放弃",
                                 isPresented: $showDiscardConfirm) {
-                // 已明确放弃，草稿一并清除，避免下次打开又提示恢复。
-                draftWork?.cancel()
-                TweakBoxEditorStore.clearDraft(for: item.url)
                 dismiss()
             }
             .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
@@ -308,18 +298,6 @@ struct TweakBoxTextFileEditorView: View {
                                items: TweakBoxTextEncoding.menuItems(current: encoding) {
                                    switchEncoding(to: $0)
                                })
-            .tweakBoxConfirmDialog(title: "恢复未保存草稿？",
-                                   message: "检测到上次未保存的草稿，恢复后将覆盖当前内容。",
-                                   confirmTitle: "恢复", isPresented: $showRestoreDraft,
-                                   onCancel: {
-                                       TweakBoxEditorStore.clearDraft(for: item.url)
-                                       pendingDraft = nil
-                                   }) {
-                if let draft = pendingDraft {
-                    text = draft; isDirty = true; scheduleDraft()
-                }
-                pendingDraft = nil
-            }
             .tweakBoxConfirmDialog(title: "文件已被外部修改",
                                    message: "保存将覆盖外部修改，确定继续？",
                                    confirmTitle: "覆盖保存",
@@ -343,28 +321,8 @@ struct TweakBoxTextFileEditorView: View {
         loadedMTime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
             .contentModificationDate) ?? nil
         text = content
-        loadedContent = content
         loaded = true
         isDirty = false
-        if editorAutoDraft,
-           let draft = TweakBoxEditorStore.loadDraft(for: item.url, currentContent: content),
-           draft != content {
-            pendingDraft = draft
-            showRestoreDraft = true
-        }
-    }
-
-    private func scheduleDraft() {
-        guard editorAutoDraft, loaded else { return }
-        draftWork?.cancel()
-        let snapshot = text
-        let baseline = loadedContent
-        let url = item.url
-        let work = DispatchWorkItem {
-            TweakBoxEditorStore.saveDraft(snapshot, for: url, baseline: baseline)
-        }
-        draftWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
     private func switchEncoding(to option: TweakBoxTextEncoding) {
@@ -390,7 +348,6 @@ struct TweakBoxTextFileEditorView: View {
         }
         encoding = variant
         text = content
-        loadedContent = content
         isDirty = false
         loadedMTime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
             .contentModificationDate) ?? nil
@@ -411,16 +368,10 @@ struct TweakBoxTextFileEditorView: View {
             return false
         }
         do {
-            if editorBackup { TweakBoxEditorStore.backup(item.url) }
             try data.write(to: item.url, options: .atomic)
             isDirty = false
-            loadedContent = text
             loadedMTime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
                 .contentModificationDate) ?? nil
-            // 取消待写草稿再清草稿，防停顿计时到点重写草稿。
-            draftWork?.cancel()
-            draftWork = nil
-            TweakBoxEditorStore.clearDraft(for: item.url)
             onSaved()
             return true
         } catch {
@@ -430,7 +381,7 @@ struct TweakBoxTextFileEditorView: View {
     }
 }
 
-// MARK: - 编码检测与草稿/备份
+// MARK: - 编码检测
 
 /// 文本编码：打开时自动检测（BOM → UTF-8 → GB18030 → Big5），
 /// 保存保持原编码、BOM 与字节序，往返不翻转、不丢 BOM；
@@ -591,86 +542,5 @@ struct TweakBoxTextEncoding: Equatable, Identifiable {
             }
         }
         return Double(control) / Double(sample.count) > 0.15
-    }
-}
-
-/// 草稿与备份：草稿自动保存防闪退丢失，保存前留最近几版备份可回滚。
-enum TweakBoxEditorStore {
-    private static var base: URL {
-        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return root.appendingPathComponent("TweakBoxEditor", isDirectory: true)
-    }
-
-    /// 路径哈希作文件名（稳定算法，不用随机种子 Hasher）。
-    private static func key(for url: URL) -> String {
-        var hash: UInt64 = 5381
-        for byte in url.path.utf8 { hash = hash &* 33 &+ UInt64(byte) }
-        return String(hash, radix: 16)
-    }
-
-    private static func draftURL(for url: URL) -> URL {
-        base.appendingPathComponent("Drafts/\(key(for: url)).txt")
-    }
-
-    /// 草稿文件格式：草稿正文加磁盘基准内容哈希。
-    private struct DraftRecord: Codable {
-        var text: String
-        var baselineHash: String
-    }
-
-    /// 基准哈希（FNV-1a，稳定算法）：校验草稿对应的磁盘内容
-    /// 是否还是当前内容，外部已改过则草稿作废，不覆盖新文件。
-    private static func baselineHash(_ content: String) -> String {
-        var hash: UInt64 = 14695981039346656037
-        for byte in content.utf8 {
-            hash ^= UInt64(byte)
-            hash = hash &* 1099511628211
-        }
-        return "\(content.utf8.count)-\(String(hash, radix: 16))"
-    }
-
-    static func saveDraft(_ text: String, for url: URL, baseline: String) {
-        let draft = draftURL(for: url)
-        try? FileManager.default.createDirectory(at: draft.deletingLastPathComponent(),
-                                                 withIntermediateDirectories: true)
-        let record = DraftRecord(text: text, baselineHash: baselineHash(baseline))
-        if let data = try? JSONEncoder().encode(record) {
-            try? data.write(to: draft, options: .atomic)
-        }
-    }
-
-    /// 读草稿并校验基准：基准与当前磁盘内容不一致说明文件已被
-    /// 外部修改，草稿作废并清除，不提示恢复覆盖新内容。
-    static func loadDraft(for url: URL, currentContent: String) -> String? {
-        guard let data = try? Data(contentsOf: draftURL(for: url)),
-              let record = try? JSONDecoder().decode(DraftRecord.self, from: data) else { return nil }
-        guard record.baselineHash == baselineHash(currentContent) else {
-            clearDraft(for: url)
-            return nil
-        }
-        return record.text
-    }
-
-    static func clearDraft(for url: URL) {
-        try? FileManager.default.removeItem(at: draftURL(for: url))
-    }
-
-    /// 保存前备份原文件，保留最近 5 版。
-    static func backup(_ url: URL) {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: url.path) else { return }
-        let dir = base.appendingPathComponent("Backups/\(key(for: url))", isDirectory: true)
-        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        // 同一秒多次保存也不能互相覆盖备份。
-        let stamp = Int(Date().timeIntervalSince1970)
-        let dest = dir.appendingPathComponent("\(stamp)-\(UUID().uuidString.prefix(8))-\(url.lastPathComponent)")
-        try? fm.copyItem(at: url, to: dest)
-        let old = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        let sorted = old.sorted {
-            let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-            let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-            return a > b
-        }
-        for extra in sorted.dropFirst(5) { try? fm.removeItem(at: extra) }
     }
 }

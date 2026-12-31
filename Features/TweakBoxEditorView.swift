@@ -14,8 +14,6 @@ struct TweakBoxEditorView: View {
     @AppStorage("TweakBoxEditorHighlight") private var editorHighlight = true
     @AppStorage("TweakBoxEditorAutoIndent") private var editorAutoIndent = true
     @AppStorage("TweakBoxEditorLineNumbers") private var editorLineNumbers = true
-    @AppStorage("TweakBoxEditorAutoDraft") private var editorAutoDraft = true
-    @AppStorage("TweakBoxEditorBackup") private var editorBackup = true
     let project: TweakBoxProject
 
     @State private var files: [URL] = []
@@ -56,12 +54,7 @@ struct TweakBoxEditorView: View {
     @State private var encoding: TweakBoxTextEncoding = .utf8
     @State private var loadedMTime: Date?
     @State private var showEncodingMenu = false
-    @State private var pendingDraft: String?
-    @State private var showRestoreDraft = false
     @State private var showConflict = false
-    @State private var draftWork: DispatchWorkItem?
-    /// 磁盘上已加载/已保存的内容，作草稿基准校验。
-    @State private var loadedContent = ""
     /// 关闭标签后下一个文件加载失败：禁止保存，避免空内容覆盖原文件。
     @State private var loadFailed = false
     /// 打开文件后切回文件列表（保留已打开标签）。
@@ -102,19 +95,6 @@ struct TweakBoxEditorView: View {
                            items: TweakBoxTextEncoding.menuItems(current: encoding) {
                                switchEncoding(to: $0)
                            })
-        .tweakBoxConfirmDialog(title: "恢复未保存草稿？",
-                               message: "检测到上次未保存的草稿，恢复后将覆盖当前内容。",
-                               confirmTitle: "恢复", isPresented: $showRestoreDraft,
-                               onCancel: {
-                                   // 取消恢复即丢弃草稿，避免每次打开反复提示。
-                                   if let file = currentFile { TweakBoxEditorStore.clearDraft(for: file) }
-                                   pendingDraft = nil
-                               }) {
-            if let draft = pendingDraft {
-                text = draft; isDirty = true; scheduleDraft()
-            }
-            pendingDraft = nil
-        }
         .tweakBoxConfirmDialog(title: "文件已被外部修改",
                                message: "保存将覆盖外部修改，确定继续？",
                                confirmTitle: "覆盖保存",
@@ -194,7 +174,7 @@ struct TweakBoxEditorView: View {
                             currentMatch: $findCurrent,
                             onChanged: {
                                 guard !loadFailed else { return }
-                                isDirty = true; scheduleDraft()
+                                isDirty = true
                             },
                             onClose: { showFindReplace = false })
                     }
@@ -345,7 +325,7 @@ struct TweakBoxEditorView: View {
     private var editorPane: some View {
         TweakBoxCodeTextView(text: $text, onChange: {
                               guard !loadFailed else { return }
-                              isDirty = true; scheduleDraft()
+                              isDirty = true
                           },
                           fontSize: tweakBoxCodeFontSize(editorFontSize),
                           findQuery: showFindReplace ? findQuery : "",
@@ -524,7 +504,6 @@ struct TweakBoxEditorView: View {
         encoding = detected
         loadedMTime = modificationDate(of: file)
         text = content
-        loadedContent = content
         loadFailed = false
         isDirty = false
         return content
@@ -548,12 +527,6 @@ struct TweakBoxEditorView: View {
             showFileList = false
             if !opened.contains(file) { opened.append(file) }
             TweakBoxProjectStore.recordRecent(project.root)
-            if editorAutoDraft,
-               let draft = TweakBoxEditorStore.loadDraft(for: file, currentContent: content),
-               draft != content {
-                pendingDraft = draft
-                showRestoreDraft = true
-            }
             return true
         }
         if !quiet {
@@ -573,34 +546,15 @@ struct TweakBoxEditorView: View {
     }
 
     /// 离开工作区时保存；有外部修改冲突时不弹无人看的弹窗，
-    /// 改存草稿保留未保存内容，下次打开提示恢复。
+    /// 也不覆盖外部修改，未保存内容随离开丢弃。
     private func saveForExit() {
-        guard let file = currentFile, isDirty, !loadFailed else { return }
-        if hasConflict {
-            draftWork?.cancel()
-            TweakBoxEditorStore.saveDraft(text, for: file, baseline: loadedContent)
-        } else {
-            _ = save()
-        }
+        guard currentFile != nil, isDirty, !loadFailed, !hasConflict else { return }
+        _ = save()
     }
 
     private var hasConflict: Bool {
         guard let file = currentFile, let loaded = loadedMTime else { return false }
         return modificationDate(of: file) > loaded.addingTimeInterval(1)
-    }
-
-    /// 草稿自动保存：停顿 2 秒后写入沙盒，不动原文件；
-    /// 连同磁盘基准内容一起存，恢复时校验文件没被外部改过。
-    private func scheduleDraft() {
-        guard editorAutoDraft, let file = currentFile, !loadFailed else { return }
-        draftWork?.cancel()
-        let snapshot = text
-        let baseline = loadedContent
-        let work = DispatchWorkItem {
-            TweakBoxEditorStore.saveDraft(snapshot, for: file, baseline: baseline)
-        }
-        draftWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
     /// 手动切换编码：按新编码重新解码原文件（未保存修改会先保存），
@@ -622,7 +576,6 @@ struct TweakBoxEditorView: View {
         }
         encoding = variant
         text = content
-        loadedContent = content
         loadFailed = false
         isDirty = false
         loadedMTime = modificationDate(of: file)
@@ -646,7 +599,6 @@ struct TweakBoxEditorView: View {
                 // 下一个标签加载失败：内容清空但禁止编辑与保存，
                 // 防止输入被静默丢弃或空内容写回覆盖原文件。
                 text = ""
-                loadedContent = ""
                 loadFailed = true
                 isDirty = false
                 showFileList = false
@@ -654,7 +606,6 @@ struct TweakBoxEditorView: View {
                     currentFile?.lastPathComponent ?? "")
             } else {
                 text = ""
-                loadedContent = ""
                 loadFailed = false
                 isDirty = false
                 showFileList = false
@@ -679,16 +630,9 @@ struct TweakBoxEditorView: View {
             return false
         }
         do {
-            if editorBackup { TweakBoxEditorStore.backup(file) }
             try data.write(to: file, options: .atomic)
             isDirty = false
-            loadedContent = text
             loadedMTime = modificationDate(of: file)
-            // 取消待写草稿再清草稿，否则停顿计时到点会把已保存内容
-            // 重新写成草稿，下次打开误提示恢复。
-            draftWork?.cancel()
-            draftWork = nil
-            TweakBoxEditorStore.clearDraft(for: file)
             TweakBoxProjectStore.markSaved(project.root)
             return true
         } catch {
@@ -717,7 +661,7 @@ struct TweakBoxEditorView: View {
     }
 
     /// 重命名项目内文件（长按菜单与工程操作菜单共用）：
-    /// 配置引用、已打开标签、草稿、待粘贴路径同步更新。
+    /// 配置引用、已打开标签、待粘贴路径同步更新。
     /// TweakBox.json/control 是固定名配置，不改名也不改成该名。
     private func rename(_ file: URL) {
         let name = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -790,8 +734,6 @@ struct TweakBoxEditorView: View {
                 // （非 UTF-8 或有未保存修改时重读会丢内容）。
                 loadedMTime = modificationDate(of: dest)
             }
-            TweakBoxEditorStore.clearDraft(for: file)
-            if isDirty { scheduleDraft() }
             reloadFiles()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -813,7 +755,7 @@ struct TweakBoxEditorView: View {
 
     /// 删除项目内文件：移入共用回收站（与文件页同一套），
     /// 配置里引用的路径一并移除，已打开的标签关闭，
-    /// 草稿清除，不保存已删内容。
+    /// 不保存已删内容。
     private func performDelete(_ file: URL) {
         if let error = TweakBoxTrashStore.moveToTrash(file) {
             errorMessage = error.localizedDescription
@@ -843,11 +785,8 @@ struct TweakBoxEditorView: View {
                 }
             }
         }
-        TweakBoxEditorStore.clearDraft(for: file)
         TweakBoxFileClipboard.shared.remove([file])
         if file == currentFile {
-            draftWork?.cancel()
-            draftWork = nil
             isDirty = false
             performClose(file)
         } else {
