@@ -3,6 +3,7 @@ import SwiftUI
 import QuickLook
 import UniformTypeIdentifiers
 import Security
+import CryptoKit
 
 // MARK: - 自绘阅览（玻璃外框，内容渲染保留多格式支持）
 
