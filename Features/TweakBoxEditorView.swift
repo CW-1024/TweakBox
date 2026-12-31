@@ -248,14 +248,26 @@ struct TweakBoxEditorView: View {
             TweakBoxGlassMenuItem("新建文件", icon: "doc.badge.plus") {
                 newFileName = ""; showNewFile = true
             },
+            // 文件列表排序：选中项变深加粗，与文件页排序菜单同一选中态。
+            TweakBoxGlassMenuItem("最近修改", icon: "arrow.up.arrow.down",
+                                  selected: sortNewestFirst,
+                                  separatorBefore: true) {
+                sortNewestFirst = true
+            },
+            TweakBoxGlassMenuItem("名称 A–Z", icon: "arrow.up.arrow.down",
+                                  selected: !sortNewestFirst) {
+                sortNewestFirst = false
+            },
         ]
         if currentFile != nil {
-            items.append(TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil") {
+            items.append(TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil",
+                                               separatorBefore: true) {
                 renameText = currentFile?.lastPathComponent ?? ""
                 renameFile = currentFile
             })
         }
-        items.append(TweakBoxGlassMenuItem("项目设置", icon: "gearshape") {
+        items.append(TweakBoxGlassMenuItem("项目设置", icon: "gearshape",
+                                           separatorBefore: currentFile == nil) {
             showProjectSettings = true
         })
         items.append(TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") {
@@ -288,14 +300,9 @@ struct TweakBoxEditorView: View {
 
     private var fileList: some View {
         VStack(spacing: 0) {
-            TweakBoxGlassSegmentedPicker(
-                options: [(true, "最近修改"), (false, "名称 A–Z")],
-                selection: $sortNewestFirst)
-            .padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.top, TweakBoxTheme.pageInset)
-            .padding(.bottom, 8)
             TweakBoxGlassSearchBar(text: $fileSearch, prompt: "搜索文件")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
+                .padding(.top, TweakBoxTheme.pageInset)
                 .padding(.bottom, 8)
             List {
                 if visibleFiles.isEmpty {

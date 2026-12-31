@@ -1053,9 +1053,10 @@ struct TweakBoxFileManagerView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showCreateMenu = true } label: {
-                    Image(systemName: "plus")
+                    Image(systemName: "ellipsis")
                         .tweakBoxGlassBarButton()
                 }
+                .accessibilityLabel("新建")
             }
         }
     }
@@ -1315,7 +1316,7 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    /// 工具栏 + 自绘菜单：新建、排序（选中态）。
+    /// 工具栏 … 自绘菜单：新建、排序（选中态）。
     private var createMenuItems: [TweakBoxGlassMenuItem] {
         var items: [TweakBoxGlassMenuItem] = [
             TweakBoxGlassMenuItem("文件夹", icon: "folder.badge.plus") {
