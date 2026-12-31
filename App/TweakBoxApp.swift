@@ -278,7 +278,9 @@ struct TweakBoxFloatingTabBar: View {
                     .background {
                         if selection == tab {
                             Capsule()
-                                .fill(Color.primary.opacity(scheme == .dark ? 0.22 : 0.13))
+                                .fill(Color.primary.opacity(
+                                    TweakBoxTheme.selectionFillOpacity(
+                                        dark: scheme == .dark)))
                                 .matchedGeometryEffect(id: "tabHighlight", in: highlight)
                         }
                     }
@@ -457,7 +459,7 @@ struct TweakBoxSettingsView: View {
 }
 
 /// 单选子页：分组小标题加大圆角玻璃组卡，选项横向平铺瓷砖，
-/// 图标在上文字在下，选中灰底加描边，全系统同效果。
+/// 图标在上文字在下，选中底栏同档灰底，全系统同效果。
 private struct TweakBoxOptionListView: View {
     struct Option: Identifiable {
         let id: String

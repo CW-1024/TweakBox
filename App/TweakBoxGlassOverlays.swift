@@ -393,9 +393,6 @@ public struct TweakBoxGlassMenuCard: View {
                                     shape.fill(Color.primary.opacity(
                                         TweakBoxTheme.selectionFillOpacity(
                                             dark: scheme == .dark)))
-                                        .overlay(shape.strokeBorder(
-                                            TweakBoxTheme.accent,
-                                            lineWidth: TweakBoxTheme.selectedStrokeWidth))
                                         .padding(.horizontal, 8)
                                 }
                             }

@@ -425,8 +425,9 @@ void TweakBoxGlassStyleCell(UITableViewCell *cell) {
     }];
     UIView *selected = [UIView new];
     selected.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        // 与悬浮底栏选中胶囊同一档灰底。
         return [UIColor.labelColor
-            colorWithAlphaComponent:traits.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.18 : 0.10];
+            colorWithAlphaComponent:traits.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.22 : 0.13];
     }];
     cell.selectedBackgroundView = selected;
     cell.separatorInset = UIEdgeInsetsMake(0, TweakBoxGlassSeparatorLeadingInset, 0, 0);

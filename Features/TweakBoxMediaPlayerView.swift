@@ -641,7 +641,7 @@ struct TweakBoxMediaPlayerView: View {
             ForEach(Array(controller.urls.enumerated()), id: \.offset) { offset, url in
                 Button { controller.select(index: offset) } label: {
                     HStack(spacing: TweakBoxTheme.rowSpacing) {
-                        // 选中只靠行卡描边与浅灰底，图标文字保持主色不叠强调。
+                        // 选中只靠行卡底栏同档灰底，图标文字保持主色不叠强调。
                         TweakBoxGlassFileIcon(
                             icon: offset == controller.index && controller.isPlaying
                                 ? "speaker.wave.2.fill"

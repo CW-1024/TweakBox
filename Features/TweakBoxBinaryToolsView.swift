@@ -134,7 +134,7 @@ struct TweakBoxHexEditorView: View {
                         .font(selected == offset
                             ? TweakBoxTheme.logFont.weight(.semibold)
                             : TweakBoxTheme.logFont)
-                        // 已改字节橙色，选中字节浅灰底加炭黑描边，两者可区分。
+                        // 已改字节橙色，选中字节底栏同档灰底，两者可区分。
                         .foregroundStyle(edits[offset] != nil
                             ? Color.orange : TweakBoxTheme.primaryText)
                         .frame(width: 26, height: 22)
@@ -143,10 +143,6 @@ struct TweakBoxHexEditorView: View {
                                 dark: scheme == .dark))
                             : Color.clear)
                         .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .strokeBorder(selected == offset
-                                ? TweakBoxTheme.accent : Color.clear,
-                                lineWidth: TweakBoxTheme.selectedStrokeWidth))
                 }
                 .buttonStyle(.plain)
             }

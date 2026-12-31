@@ -155,7 +155,7 @@ public enum TweakBoxTheme {
     public static let glassSpring = Animation.spring(response: 0.34, dampingFraction: 0.88)
     public static let glassFade = Animation.easeInOut(duration: 0.2)
 
-    /// 深炭黑强调色（选中描边、开关、滑杆、加号与文字按钮）：
+    /// 深炭黑强调色（开关、滑杆、加号与文字按钮）：
     /// 浅色深炭黑，深色反转为暖浅灰。
     public static var accentUIColor: UIColor {
         UIColor { traits in
@@ -173,12 +173,11 @@ public enum TweakBoxTheme {
         }
     }
     public static var onAccent: Color { Color(onAccentUIColor) }
-    /// 选中底色透明度：单选与多选共用同一档，轻灰底加炭黑描边。
+    /// 选中底色透明度：与悬浮底栏选中胶囊同一档灰底、无描边，
+    /// 单选、多选、分段、菜单、底栏共用；各控件形状保持原样。
     public static func selectionFillOpacity(dark: Bool) -> Double {
-        dark ? 0.18 : 0.10
+        dark ? 0.22 : 0.13
     }
-    /// 选中描边宽度：选择行、选项瓷砖、分段选中段、菜单选中行共用。
-    public static let selectedStrokeWidth: CGFloat = 1.6
 
     /// 图标单色：黑/深灰裸图标，深色模式自动反转。
     public static var iconColor: Color { Color(.label) }
@@ -563,7 +562,7 @@ public struct TweakBoxGlassSearchBar: View {
     }
 }
 
-/// 自绘玻璃分段控件：玻璃胶囊托底，选中段浅灰底加炭黑描边与半粗字，
+/// 自绘玻璃分段控件：玻璃胶囊托底，选中段灰底（与底栏选中同档）加半粗字，
 /// 未选次级色，替代系统分段控件外观，全 App 同一效果。
 public struct TweakBoxGlassSegmentedPicker<Option: Hashable>: View {
     let options: [(Option, String)]
@@ -596,9 +595,6 @@ public struct TweakBoxGlassSegmentedPicker<Option: Hashable>: View {
                                     .fill(Color.primary.opacity(
                                         TweakBoxTheme.selectionFillOpacity(
                                             dark: scheme == .dark)))
-                                    .overlay(Capsule().strokeBorder(
-                                        TweakBoxTheme.accent,
-                                        lineWidth: TweakBoxTheme.selectedStrokeWidth))
                             }
                         }
                         .contentShape(Capsule())
@@ -611,7 +607,7 @@ public struct TweakBoxGlassSegmentedPicker<Option: Hashable>: View {
     }
 }
 
-/// 液态玻璃选择行底：毛玻璃加灰绿透色，选中轻灰底加炭黑描边，
+/// 液态玻璃选择行底：毛玻璃加灰绿透色，选中换底栏同档灰底，
 /// 单选行与多选行同一效果。
 private struct TweakBoxGlassRow: ViewModifier {
     let selected: Bool
@@ -630,9 +626,8 @@ private struct TweakBoxGlassRow: ViewModifier {
                             TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark))
                         : TweakBoxTheme.cardTint(dark: scheme == .dark)))
                     .overlay(shape.strokeBorder(
-                        selected ? TweakBoxTheme.accent
-                                 : TweakBoxTheme.glassStroke(dark: scheme == .dark),
-                        lineWidth: selected ? TweakBoxTheme.selectedStrokeWidth : 0.8))
+                        TweakBoxTheme.glassStroke(dark: scheme == .dark),
+                        lineWidth: 0.8))
             }
             .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
                                            style: .continuous))
@@ -671,7 +666,7 @@ public struct TweakBoxGlassDivider: View {
 }
 
 /// 横向选项瓷砖：图标在上、文字在下。单选（外观/语言/SDK 等）与
-/// 多选（DEB 类型）共用同一套选中反馈：轻灰底、炭黑描边、标题加粗。
+/// 多选（DEB 类型）共用同一套选中反馈：底栏同档灰底、标题加粗，形状不变。
 public struct TweakBoxOptionTile: View {
     let icon: String
     let title: String
@@ -708,9 +703,8 @@ public struct TweakBoxOptionTile: View {
                     TweakBoxTheme.selectionFillOpacity(dark: scheme == .dark))
                 : TweakBoxTheme.cardTint(dark: scheme == .dark))
                 .overlay(shape.strokeBorder(
-                    selected ? TweakBoxTheme.accent
-                             : TweakBoxTheme.glassStroke(dark: scheme == .dark),
-                    lineWidth: selected ? TweakBoxTheme.selectedStrokeWidth : 0.8))
+                    TweakBoxTheme.glassStroke(dark: scheme == .dark),
+                    lineWidth: 0.8))
         }
         .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.tileRadius,
                                        style: .continuous))

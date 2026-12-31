@@ -507,6 +507,7 @@
 					"$(SRCROOT)/Vendor/ClassDump",
 				);
 				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = "16.0";
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/Core",
@@ -543,6 +544,7 @@
 					"$(SRCROOT)/Vendor/ClassDump",
 				);
 				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = "16.0";
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/Core",

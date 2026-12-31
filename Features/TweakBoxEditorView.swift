@@ -663,7 +663,7 @@ struct TweakBoxEditorTab: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        // 选中标签：浅灰底加炭黑描边加主色半粗，与选择行同一套选中态。
+        // 选中标签：底栏同档灰底加主色半粗，与选择行同一套选中态，胶囊形状不变。
         .foregroundStyle(isCurrent ? TweakBoxTheme.primaryText : TweakBoxTheme.secondaryText)
         .background(isCurrent
             ? Color.primary.opacity(TweakBoxTheme.selectionFillOpacity(
@@ -671,9 +671,8 @@ struct TweakBoxEditorTab: View {
             : Color.clear)
         .clipShape(Capsule())
         .overlay(Capsule().strokeBorder(
-            isCurrent ? TweakBoxTheme.accent
-                      : TweakBoxTheme.glassStroke(dark: scheme == .dark),
-            lineWidth: isCurrent ? TweakBoxTheme.selectedStrokeWidth : 0.8))
+            TweakBoxTheme.glassStroke(dark: scheme == .dark),
+            lineWidth: 0.8))
         .onTapGesture(perform: onSelect)
     }
 }
