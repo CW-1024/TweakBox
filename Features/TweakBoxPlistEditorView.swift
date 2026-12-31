@@ -194,25 +194,7 @@ struct TweakBoxPlistEditorView: View {
                                     detail: "文件不是有效的属性列表，请用文本或 Hex 查看。")
                     Spacer()
                 }
-                HStack(spacing: 12) {
-                    Text(item.name).font(TweakBoxTheme.secondaryFont)
-                        .foregroundStyle(TweakBoxTheme.primaryText).lineLimit(1)
-                    Spacer()
-                    Text(readOnly ? "只读".tweakBoxLocalized
-                         : format == .binary ? "二进制 plist".tweakBoxLocalized : "XML plist")
-                        .font(TweakBoxTheme.secondaryFont)
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                    Text(readOnly ? "".tweakBoxLocalized
-                         : isDirty ? "未保存".tweakBoxLocalized : "已保存".tweakBoxLocalized)
-                        .font(TweakBoxTheme.secondaryFont)
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                }
-                .padding(.horizontal, TweakBoxTheme.pageInset)
-                .padding(.vertical, 10)
-                .tweakBoxGlassBarSurface(radius: 24)
-                .padding(.horizontal, 18)
-                .padding(.top, 4)
-                .padding(.bottom, 8)
+                statusBar
             }
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
@@ -239,6 +221,37 @@ struct TweakBoxPlistEditorView: View {
             .tweakBoxMessageDialog(title: "提示", message: $message)
             .onAppear { load() }
         }
+    }
+
+    /// 底部状态栏：文件名、plist 格式与保存状态。
+    private var statusBar: some View {
+        HStack(spacing: 12) {
+            Text(item.name).font(TweakBoxTheme.secondaryFont)
+                .foregroundStyle(TweakBoxTheme.primaryText).lineLimit(1)
+            Spacer()
+            Text(formatText)
+                .font(TweakBoxTheme.secondaryFont)
+                .foregroundStyle(TweakBoxTheme.secondaryText)
+            Text(saveStateText)
+                .font(TweakBoxTheme.secondaryFont)
+                .foregroundStyle(TweakBoxTheme.secondaryText)
+        }
+        .padding(.horizontal, TweakBoxTheme.pageInset)
+        .padding(.vertical, 10)
+        .tweakBoxGlassBarSurface(radius: 24)
+        .padding(.horizontal, 18)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+    }
+
+    private var formatText: String {
+        if readOnly { return "只读".tweakBoxLocalized }
+        return format == .binary ? "二进制 plist".tweakBoxLocalized : "XML plist"
+    }
+
+    private var saveStateText: String {
+        if readOnly { return "" }
+        return isDirty ? "未保存".tweakBoxLocalized : "已保存".tweakBoxLocalized
     }
 
     private func markChanged() {
@@ -324,7 +337,7 @@ struct TweakBoxPlistRow: View {
 
     init(label: String, node: TweakBoxPlistNode, isRoot: Bool = false,
          onRename: ((String) -> Void)?, existingKeys: [String],
-         onDelete: (() -> Void)?, readOnly: Bool = false,
+         onDelete: (() -> Void)?, readOnly: Bool = false, depth: Int = 0,
          onChanged: @escaping () -> Void) {
         self.label = label
         self.node = node
@@ -333,6 +346,7 @@ struct TweakBoxPlistRow: View {
         self.existingKeys = existingKeys
         self.onDelete = onDelete
         self.readOnly = readOnly
+        self.depth = depth
         self.onChanged = onChanged
         _expanded = State(initialValue: isRoot)
     }
@@ -383,30 +397,38 @@ struct TweakBoxPlistRow: View {
     @ViewBuilder
     private var children: some View {
         if node.kind == .dict {
-            ForEach(Array(node.dictChildren.enumerated()), id: \.element.node.id) { index, child in
-                TweakBoxPlistRow(
-                    label: child.key, node: child.node,
-                    onRename: { node.dictChildren[index].key = $0 },
-                    existingKeys: node.dictChildren.map(\.key),
-                    onDelete: {
-                        node.dictChildren.remove(at: index)
-                        onChanged()
-                    },
-                    readOnly: readOnly, depth: depth + 1,
-                    onChanged: onChanged)
-            }
+            dictChildren
         } else {
-            ForEach(Array(node.arrayChildren.enumerated()), id: \.element.id) { index, child in
-                TweakBoxPlistRow(
-                    label: "项目 %@".tweakBoxFormat("\(index)"), node: child,
-                    onRename: nil, existingKeys: [],
-                    onDelete: {
-                        node.arrayChildren.remove(at: index)
-                        onChanged()
-                    },
-                    readOnly: readOnly, depth: depth + 1,
-                    onChanged: onChanged)
-            }
+            arrayChildren
+        }
+    }
+
+    private var dictChildren: some View {
+        ForEach(Array(node.dictChildren.enumerated()), id: \.element.node.id) { index, child in
+            TweakBoxPlistRow(
+                label: child.key, node: child.node,
+                onRename: { node.dictChildren[index].key = $0 },
+                existingKeys: node.dictChildren.map(\.key),
+                onDelete: {
+                    node.dictChildren.remove(at: index)
+                    onChanged()
+                },
+                readOnly: readOnly, depth: depth + 1,
+                onChanged: onChanged)
+        }
+    }
+
+    private var arrayChildren: some View {
+        ForEach(Array(node.arrayChildren.enumerated()), id: \.element.id) { index, child in
+            TweakBoxPlistRow(
+                label: "项目 %@".tweakBoxFormat("\(index)"), node: child,
+                onRename: nil, existingKeys: [],
+                onDelete: {
+                    node.arrayChildren.remove(at: index)
+                    onChanged()
+                },
+                readOnly: readOnly, depth: depth + 1,
+                onChanged: onChanged)
         }
     }
 
@@ -489,116 +511,10 @@ struct TweakBoxPlistNodeEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                if onRename != nil {
-                    Section {
-                        TextField("键名", text: $keyText).tweakBoxGlassField()
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .tweakBoxListRow(vertical: 5)
-                    } header: {
-                        TweakBoxSectionTitle("键")
-                    }
-                }
-                Section {
-                    Button { showKindMenu = true } label: {
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge(kind.icon)
-                            Text("类型".tweakBoxLocalized)
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer()
-                            Text(kind.rawValue.tweakBoxLocalized)
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(TweakBoxTheme.secondaryText)
-                            TweakBoxChevron()
-                        }
-                        .tweakBoxGlassRow()
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .tweakBoxListRow(vertical: 5)
-                } header: {
-                    TweakBoxSectionTitle("类型")
-                }
-                Section {
-                    switch kind {
-                    case .string:
-                        TextField("字符串值", text: $valueText, axis: .vertical)
-                            .tweakBoxGlassField()
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .tweakBoxListRow(vertical: 5)
-                    case .number:
-                        TextField("数字值", text: $valueText).tweakBoxGlassField()
-                            .keyboardType(.numbersAndPunctuation)
-                            .tweakBoxListRow(vertical: 5)
-                    case .bool:
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge(TweakBoxPlistKind.bool.icon)
-                            Toggle("布尔值".tweakBoxLocalized, isOn: $boolValue)
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                                .tweakBoxGlassToggle()
-                                .onChange(of: boolValue) { _ in TweakBoxHaptics.selection() }
-                        }
-                        .tweakBoxGlassRow()
-                        .tweakBoxListRow(vertical: 5)
-                    case .data:
-                        TextField("Base64 数据", text: $valueText, axis: .vertical)
-                            .tweakBoxGlassField()
-                            .font(TweakBoxTheme.codeFont)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .tweakBoxListRow(vertical: 5)
-                    case .date:
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge(TweakBoxPlistKind.date.icon)
-                            DatePicker("日期值".tweakBoxLocalized, selection: $dateValue)
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                                .tint(TweakBoxTheme.accent)
-                        }
-                        .tweakBoxGlassRow()
-                        .tweakBoxListRow(vertical: 5)
-                    case .array, .dict:
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge(kind.icon)
-                            Text("%@ 项".tweakBoxFormat("\(node.childCount)"))
-                                .font(TweakBoxTheme.bodyFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer()
-                        }
-                        .tweakBoxGlassRow()
-                        .tweakBoxListRow(vertical: 5)
-                    }
-                } header: {
-                    TweakBoxSectionTitle("值")
-                } footer: {
-                    if kind == .data {
-                        Text("%@ 字节".tweakBoxFormat(
-                            "\(Data(base64Encoded: valueText)?.count ?? 0)"))
-                            .font(TweakBoxTheme.captionFont)
-                            .foregroundStyle(TweakBoxTheme.secondaryText)
-                    }
-                }
-                if let onDelete {
-                    Section {
-                        Button(role: .destructive) {
-                            onDelete()
-                            dismiss()
-                        } label: {
-                            HStack(spacing: TweakBoxTheme.rowSpacing) {
-                                TweakBoxIconBadge("trash")
-                                Text("删除此项".tweakBoxLocalized)
-                                    .font(TweakBoxTheme.bodyFont)
-                                    .foregroundStyle(Color.red)
-                                Spacer()
-                            }.tweakBoxGlassRow()
-                        }
-                        .buttonStyle(.plain)
-                        .tweakBoxListRow(vertical: 5)
-                    }
-                }
+                if onRename != nil { keySection }
+                kindSection
+                valueSection
+                if onDelete != nil { deleteSection }
             }
             .tweakBoxPageStyle()
             .navigationTitle(label)
@@ -612,13 +528,142 @@ struct TweakBoxPlistNodeEditor: View {
                 }
             }
             .tweakBoxMessageDialog(title: "提示", message: $message)
-            .tweakBoxGlassMenu(isPresented: $showKindMenu, title: "类型", aboveTabBar: false,
-                               items: TweakBoxPlistKind.allCases.map { option in
-                TweakBoxGlassMenuItem(option.rawValue, icon: "slider.horizontal.3",
-                                      selected: kind == option) { kind = option }
-            })
+            .tweakBoxGlassMenu(isPresented: $showKindMenu, title: "类型",
+                               aboveTabBar: false, items: kindMenuItems)
             .onAppear { load() }
             .onChange(of: kind) { newKind in adaptValue(to: newKind) }
+        }
+    }
+
+    /// 类型菜单项：当前类型高亮。
+    private var kindMenuItems: [TweakBoxGlassMenuItem] {
+        TweakBoxPlistKind.allCases.map { option in
+            TweakBoxGlassMenuItem(option.rawValue, icon: "slider.horizontal.3",
+                                  selected: kind == option) { kind = option }
+        }
+    }
+
+    private var keySection: some View {
+        Section {
+            TextField("键名", text: $keyText).tweakBoxGlassField()
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .tweakBoxListRow(vertical: 5)
+        } header: {
+            TweakBoxSectionTitle("键")
+        }
+    }
+
+    private var kindSection: some View {
+        Section {
+            Button { showKindMenu = true } label: {
+                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxIconBadge(kind.icon)
+                    Text("类型".tweakBoxLocalized)
+                        .font(TweakBoxTheme.bodyFont)
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                    Spacer()
+                    Text(kind.rawValue.tweakBoxLocalized)
+                        .font(TweakBoxTheme.bodyFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                    TweakBoxChevron()
+                }
+                .tweakBoxGlassRow()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .tweakBoxListRow(vertical: 5)
+        } header: {
+            TweakBoxSectionTitle("类型")
+        }
+    }
+
+    private var valueSection: some View {
+        Section {
+            valueField
+        } header: {
+            TweakBoxSectionTitle("值")
+        } footer: {
+            if kind == .data {
+                Text("%@ 字节".tweakBoxFormat(
+                    "\(Data(base64Encoded: valueText)?.count ?? 0)"))
+                    .font(TweakBoxTheme.captionFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+            }
+        }
+    }
+
+    /// 值编辑控件：按类型切换输入方式。
+    @ViewBuilder
+    private var valueField: some View {
+        switch kind {
+        case .string:
+            TextField("字符串值", text: $valueText, axis: .vertical)
+                .tweakBoxGlassField()
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .tweakBoxListRow(vertical: 5)
+        case .number:
+            TextField("数字值", text: $valueText).tweakBoxGlassField()
+                .keyboardType(.numbersAndPunctuation)
+                .tweakBoxListRow(vertical: 5)
+        case .bool:
+            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                TweakBoxIconBadge(TweakBoxPlistKind.bool.icon)
+                Toggle("布尔值".tweakBoxLocalized, isOn: $boolValue)
+                    .font(TweakBoxTheme.bodyFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                    .tweakBoxGlassToggle()
+                    .onChange(of: boolValue) { _ in TweakBoxHaptics.selection() }
+            }
+            .tweakBoxGlassRow()
+            .tweakBoxListRow(vertical: 5)
+        case .data:
+            TextField("Base64 数据", text: $valueText, axis: .vertical)
+                .tweakBoxGlassField()
+                .font(TweakBoxTheme.codeFont)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .tweakBoxListRow(vertical: 5)
+        case .date:
+            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                TweakBoxIconBadge(TweakBoxPlistKind.date.icon)
+                DatePicker("日期值".tweakBoxLocalized, selection: $dateValue)
+                    .font(TweakBoxTheme.bodyFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                    .tint(TweakBoxTheme.accent)
+            }
+            .tweakBoxGlassRow()
+            .tweakBoxListRow(vertical: 5)
+        case .array, .dict:
+            HStack(spacing: TweakBoxTheme.rowSpacing) {
+                TweakBoxIconBadge(kind.icon)
+                Text("%@ 项".tweakBoxFormat("\(node.childCount)"))
+                    .font(TweakBoxTheme.bodyFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                Spacer()
+            }
+            .tweakBoxGlassRow()
+            .tweakBoxListRow(vertical: 5)
+        }
+    }
+
+    private var deleteSection: some View {
+        Section {
+            Button(role: .destructive) {
+                onDelete?()
+                dismiss()
+            } label: {
+                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxIconBadge("trash")
+                    Text("删除此项".tweakBoxLocalized)
+                        .font(TweakBoxTheme.bodyFont)
+                        .foregroundStyle(Color.red)
+                    Spacer()
+                }.tweakBoxGlassRow()
+            }
+            .buttonStyle(.plain)
+            .tweakBoxListRow(vertical: 5)
         }
     }
 
