@@ -379,10 +379,6 @@ struct TweakBoxEditorView: View {
             TweakBoxGlassMenuItem("插件构建", icon: "hammer") {
                 saveThen { startBuild() }
             },
-            TweakBoxGlassMenuItem("文件列表", icon: "folder") {
-                showFileList = true
-                reloadFiles()
-            },
             TweakBoxGlassMenuItem("新建文件", icon: "doc.badge.plus") {
                 newFileName = ""; showNewFile = true
             },
@@ -396,6 +392,14 @@ struct TweakBoxEditorView: View {
                 sortNewestFirst = false
             },
         ]
+        // 已在文件列表（整页列表或抽屉已打开）时不再显示「文件列表」，
+        // 编辑器里才需要它打开抽屉。
+        if currentFile != nil, !showFileList {
+            items.insert(TweakBoxGlassMenuItem("文件列表", icon: "folder") {
+                showFileList = true
+                reloadFiles()
+            }, at: 1)
+        }
         if currentFile != nil {
             items.append(TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil") {
                 renameText = currentFile?.lastPathComponent ?? ""
