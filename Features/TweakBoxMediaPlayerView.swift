@@ -40,6 +40,8 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     @Published private(set) var urls: [URL] = []
     @Published private(set) var index = 0
     @Published private(set) var isPlaying = false
+    /// 缓冲中（已请求播放但数据未跟上），与暂停区分。
+    @Published private(set) var isBuffering = false
     @Published private(set) var isVideo = false
     @Published private(set) var currentTime: Double = 0
     @Published private(set) var duration: Double = 0
@@ -59,6 +61,11 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
     private var started = false
     private var lastNowPlayingSecond = -1
+    /// 用户意图播放状态：缓冲时 timeControlStatus 不是 playing，
+    /// 不能据此误判为已暂停。
+    private var wantsPlayback = false
+    /// 中断开始前的播放意图，中断结束只恢复原本在播的。
+    private var wasPlayingBeforeInterruption = false
 
     init() {
         let defaults = UserDefaults.standard
@@ -86,8 +93,11 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     func stop() {
         guard started else { return }
         started = false
+        wantsPlayback = false
+        wasPlayingBeforeInterruption = false
         player.pause()
         isPlaying = false
+        isBuffering = false
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         statusObservation?.invalidate()
@@ -107,7 +117,7 @@ final class TweakBoxMediaPlayerController: ObservableObject {
 
     // MARK: - 播放控制
 
-    func togglePlay() { isPlaying ? pause() : play() }
+    func togglePlay() { wantsPlayback ? pause() : play() }
 
     func play() {
         guard player.currentItem != nil else { return }
@@ -115,14 +125,18 @@ final class TweakBoxMediaPlayerController: ObservableObject {
         if duration > 0, currentTime >= duration - 0.3 {
             seek(to: 0)
         }
+        wantsPlayback = true
         player.playImmediately(atRate: rate)
         isPlaying = true
+        isBuffering = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
         updateNowPlaying(force: true)
     }
 
     func pause() {
+        wantsPlayback = false
         player.pause()
         isPlaying = false
+        isBuffering = false
         updateNowPlaying(force: true)
     }
 
@@ -140,7 +154,7 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     func setRate(_ newRate: Float) {
         rate = newRate
         UserDefaults.standard.set(newRate, forKey: "TweakBoxPlaybackRate")
-        if isPlaying { player.rate = newRate }
+        if wantsPlayback { player.rate = newRate }
         updateNowPlaying(force: true)
     }
 
@@ -198,7 +212,14 @@ final class TweakBoxMediaPlayerController: ObservableObject {
         player.replaceCurrentItem(with: item)
         observe(item: item)
         loadMetadata(for: url, expectedIndex: newIndex)
-        if autoplay { play() } else { updateNowPlaying(force: true) }
+        if autoplay {
+            play()
+        } else {
+            wantsPlayback = false
+            isPlaying = false
+            isBuffering = false
+            updateNowPlaying(force: true)
+        }
     }
 
     private func observe(item: AVPlayerItem) {
@@ -250,14 +271,21 @@ final class TweakBoxMediaPlayerController: ObservableObject {
                     let total = CMTimeGetSeconds(itemDuration)
                     if total.isFinite, total > 0 { self.duration = total }
                 }
-                self.isPlaying = self.player.timeControlStatus == .playing
+                // 缓冲（waiting）仍是播放意图中，不误判为暂停；
+                // 只有用户暂停/播完/失败才清播放状态。
+                self.isBuffering = self.wantsPlayback
+                    && self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                self.isPlaying = self.wantsPlayback
+                    && self.player.timeControlStatus != .paused
                 self.updateNowPlaying()
             }
         }
     }
 
     private func playbackFailed(_ error: Error?) {
+        wantsPlayback = false
         isPlaying = false
+        isBuffering = false
         errorMessage = "播放失败：%@".tweakBoxFormat(
             error?.localizedDescription ?? "未知错误".tweakBoxLocalized)
     }
@@ -314,12 +342,17 @@ final class TweakBoxMediaPlayerController: ObservableObject {
             else { return }
             switch type {
             case .began:
+                // 记下中断前是否在播（含缓冲），原本暂停的不自动恢复。
+                self.wasPlayingBeforeInterruption = self.wantsPlayback
                 self.pause()
             case .ended:
                 let optionsValue = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
-                if AVAudioSession.InterruptionOptions(rawValue: optionsValue).contains(.shouldResume) {
+                let shouldResume = AVAudioSession.InterruptionOptions(
+                    rawValue: optionsValue).contains(.shouldResume)
+                if shouldResume, self.wasPlayingBeforeInterruption {
                     self.play()
                 }
+                self.wasPlayingBeforeInterruption = false
             @unknown default:
                 break
             }
@@ -330,6 +363,8 @@ final class TweakBoxMediaPlayerController: ObservableObject {
             guard let reasonValue = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                   AVAudioSession.RouteChangeReason(rawValue: reasonValue) == .oldDeviceUnavailable
             else { return }
+            // 耳机拔出暂停后不因随后中断结束被自动恢复。
+            self?.wasPlayingBeforeInterruption = false
             self?.pause()
         }
     }
@@ -539,9 +574,14 @@ struct TweakBoxMediaPlayerView: View {
             controlButton("backward.end.fill", size: 24, label: "上一首") { controller.previous() }
             controlButton("gobackward.10", size: 24, label: "后退 10 秒") { controller.skip(by: -10) }
             Button { controller.togglePlay() } label: {
-                Image(systemName: controller.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                    .font(.system(size: 62))
-                    .foregroundStyle(TweakBoxTheme.accent)
+                ZStack {
+                    Image(systemName: controller.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                        .font(.system(size: 62))
+                        .foregroundStyle(TweakBoxTheme.accent)
+                    if controller.isBuffering {
+                        ProgressView().tint(.white)
+                    }
+                }
             }
             .accessibilityLabel((controller.isPlaying ? "暂停" : "播放").tweakBoxLocalized)
             controlButton("goforward.10", size: 24, label: "前进 10 秒") { controller.skip(by: 10) }

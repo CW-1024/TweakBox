@@ -375,7 +375,9 @@ struct TweakBoxBuildResultsView: View {
         var found: [(name: String, url: URL, bytes: Int64, date: Date)] = []
         if let enumerator = fm.enumerator(at: dir, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]) {
             for case let url as URL in enumerator {
-                if url.lastPathComponent.hasPrefix(".") { enumerator.skipDescendants(); continue }
+                if url.lastPathComponent.hasPrefix(".") || url.lastPathComponent == "DebugSymbols" {
+                    enumerator.skipDescendants(); continue
+                }
                 if url.pathExtension.lowercased() == "o" { continue }
                 let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey])
                 guard values?.isDirectory == false else { continue }
@@ -399,7 +401,7 @@ struct TweakBoxBuildResultsView: View {
     }
 
     private func openFile(_ file: (name: String, url: URL, bytes: Int64, date: Date)) {
-        let textTypes: Set<String> = ["log", "json", "m", "mm", "xm", "h", "c", "cpp", "plist", "txt"]
+        let textTypes: Set<String> = ["log", "json", "m", "mm", "xm", "h", "c", "cc", "cpp", "cxx", "plist", "txt"]
         let isText = textTypes.contains(file.name.pathExtension.lowercased())
             || (file.name as NSString).lastPathComponent == "control"
         if isText, file.bytes <= 2 * 1024 * 1024,

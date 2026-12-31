@@ -47,6 +47,10 @@ struct TweakBoxEditorView: View {
     @State private var showRestoreDraft = false
     @State private var showConflict = false
     @State private var draftWork: DispatchWorkItem?
+    /// 磁盘上已加载/已保存的内容，作草稿基准校验。
+    @State private var loadedContent = ""
+    /// 关闭标签后下一个文件加载失败：禁止保存，避免空内容覆盖原文件。
+    @State private var loadFailed = false
 
     private var visibleFiles: [URL] {
         var list = files
@@ -82,7 +86,10 @@ struct TweakBoxEditorView: View {
                 .background(.ultraThinMaterial)
             }
             if let current = currentFile {
-                TweakBoxCodeTextView(text: $text, onChange: { isDirty = true; scheduleDraft() },
+                TweakBoxCodeTextView(text: $text, onChange: {
+                                      guard !loadFailed else { return }
+                                      isDirty = true; scheduleDraft()
+                                  },
                                   fontSize: tweakBoxCodeFontSize(editorFontSize),
                                   pendingJump: pendingJump,
                                   highlight: editorHighlight,
@@ -118,7 +125,10 @@ struct TweakBoxEditorView: View {
         }
         .fullScreenCover(isPresented: $showFindReplace) {
             NavigationStack {
-                TweakBoxFindReplaceView(text: $text, onReplaceAll: { isDirty = true })
+                TweakBoxFindReplaceView(text: $text, onChanged: {
+                    guard !loadFailed else { return }
+                    isDirty = true; scheduleDraft()
+                })
             }
         }
         .fullScreenCover(isPresented: $showLog) {
@@ -144,7 +154,7 @@ struct TweakBoxEditorView: View {
         .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", items:
             TweakBoxTextEncoding.allCases.map { option in
                 TweakBoxGlassMenuItem(option.rawValue, icon: "character",
-                                      selected: option == encoding) {
+                                      selected: option.kind == encoding.kind) {
                     switchEncoding(to: option)
                 }
             })
@@ -156,7 +166,9 @@ struct TweakBoxEditorView: View {
                                    if let file = currentFile { TweakBoxEditorStore.clearDraft(for: file) }
                                    pendingDraft = nil
                                }) {
-            if let draft = pendingDraft { text = draft; isDirty = true }
+            if let draft = pendingDraft {
+                text = draft; isDirty = true; scheduleDraft()
+            }
             pendingDraft = nil
         }
         .tweakBoxConfirmDialog(title: "文件已被外部修改",
@@ -170,6 +182,7 @@ struct TweakBoxEditorView: View {
                 [
                     TweakBoxGlassMenuItem("打开", icon: "doc.text") { open(file) },
                     TweakBoxGlassMenuItem("分享当前源码", icon: "square.and.arrow.up") {
+                        if file == currentFile, isDirty, !save() { return }
                         shareItems = TweakBoxShareItems(items: [file])
                     },
                 ]
@@ -185,7 +198,7 @@ struct TweakBoxEditorView: View {
             TweakBoxGlassMenuItem("项目设置", icon: "gearshape") { showProjectSettings = true },
             TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") { showDiagnostics = true },
             TweakBoxGlassMenuItem("查找与替换", icon: "magnifyingglass",
-                                  disabled: currentFile == nil) { showFindReplace = true },
+                                  disabled: currentFile == nil || loadFailed) { showFindReplace = true },
             TweakBoxGlassMenuItem("分享当前源码", icon: "square.and.arrow.up",
                                   disabled: currentFile == nil,
                                   separatorBefore: true) { shareCurrentSource() },
@@ -232,7 +245,11 @@ struct TweakBoxEditorView: View {
                         Spacer()
                     }
                     .contentShape(Rectangle())
-                    .onTapGesture { open(file) }
+                    .onTapGesture {
+                        guard menuFile == nil,
+                              !TweakBoxLongPressSuppressor.consume() else { return }
+                        open(file)
+                    }
                     .tweakBoxLongPress { menuFile = file }
                 }
             }
@@ -252,7 +269,7 @@ struct TweakBoxEditorView: View {
                 .font(TweakBoxTheme.secondaryFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
             Button((isDirty ? "保存" : "已保存").tweakBoxLocalized) { _ = save() }
-                .disabled(!isDirty)
+                .disabled(!isDirty || loadFailed)
                 .font(TweakBoxTheme.secondaryFont)
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
@@ -294,16 +311,22 @@ struct TweakBoxEditorView: View {
 
     private func open(_ file: URL) {
         if !save() { return }
+        // 二进制拦截：扩展名、NUL 字节、可打印比例任一命中都不进文本编辑，
+        // 避免把 dylib/图片等按 GB18030 硬解后保存损坏原文件。
         if let data = try? Data(contentsOf: file),
+           !TweakBoxTextEncoding.looksBinary(data, pathExtension: file.pathExtension),
            let (detected, content) = TweakBoxTextEncoding.detect(data) {
             currentFile = file
             encoding = detected
             loadedMTime = modificationDate(of: file)
             text = content
+            loadedContent = content
+            loadFailed = false
             isDirty = false
             if !opened.contains(file) { opened.append(file) }
             TweakBoxProjectStore.recordRecent(project.root)
-            if editorAutoDraft, let draft = TweakBoxEditorStore.loadDraft(for: file),
+            if editorAutoDraft,
+               let draft = TweakBoxEditorStore.loadDraft(for: file, currentContent: content),
                draft != content {
                 pendingDraft = draft
                 showRestoreDraft = true
@@ -313,27 +336,38 @@ struct TweakBoxEditorView: View {
         }
     }
 
-    /// 草稿自动保存：停顿 2 秒后写入沙盒，不动原文件。
+    /// 草稿自动保存：停顿 2 秒后写入沙盒，不动原文件；
+    /// 连同磁盘基准内容一起存，恢复时校验文件没被外部改过。
     private func scheduleDraft() {
-        guard editorAutoDraft, let file = currentFile else { return }
+        guard editorAutoDraft, let file = currentFile, !loadFailed else { return }
         draftWork?.cancel()
         let snapshot = text
-        let work = DispatchWorkItem { TweakBoxEditorStore.saveDraft(snapshot, for: file) }
+        let baseline = loadedContent
+        let work = DispatchWorkItem {
+            TweakBoxEditorStore.saveDraft(snapshot, for: file, baseline: baseline)
+        }
         draftWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
-    /// 手动切换编码：按新编码重新解码原文件（未保存修改会先保存）。
+    /// 手动切换编码：按新编码重新解码原文件（未保存修改会先保存），
+    /// BOM 与字节序按文件实际字节保留，保存往返不翻转。
     private func switchEncoding(to option: TweakBoxTextEncoding) {
-        guard let file = currentFile, option != encoding else { return }
+        guard let file = currentFile, option.kind != encoding.kind else { return }
         if isDirty, !save() { return }
-        guard let data = try? Data(contentsOf: file),
-              let content = option.decode(data) else {
+        guard let data = try? Data(contentsOf: file) else {
             errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
             return
         }
-        encoding = option
+        let variant = TweakBoxTextEncoding.variant(for: option.kind, in: data)
+        guard let content = variant.decode(data) else {
+            errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
+            return
+        }
+        encoding = variant
         text = content
+        loadedContent = content
+        loadFailed = false
         isDirty = false
         loadedMTime = modificationDate(of: file)
     }
@@ -344,13 +378,28 @@ struct TweakBoxEditorView: View {
         if currentFile == file {
             currentFile = opened.last
             if let next = currentFile, let data = try? Data(contentsOf: next),
+               !TweakBoxTextEncoding.looksBinary(data, pathExtension: next.pathExtension),
                let (detected, content) = TweakBoxTextEncoding.detect(data) {
                 encoding = detected
                 loadedMTime = modificationDate(of: next)
                 text = content
+                loadedContent = content
+                loadFailed = false
                 isDirty = false
+            } else if currentFile != nil {
+                // 下一个标签加载失败：内容清空但禁止保存，
+                // 防止编辑后把空内容写回覆盖原文件。
+                text = ""
+                loadedContent = ""
+                loadFailed = true
+                isDirty = false
+                errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(
+                    currentFile?.lastPathComponent ?? "")
             } else {
                 text = ""
+                loadedContent = ""
+                loadFailed = false
+                isDirty = false
             }
         }
     }
@@ -358,6 +407,9 @@ struct TweakBoxEditorView: View {
     /// 保存当前文件；失败返回 false，调用方据此阻止切换。
     @discardableResult
     private func save(force: Bool = false) -> Bool {
+        // 加载失败的文件禁止写回；返回 true 让切换/关闭不被卡住，
+        // 磁盘原文件保持不变。
+        if loadFailed { return true }
         guard let file = currentFile, isDirty else { return true }
         // 冲突检测：打开后文件被外部改过，先确认再覆盖。
         if !force, let loaded = loadedMTime,
@@ -373,7 +425,12 @@ struct TweakBoxEditorView: View {
             if editorBackup { TweakBoxEditorStore.backup(file) }
             try data.write(to: file, options: .atomic)
             isDirty = false
+            loadedContent = text
             loadedMTime = modificationDate(of: file)
+            // 取消待写草稿再清草稿，否则停顿计时到点会把已保存内容
+            // 重新写成草稿，下次打开误提示恢复。
+            draftWork?.cancel()
+            draftWork = nil
             TweakBoxEditorStore.clearDraft(for: file)
             TweakBoxProjectStore.markSaved(project.root)
             return true
@@ -411,7 +468,9 @@ struct TweakBoxEditorView: View {
             return
         }
         let dest = file.deletingLastPathComponent().appendingPathComponent(name)
-        guard !FileManager.default.fileExists(atPath: dest.path) else {
+        let caseOnly = name.lowercased() == file.lastPathComponent.lowercased()
+            && name != file.lastPathComponent
+        guard caseOnly || !FileManager.default.fileExists(atPath: dest.path) else {
             errorMessage = "同名文件已存在，请使用其他名称。"
             return
         }
@@ -419,21 +478,39 @@ struct TweakBoxEditorView: View {
             // 配置里引用的路径（sources / forcedIncludes / prefixHeader）
             // 随文件一起改名，失败回滚。
             let oldRelative = file.path.replacingOccurrences(of: project.root.path + "/", with: "")
+            // 子目录文件重命名保留目录前缀，manifest 里写完整相对路径，
+            // 不能只写文件名导致 sources 指向不存在的根目录文件。
+            let relativeDirectory = (oldRelative as NSString).deletingLastPathComponent
+            let newRelative = relativeDirectory.isEmpty
+                ? name : relativeDirectory + "/" + name
             let manifestURL = project.root.appendingPathComponent("TweakBox.json")
             var config = TweakBoxProjectStore.manifest(at: project.root)
             var changed = false
             for key in ["sources", "forcedIncludes"] {
                 if let paths = config[key] as? [String] {
                     if paths.contains(oldRelative) { changed = true }
-                    config[key] = paths.map { $0 == oldRelative ? name : $0 }
+                    config[key] = paths.map { $0 == oldRelative ? newRelative : $0 }
                 }
             }
             if (config["prefixHeader"] as? String) == oldRelative {
                 changed = true
-                config["prefixHeader"] = name
+                config["prefixHeader"] = newRelative
             }
             let oldManifest = try? Data(contentsOf: manifestURL)
-            try FileManager.default.moveItem(at: file, to: dest)
+            if caseOnly {
+                // 只改大小写经临时名中转，大小写不敏感文件系统上才生效。
+                let staging = file.deletingLastPathComponent()
+                    .appendingPathComponent(".tweakbox-rename-\(UUID().uuidString)")
+                try FileManager.default.moveItem(at: file, to: staging)
+                do {
+                    try FileManager.default.moveItem(at: staging, to: dest)
+                } catch {
+                    try? FileManager.default.moveItem(at: staging, to: file)
+                    throw error
+                }
+            } else {
+                try FileManager.default.moveItem(at: file, to: dest)
+            }
             if changed {
                 do {
                     try TweakBoxProjectStore.writeManifest(config, at: project.root)
@@ -446,14 +523,19 @@ struct TweakBoxEditorView: View {
             TweakBoxProjectStore.markSaved(project.root)
             opened = opened.map { $0 == file ? dest : $0 }
             currentFile = dest
-            text = (try? String(contentsOf: dest, encoding: .utf8)) ?? text
+            // 保留内存内容与未保存状态，不按 UTF-8 重读覆盖
+            // （非 UTF-8 或有未保存修改时重读会丢内容）。
+            loadedMTime = modificationDate(of: dest)
+            TweakBoxEditorStore.clearDraft(for: file)
+            if isDirty { scheduleDraft() }
             reloadFiles()
         } catch { errorMessage = error.localizedDescription }
     }
 
     private func shareCurrentSource() {
-        guard let file = currentFile else { return }
-        _ = save()
+        guard let file = currentFile, !loadFailed else { return }
+        // 保存失败不分享旧版本冒充当前内容。
+        guard save() else { return }
         shareItems = TweakBoxShareItems(items: [file])
     }
 
@@ -808,7 +890,8 @@ extension TweakBoxEditorView {
 /// 查找下一个、替换并查找下一个、全部替换三种模式。
 struct TweakBoxFindReplaceView: View {
     @Binding var text: String
-    var onReplaceAll: () -> Void
+    /// 内容被替换后回调一次：调用方置脏并安排草稿。
+    var onChanged: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var replacement = ""
@@ -867,6 +950,7 @@ struct TweakBoxFindReplaceView: View {
     private func replaceAndFindNext() {
         guard !query.isEmpty, let range = nextMatch() else { return }
         text = (text as NSString).replacingCharacters(in: range, with: replacement)
+        onChanged()
         searchOffset = range.location + (replacement as NSString).length
         message = "已替换 1 处。"
     }
@@ -876,7 +960,7 @@ struct TweakBoxFindReplaceView: View {
         let count = text.components(separatedBy: query).count - 1
         guard count > 0 else { message = "没有匹配内容。"; return }
         text = text.replacingOccurrences(of: query, with: replacement)
-        onReplaceAll()
+        onChanged()
         message = "已替换 %@ 处，可在编辑工具中撤销。".tweakBoxFormat("\(count)")
     }
 }
@@ -989,6 +1073,9 @@ struct TweakBoxTextFileEditorView: View {
     @State private var showFindReplace = false
     @State private var errorMessage: String?
     @State private var showDiscardConfirm = false
+    /// 磁盘上已加载/已保存的内容，作草稿基准校验。
+    @State private var loadedContent = ""
+
 
     var body: some View {
         NavigationStack {
@@ -1042,7 +1129,9 @@ struct TweakBoxTextFileEditorView: View {
             }
             .fullScreenCover(isPresented: $showFindReplace) {
                 NavigationStack {
-                    TweakBoxFindReplaceView(text: $text, onReplaceAll: { isDirty = true })
+                    TweakBoxFindReplaceView(text: $text, onChanged: {
+                        isDirty = true; scheduleDraft()
+                    })
                 }
             }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
@@ -1057,7 +1146,7 @@ struct TweakBoxTextFileEditorView: View {
             .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", items:
                 TweakBoxTextEncoding.allCases.map { option in
                     TweakBoxGlassMenuItem(option.rawValue, icon: "character",
-                                          selected: option == encoding) {
+                                          selected: option.kind == encoding.kind) {
                         switchEncoding(to: option)
                     }
                 })
@@ -1068,7 +1157,9 @@ struct TweakBoxTextFileEditorView: View {
                                        TweakBoxEditorStore.clearDraft(for: item.url)
                                        pendingDraft = nil
                                    }) {
-                if let draft = pendingDraft { text = draft; isDirty = true }
+                if let draft = pendingDraft {
+                    text = draft; isDirty = true; scheduleDraft()
+                }
                 pendingDraft = nil
             }
             .tweakBoxConfirmDialog(title: "文件已被外部修改",
@@ -1081,6 +1172,7 @@ struct TweakBoxTextFileEditorView: View {
 
     private func load() {
         guard let data = try? Data(contentsOf: item.url),
+              !TweakBoxTextEncoding.looksBinary(data, pathExtension: item.url.pathExtension),
               let (detected, content) = TweakBoxTextEncoding.detect(data) else {
             errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(item.name)
             return
@@ -1089,9 +1181,11 @@ struct TweakBoxTextFileEditorView: View {
         loadedMTime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
             .contentModificationDate) ?? nil
         text = content
+        loadedContent = content
         loaded = true
         isDirty = false
-        if editorAutoDraft, let draft = TweakBoxEditorStore.loadDraft(for: item.url),
+        if editorAutoDraft,
+           let draft = TweakBoxEditorStore.loadDraft(for: item.url, currentContent: content),
            draft != content {
             pendingDraft = draft
             showRestoreDraft = true
@@ -1099,29 +1193,41 @@ struct TweakBoxTextFileEditorView: View {
     }
 
     private func scheduleDraft() {
-        guard editorAutoDraft else { return }
+        guard editorAutoDraft, loaded else { return }
         draftWork?.cancel()
         let snapshot = text
+        let baseline = loadedContent
         let url = item.url
-        let work = DispatchWorkItem { TweakBoxEditorStore.saveDraft(snapshot, for: url) }
+        let work = DispatchWorkItem {
+            TweakBoxEditorStore.saveDraft(snapshot, for: url, baseline: baseline)
+        }
         draftWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
     private func switchEncoding(to option: TweakBoxTextEncoding) {
-        guard option != encoding else { return }
+        guard option.kind != encoding.kind else { return }
         if isDirty { save() }
-        guard !isDirty, let data = try? Data(contentsOf: item.url),
-              let content = option.decode(data) else {
+        guard !isDirty, let data = try? Data(contentsOf: item.url) else {
             errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(item.name)
             return
         }
-        encoding = option
+        // BOM 与字节序按文件实际字节保留，保存往返不翻转。
+        let variant = TweakBoxTextEncoding.variant(for: option.kind, in: data)
+        guard let content = variant.decode(data) else {
+            errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(item.name)
+            return
+        }
+        encoding = variant
         text = content
+        loadedContent = content
         isDirty = false
+        loadedMTime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
+            .contentModificationDate) ?? nil
     }
 
     private func save(force: Bool = false) {
+        guard loaded else { return }
         let mtime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
             .contentModificationDate) ?? nil
         if !force, let loaded = loadedMTime, let mtime,
@@ -1137,8 +1243,12 @@ struct TweakBoxTextFileEditorView: View {
             if editorBackup { TweakBoxEditorStore.backup(item.url) }
             try data.write(to: item.url, options: .atomic)
             isDirty = false
+            loadedContent = text
             loadedMTime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
                 .contentModificationDate) ?? nil
+            // 取消待写草稿再清草稿，防停顿计时到点重写草稿。
+            draftWork?.cancel()
+            draftWork = nil
             TweakBoxEditorStore.clearDraft(for: item.url)
             onSaved()
         } catch {
@@ -1150,21 +1260,42 @@ struct TweakBoxTextFileEditorView: View {
 // MARK: - 编码检测与草稿/备份
 
 /// 文本编码：打开时自动检测（BOM → UTF-8 → GB18030 → Big5），
-/// 保存保持原编码，也可在状态栏手动切换重新解码或转码保存。
-enum TweakBoxTextEncoding: String, CaseIterable, Identifiable {
-    case utf8 = "UTF-8"
-    case utf16 = "UTF-16"
-    case utf32 = "UTF-32"
-    case gb18030 = "GB18030"
-    case big5 = "Big5"
+/// 保存保持原编码、BOM 与字节序，往返不翻转、不丢 BOM；
+/// 也可在状态栏手动切换重新解码或转码保存。
+struct TweakBoxTextEncoding: Equatable, Identifiable {
+    enum Kind: String, CaseIterable {
+        case utf8 = "UTF-8"
+        case utf16 = "UTF-16"
+        case utf32 = "UTF-32"
+        case gb18030 = "GB18030"
+        case big5 = "Big5"
+    }
+
+    var kind: Kind
+    /// 原文件是否带 BOM，保存时原样写回。
+    var hasBOM = false
+    /// UTF-16/32 是否大端，保存时按原字节序写回。
+    var bigEndian = false
 
     var id: String { rawValue }
+    var rawValue: String {
+        var name = kind.rawValue
+        if (kind == .utf16 || kind == .utf32) && bigEndian { name += " BE" }
+        if hasBOM { name += " BOM" }
+        return name
+    }
+
+    static let utf8 = TweakBoxTextEncoding(kind: .utf8)
+    /// 编码菜单选项（默认小端无 BOM，实际变体按文件字节确定）。
+    static var allCases: [TweakBoxTextEncoding] {
+        Kind.allCases.map { TweakBoxTextEncoding(kind: $0) }
+    }
 
     private var nsEncoding: String.Encoding {
-        switch self {
+        switch kind {
         case .utf8: return .utf8
-        case .utf16: return .utf16LittleEndian
-        case .utf32: return .utf32LittleEndian
+        case .utf16: return bigEndian ? .utf16BigEndian : .utf16LittleEndian
+        case .utf32: return bigEndian ? .utf32BigEndian : .utf32LittleEndian
         case .gb18030:
             return String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
                 CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
@@ -1174,45 +1305,106 @@ enum TweakBoxTextEncoding: String, CaseIterable, Identifiable {
         }
     }
 
+    private var bomBytes: [UInt8] {
+        switch kind {
+        case .utf8: return [0xEF, 0xBB, 0xBF]
+        case .utf16: return bigEndian ? [0xFE, 0xFF] : [0xFF, 0xFE]
+        case .utf32: return bigEndian ? [0x00, 0x00, 0xFE, 0xFF]
+                                      : [0xFF, 0xFE, 0x00, 0x00]
+        case .gb18030, .big5: return []
+        }
+    }
+
+    /// 按文件实际 BOM/字节序确定某编码的变体（手动切换编码时用）。
+    static func variant(for kind: Kind, in data: Data) -> TweakBoxTextEncoding {
+        switch kind {
+        case .utf8:
+            return TweakBoxTextEncoding(
+                kind: kind, hasBOM: data.starts(with: [0xEF, 0xBB, 0xBF]))
+        case .utf16:
+            if data.starts(with: [0xFE, 0xFF]) {
+                return TweakBoxTextEncoding(kind: kind, hasBOM: true, bigEndian: true)
+            }
+            return TweakBoxTextEncoding(
+                kind: kind, hasBOM: data.starts(with: [0xFF, 0xFE]))
+        case .utf32:
+            if data.starts(with: [0x00, 0x00, 0xFE, 0xFF]) {
+                return TweakBoxTextEncoding(kind: kind, hasBOM: true, bigEndian: true)
+            }
+            return TweakBoxTextEncoding(
+                kind: kind, hasBOM: data.starts(with: [0xFF, 0xFE, 0x00, 0x00]))
+        case .gb18030, .big5:
+            return TweakBoxTextEncoding(kind: kind)
+        }
+    }
+
     func decode(_ data: Data) -> String? {
         var body = data
-        // 去掉与编码匹配的 BOM，避免正文多出零宽字符。
-        let boms: [[UInt8]] = [[0xEF, 0xBB, 0xBF], [0xFF, 0xFE, 0x00, 0x00],
-                               [0x00, 0x00, 0xFE, 0xFF], [0xFF, 0xFE], [0xFE, 0xFF]]
-        for bom in boms where body.starts(with: bom) {
+        // 只去掉与本编码匹配的 BOM，避免正文多出零宽字符，
+        // 也不误吞其他编码开头的字节。
+        let bom = bomBytes
+        if !bom.isEmpty, body.starts(with: bom) {
             body = body.dropFirst(bom.count)
-            break
-        }
-        if self == .utf16, data.starts(with: [0xFE, 0xFF]) {
-            return String(data: body, encoding: .utf16BigEndian)
-        }
-        if self == .utf32, data.starts(with: [0x00, 0x00, 0xFE, 0xFF]) {
-            return String(data: body, encoding: .utf32BigEndian)
         }
         return String(data: body, encoding: nsEncoding)
     }
 
     func encode(_ text: String) -> Data? {
-        guard var data = text.data(using: nsEncoding) else { return nil }
-        // UTF-16/32 写回 BOM，外部工具才能正确识别。
-        if self == .utf16 { data = Data([0xFF, 0xFE]) + data }
-        if self == .utf32 { data = Data([0xFF, 0xFE, 0x00, 0x00]) + data }
-        return data
+        guard let data = text.data(using: nsEncoding) else { return nil }
+        // 原文件有 BOM 才写回 BOM，字节序与原文件一致。
+        return hasBOM ? Data(bomBytes) + data : data
     }
 
     /// 自动检测：BOM 优先，其次严格 UTF-8，再 GB18030，最后 Big5。
     /// GBK 与 Big5 有重叠区，判错时用户可在状态栏手动切换。
     static func detect(_ data: Data) -> (TweakBoxTextEncoding, String)? {
-        if data.starts(with: [0xFF, 0xFE, 0x00, 0x00]) || data.starts(with: [0x00, 0x00, 0xFE, 0xFF]) {
-            if let text = TweakBoxTextEncoding.utf32.decode(data) { return (.utf32, text) }
+        if data.starts(with: [0xFF, 0xFE, 0x00, 0x00])
+            || data.starts(with: [0x00, 0x00, 0xFE, 0xFF]) {
+            let variant = variant(for: .utf32, in: data)
+            if let text = variant.decode(data) { return (variant, text) }
         }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
-            if let text = TweakBoxTextEncoding.utf16.decode(data) { return (.utf16, text) }
+            let variant = variant(for: .utf16, in: data)
+            if let text = variant.decode(data) { return (variant, text) }
         }
-        if let text = TweakBoxTextEncoding.utf8.decode(data) { return (.utf8, text) }
-        if let text = TweakBoxTextEncoding.gb18030.decode(data) { return (.gb18030, text) }
-        if let text = TweakBoxTextEncoding.big5.decode(data) { return (.big5, text) }
+        let utf8 = variant(for: .utf8, in: data)
+        if let text = utf8.decode(data) { return (utf8, text) }
+        let gb = TweakBoxTextEncoding(kind: .gb18030)
+        if let text = gb.decode(data) { return (gb, text) }
+        let big5 = TweakBoxTextEncoding(kind: .big5)
+        if let text = big5.decode(data) { return (big5, text) }
         return nil
+    }
+
+    /// 二进制判定：已知二进制扩展名、样本含 NUL、或控制字节
+    /// 比例过高（可打印比例过低）任一命中即视为二进制。
+    /// 带 BOM 的 UTF-16/32 本身含 NUL，不误判。
+    static func looksBinary(_ data: Data, pathExtension: String) -> Bool {
+        let binaryExtensions: Set<String> = [
+            "dylib", "deb", "ipa", "pkg", "zip", "tar", "gz", "tgz", "bz2",
+            "xz", "7z", "rar", "cab", "cpio", "jar", "dmg", "o", "a", "so",
+            "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp",
+            "tiff", "tif", "ico", "icns", "pdf", "mp3", "wav", "m4a", "aac",
+            "flac", "mp4", "mov", "m4v", "ttf", "otf", "woff", "woff2",
+            "p12", "cer", "mobileprovision", "bin", "dat", "db", "sqlite",
+            "car", "nib", "storyboardc", "mom", "momd", "framework", "app",
+        ]
+        if binaryExtensions.contains(pathExtension.lowercased()) { return true }
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF])
+            || data.starts(with: [0x00, 0x00, 0xFE, 0xFF]) {
+            return false
+        }
+        let sample = data.prefix(8192)
+        guard !sample.isEmpty else { return false }
+        var control = 0
+        for byte in sample {
+            if byte == 0 { return true }
+            if byte < 0x09 || byte == 0x0B || byte == 0x0C
+                || (0x0E...0x1F).contains(byte) || byte == 0x7F {
+                control += 1
+            }
+        }
+        return Double(control) / Double(sample.count) > 0.15
     }
 }
 
@@ -1234,15 +1426,46 @@ enum TweakBoxEditorStore {
         base.appendingPathComponent("Drafts/\(key(for: url)).txt")
     }
 
-    static func saveDraft(_ text: String, for url: URL) {
+    /// 草稿文件格式：草稿正文加磁盘基准内容哈希。
+    private struct DraftRecord: Codable {
+        var text: String
+        var baselineHash: String
+    }
+
+    /// 基准哈希（FNV-1a，稳定算法）：校验草稿对应的磁盘内容
+    /// 是否还是当前内容，外部已改过则草稿作废，不覆盖新文件。
+    private static func baselineHash(_ content: String) -> String {
+        var hash: UInt64 = 14695981039346656037
+        for byte in content.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 1099511628211
+        }
+        return "\(content.utf8.count)-\(String(hash, radix: 16))"
+    }
+
+    static func saveDraft(_ text: String, for url: URL, baseline: String) {
         let draft = draftURL(for: url)
         try? FileManager.default.createDirectory(at: draft.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
-        try? text.write(to: draft, atomically: true, encoding: .utf8)
+        let record = DraftRecord(text: text, baselineHash: baselineHash(baseline))
+        if let data = try? JSONEncoder().encode(record) {
+            try? data.write(to: draft, options: .atomic)
+        }
     }
 
-    static func loadDraft(for url: URL) -> String? {
-        try? String(contentsOf: draftURL(for: url), encoding: .utf8)
+    /// 读草稿并校验基准：基准与当前磁盘内容不一致说明文件已被
+    /// 外部修改，草稿作废并清除，不提示恢复覆盖新内容。
+    /// 旧版纯文本草稿无基准信息，仍返回由用户确认是否恢复。
+    static func loadDraft(for url: URL, currentContent: String) -> String? {
+        guard let data = try? Data(contentsOf: draftURL(for: url)) else { return nil }
+        if let record = try? JSONDecoder().decode(DraftRecord.self, from: data) {
+            guard record.baselineHash == baselineHash(currentContent) else {
+                clearDraft(for: url)
+                return nil
+            }
+            return record.text
+        }
+        return String(data: data, encoding: .utf8)
     }
 
     static func clearDraft(for url: URL) {

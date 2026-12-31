@@ -589,7 +589,7 @@
         NSMutableArray *sources = [NSMutableArray array];
         NSMutableArray *plists = [NSMutableArray array];
         for (NSString *file in files) {
-            if ([@[ @"x", @"xm", @"m", @"mm", @"c", @"cpp" ] containsObject:file.pathExtension.lowercaseString])
+            if ([@[ @"x", @"xm", @"m", @"mm", @"c", @"cc", @"cpp", @"cxx" ] containsObject:file.pathExtension.lowercaseString])
                 [sources addObject:file];
             if ([file.pathExtension.lowercaseString isEqualToString:@"plist"])
                 [plists addObject:file];
@@ -622,7 +622,7 @@
                 (control && plists.count == 1)
                     ? NSLocalizedString(@"将使用导入的 control 和过滤 plist。", nil)
                     : NSLocalizedString(
-                          @"未同时提供 control 与过滤 plist，运行时将提示补齐；仅源码测试可使用默认测试元数据。", nil);
+                          @"未同时提供 control 与过滤 plist：打包前需在项目设置补齐目标 Bundle ID，或关闭 deb 打包只构建 dylib；不会使用假目标打包。", nil);
             [self
                 showImportMessage:[NSString stringWithFormat:NSLocalizedString(@"已导入 %lu 个源码：%@\n%@\n%@", nil),
                                                              (unsigned long)configuredSources.count,

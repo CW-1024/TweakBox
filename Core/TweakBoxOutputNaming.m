@@ -34,13 +34,10 @@ NSDictionary<NSString *, NSString *> *TweakBoxOutputContext(NSString *root, NSSt
     NSString *packageArch = [scheme isEqual:@"rootful"]    ? @"iphoneos-arm"
                             : [scheme isEqual:@"roothide"] ? @"iphoneos-arm64e"
                                                            : @"iphoneos-arm64";
-    BOOL defaultMetadata = !control.length && ![config[@"package"] isEqual:@NO];
     return @{
         @"name" : name ?: product,
         @"product" : product,
-        @"version" : [meta[@"version"] length] ? meta[@"version"]
-        : defaultMetadata                      ? @"1.0.0"
-                                               : @"unversioned",
+        @"version" : [meta[@"version"] length] ? meta[@"version"] : @"unversioned",
         @"platform" : @"iphoneos",
         @"packageArch" : [packageArch componentsSeparatedByString:@"-"].lastObject,
         @"scheme" : scheme,
@@ -48,9 +45,7 @@ NSDictionary<NSString *, NSString *> *TweakBoxOutputContext(NSString *root, NSSt
         @"arch" : [config[@"cpuArchitecture"] isEqual:@"arm64e"] ? @"arm64e" : @"arm64",
         @"date" : day,
         @"time" : time,
-        @"package" : [meta[@"package"] length] ? meta[@"package"]
-        : defaultMetadata ? [@"local.tweakbox." stringByAppendingString:product.lowercaseString]
-                          : @"unpackaged",
+        @"package" : [meta[@"package"] length] ? meta[@"package"] : @"unpackaged",
         @"author" : [meta[@"author"] length] ? meta[@"author"]
         : [meta[@"maintainer"] length]       ? meta[@"maintainer"]
                                              : @"DD"
@@ -93,18 +88,64 @@ NSString *TweakBoxOutputFilename(NSString *pattern, NSString *extension, NSDicti
 
 NSDictionary *TweakBoxEffectiveBuildOptions(NSDictionary *config, NSUserDefaults *defaults) {
     NSMutableDictionary *resolved = [config mutableCopy] ?: [NSMutableDictionary new];
-    resolved[@"exportDylib"] = config[@"exportDylib"] ?: ([defaults objectForKey:@"TweakBoxExportDylib"] ?: @YES);
+    // 手改 TweakBox.json 类型写错时丢弃坏值，避免构建中途因类型不符崩溃。
+    for (NSString *key in @[
+             @"sources", @"includeDirectories", @"defines", @"warningFlags", @"frameworks", @"privateFrameworks",
+             @"libraries", @"forcedIncludes", @"importNotes"
+         ]) {
+        id value = resolved[key];
+        if (!value)
+            continue;
+        if (![value isKindOfClass:NSArray.class]) {
+            [resolved removeObjectForKey:key];
+            continue;
+        }
+        NSMutableArray *strings = [NSMutableArray new];
+        for (id item in value)
+            if ([item isKindOfClass:NSString.class] && ![strings containsObject:item])
+                [strings addObject:item];
+        resolved[key] = strings;
+    }
+    for (NSString *key in @[
+             @"name", @"productName", @"prefixHeader", @"optimization", @"logosGenerator", @"sdkVersion",
+             @"deploymentTarget", @"cStandard", @"symbolPolicy", @"packageScheme", @"cpuArchitecture"
+         ])
+        if (resolved[key] && ![resolved[key] isKindOfClass:NSString.class])
+            [resolved removeObjectForKey:key];
+    for (NSString *key in @[ @"package", @"exportDylib", @"collectErrors", @"objcArc" ])
+        if (resolved[key] && ![resolved[key] isKindOfClass:NSNumber.class])
+            [resolved removeObjectForKey:key];
+    if (resolved[@"resources"]) {
+        BOOL valid = [resolved[@"resources"] isKindOfClass:NSArray.class];
+        if (valid)
+            for (id resource in resolved[@"resources"])
+                valid = valid && [resource isKindOfClass:NSDictionary.class] &&
+                        [resource[@"source"] isKindOfClass:NSString.class] &&
+                        [resource[@"destination"] isKindOfClass:NSString.class];
+        if (!valid)
+            [resolved removeObjectForKey:@"resources"];
+    }
+    if (resolved[@"logosGenerator"] &&
+        ![@[ @"internal", @"MobileSubstrate", @"libhooker" ] containsObject:resolved[@"logosGenerator"]])
+        [resolved removeObjectForKey:@"logosGenerator"];
+    if (resolved[@"cpuArchitecture"] && ![@[ @"arm64", @"arm64e" ] containsObject:resolved[@"cpuArchitecture"]])
+        [resolved removeObjectForKey:@"cpuArchitecture"];
+    id exportDefault = [defaults objectForKey:@"TweakBoxExportDylib"];
+    resolved[@"exportDylib"] =
+        resolved[@"exportDylib"] ?: ([exportDefault isKindOfClass:NSNumber.class] ? exportDefault : @YES);
     NSString *cxx = config[@"cxxStandard"] ?: [defaults stringForKey:@"TweakBoxCxxStandard"];
     NSArray *cxxStandards = @[
         @"c++98", @"gnu++98", @"c++11", @"gnu++11", @"c++14", @"gnu++14", @"c++17", @"gnu++17", @"c++20", @"gnu++20"
     ];
     resolved[@"cxxStandard"] = [cxxStandards containsObject:cxx] ? cxx : @"gnu++17";
-    resolved[@"package"] = config[@"package"] ?: ([defaults objectForKey:@"TweakBoxPackageEnabled"] ?: @YES);
+    id packageDefault = [defaults objectForKey:@"TweakBoxPackageEnabled"];
+    resolved[@"package"] =
+        resolved[@"package"] ?: ([packageDefault isKindOfClass:NSNumber.class] ? packageDefault : @YES);
     if (![resolved[@"exportDylib"] boolValue] && ![resolved[@"package"] boolValue])
         resolved[@"exportDylib"] = @YES;
     NSArray *schemes = config[@"packageSchemes"];
     if (![schemes isKindOfClass:NSArray.class]) {
-        NSString *legacy = config[@"packageScheme"];
+        NSString *legacy = [config[@"packageScheme"] isKindOfClass:NSString.class] ? config[@"packageScheme"] : nil;
         schemes = legacy ? @[ legacy ] : [defaults arrayForKey:@"TweakBoxPackageSchemes"] ?: @[ @"rootless" ];
     }
     NSMutableArray *valid = [NSMutableArray new];

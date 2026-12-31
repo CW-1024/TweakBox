@@ -16,7 +16,7 @@ FOUNDATION_EXPORT NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *roo
 // 构建输入。
 @property (nonatomic, copy) NSString *importedSource;
 @property (nonatomic, copy) NSString *importedProject;
-// nil 使用手动构建的检查点命名空间。
+// 保留兼容字段：当前不复用已编译对象，每次构建完整重新编译，不支持检查点续跑。
 @property (nonatomic, copy) NSString *checkpointCacheDirectory;
 
 // 输出与回调，均在主队列调用；已有构建在执行时 -build 直接经

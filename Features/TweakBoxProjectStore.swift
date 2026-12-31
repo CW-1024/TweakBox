@@ -495,7 +495,6 @@ public enum TweakBoxProjectStore {
                 "package": !isLib,
                 "optimization": UserDefaults.standard.string(forKey: "TweakBoxOptimization") ?? "release-speed",
             ]
-            if isLib { config.removeValue(forKey: "package") }
             try writeManifest(config, at: temp)
             if !isLib {
                 let filter: [String: Any] = ["Filter": ["Bundles": [target]]]

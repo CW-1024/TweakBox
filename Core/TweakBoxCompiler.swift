@@ -8,7 +8,7 @@ import Foundation
 /// 单次构建选项；sourceURL 覆盖入口源文件。
 public struct TweakBoxBuildOptions {
     public var sourceURL: URL?
-    /// nil 使用手动构建的检查点命名空间。
+    /// 保留兼容字段：当前不复用已编译对象，每次构建完整重新编译，不支持检查点续跑。
     public var checkpointCacheDirectory: URL?
     /// 主线程回调，fraction 为已完成命令占比。
     public var onProgress: ((String, Double) -> Void)?

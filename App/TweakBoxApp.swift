@@ -91,6 +91,8 @@ struct TweakBoxApp: App {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
     @State private var selection: TweakBoxTab = .files
+    /// 外部打开文件的导入结果提示（成功/失败都反馈，不静默）。
+    @State private var incomingMessage: String?
 
     init() { TweakBoxTheme.configureNavigationBarAppearance() }
 
@@ -115,7 +117,20 @@ struct TweakBoxApp: App {
             .tint(TweakBoxTheme.accent)
             .preferredColorScheme(TweakBoxAppearance(rawValue: appearanceRaw)?.colorScheme)
             .environment(\.locale, Locale(identifier: (TweakBoxLanguageOption(rawValue: languageRaw) ?? .system).effectiveLocaleIdentifier))
-            .onOpenURL { TweakBoxIncomingFile.receive($0) }
+            .onOpenURL { url in
+                guard url.isFileURL else { return }
+                // 切到文件 Tab 并刷新列表（receive 内发通知），
+                // 结果明确提示，失败不假装已导入。
+                selection = .files
+                if let received = TweakBoxIncomingFile.receive(url) {
+                    incomingMessage = "已导入“%@”，在文件 Tab 查看"
+                        .tweakBoxFormat(received.lastPathComponent)
+                } else {
+                    incomingMessage = "导入“%@”失败"
+                        .tweakBoxFormat(url.lastPathComponent)
+                }
+            }
+            .tweakBoxMessageDialog(title: "提示", message: $incomingMessage)
         }
     }
 }

@@ -205,7 +205,7 @@ NSDictionary *TweakBoxBuildProvenance(NSString *root, NSArray *sources, NSDictio
             [en skipDescendants];
             continue;
         }
-        if (![@[ @"m", @"mm", @"h", @"hpp", @"c", @"cc", @"cpp", @"x", @"xm", @"plist", @"json" ]
+        if (![@[ @"m", @"mm", @"h", @"hpp", @"c", @"cc", @"cpp", @"cxx", @"x", @"xm", @"plist", @"json" ]
                 containsObject:f.pathExtension] &&
             ![@[ @"Makefile", @"control" ] containsObject:f.lastPathComponent])
             continue;

@@ -35,6 +35,33 @@ NSDictionary *TweakBoxSDKBuildSettings(NSDictionary *config, NSUserDefaults *def
     }
     return @{@"sdkVersion" : sdk, @"deploymentTarget" : minimum};
 }
+// 缓存完整性：关键头文件/链接描述缺一即视为损坏，重新解压自愈。
+static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *version) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    if (![[NSString stringWithContentsOfFile:[destination stringByAppendingPathComponent:@".complete"]
+                                    encoding:NSUTF8StringEncoding
+                                       error:nil] isEqual:digest])
+        return NO;
+    NSDictionary *settings =
+        [NSDictionary dictionaryWithContentsOfFile:[destination stringByAppendingPathComponent:@"SDKSettings.plist"]];
+    if (![settings[@"Version"] isEqual:version])
+        return NO;
+    for (NSString *relative in @[
+             @"usr/include/stdio.h", @"usr/include/objc/objc.h", @"usr/include/c++/v1/vector",
+             @"usr/lib/libSystem.tbd", @"usr/lib/libobjc.tbd", @"usr/lib/libc++.tbd",
+             @"System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+             @"System/Library/Frameworks/UIKit.framework/UIKit.tbd"
+         ]) {
+        NSDictionary *attrs =
+            [fm attributesOfItemAtPath:[destination stringByAppendingPathComponent:relative] error:nil];
+        if (![attrs[NSFileType] isEqual:NSFileTypeRegular] || ![attrs[NSFileSize] unsignedLongLongValue])
+            return NO;
+    }
+    BOOL directory = NO;
+    return [fm fileExistsAtPath:[destination stringByAppendingPathComponent:@"System/Library/PrivateFrameworks"]
+                    isDirectory:&directory] &&
+           directory;
+}
 NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSString *version, NSError **error) {
     if (![version isEqual:@"26.0"]) {
         if (error)
@@ -59,10 +86,9 @@ NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSSt
         }
         NSString *root = [cacheRoot stringByAppendingPathComponent:@"com.tweakbox.sdk"];
         NSString *destination = [root stringByAppendingPathComponent:digest];
-        NSString *marker = [destination stringByAppendingPathComponent:@".complete"];
-        if ([[NSString stringWithContentsOfFile:marker encoding:NSUTF8StringEncoding error:nil] isEqual:digest] &&
-            [fm fileExistsAtPath:[destination stringByAppendingPathComponent:@"usr/include/stdio.h"]])
+        if (SDKCacheComplete(destination, digest, version))
             return destination;
+        // 关键文件缺失或标记不符：不沿用损坏缓存，下方重新解压并整体替换。
         NSData *data = [NSData dataWithContentsOfFile:archive options:NSDataReadingMappedIfSafe error:error];
         if (!data)
             return nil;
@@ -85,17 +111,13 @@ NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSSt
             [fm removeItemAtPath:staging error:nil];
             return nil;
         }
-        NSDictionary *settings =
-            [NSDictionary dictionaryWithContentsOfFile:[staging stringByAppendingPathComponent:@"SDKSettings.plist"]];
-        BOOL ok = [settings[@"Version"] isEqual:version] &&
-                  [fm fileExistsAtPath:[staging stringByAppendingPathComponent:@"usr/include/stdio.h"]];
+        BOOL ok = [digest writeToFile:[staging stringByAppendingPathComponent:@".complete"]
+                           atomically:YES
+                             encoding:NSUTF8StringEncoding
+                                error:error] &&
+                  SDKCacheComplete(staging, digest, version);
         if (!ok && error)
             *error = SDKError(3, NSLocalizedString(@"内置 SDK 缺少必要头文件。", nil));
-        if (ok)
-            ok = [digest writeToFile:[staging stringByAppendingPathComponent:@".complete"]
-                          atomically:YES
-                            encoding:NSUTF8StringEncoding
-                               error:error];
         if (ok) {
             [fm removeItemAtPath:destination error:nil];
             ok = [fm moveItemAtPath:staging toPath:destination error:error];

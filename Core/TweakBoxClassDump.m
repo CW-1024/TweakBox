@@ -433,7 +433,7 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
     }
     NSUInteger incomplete = 0, skippedHeaders = 0;
     for (NSDictionary *r in results) {
-        if ([@[ @"failed", @"skipped", @"encrypted", @"partial" ] containsObject:r[@"status"]])
+        if ([@[ @"failed", @"skipped", @"encrypted", @"partial", @"no_objc_metadata" ] containsObject:r[@"status"]])
             incomplete++;
         skippedHeaders += [r[@"skipped_headers"] count];
     }
@@ -496,6 +496,11 @@ static BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **e
         @autoreleasepool {
             if (!ok)
                 break;
+            BOOL hidden = NO;
+            for (NSString *component in rel.pathComponents)
+                hidden = hidden || [component hasPrefix:@"."];
+            if (hidden)
+                continue;
             NSString *full = [directory stringByAppendingPathComponent:rel];
             NSDictionary *attrs = [fm attributesOfItemAtPath:full error:nil];
             if (![attrs[NSFileType] isEqual:NSFileTypeRegular])
@@ -657,6 +662,7 @@ static NSString *JobRoot(NSString *jobID) {
                             });
                         },
                         &error);
+        __block NSString *publishWarning = nil;
         if (result) {
             TweakBoxDocumentHide(out);
             [[NSJSONSerialization
@@ -668,15 +674,24 @@ static NSString *JobRoot(NSString *jobID) {
             NSString *docs = out.stringByDeletingLastPathComponent,
                      *exports = [docs stringByAppendingPathComponent:@"HeaderExports"],
                      *zip = [exports stringByAppendingPathComponent:[jobID stringByAppendingPathExtension:@"zip"]];
-            if (TweakBoxDocumentUserDirectory(exports, nil) && TweakBoxClassDumpZip(out, zip, nil))
-                TweakBoxDocumentPublishHeaders(docs, jobID, url.lastPathComponent ?: NSLocalizedString(@"应用", nil), zip,
-                                            nil);
+            NSError *publishError = nil;
+            BOOL published = TweakBoxDocumentUserDirectory(exports, &publishError) &&
+                             TweakBoxClassDumpZip(out, zip, &publishError) &&
+                             TweakBoxDocumentPublishHeaders(
+                                 docs, jobID, url.lastPathComponent ?: NSLocalizedString(@"应用", nil), zip,
+                                 &publishError);
+            if (!published)
+                publishWarning = [NSString
+                    stringWithFormat:NSLocalizedString(@"发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）", nil),
+                                     publishError.localizedDescription
+                                         ?: NSLocalizedString(@"未知错误", nil)];
         }
         [NSFileManager.defaultManager removeItemAtPath:temp error:nil];
         op.completedUnitCount = 100;
-        TweakBoxTaskEnd(task, result != nil,
-                     result ? NSLocalizedString(@"头文件导出完成", nil)
-                            : (error.localizedDescription ?: NSLocalizedString(@"头文件导出失败", nil)));
+        TweakBoxTaskEnd(task, result != nil && !publishWarning,
+                     publishWarning ?: (result ? NSLocalizedString(@"头文件导出完成", nil)
+                                                : (error.localizedDescription
+                                                       ?: NSLocalizedString(@"头文件导出失败", nil))));
         dispatch_async(dispatch_get_main_queue(), ^{
             typeof(self) strong = weak;
             if (!strong)
@@ -693,6 +708,8 @@ static NSString *JobRoot(NSString *jobID) {
                                                                                   result[@"skippedHeaders"]]
                                                      : @""]
                     : error.localizedDescription;
+            if (result && publishWarning)
+                strong.status.text = [strong.status.text stringByAppendingFormat:@"\n%@", publishWarning];
             strong.navigationItem.rightBarButtonItem.enabled = result != nil;
             [strong.table reloadData];
         });
@@ -725,16 +742,22 @@ static NSString *JobRoot(NSString *jobID) {
 - (void)share {
     if (!self.result)
         return;
-    NSString
-        *directory = JobRoot(self.jobID),
-        *zip = [NSTemporaryDirectory()
-            stringByAppendingPathComponent:[NSString
-                                               stringWithFormat:NSLocalizedString(@"%@ · 头文件.zip", nil),
-                                                                TweakBoxDocumentSafeName(
-                                                                    TweakBoxDocumentInputName(
-                                                                        directory.stringByDeletingLastPathComponent,
-                                                                        self.jobID)
-                                                                        .stringByDeletingPathExtension)]];
+    NSString *directory = JobRoot(self.jobID);
+    // 每次分享用 UUID 临时目录，二次分享不因同名 ZIP 已存在而失败。
+    NSString *shareDirectory = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[@"TweakBoxHeaderShare-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+    [NSFileManager.defaultManager createDirectoryAtPath:shareDirectory
+                            withIntermediateDirectories:YES
+                                             attributes:nil
+                                                  error:nil];
+    NSString *zip = [shareDirectory
+        stringByAppendingPathComponent:[NSString
+                                           stringWithFormat:NSLocalizedString(@"%@ · 头文件.zip", nil),
+                                                            TweakBoxDocumentSafeName(
+                                                                TweakBoxDocumentInputName(
+                                                                    directory.stringByDeletingLastPathComponent,
+                                                                    self.jobID)
+                                                                    .stringByDeletingPathExtension)]];
     self.navigationItem.rightBarButtonItem.enabled = NO;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSError *error = nil;

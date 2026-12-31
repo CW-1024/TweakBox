@@ -191,13 +191,19 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                          ? config[@"sources"]
                          : [[NSFileManager.defaultManager contentsOfDirectoryAtPath:root error:nil]
                                sortedArrayUsingSelector:@selector(compare:)];
-    for (NSString *name in names) {
-        NSString *path = ProjectPath(root, name);
-        if (!path || ![@[ @"x", @"xm", @"m", @"mm", @"c", @"cpp" ] containsObject:path.pathExtension.lowercaseString])
+    NSMutableSet *seen = [NSMutableSet new];
+    for (id name in names) {
+        NSString *path = [name isKindOfClass:NSString.class] ? ProjectPath(root, name) : nil;
+        if (!path ||
+            ![@[ @"x", @"xm", @"m", @"mm", @"c", @"cc", @"cpp", @"cxx" ]
+                containsObject:path.pathExtension.lowercaseString] ||
+            [seen containsObject:path])
             continue;
         BOOL directory = NO;
-        if ([NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&directory] && !directory)
+        if ([NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&directory] && !directory) {
+            [seen addObject:path];
             [paths addObject:path];
+        }
     }
     return paths;
 }
@@ -262,8 +268,13 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                       error:nil];
         }
         NSString *projectDirectory = self.importedProject ?: source.stringByDeletingLastPathComponent;
-        NSDictionary *config = TweakBoxEffectiveBuildOptions(TweakBoxCompilerProjectConfig(projectDirectory),
-                                                          NSUserDefaults.standardUserDefaults);
+        NSMutableDictionary *config =
+            [TweakBoxEffectiveBuildOptions(TweakBoxCompilerProjectConfig(projectDirectory),
+                                           NSUserDefaults.standardUserDefaults) mutableCopy];
+        if (!self.importedProject) { // 内置冒烟源码只编 dylib，不打包
+            config[@"package"] = @NO;
+            config[@"exportDylib"] = @YES;
+        }
         NSString *debPattern = config[@"outputPattern-deb"] ?: globalDebPattern,
                  *dylibPattern = [config[@"exportDylib"] boolValue]
                                      ? (config[@"outputPattern-dylib"] ?: globalDylibPattern)
@@ -278,9 +289,8 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
         NSString *logPath = [build stringByAppendingPathComponent:@"build.log"];
         FILE *log = fopen(logPath.fileSystemRepresentation, "w+");
         TweakBoxLog(log, "BUILD STARTED — %s\n", NSDate.date.description.UTF8String);
-        TweakBoxLog(log, "CACHE POLICY — %s\n",
-                 self.checkpointCacheDirectory ? "clean rebuild; current project and conversation only"
-                                               : "manual build checkpoint policy");
+        TweakBoxLog(log, "CACHE POLICY — no object reuse; every build recompiles all sources (checkpoint resume "
+                         "is not implemented)\n");
         FILE *input = fopen("/dev/null", "r");
         if (!log || !input) {
             if (log)
@@ -302,6 +312,71 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                 TweakBoxScreenAwakeSet(@"build", NO);
                 if (self.statusTextHandler)
                     self.statusTextHandler(failure[@"packageError"]);
+                if (self.buildCompletion)
+                    self.buildCompletion(NO);
+            });
+            return;
+        }
+        // 前置校验：空源码、libhooker 缺头文件/库、无元数据打包都在编译前明确报错。
+        NSString *preflightError = nil;
+        if (!projectSources.count)
+            preflightError =
+                NSLocalizedString(@"工程没有可编译的源码文件，请检查 TweakBox.json 的 sources 配置。", nil);
+        BOOL hasLogosSource = NO;
+        for (NSString *path in originalSources)
+            hasLogosSource = hasLogosSource || [@[ @"x", @"xm" ] containsObject:path.pathExtension.lowercaseString];
+        if (!preflightError && hasLogosSource && [config[@"logosGenerator"] isEqual:@"libhooker"]) {
+            NSFileManager *fm = NSFileManager.defaultManager;
+            BOOL header =
+                [fm fileExistsAtPath:[projectDirectory stringByAppendingPathComponent:@"libhooker/libblackjack.h"]] ||
+                [fm fileExistsAtPath:[projectDirectory
+                                         stringByAppendingPathComponent:@"include/libhooker/libblackjack.h"]];
+            BOOL library = NO;
+            for (NSString *file in [fm contentsOfDirectoryAtPath:projectDirectory error:nil])
+                library = library || [file hasPrefix:@"libblackjack."];
+            if (!header || !library)
+                preflightError = NSLocalizedString(
+                    @"不支持 libhooker 生成器：未内置 libhooker/libblackjack.h 头文件与 libblackjack 链接库。"
+                    @"请改用 MobileSubstrate 或 internal 生成器，或在工程根目录自备 libhooker/libblackjack.h 与 libblackjack 库后重试。",
+                    nil);
+            else if (![config[@"libraries"] containsObject:@"blackjack"])
+                config[@"libraries"] = [(config[@"libraries"] ?: @[]) arrayByAddingObject:@"blackjack"];
+        }
+        if (!preflightError && [config[@"package"] boolValue]) {
+            NSUInteger plistCount = 0;
+            for (NSString *file in [NSFileManager.defaultManager contentsOfDirectoryAtPath:projectDirectory
+                                                                                     error:nil])
+                plistCount += [file.pathExtension.lowercaseString isEqual:@"plist"];
+            BOOL hasControl =
+                [NSFileManager.defaultManager fileExistsAtPath:[projectDirectory stringByAppendingPathComponent:@"control"]];
+            if (!hasControl || plistCount != 1)
+                preflightError = NSLocalizedString(
+                    @"打包需要 control 与唯一过滤 plist（目标 Bundle ID）；当前元数据不完整，已拒绝使用假目标打包。"
+                    @"请在项目设置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。",
+                    nil);
+        }
+        if (preflightError) {
+            TweakBoxLog(log, "BUILD FAILED — preflight: %s\n", preflightError.UTF8String);
+            NSDictionary *failure = @{
+                @"success" : @NO,
+                @"execution" : @"embedded iOS frameworks",
+                @"commands" : @[],
+                @"packageError" : preflightError,
+                @"sourceCount" : @(projectSources.count),
+                @"startedAt" : @(startedAt),
+                @"finishedAt" : @(NSDate.date.timeIntervalSince1970)
+            };
+            [[NSJSONSerialization dataWithJSONObject:failure options:NSJSONWritingPrettyPrinted error:nil]
+                writeToFile:[build stringByAppendingPathComponent:@"report.json"] atomically:YES];
+            self.lastReport = failure;
+            fclose(input);
+            fclose(log);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.hasBuilt = NO;
+                TweakBoxBuildRunning = NO;
+                TweakBoxScreenAwakeSet(@"build", NO);
+                if (self.statusTextHandler)
+                    self.statusTextHandler(preflightError);
                 if (self.buildCompletion)
                     self.buildCompletion(NO);
             });
@@ -403,14 +478,25 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                               sdkVersion, &sdkError)
                         : nil;
         NSString *cppSDK = sdk;
-        if (sdk && [sdkVersion isEqual:@"26.0"]) {
-            for (NSString *source in projectSources) {
-                if ([@[ @"mm", @"cpp" ] containsObject:source.pathExtension.lowercaseString]) {
-                    cppSDK = sdk;
-                    TweakBoxLog(log, "C++ headers: SDK 26.0\n");
-                    break;
-                }
-            }
+        BOOL hasCxxSource = NO;
+        for (NSString *source in originalSources)
+            hasCxxSource = hasCxxSource ||
+                           [@[ @"mm", @"cc", @"cpp", @"cxx", @"xm" ]
+                               containsObject:source.pathExtension.lowercaseString];
+        NSString *cppSubset = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"SDK16.4"];
+        if (sdk && hasCxxSource &&
+            [NSFileManager.defaultManager
+                fileExistsAtPath:[cppSubset stringByAppendingPathComponent:@"usr/include/c++/v1/vector"]]) {
+            cppSDK = cppSubset;
+            TweakBoxLog(log, "C++ headers: bundled iOS 16.4 libc++ subset\n");
+        } else if (sdk && hasCxxSource) {
+            // 无 16.4 libc++ 子集时不假装兼容：SDK 26 头文件配 Clang 14 有明确风险。
+            TweakBoxLog(
+                log,
+                "warning: no bundled iOS 16.4 libc++ header subset; C++ sources will use SDK 26.0 libc++ headers "
+                "with embedded Clang 14. Those headers may require a newer compiler/language features or a newer "
+                "deployment target and can fail to compile or mismatch the target iOS version; compatibility is "
+                "not guaranteed.\n");
         }
         if (!sdk) {
                         TweakBoxLog(log, "BUILD FAILED — SDK: %s\n", sdkError.localizedDescription.UTF8String);
@@ -491,7 +577,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                         });
                         return;
         }
-        TweakBoxLog(log,"metadata: %s; internal product: %s; output dylib: %s; output deb: %s\n",customMetadata?"project control/plist":"default test metadata (com.example.target)",tweakName.UTF8String,dylibName.UTF8String,debName.UTF8String);
+        TweakBoxLog(log,"metadata: %s; internal product: %s; output dylib: %s; output deb: %s\n",customMetadata?"project control/plist":"no package metadata (dylib only)",tweakName.UTF8String,dylibName.UTF8String,debName.UTF8String);
         TweakBoxLog(log,"package scheme=%s; CPU=%s; package enabled=%s\n",packageScheme.UTF8String,cpu.UTF8String,[config[@"package"] isEqual:@NO]?"no":"yes");
         NSMutableArray<NSArray<NSString *> *> *commands = [NSMutableArray array];
         NSMutableArray *objects = [NSMutableArray array];
@@ -499,7 +585,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
         for (NSUInteger index = 0; index < projectSources.count; index++) {
                         NSString *inputSource = projectSources[index];
                         NSString *ext = inputSource.pathExtension.lowercaseString;
-                        BOOL cpp = [@[ @"mm", @"cpp" ] containsObject:ext];
+                        BOOL cpp = [@[ @"mm", @"cc", @"cpp", @"cxx" ] containsObject:ext];
                         BOOL objc = [@[ @"m", @"mm" ] containsObject:ext];
                         NSString *language = objc ? (cpp ? @"objective-c++" : @"objective-c") : (cpp ? @"c++" : @"c");
                         NSString *object =
@@ -537,7 +623,11 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             @"-I",
                             projectDirectory,
                             @"-F",
-                            [sdk stringByAppendingPathComponent:@"System/Library/Frameworks"]
+                            projectDirectory,
+                            @"-F",
+                            [sdk stringByAppendingPathComponent:@"System/Library/Frameworks"],
+                            @"-F",
+                            [sdk stringByAppendingPathComponent:@"System/Library/PrivateFrameworks"]
                         ] mutableCopy];
                         // 直接调用 cc1 绕过 Darwin driver 默认值；保留帧指针与异常，
                         // 避免内置 LLD 14 错置 DWARF FDE。
@@ -615,10 +705,32 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                         [compileSources
                             addObject:[originalSources[index] substringFromIndex:projectDirectory.length + 1]];
         }
-        NSMutableArray *link = [@[@"ld64.lld", @"-dylib", @"-arch", cpu, @"-platform_version", @"ios", minimum, sdkVersion, @"-syslibroot", sdk, @"-lSystem", @"-lobjc", @"-lc++", @"-framework", @"Foundation", @"-framework", @"UIKit", @"-F", vendorFrameworks, @"-rpath", [packageScheme isEqual:@"rootless"]?@"/var/jb/Library/Frameworks":[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/Frameworks":@"/Library/Frameworks", @"-undefined", @"dynamic_lookup", @"-install_name", [NSString stringWithFormat:[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/%@.dylib":@"@rpath/%@.dylib", tweakName]] mutableCopy];
+        NSMutableArray *link = [@[@"ld64.lld", @"-dylib", @"-arch", cpu, @"-platform_version", @"ios", minimum, sdkVersion, @"-syslibroot", sdk, @"-lSystem", @"-lobjc", @"-lc++", @"-framework", @"Foundation", @"-framework", @"UIKit", @"-F", projectDirectory, @"-F", vendorFrameworks, @"-F", [sdk stringByAppendingPathComponent:@"System/Library/Frameworks"], @"-F", [sdk stringByAppendingPathComponent:@"System/Library/PrivateFrameworks"], @"-L", projectDirectory, @"-L", [sdk stringByAppendingPathComponent:@"usr/lib"], @"-rpath", [packageScheme isEqual:@"rootless"]?@"/var/jb/Library/Frameworks":[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/Frameworks":@"/Library/Frameworks", @"-undefined", @"dynamic_lookup", @"-install_name", [NSString stringWithFormat:[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/%@.dylib":@"@rpath/%@.dylib", tweakName]] mutableCopy];
         link = [TweakBoxPackageLinkArguments(link, packageScheme, vendorFrameworks, tweakName) mutableCopy];
-        for (NSString *framework in config[@"frameworks"]) [link addObjectsFromArray:@[@"-framework", framework]];
-        for (NSString *library in config[@"libraries"]) [link addObject:[@"-l" stringByAppendingString:library]];
+        NSMutableArray *linkFrameworks = [NSMutableArray arrayWithArray:config[@"frameworks"] ?: @[]];
+        for (NSString *framework in config[@"privateFrameworks"] ?: @[])
+            if (![linkFrameworks containsObject:framework])
+                [linkFrameworks addObject:framework];
+        // Logos（MobileSubstrate 生成器，含默认）自动补 CydiaSubstrate 链接。
+        if (hasLogosSource && ![config[@"logosGenerator"] isEqual:@"internal"] &&
+            ![config[@"logosGenerator"] isEqual:@"libhooker"] && ![linkFrameworks containsObject:@"CydiaSubstrate"])
+            [linkFrameworks addObject:@"CydiaSubstrate"];
+        NSMutableSet *linkedFrameworks = [NSMutableSet setWithArray:@[ @"Foundation", @"UIKit" ]];
+        for (NSString *framework in linkFrameworks) {
+            if (![framework isKindOfClass:NSString.class] || !framework.length ||
+                [linkedFrameworks containsObject:framework])
+                continue;
+            [linkedFrameworks addObject:framework];
+            [link addObjectsFromArray:@[ @"-framework", framework ]];
+        }
+        NSMutableSet *linkedLibraries = [NSMutableSet new];
+        for (NSString *library in config[@"libraries"] ?: @[]) {
+            if (![library isKindOfClass:NSString.class] || !library.length ||
+                [linkedLibraries containsObject:library])
+                continue;
+            [linkedLibraries addObject:library];
+            [link addObject:[@"-l" stringByAppendingString:library]];
+        }
         [link addObjectsFromArray:objects];
         [link addObjectsFromArray:@[@"-o", [build stringByAppendingPathComponent:dylibName]]];
         [commands addObject:link];
@@ -656,8 +768,6 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             objectStep && TweakBoxBuildRestoreObject(inputFingerprint, arguments, projectDirectory, build,
                                                                   objectPath, checkpointCache);
                         int status = reused ? 0 : RunTool(arguments, input, log);
-                        if (reused)
-                            TweakBoxLog(log, "RESUMED verified object checkpoint\n");
                         if (status == 0 && objectStep && !reused)
                             TweakBoxBuildSaveObject(inputFingerprint, arguments, projectDirectory, build, objectPath,
                                                  checkpointCache);
@@ -675,7 +785,10 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             @"schema" : @1,
                             @"inputFingerprint" : inputFingerprint ?: @"unavailable",
                             @"completedCommands" : results,
-                            @"cancelRequested" : @(self.cancelRequested)
+                            @"cancelRequested" : @(self.cancelRequested),
+                            @"objectReuse" : @NO,
+                            @"note" : @"Progress record only; object checkpoint resume is not implemented, "
+                                      @"the next build recompiles all sources."
                         }
                                                          options:NSJSONWritingPrettyPrinted
                                                            error:nil]
@@ -724,7 +837,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                                                  error:nil]; }
         NSMutableDictionary *report = [@{@"execution": @"embedded iOS frameworks", @"commands": results, @"logos":logosResults, @"sourceCount":@(projectSources.count), @"success":@NO, @"projectName":tweakName,@"packageScheme":packageScheme,@"cpuArchitecture":cpu,@"sdkVersion":sdkVersion,@"deploymentTarget":minimum} mutableCopy];
         report[@"signatureVerified"]=@(toolSuccess);
-        report[@"cachePolicy"]=self.checkpointCacheDirectory?@"clean_current_project_current_session":@"manual";report[@"stripSymbols"]=@(stripSymbols);report[@"symbolProcessing"]=symbolProcessing;if(symbolError)report[@"packageError"]=symbolError.localizedDescription;
+        report[@"cachePolicy"]=@"none_full_rebuild";report[@"objectReuse"]=@NO;report[@"stripSymbols"]=@(stripSymbols);report[@"symbolProcessing"]=symbolProcessing;if(symbolError)report[@"packageError"]=symbolError.localizedDescription;
         NSMutableArray *artifacts = [NSMutableArray arrayWithObject:dylibName];
         for (NSString *object in objects) [artifacts addObject:object.lastPathComponent];
         for (NSString *name in artifacts) {
@@ -741,6 +854,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             };
                         }
         }
+        config[@"deploymentTarget"] = minimum;
         BOOL shouldPackage=[config[@"package"] boolValue];
         NSMutableArray *namedArtifacts=[NSMutableArray new],*packages=[NSMutableArray new],*variantReports=[NSMutableArray new];
         if(toolSuccess&&!shouldPackage){
@@ -842,10 +956,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             if (dylib && [scheme isEqual:packageScheme])
                                 [namedArtifacts addObject:variantDylib];
                             NSData *deb = nil;
-                            if (!customMetadata)
-                                deb = TweakBoxMakeDebPackageForProject(dylib, tweakName, @"com.example.target", scheme,
-                                                                    projectDirectory, config, &error);
-                            else if (hasControl && projectPlists.count == 1) {
+                            if (hasControl && projectPlists.count == 1) {
                                 NSString *control = [NSString stringWithContentsOfFile:controlPath
                                                                               encoding:NSUTF8StringEncoding
                                                                                  error:&error];
@@ -887,7 +998,8 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                 @"signatureVerified" : @YES
                             }];
                             if (success) {
-                                self.lastPackage = path;
+                                if ([scheme isEqual:packageScheme])
+                                    self.lastPackage = path;
                                 NSDictionary *entry =
                                     @{@"name" : variantDeb,
                                       @"bytes" : @(deb.length),
@@ -907,11 +1019,15 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                         report[@"success"] =
                             @(allPassed && packages.count == packageSchemes.count && packages.count > 0);
         }
-        if(packages.count)report[@"package"]=packages.firstObject;report[@"packages"]=packages;report[@"variants"]=variantReports;report[@"packageSchemes"]=packageSchemes;
+        for (NSDictionary *entry in packages)
+            if ([entry[@"scheme"] isEqual:packageScheme])
+                report[@"package"] = entry;
+        if (!report[@"package"] && packages.count)
+            report[@"package"] = packages.firstObject;report[@"packages"]=packages;report[@"variants"]=variantReports;report[@"packageSchemes"]=packageSchemes;
         report[@"outputNaming"]=@{@"debPattern":debPattern,@"dylibPattern":dylibPattern,@"context":namingContext,@"dylib":dylibName,@"deb":debName};
         if(self.cancelRequested){
                         report[@"success"] = @NO;
-                        report[@"packageError"] = NSLocalizedString(@"构建已取消；保留检查点供重新审批后续跑。", nil);}
+                        report[@"packageError"] = NSLocalizedString(@"构建已取消；不复用已编译对象，下次构建将完整重新编译。", nil);}
         report[@"cancelled"]=@(self.cancelRequested);report[@"checkpoint"]=@"checkpoint.json";
         report[@"provenance"]=provenance;
         report[@"runtimeVerified"]=@NO;report[@"sdkSettings"]=sdkSettings;

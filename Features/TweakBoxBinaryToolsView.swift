@@ -281,6 +281,8 @@ struct TweakBoxHexEditorView: View {
     }
 
     private func save() {
+        // 快照本次要写的修改；异步写盘期间的新编辑不在快照内，
+        // 完成时逐项比对，只清掉已落盘且未再改的条目。
         let pending = edits
         let url = item.url
         DispatchQueue.global(qos: .userInitiated).async {
@@ -292,8 +294,12 @@ struct TweakBoxHexEditorView: View {
                     try handle.write(contentsOf: Data([value]))
                 }
                 DispatchQueue.main.async {
-                    edits = [:]
-                    message = "已保存"
+                    for (offset, value) in pending where edits[offset] == value {
+                        edits[offset] = nil
+                    }
+                    message = edits.isEmpty
+                        ? "已保存"
+                        : "已保存，仍有 %@ 处未保存修改".tweakBoxFormat("\(edits.count)")
                     loadWindow(start: windowStart)
                     onSaved()
                 }
@@ -463,6 +469,7 @@ struct TweakBoxMachOEditorView: View {
     @State private var editText = ""
     @State private var message: String?
     @State private var confirmSave = false
+    @State private var confirmClose = false
 
     private var anySigned: Bool { slices.contains { $0.signed } }
 
@@ -521,7 +528,9 @@ struct TweakBoxMachOEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
+                    Button("关闭") {
+                        if edits.isEmpty { dismiss() } else { confirmClose = true }
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("保存") {
@@ -536,6 +545,8 @@ struct TweakBoxMachOEditorView: View {
                              text: $editText, confirmTitle: "保存", isPresented: Binding(
                                 get: { editing != nil },
                                 set: { if !$0 { editing = nil } })) { applyEdit() }
+            .tweakBoxConfirmDialog(title: "放弃未保存的修改？", confirmTitle: "放弃",
+                                destructive: true, isPresented: $confirmClose) { dismiss() }
             .tweakBoxConfirmDialog(title: "修改后签名将失效，继续保存？",
                                 message: "保存后需要重新签名才能使用。",
                                 confirmTitle: "保存", isPresented: $confirmSave) { save() }
@@ -570,6 +581,7 @@ struct TweakBoxMachOEditorView: View {
     }
 
     /// 原地写入：新路径加 NUL，剩余预留空间清零，不改变文件结构。
+    /// 快照本次修改，异步写盘期间的新编辑完成时逐项比对保留。
     private func save() {
         let pending = edits
         let allEntries = slices.flatMap(\.entries)
@@ -588,8 +600,12 @@ struct TweakBoxMachOEditorView: View {
                     try handle.write(contentsOf: Data(bytes))
                 }
                 DispatchQueue.main.async {
-                    edits = [:]
-                    message = "已保存"
+                    for (id, value) in pending where edits[id] == value {
+                        edits[id] = nil
+                    }
+                    message = edits.isEmpty
+                        ? "已保存"
+                        : "已保存，仍有 %@ 处未保存修改".tweakBoxFormat("\(edits.count)")
                     reload()
                     onSaved()
                 }

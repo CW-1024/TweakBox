@@ -126,24 +126,96 @@ NSString *TweakBoxPackageScheme(NSDictionary *config, NSString *control) {
     }
     return @"rootless";
 }
+// 规范化 control：字段名大小写/冒号前空格统一，Architecture 按方案重写且只保留一行。
 NSString *TweakBoxControlForScheme(NSString *control, NSString *scheme) {
     NSString *arch = [scheme isEqual:@"rootful"]    ? @"iphoneos-arm"
                      : [scheme isEqual:@"roothide"] ? @"iphoneos-arm64e"
                                                     : @"iphoneos-arm64";
+    NSDictionary *canonical = @{
+        @"package" : @"Package", @"name" : @"Name", @"version" : @"Version",
+        @"architecture" : @"Architecture", @"maintainer" : @"Maintainer", @"author" : @"Author",
+        @"section" : @"Section", @"depends" : @"Depends", @"description" : @"Description",
+        @"pre-depends" : @"Pre-Depends", @"conflicts" : @"Conflicts", @"replaces" : @"Replaces",
+        @"provides" : @"Provides", @"installed-size" : @"Installed-Size", @"homepage" : @"Homepage",
+        @"depiction" : @"Depiction", @"icon" : @"Icon", @"tag" : @"Tag", @"priority" : @"Priority",
+        @"essential" : @"Essential", @"sileodepiction" : @"SileoDepiction"
+    };
     NSMutableArray *lines = [NSMutableArray new];
-    for (NSString *line in [control componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet])
-        if (line.length && ![line.lowercaseString hasPrefix:@"architecture:"])
+    NSString *normalized = [[control ?: @"" stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"]
+        stringByReplacingOccurrencesOfString:@"\r" withString:@"\n"];
+    for (NSString *line in [normalized componentsSeparatedByString:@"\n"]) {
+        if (!line.length)
+            continue;
+        if ([line hasPrefix:@" "] || [line hasPrefix:@"\t"]) { // 描述续行原样保留
             [lines addObject:line];
+            continue;
+        }
+        NSRange colon = [line rangeOfString:@":"];
+        if (colon.location == NSNotFound) {
+            [lines addObject:line];
+            continue;
+        }
+        NSString *key = [[line substringToIndex:colon.location]
+            stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        NSString *value = [[line substringFromIndex:colon.location + 1]
+            stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if ([key.lowercaseString isEqual:@"architecture"])
+            continue; // 末尾按方案统一写入，避免重复或大小写不一致
+        [lines addObject:[NSString stringWithFormat:@"%@: %@", canonical[key.lowercaseString] ?: key, value]];
+    }
     [lines addObject:[@"Architecture: " stringByAppendingString:arch]];
     return [[lines componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"];
 }
+// Depends 的 firmware 下限至少跟随 deploymentTarget（已有更高要求时保留）。
+static NSString *ControlWithFirmware(NSString *control, NSDictionary *config) {
+    id target = config[@"deploymentTarget"];
+    if (![target isKindOfClass:NSString.class] ||
+        ![target rangeOfString:@"^[0-9]{1,2}\\.[0-9]{1,2}(\\.[0-9]{1,2})?$" options:NSRegularExpressionSearch].length)
+        target = [NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxDeploymentTarget"] ?: @"15.0";
+    NSRegularExpression *firmware = [NSRegularExpression
+        regularExpressionWithPattern:@"firmware\\s*\\(\\s*>=\\s*([0-9]+(?:\\.[0-9]+)*)\\s*\\)"
+                             options:NSRegularExpressionCaseInsensitive
+                               error:nil];
+    NSTextCheckingResult *match =
+        [firmware firstMatchInString:control options:0 range:NSMakeRange(0, control.length)];
+    if (match) {
+        NSString *existing = [control substringWithRange:[match rangeAtIndex:1]];
+        if ([existing compare:target options:NSNumericSearch] != NSOrderedAscending)
+            return control;
+        return [control stringByReplacingCharactersInRange:match.range
+                                                 withString:[NSString stringWithFormat:@"firmware (>= %@)", target]];
+    }
+    NSMutableArray *lines = [[control componentsSeparatedByString:@"\n"] mutableCopy];
+    for (NSUInteger i = 0; i < lines.count; i++) {
+        if ([lines[i] hasPrefix:@"Depends:"]) {
+            NSString *value = [[lines[i] substringFromIndex:@"Depends:".length]
+                stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+            lines[i] = value.length
+                           ? [NSString stringWithFormat:@"Depends: %@, firmware (>= %@)", value, target]
+                           : [NSString stringWithFormat:@"Depends: firmware (>= %@)", target];
+            return [lines componentsJoinedByString:@"\n"];
+        }
+    }
+    [lines insertObject:[NSString stringWithFormat:@"Depends: firmware (>= %@)", target] atIndex:0];
+    return [lines componentsJoinedByString:@"\n"];
+}
 NSData *TweakBoxMakeDebPackageForProject(NSData *dylib, NSString *name, NSString *bundleID, NSString *scheme,
                                       NSString *root, NSDictionary *config, NSError **error) {
+    // 无真实目标 Bundle ID 时拒绝打包，不生成假目标过滤。
+    if (![bundleID isKindOfClass:NSString.class] || !bundleID.length ||
+        [bundleID rangeOfString:@"^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$" options:NSRegularExpressionSearch].length !=
+            bundleID.length) {
+        if (error)
+            *error = DebError(5, NSLocalizedString(
+                                     @"缺少有效的目标 Bundle ID，已拒绝打包；请在项目设置填写目标并保存 control 与过滤 plist。",
+                                     nil));
+        return nil;
+    }
     NSString *control = [NSString
         stringWithFormat:
-            @"Package: local.tweakbox.%@\nName: %@\nVersion: 1.0.0\nArchitecture: iphoneos-arm64\nMaintainer: DD\nAuthor: DD\nSection: Tweaks\nDepends: mobilesubstrate, firmware (>= 15.0)\nDescription: Built with TweakBox\n",
+            @"Package: local.tweakbox.%@\nName: %@\nVersion: 1.0.0\nArchitecture: iphoneos-arm64\nMaintainer: DD\nAuthor: DD\nSection: Tweaks\nDepends: mobilesubstrate\nDescription: Built with TweakBox\n",
             name.lowercaseString, name];
-    NSDictionary *filter = @{@"Filter" : @{@"Bundles" : @[ bundleID ?: @"com.example.target" ]}};
+    NSDictionary *filter = @{@"Filter" : @{@"Bundles" : @[ bundleID ]}};
     NSData *plist = [NSPropertyListSerialization dataWithPropertyList:filter
                                                                format:NSPropertyListXMLFormat_v1_0
                                                               options:0
@@ -173,7 +245,7 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
             *error = DebError(2, NSLocalizedString(@"过滤 plist 需要非空的 Filter 字典", nil));
         return nil;
     }
-    control = [control stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"];
+    control = ControlWithFirmware(TweakBoxControlForScheme(control ?: @"", scheme), config);
     NSMutableDictionary *fields = [NSMutableDictionary dictionary];
     for (NSString *line in [control componentsSeparatedByString:@"\n"]) {
         NSRange colon = [line rangeOfString:@":"];
@@ -189,6 +261,15 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
                 *error = DebError(3, [NSLocalizedString(@"control 缺少字段：", nil) stringByAppendingString:key]);
             return nil;
         }
+    }
+    if ([fields[@"package"] containsString:@"_"] ||
+        [fields[@"package"] rangeOfString:@"^[a-z0-9][a-z0-9+.-]*$" options:NSRegularExpressionSearch].length !=
+            [fields[@"package"] length]) {
+        if (error)
+            *error = DebError(3, NSLocalizedString(
+                                     @"control 的 Package 只能用小写字母、数字、+、-、. 且不能含下划线，请修正后重试。",
+                                     nil));
+        return nil;
     }
     if (![@[ @"iphoneos-arm64", @"iphoneos-arm", @"iphoneos-arm64e" ] containsObject:fields[@"architecture"]]) {
         if (error)

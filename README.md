@@ -22,7 +22,7 @@ iOS 上的离线插件开发与文件管理工具：编辑源码、本地编译�
 - `头文件导出/`：头文件导出的具名 ZIP 副本。
 - `Build-<uuid>/`、`Imported-<uuid>/`、`HeaderExport-<uuid>/`、`HeaderExports/`：构建、导入与头文件导出的内部工作目录。
 - `.TweakBoxTrash/`：项目回收站（隐藏）。
-- `Library/Caches/TweakBoxSDK/`、`Library/Caches/TweakBoxBuildCheckpoints/`：SDK 与构建检查点缓存，可在设置 → 存储空间清理。
+- `Library/Caches/com.tweakbox.sdk/`：SDK 缓存，可在设置 → 存储空间清理。构建不复用已编译对象、不支持检查点续跑，每次完整重新编译。
 
 ## SDK 与工具链
 
@@ -33,7 +33,7 @@ iOS 26.0 SDK 已预置（`Resources/SDK26.zip` 及校验清单），首次构建
 本地构建：
 
 1. 用 Xcode 26 打开 `TweakBox.xcodeproj`。
-2. 选择 TweakBox scheme，目标选真机（arm64）或模拟器。
+2. 选择 TweakBox scheme，目标选真机（arm64）。内置工具链无模拟器切片，模拟器不能完整构建/运行本应用，请使用真机。
 3. 在 Signing & Capabilities 中选择自己的开发团队（bundle id 为 `com.tweakbox.app`）。
 4. Build & Run。
 

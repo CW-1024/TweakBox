@@ -19,6 +19,9 @@ struct TweakBoxProjectListView: View {
     @State private var menuProject: TweakBoxProject?
     @State private var showListMenu = false
     @State private var showCreateMenu = false
+    /// 多选含压缩包时待确认的第一个压缩包与其余数量（一次只导入一个项目）。
+    @State private var pendingArchiveImport: URL?
+    @State private var pendingArchiveSkipped = 0
 
     private var visibleProjects: [TweakBoxProject] {
         guard !searchText.isEmpty else { return projects }
@@ -35,7 +38,12 @@ struct TweakBoxProjectListView: View {
                 ForEach(visibleProjects) { project in
                     TweakBoxProjectRow(project: project)
                         .contentShape(Rectangle())
-                        .onTapGesture { path.append(TweakBoxProjectDestination.workspace(project)) }
+                        .onTapGesture {
+                            // 长按菜单刚弹出时抑制松手点按误开项目。
+                            guard menuProject == nil,
+                                  !TweakBoxLongPressSuppressor.consume() else { return }
+                            path.append(TweakBoxProjectDestination.workspace(project))
+                        }
                         .tweakBoxLongPress { menuProject = project }
                         .tweakBoxListRow(insets: EdgeInsets(top: 6, leading: TweakBoxTheme.pageInset,
                                                              bottom: 6, trailing: TweakBoxTheme.pageInset))
@@ -118,6 +126,17 @@ struct TweakBoxProjectListView: View {
             reload()
         }
         .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
+        .tweakBoxConfirmDialog(title: "一次只能导入一个项目",
+                            message: "已选 %@ 个文件，将只导入压缩包“%@”，其余请逐个导入。"
+                                .tweakBoxFormat("\(pendingArchiveSkipped + 1)",
+                                                pendingArchiveImport?.lastPathComponent ?? ""),
+                            confirmTitle: "导入压缩包",
+                            isPresented: Binding(
+                                get: { pendingArchiveImport != nil },
+                                set: { if !$0 { pendingArchiveImport = nil } })) {
+            if let url = pendingArchiveImport { importer.importArchiveURL(url) }
+            pendingArchiveImport = nil
+        }
         .onAppear(perform: reload)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in reload() }
         .tweakBoxGlassMenu(isPresented: Binding(
@@ -163,12 +182,20 @@ struct TweakBoxProjectListView: View {
         projects = TweakBoxProjectStore.loadProjects()
     }
 
-    /// 从文件 Tab 选中的文件导入：单个压缩包走解压导入，其余按源码导入。
+    /// 从文件 Tab 选中的文件导入：单个压缩包走解压导入，多个源码
+    /// 合成一个项目导入；多选里混有压缩包时一次只导入第一个压缩包，
+    /// 明确提示其余未导入，不把压缩包当源码提交后假报成功。
     private func importPicked(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
-        if urls.count == 1,
-           TweakBoxFileItem.projectArchiveExtensions.contains(urls[0].pathExtension.lowercased()) {
-            importer.importArchiveURL(urls[0])
+        let archives = urls.filter {
+            TweakBoxFileItem.projectArchiveExtensions
+                .contains($0.pathExtension.lowercased())
+        }
+        if urls.count == 1, let archive = archives.first {
+            importer.importArchiveURL(archive)
+        } else if let archive = archives.first {
+            pendingArchiveSkipped = urls.count - 1
+            pendingArchiveImport = archive
         } else {
             importer.import(urls)
         }
@@ -265,6 +292,7 @@ struct TweakBoxAllProjectsView: View {
     @State private var showDeleteConfirm = false
     @State private var projectToDelete: TweakBoxProject?
     @State private var menuProject: TweakBoxProject?
+    @State private var errorMessage: String?
     @Binding var path: NavigationPath
 
     private var visible: [TweakBoxProject] {
@@ -285,6 +313,8 @@ struct TweakBoxAllProjectsView: View {
                                                              bottom: 6, trailing: TweakBoxTheme.pageInset))
                         .contentShape(Rectangle())
                         .onTapGesture {
+                            guard menuProject == nil,
+                                  !TweakBoxLongPressSuppressor.consume() else { return }
                             if selectionMode {
                                 if selection.contains(project.id) { selection.remove(project.id) }
                                 else { selection.insert(project.id) }
@@ -343,14 +373,22 @@ struct TweakBoxAllProjectsView: View {
         .tweakBoxConfirmDialog(title: "确认删除所选项目？",
                             message: "将删除所选的 %@ 个项目。".tweakBoxFormat("\(selection.count)"),
                             confirmTitle: "删除", destructive: true, isPresented: $showDeleteConfirm) {
+            var failures = 0
             for id in selection {
-                if let p = projects.first(where: { $0.id == id }) { _ = TweakBoxProjectStore.moveToTrash(p) }
+                if let p = projects.first(where: { $0.id == id }),
+                   TweakBoxProjectStore.moveToTrash(p) != nil {
+                    failures += 1
+                }
             }
             selection.removeAll()
             selectionMode = false
             reload()
+            if failures > 0 {
+                errorMessage = "%@ 个项目删除失败".tweakBoxFormat("\(failures)")
+            }
         }
-        .tweakBoxDeleteProjectDialog($projectToDelete) { reload() }
+        .tweakBoxDeleteProjectDialog($projectToDelete, errorMessage: $errorMessage) { reload() }
+        .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
         .onAppear(perform: reload)
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuProject != nil }, set: { if !$0 { menuProject = nil } }),
@@ -634,20 +672,36 @@ struct TweakBoxProjectShareView: View {
     }
 
     private func makeShare(sourceOnly: Bool) {
+        guard !working else { return }
         working = true
         let root = project.root
         let name = project.name
         DispatchQueue.global(qos: .userInitiated).async {
-            let files = TweakBoxProjectStore.shareableFiles(at: root, sourceOnly: sourceOnly)
             let destination = FileManager.default.temporaryDirectory
+                .appendingPathComponent("TweakBoxShare-\(UUID().uuidString)")
                 .appendingPathComponent("\(name).zip")
-            try? FileManager.default.removeItem(at: destination)
-            // shareableFiles 是扁平文件清单，逐个压会丢目录层级；
-            // 完整归档直接压项目根目录，源码包同样压根目录但先剔除清单外文件不现实，
-            // 故源码包按清单文件压（保留文件名），完整包压整个目录。
-            let ok = sourceOnly
-                ? TweakBoxFileZip.makeZip(urls: files, to: destination)
-                : TweakBoxFileZip.makeZip(urls: [root], to: destination)
+            try? FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true)
+            // 按相对路径暂存再压，保留项目目录层级：
+            // 源码包只含清单文件但子目录结构不压扁，
+            // 完整归档含整个项目目录。
+            let ok: Bool
+            if sourceOnly {
+                let files = TweakBoxProjectStore.shareableFiles(at: root, sourceOnly: true)
+                let rootPath = root.standardizedFileURL.path
+                let entries: [(url: URL, relativePath: String)] = files.map { file in
+                    let path = file.standardizedFileURL.path
+                    let relative = path.hasPrefix(rootPath + "/")
+                        ? String(path.dropFirst(rootPath.count + 1))
+                        : file.lastPathComponent
+                    return (file, name + "/" + relative)
+                }
+                ok = TweakBoxFileZip.makeZip(entries: entries, to: destination)
+            } else {
+                ok = TweakBoxFileZip.makeZip(
+                    entries: [(root, name)], to: destination)
+            }
             DispatchQueue.main.async {
                 working = false
                 if ok { share = TweakBoxShareURLs(urls: [destination]) }

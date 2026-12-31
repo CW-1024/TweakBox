@@ -51,7 +51,6 @@
 		D0BB8C358BD1FB1266348748 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = BE8EFCAADA86A92EEBB9FD5F; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };};
 		C3D2224E712F38412E075B46 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = FBB0EA7F77C45BEB9830B174; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };};
 		840E093B30CEFB79070B69C6 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = AA92FFCEF55B5BD425BA5F58; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };};
-		14AF69C665FC8FC7CA26C45D /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 48D561E5411018EC3D8A39F4; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };};
 		C1C94EF1156BA9BAF48EAE0B /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = FBB0EA7F77C45BEB9830B174;};
 		8E47D618F3942F43081056A7 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 48D561E5411018EC3D8A39F4;};
 		AA11BB22CC33DD44EE55FF66 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FF77;};
@@ -64,7 +63,6 @@
 				D0BB8C358BD1FB1266348748,
 				C3D2224E712F38412E075B46,
 				840E093B30CEFB79070B69C6,
-				14AF69C665FC8FC7CA26C45D,
 			); name = "Embed Frameworks"; runOnlyForDeploymentPostprocessing = 0;};
 /* End PBXCopyFilesBuildPhase section */
 

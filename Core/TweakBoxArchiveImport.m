@@ -366,7 +366,7 @@ static NSArray *SourceFiles(NSString *root, NSError **error) {
         }
         if (![attributes[NSFileType] isEqual:NSFileTypeRegular])
             continue;
-        if ([@[ @"x", @"xm", @"m", @"mm", @"c", @"cpp" ] containsObject:relative.pathExtension.lowercaseString])
+        if ([@[ @"x", @"xm", @"m", @"mm", @"c", @"cc", @"cpp", @"cxx" ] containsObject:relative.pathExtension.lowercaseString])
             [sources addObject:relative];
     }
     return [sources sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
@@ -482,7 +482,7 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
         return nil;
     for (NSString *key in @[
              @"packageSchemes", @"sources", @"includeDirectories", @"defines", @"warningFlags", @"frameworks",
-             @"libraries", @"forcedIncludes"
+             @"privateFrameworks", @"libraries", @"forcedIncludes", @"importNotes"
          ]) {
         id value = config[key];
         if (!value)
@@ -503,7 +503,8 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
     }
     for (NSString *key in @[
              @"name", @"productName", @"prefixHeader", @"optimization", @"logosGenerator", @"sdkVersion",
-             @"deploymentTarget", @"cxxStandard", @"cStandard", @"outputPattern-deb", @"outputPattern-dylib"
+             @"deploymentTarget", @"cxxStandard", @"cStandard", @"symbolPolicy", @"outputPattern-deb",
+             @"outputPattern-dylib"
          ])
         if (config[key] && ![config[key] isKindOfClass:NSString.class]) {
             if (error)
@@ -539,6 +540,20 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
                                      [key stringByAppendingString:NSLocalizedString(@" 应为布尔值", nil)]);
             return nil;
         }
+    if (config[@"resources"]) {
+        BOOL valid = [config[@"resources"] isKindOfClass:NSArray.class];
+        if (valid)
+            for (id resource in config[@"resources"])
+                valid = valid && [resource isKindOfClass:NSDictionary.class] &&
+                        [resource[@"source"] isKindOfClass:NSString.class] &&
+                        [resource[@"destination"] isKindOfClass:NSString.class];
+        if (!valid) {
+            if (error)
+                *error = ImportError(TweakBoxArchiveProjectInvalid,
+                                     NSLocalizedString(@"resources 应为 source/destination 对象数组", nil));
+            return nil;
+        }
+    }
     NSArray *sources = existing && config[@"sources"] ? config[@"sources"] : nil;
     NSDictionary *makeResult = existing
                                    ? @{@"settings" : @{},
@@ -572,6 +587,8 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
         sources = [NSOrderedSet orderedSetWithArray:makeSources].array;
     else if (!sources)
         sources = SourceFiles(root, error);
+    if ([sources isKindOfClass:NSArray.class])
+        sources = [NSOrderedSet orderedSetWithArray:sources].array;
     if (![sources isKindOfClass:NSArray.class] || !sources.count) {
         if (error)
             *error = ImportError(TweakBoxArchiveProjectInvalid, NSLocalizedString(@"工程没有配置可编译的源码文件", nil));
@@ -582,7 +599,7 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
         NSDictionary *attributes =
             relative ? [fm attributesOfItemAtPath:[root stringByAppendingPathComponent:relative] error:nil] : nil;
         if (!relative.length || ![attributes[NSFileType] isEqual:NSFileTypeRegular] ||
-            ![@[ @"x", @"xm", @"m", @"mm", @"c", @"cpp" ] containsObject:relative.pathExtension.lowercaseString]) {
+            ![@[ @"x", @"xm", @"m", @"mm", @"c", @"cc", @"cpp", @"cxx" ] containsObject:relative.pathExtension.lowercaseString]) {
             if (error)
                 *error =
                     ImportError(TweakBoxArchiveProjectInvalid,
@@ -590,7 +607,7 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
             return nil;
         }
     }
-    BOOL needsSourceList = existing && !config[@"sources"];
+    BOOL needsSourceList = existing && ![config[@"sources"] isEqual:sources];
     if (needsSourceList)
         config[@"sources"] = sources;
     if (!existing) {
@@ -673,9 +690,16 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
             config[@"includeDirectories"] = [includes.allObjects sortedArrayUsingSelector:@selector(compare:)];
             if (forced.count)
                 config[@"forcedIncludes"] = [NSOrderedSet orderedSetWithArray:forced].array;
-            NSArray *privateFrameworks = make[[target stringByAppendingString:@"_PRIVATE_FRAMEWORKS"]];
-            if (privateFrameworks.count)
-                config[@"frameworks"] = [config[@"frameworks"] arrayByAddingObjectsFromArray:privateFrameworks];
+            NSArray *privateFrameworks =
+                [(make[@"ADDITIONAL_PRIVATE_FRAMEWORKS"] ?: @[])
+                    arrayByAddingObjectsFromArray:make[[target stringByAppendingString:@"_PRIVATE_FRAMEWORKS"]] ?: @[]];
+            if (privateFrameworks.count) {
+                config[@"privateFrameworks"] = [NSOrderedSet orderedSetWithArray:privateFrameworks].array;
+                config[@"frameworks"] =
+                    [NSOrderedSet orderedSetWithArray:[config[@"frameworks"]
+                                                           arrayByAddingObjectsFromArray:privateFrameworks]]
+                        .array;
+            }
             NSMutableArray *linkFlags = [NSMutableArray new];
             [linkFlags addObjectsFromArray:make[@"ADDITIONAL_LDFLAGS"] ?: @[]];
             [linkFlags addObjectsFromArray:make[[target stringByAppendingString:@"_LDFLAGS"]] ?: @[]];
@@ -706,13 +730,46 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
                     [notes addObject:[NSLocalizedString(@"待手动补充的 Make 变量：", nil) stringByAppendingString:key]];
             config[@"importNotes"] = notes;
         }
+        // Logos 默认 MobileSubstrate 生成器需要 CydiaSubstrate 链接；internal 不需要。
+        // libhooker 未内置头文件与链接库：工程自带齐全才放行，否则明确拒绝。
+        BOOL hasLogos = NO;
+        for (NSString *source in sources)
+            hasLogos = hasLogos || [@[ @"x", @"xm" ] containsObject:source.pathExtension.lowercaseString];
+        NSString *generator = config[@"logosGenerator"];
+        if (hasLogos && [generator isEqual:@"libhooker"]) {
+            BOOL header = [fm fileExistsAtPath:[root stringByAppendingPathComponent:@"libhooker/libblackjack.h"]] ||
+                          [fm fileExistsAtPath:[root stringByAppendingPathComponent:@"include/libhooker/libblackjack.h"]];
+            BOOL library = NO;
+            for (NSString *file in [fm contentsOfDirectoryAtPath:root error:nil])
+                library = library || [file hasPrefix:@"libblackjack."];
+            if (!header || !library) {
+                if (error)
+                    *error = ImportError(
+                        TweakBoxArchiveProjectInvalid,
+                        NSLocalizedString(
+                            @"不支持 libhooker 生成器：未内置 libhooker/libblackjack.h 头文件与 libblackjack 链接库。"
+                            @"请改用 MobileSubstrate 或 internal 生成器，或在工程根目录自备 libhooker/libblackjack.h 与 libblackjack 库后重试。",
+                            nil));
+                return nil;
+            }
+            config[@"libraries"] =
+                [NSOrderedSet orderedSetWithArray:[(config[@"libraries"] ?: @[]) arrayByAddingObject:@"blackjack"]]
+                    .array;
+        } else if (hasLogos && ![generator isEqual:@"internal"]) {
+            config[@"frameworks"] = [NSOrderedSet
+                                        orderedSetWithArray:[(config[@"frameworks"] ?: @[ @"Foundation", @"UIKit" ])
+                                                                arrayByAddingObject:@"CydiaSubstrate"]]
+                                        .array;
+        }
         // 元数据原样保留；纯源码包默认构建 dylib。
         NSUInteger filterCount = 0;
         for (NSString *file in [fm contentsOfDirectoryAtPath:root error:nil])
             if ([file.pathExtension.lowercaseString isEqual:@"plist"])
                 filterCount++;
+        BOOL pureLibrary = [make[@"LIBRARY_NAME"] count] && ![make[@"TWEAK_NAME"] count];
         config[@"package"] =
-            @([fm fileExistsAtPath:[root stringByAppendingPathComponent:@"control"]] && filterCount == 1);
+            pureLibrary ? @NO
+                        : @([fm fileExistsAtPath:[root stringByAppendingPathComponent:@"control"]] && filterCount == 1);
         config[@"collectErrors"] = @YES;
     }
     if (!existing || needsSourceList) {

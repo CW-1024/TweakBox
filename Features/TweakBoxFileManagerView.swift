@@ -124,6 +124,10 @@ struct TweakBoxFileManagerView: View {
     @State private var menuItem: TweakBoxFileItem?
     @State private var showCreateMenu = false
     @State private var showSelectionMenu = false
+    /// 多选导入为项目时待确认的第一个可导入项与其余数量（一次只导入一个）。
+    @State private var pendingImport: TweakBoxFileItem?
+    @State private var pendingImportSkipped = 0
+    @State private var navigateItem: TweakBoxFileItem?
 
     enum Sort: String, CaseIterable {
         case name = "名称", date = "日期", size = "大小"
@@ -205,7 +209,7 @@ struct TweakBoxFileManagerView: View {
                             Button(role: .destructive) { deleteItems = [item] } label: {
                                 Label("删除", systemImage: "trash")
                             }
-                            Button { share = TweakBoxShareURLs(urls: [item.url]) } label: {
+                            Button { shareURLs([item.url]) } label: {
                                 Label("分享", systemImage: "square.and.arrow.up")
                             }.tint(TweakBoxTheme.accent)
                             Button { renameText = item.name; renameItem = item } label: {
@@ -239,9 +243,18 @@ struct TweakBoxFileManagerView: View {
         }
         .refreshable { reload() }
         .onAppear { reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .tweakBoxIncomingFile)) { _ in
+            reload()
+        }
         .onChange(of: searchText) { _ in displayLimit = 200; refreshVisible() }
         .onChange(of: sort) { _ in displayLimit = 200; refreshVisible() }
         .toolbar { toolbar }
+        .navigationDestination(isPresented: Binding(
+            get: { navigateItem != nil }, set: { if !$0 { navigateItem = nil } })) {
+            if let navigateItem {
+                TweakBoxFileManagerView(directory: navigateItem.url, onPick: onPick)
+            }
+        }
         .safeAreaInset(edge: .bottom) { if selecting { selectionBar } }
         .fullScreenCover(item: Binding(
             get: { previewURL.map { TweakBoxPreviewTarget(url: $0) } },
@@ -301,6 +314,16 @@ struct TweakBoxFileManagerView: View {
             delete(deleteItems)
         }
         .tweakBoxMessageDialog(title: "提示", message: $message)
+        .tweakBoxConfirmDialog(title: "一次只能导入一个项目",
+                            message: "已选 %@ 个可导入项，将只导入第一个“%@”，其余请逐个导入。"
+                                .tweakBoxFormat("\(pendingImportSkipped + 1)", pendingImport?.name ?? ""),
+                            confirmTitle: "导入第一个",
+                            isPresented: Binding(
+                                get: { pendingImport != nil },
+                                set: { if !$0 { pendingImport = nil } })) {
+            if let item = pendingImport { importAsProject(item) }
+            pendingImport = nil
+        }
         .tweakBoxTextDialog(title: "输入解压密码", placeholder: "密码", text: $passwordText,
                          confirmTitle: "解压", isPresented: Binding(
                             get: { passwordItem != nil },
@@ -363,7 +386,7 @@ struct TweakBoxFileManagerView: View {
                 Spacer()
             } else {
                 barButton("square.and.arrow.up") {
-                    share = TweakBoxShareURLs(urls: selectedItems.map(\.url))
+                    shareURLs(selectedItems.map(\.url))
                 }
                 Spacer()
                 barButton("doc.on.doc") {
@@ -422,24 +445,25 @@ struct TweakBoxFileManagerView: View {
             }
         }
         .tweakBoxGlassRow(selected: selecting && selection.contains(item.id))
-        if item.isDirectory && !selecting {
-            NavigationLink { TweakBoxFileManagerView(directory: item.url, onPick: onPick) } label: { label }
-        } else {
-            label.onTapGesture {
-                if selecting {
-                    if selection.contains(item.id) { selection.remove(item.id) }
-                    else { selection.insert(item.id) }
-                } else if let onPick {
-                    onPick([item.url])
-                } else if item.isMedia {
-                    openPlayer(item)
-                } else if item.isPlist {
-                    plistItem = item
-                } else if item.isTextFile {
-                    editingItem = item
-                } else {
-                    previewURL = item.url
-                }
+        // 目录也走点按统一处理：长按菜单刚弹出时抑制随后的点按误触，
+        // 避免松手同时导航进文件夹。
+        label.onTapGesture {
+            guard menuItem == nil, !TweakBoxLongPressSuppressor.consume() else { return }
+            if selecting {
+                if selection.contains(item.id) { selection.remove(item.id) }
+                else { selection.insert(item.id) }
+            } else if item.isDirectory {
+                navigateItem = item
+            } else if let onPick {
+                onPick([item.url])
+            } else if item.isMedia {
+                openPlayer(item)
+            } else if item.isPlist {
+                plistItem = item
+            } else if item.isTextFile {
+                editingItem = item
+            } else {
+                previewURL = item.url
             }
         }
     }
@@ -472,7 +496,7 @@ struct TweakBoxFileManagerView: View {
         }
         items.append(TweakBoxGlassMenuItem("分享导出", icon: "square.and.arrow.up",
                                            separatorBefore: !items.isEmpty) {
-            share = TweakBoxShareURLs(urls: [item.url])
+            shareURLs([item.url])
         })
         items.append(TweakBoxGlassMenuItem("重命名", icon: "pencil") {
             renameText = item.name; renameItem = item
@@ -528,9 +552,7 @@ struct TweakBoxFileManagerView: View {
         [
             TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip(selectedItems) },
             TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
-                for item in selectedItems where item.canImportProject || item.isDirectory {
-                    importAsProject(item)
-                }
+                importSelectedAsProjects()
             },
         ]
     }
@@ -691,8 +713,23 @@ struct TweakBoxFileManagerView: View {
         renameItem = nil
         guard !name.isEmpty, !name.contains("/"), name != item.name else { return }
         do {
-            try FileManager.default.moveItem(
-                at: item.url, to: uniqueURL(in: directory, name: name))
+            let fm = FileManager.default
+            if name.lowercased() == item.name.lowercased() {
+                // 只改大小写：大小写不敏感文件系统上目标即自身，
+                // 先移到临时名再移回，改名才真正生效。
+                let staging = uniqueURL(in: directory,
+                                        name: ".tweakbox-rename-\(UUID().uuidString)")
+                try fm.moveItem(at: item.url, to: staging)
+                do {
+                    try fm.moveItem(at: staging,
+                                    to: directory.appendingPathComponent(name))
+                } catch {
+                    try? fm.moveItem(at: staging, to: item.url)
+                    throw error
+                }
+            } else {
+                try fm.moveItem(at: item.url, to: uniqueURL(in: directory, name: name))
+            }
             reload()
         } catch { message = "重命名失败：%@".tweakBoxFormat(error.localizedDescription) }
     }
@@ -709,10 +746,27 @@ struct TweakBoxFileManagerView: View {
 
     private func performTransfer(_ transfer: TweakBoxTransfer, to destination: URL) {
         var failures = 0
+        var skipped = 0
+        let destinationPath = destination.standardizedFileURL.path
+        let selectedDirectories = transfer.items.filter(\.isDirectory)
+            .map { $0.url.standardizedFileURL.path }
         for item in transfer.items {
-            // 不能把文件夹移动/复制进它自己里面
-            if item.isDirectory && destination.path.hasPrefix(item.url.path + "/") {
+            let itemPath = item.url.standardizedFileURL.path
+            // 父文件夹已在所选中时，子项随父项一起走，不重复处理。
+            if selectedDirectories.contains(where: {
+                $0 != itemPath && itemPath.hasPrefix($0 + "/")
+            }) { continue }
+            // 不能把文件夹移动/复制进它自己或其子目录里面。
+            if item.isDirectory
+                && (destinationPath == itemPath
+                    || destinationPath.hasPrefix(itemPath + "/")) {
                 failures += 1
+                continue
+            }
+            // 已在目标文件夹中：无操作，不生成带后缀的副本。
+            if item.url.deletingLastPathComponent().standardizedFileURL.path
+                == destinationPath {
+                skipped += 1
                 continue
             }
             let target = uniqueURL(in: destination, name: item.name)
@@ -727,15 +781,27 @@ struct TweakBoxFileManagerView: View {
         selecting = false
         selection.removeAll()
         reload()
-        if failures > 0 { message = "%@ 项%@失败".tweakBoxFormat("\(failures)", (transfer.isMove ? "移动" : "复制").tweakBoxLocalized) }
+        if failures > 0 {
+            message = "%@ 项%@失败".tweakBoxFormat("\(failures)", (transfer.isMove ? "移动" : "复制").tweakBoxLocalized)
+        } else if skipped > 0, skipped == transfer.items.count {
+            message = "已在目标文件夹中，无需%@".tweakBoxFormat(
+                (transfer.isMove ? "移动" : "复制").tweakBoxLocalized)
+        }
     }
 
     private func delete(_ targets: [TweakBoxFileItem]) {
-        for item in targets { try? FileManager.default.removeItem(at: item.url) }
+        var failures = 0
+        for item in targets {
+            do { try FileManager.default.removeItem(at: item.url) }
+            catch { failures += 1 }
+        }
         deleteItems = []
         selecting = false
         selection.removeAll()
         reload()
+        if failures > 0 {
+            message = "%@ 项删除失败".tweakBoxFormat("\(failures)")
+        }
     }
 
     private func zip(_ targets: [TweakBoxFileItem]) {
@@ -770,6 +836,9 @@ struct TweakBoxFileManagerView: View {
             DispatchQueue.main.async {
                 if !ok, !item.isDeb, let error,
                    error.domain == "com.tweakbox.archive", error.code == 2 {
+                    // 转入等密码分支也要结束后台令牌，否则保活与
+                    // 活跃任务计数一直挂着。
+                    TweakBoxTaskEnd(token, false, "需要输入解压密码".tweakBoxLocalized)
                     taskState = nil
                     passwordText = ""
                     passwordItem = item
@@ -799,10 +868,67 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
+    /// 单个导入：结果由导入器自己的 HUD/提示呈现，这里不预先报成功，
+    /// 避免导入实际失败时先给假成功提示。
     private func importAsProject(_ item: TweakBoxFileItem) {
         if item.isArchive { importer.importArchiveURL(item.url) }
         else { importer.import([item.url]) }
-        message = "已提交导入，在项目 Tab 查看"
+    }
+
+    /// 多选导入为项目：导入器同一时间只处理一个，
+    /// 多个时明确限制为只导入第一个，其余提示逐个导入，
+    /// 不并发提交后被静默丢弃还报成功。
+    private func importSelectedAsProjects() {
+        let eligible = selectedItems.filter { $0.canImportProject || $0.isDirectory }
+        guard let first = eligible.first else {
+            message = "所选没有可导入为项目的压缩包或文件夹"
+            return
+        }
+        selecting = false
+        selection.removeAll()
+        if eligible.count == 1 {
+            importAsProject(first)
+        } else {
+            pendingImportSkipped = eligible.count - 1
+            pendingImport = first
+        }
+    }
+
+    /// 分享：含文件夹时先压成 zip 再分享，文件夹本身直接分享
+    /// 多数目标接不住；纯文件直接分享。
+    private func shareURLs(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        let hasDirectory = urls.contains {
+            (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        }
+        guard hasDirectory else {
+            share = TweakBoxShareURLs(urls: urls)
+            return
+        }
+        let name = urls.count == 1
+            ? urls[0].deletingPathExtension().lastPathComponent + ".zip"
+            : "归档.zip"
+        let destination = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TweakBoxShare-\(UUID().uuidString)")
+            .appendingPathComponent(name)
+        taskState = TweakBoxTaskState(title: "正在压缩…", detail: name)
+        let token = TweakBoxTaskBegin("压缩")
+        DispatchQueue.global(qos: .userInitiated).async {
+            try? FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true)
+            let ok = TweakBoxFileZip.makeZip(urls: urls, to: destination)
+            DispatchQueue.main.async {
+                if ok {
+                    taskState = nil
+                    TweakBoxTaskEnd(token, true, nil)
+                    share = TweakBoxShareURLs(urls: [destination])
+                } else {
+                    finishTask(token: token, ok: false,
+                               title: "压缩失败", text: "压缩失败".tweakBoxLocalized)
+                }
+            }
+        }
     }
 }
 
@@ -993,28 +1119,45 @@ struct TweakBoxFilePropertiesView: View {
 
 enum TweakBoxFileZip {
     /// 把一个或多个文件/文件夹压成 zip 写到 destination，成功返回 true。
+    /// NSFileCoordinator 的 forUploading 只对目录生成 zip，
+    /// 单文件直接协调只会拿到原文件副本（假 zip），
+    /// 所以一律先把条目复制到暂存目录再协调暂存目录。
     static func makeZip(urls: [URL], to destination: URL) -> Bool {
+        makeZip(entries: urls.map { ($0, $0.lastPathComponent) }, to: destination)
+    }
+
+    /// 按指定相对路径压 zip：暂存目录内按相对路径建目录层级，
+    /// 项目分享靠这个保留子目录结构，不把文件压扁到根部。
+    static func makeZip(entries: [(url: URL, relativePath: String)],
+                        to destination: URL) -> Bool {
+        guard !entries.isEmpty else { return false }
         let fm = FileManager.default
-        var source = urls.first
-        var staging: URL?
-        if urls.count > 1 {
-            let folder = fm.temporaryDirectory
-                .appendingPathComponent("TweakBoxZip-\(UUID().uuidString)")
-            do {
-                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-                for url in urls {
-                    try fm.copyItem(at: url, to: TweakBoxUniqueURL.make(in: folder, name: url.lastPathComponent))
+        let staging = fm.temporaryDirectory
+            .appendingPathComponent("TweakBoxZip-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: staging) }
+        do {
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            for entry in entries {
+                // 相对路径只取安全分量，防 ../ 越出暂存目录。
+                let parts = entry.relativePath.split(separator: "/")
+                    .map(String.init)
+                    .filter { !$0.isEmpty && $0 != "." && $0 != ".." }
+                guard let leaf = parts.last else { return false }
+                let folder = parts.dropLast().reduce(staging) {
+                    $0.appendingPathComponent($1)
                 }
-            } catch { return false }
-            staging = folder
-            source = folder
-        }
-        guard let source else { return false }
-        defer { if let staging { try? fm.removeItem(at: staging) } }
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+                try fm.copyItem(at: entry.url,
+                                to: TweakBoxUniqueURL.make(in: folder, name: leaf))
+            }
+        } catch { return false }
         var result = false
         var coordinatorError: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: source, options: .forUploading,
+        NSFileCoordinator().coordinate(readingItemAt: staging, options: .forUploading,
                                        error: &coordinatorError) { zipURL in
+            // 协调给出的 zip 在暂存区，复制到目标；目标已存在先删，
+            // 避免 copyItem 因同名失败被误报压缩失败。
+            try? fm.removeItem(at: destination)
             result = (try? fm.copyItem(at: zipURL, to: destination)) != nil
         }
         return result
@@ -1024,18 +1167,58 @@ enum TweakBoxFileZip {
 struct TweakBoxShareSheet: UIViewControllerRepresentable {
     let items: [Any]
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: items,
+                                                  applicationActivities: nil)
+        // iPad 上分享面板以 popover 呈现，没有锚点会直接崩溃；
+        // 锚到自身视图中心、不显示箭头，iPhone 上无影响。
+        if let popover = controller.popoverPresentationController {
+            popover.sourceView = controller.view
+            popover.sourceRect = CGRect(x: controller.view.bounds.midX,
+                                        y: controller.view.bounds.midY,
+                                        width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        return controller
     }
-    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {
+        // 布局后 bounds 才有实际尺寸，锚点跟随视图中心更新。
+        if let popover = vc.popoverPresentationController,
+           !vc.view.bounds.isEmpty {
+            popover.sourceView = vc.view
+            popover.sourceRect = CGRect(x: vc.view.bounds.midX,
+                                        y: vc.view.bounds.midY,
+                                        width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+    }
+}
+
+extension Notification.Name {
+    /// 外部文件已落到 Documents，文件列表收到后刷新。
+    static let tweakBoxIncomingFile = Notification.Name("TweakBoxIncomingFile")
 }
 
 /// 其他 App 分享/打开进来的文件落到 Documents，同名自动改名。
+/// 返回落盘位置供入口给用户反馈；失败返回 nil，不假装已导入。
 enum TweakBoxIncomingFile {
-    static func receive(_ url: URL) {
+    @discardableResult
+    static func receive(_ url: URL) -> URL? {
+        guard url.isFileURL else { return nil }
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        // 已在 Documents 里的文件（原地打开）不复制一份副本。
+        if url.deletingLastPathComponent().standardizedFileURL.path
+            == documents.standardizedFileURL.path,
+           FileManager.default.fileExists(atPath: url.path) {
+            NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: url)
+            return url
+        }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let destination = TweakBoxUniqueURL.make(in: documents, name: url.lastPathComponent)
-        try? FileManager.default.copyItem(at: url, to: destination)
+        do {
+            try FileManager.default.copyItem(at: url, to: destination)
+        } catch { return nil }
+        NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: destination)
+        return destination
     }
 }

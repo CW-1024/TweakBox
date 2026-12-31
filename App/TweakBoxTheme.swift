@@ -919,12 +919,15 @@ public extension View {
 
     /// 自绘长按触发：与点按/导航并行识别，长按震动后弹出自绘菜单，
     /// 不用系统 contextMenu 外观。enabled 为 false 时不触发。
+    /// 触发时登记抑制标记，行点按处理先 consume() 检查，
+    /// 避免长按松手时点按同时生效（误开文件/误导航）。
     func tweakBoxLongPress(enabled: Bool = true,
                            action: @escaping () -> Void) -> some View {
         simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45)
                 .onEnded { _ in
                     guard enabled else { return }
+                    TweakBoxLongPressSuppressor.begin()
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     action()
                 })
@@ -982,5 +985,23 @@ public struct TweakBoxGlassChromeBar: View {
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 10)
         .background(.ultraThinMaterial)
+    }
+}
+
+/// 长按后点按抑制：长按菜单弹出后，松手触发的点按应被吞掉一次。
+/// 行点按处理在动作前调用 consume()，返回 true 时直接返回；
+/// 标记只吞一次且短时过期，不影响之后正常点按。
+/// 菜单打开期间的点按另由各页按菜单状态拦截（长按久持松手也覆盖）。
+public enum TweakBoxLongPressSuppressor {
+    private static var suppressUntil: Date = .distantPast
+
+    public static func begin() {
+        suppressUntil = Date().addingTimeInterval(0.8)
+    }
+
+    public static func consume() -> Bool {
+        guard Date() < suppressUntil else { return false }
+        suppressUntil = .distantPast
+        return true
     }
 }

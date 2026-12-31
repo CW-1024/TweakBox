@@ -7,6 +7,7 @@ void TweakBoxScreenAwakeSet(NSString *reason, BOOL active) {
         UIApplication.sharedApplication.idleTimerDisabled = active;
     });
 }
+// 对象检查点尚未实现：以下为空桩，构建不复用对象、不续跑，每次完整重新编译。
 NSString *TweakBoxBuildInputFingerprint(NSString *root, NSDictionary *config) {
     return nil;
 }

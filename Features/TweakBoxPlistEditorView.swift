@@ -155,6 +155,9 @@ struct TweakBoxPlistEditorView: View {
     @State private var isDirty = false
     @State private var message: String?
     @State private var confirmClose = false
+    /// 编辑修订号：异步保存完成时与保存快照比对，
+    /// 保存期间的新修改不被误清为已保存。
+    @State private var editRevision = 0
 
     var body: some View {
         NavigationStack {
@@ -210,7 +213,10 @@ struct TweakBoxPlistEditorView: View {
         }
     }
 
-    private func markChanged() { isDirty = true }
+    private func markChanged() {
+        isDirty = true
+        editRevision += 1
+    }
 
     private func load() {
         guard root == nil else { return }
@@ -235,9 +241,12 @@ struct TweakBoxPlistEditorView: View {
     }
 
     /// 保存保持原格式（二进制仍二进制，XML 仍 XML）。
+    /// 快照对象与修订号一起捕获；完成时修订号已变说明保存期间
+    /// 又有新修改，只通知已落盘部分，不清未保存标记。
     private func save() {
         guard let root else { return }
         let object = root.object
+        let snapshotRevision = editRevision
         let format = format
         let url = item.url
         DispatchQueue.global(qos: .userInitiated).async {
@@ -246,7 +255,9 @@ struct TweakBoxPlistEditorView: View {
                     fromPropertyList: object, format: format, options: 0)
                 try data.write(to: url, options: .atomic)
                 DispatchQueue.main.async {
-                    isDirty = false
+                    if editRevision == snapshotRevision {
+                        isDirty = false
+                    }
                     onSaved()
                 }
             } catch {
@@ -378,7 +389,11 @@ struct TweakBoxPlistRow: View {
                 .clipShape(Capsule())
         }
         .contentShape(Rectangle())
-        .onTapGesture { editing = true }
+        .onTapGesture {
+            // 长按菜单刚弹出时抑制松手点按误进编辑。
+            guard !showMenu, !TweakBoxLongPressSuppressor.consume() else { return }
+            editing = true
+        }
     }
 }
 
