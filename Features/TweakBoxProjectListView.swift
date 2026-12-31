@@ -376,7 +376,7 @@ struct TweakBoxProjectRow: View {
                     TweakBoxSelectionCheck()
                 } else {
                     Circle().strokeBorder(TweakBoxTheme.secondaryText, lineWidth: 1.5)
-                        .frame(width: 24, height: 24)
+                        .frame(width: 22, height: 22)
                 }
             }
             TweakBoxGlassFileIcon(icon: "shippingbox.fill",

@@ -603,26 +603,8 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
             return result;
         };
     self.cleanButton.configuration = configuration;
-    self.cleanButton.layer.shadowColor = UIColor.blackColor.CGColor;
-    self.cleanButton.layer.shadowOpacity = 0.16;
-    self.cleanButton.layer.shadowRadius = 16;
-    self.cleanButton.layer.shadowOffset = CGSizeMake(0, 6);
+    // 清理按钮写死在清理分组内底部（见 cellForRowAtIndexPath），不悬浮遮挡列表。
     [self.cleanButton addTarget:self action:@selector(confirm) forControlEvents:UIControlEventTouchUpInside];
-    [self.view addSubview:self.cleanButton];
-    NSLayoutConstraint *cleanWidth =
-        [self.cleanButton.widthAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.widthAnchor constant:-48];
-    cleanWidth.priority = UILayoutPriorityRequired - 1;
-    [NSLayoutConstraint activateConstraints:@[
-        [self.cleanButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
-        [self.cleanButton.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor
-                                                                    constant:24],
-        [self.cleanButton.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
-                                                                  constant:-24],
-        [self.cleanButton.widthAnchor constraintLessThanOrEqualToConstant:712],
-        cleanWidth,
-        [self.cleanButton.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-96],
-        [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:46]
-    ]];
     NSDictionary *cached = [NSUserDefaults.standardUserDefaults dictionaryForKey:@"TweakBoxStorageSummary"];
     if ([cached[@"groups"] isKindOfClass:NSArray.class])
         self.snapshot = cached;
@@ -638,11 +620,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     }
     [self.tableView reloadData];
     [self scan];
-}
-- (void)viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
-    self.cleanButton.layer.shadowPath =
-        [UIBezierPath bezierPathWithRoundedRect:self.cleanButton.bounds cornerRadius:18].CGPath;
 }
 - (NSArray *)cleanupGroups {
     NSMutableArray *out = [NSMutableArray new];
@@ -667,9 +644,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.cleanButton.configuration = configuration;
     self.cleanButton.hidden = self.selectedBytes == 0;
     self.cleanButton.enabled = !self.working && self.selectedBytes > 0;
-    // 清理按钮浮在列表上方时底留白加大，最后一行不被按钮盖住。
-    CGFloat bottomInset = self.cleanButton.hidden ? 84 : 142;
-    self.tableView.contentInset = UIEdgeInsetsMake(10, 0, bottomInset, 0);
     TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, !self.working);
 }
 - (void)scan {
@@ -1010,6 +984,20 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     NSArray *groups = self.cleanupGroups;
     for (NSInteger index = 0; index < (NSInteger)groups.count; index++)
         [rows addObject:[self cleanupRow:groups[index] index:index]];
+    if (self.selectedBytes > 0) {
+        // 有所选时按钮作为分组内最后一行随内容排，不悬浮遮挡。
+        UIView *buttonRow = [UIView new];
+        buttonRow.translatesAutoresizingMaskIntoConstraints = NO;
+        [buttonRow addSubview:self.cleanButton];
+        [NSLayoutConstraint activateConstraints:@[
+            [self.cleanButton.leadingAnchor constraintEqualToAnchor:buttonRow.leadingAnchor constant:6],
+            [self.cleanButton.trailingAnchor constraintEqualToAnchor:buttonRow.trailingAnchor constant:-6],
+            [self.cleanButton.topAnchor constraintEqualToAnchor:buttonRow.topAnchor constant:10],
+            [self.cleanButton.bottomAnchor constraintEqualToAnchor:buttonRow.bottomAnchor constant:-6],
+            [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:46],
+        ]];
+        [rows addObject:buttonRow];
+    }
     return [self groupCellWithRows:rows dividerLeading:94];
 }
 - (void)toggleCategory:(NSString *)key {
@@ -1327,11 +1315,17 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     text.axis = UILayoutConstraintAxisVertical;
     text.spacing = 2;
     UIButton *check = [UIButton buttonWithType:UIButtonTypeSystem];
-    [check setImage:[UIImage systemImageNamed:[self chosen:path] ? @"checkmark.circle.fill" : @"circle"
-                            withConfiguration:[UIImageSymbolConfiguration
-                                                  configurationWithPointSize:22
-                                                                      weight:UIImageSymbolWeightRegular]]
+    [check setImage:[UIImage systemImageNamed:[self chosen:path] ? @"checkmark.circle.fill" : @"circle"]
            forState:UIControlStateNormal];
+    // 圆圈与清理列表左侧小圆圈同为 22，按钮点按区与位置不变。
+    check.imageView.contentMode = UIViewContentModeScaleAspectFit;
+    check.imageView.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [check.imageView.widthAnchor constraintEqualToConstant:22],
+        [check.imageView.heightAnchor constraintEqualToConstant:22],
+        [check.imageView.centerXAnchor constraintEqualToAnchor:check.centerXAnchor],
+        [check.imageView.centerYAnchor constraintEqualToAnchor:check.centerYAnchor],
+    ]];
     check.tintColor = [self chosen:path] ? TweakBoxAccentColor() : UIColor.tertiaryLabelColor;
     check.accessibilityLabel =
         [path.lastPathComponent stringByAppendingString:NSLocalizedString(@"，选择或取消", nil)];

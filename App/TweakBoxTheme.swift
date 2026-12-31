@@ -765,8 +765,8 @@ struct TweakBoxOptionTile: View {
 
 /// 多选勾选圈：炭黑圆底对勾，用于文件/项目多选模式的勾选框。
 struct TweakBoxSelectionCheck: View {
-    var size: CGFloat = 24
-    init(size: CGFloat = 24) { self.size = size }
+    var size: CGFloat = 22
+    init(size: CGFloat = 22) { self.size = size }
     var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: size * 0.5, weight: .bold))

@@ -1287,7 +1287,7 @@ struct TweakBoxFileManagerView: View {
                     TweakBoxSelectionCheck()
                 } else {
                     Circle().strokeBorder(TweakBoxTheme.secondaryText, lineWidth: 1.5)
-                        .frame(width: 24, height: 24)
+                        .frame(width: 22, height: 22)
                 }
             }
             // 图标分类走主题 fileSymbol/fileColor；应用包按包名取 shippingbox。
