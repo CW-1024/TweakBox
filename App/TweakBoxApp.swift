@@ -251,7 +251,7 @@ struct TweakBoxFloatingTabBar: View {
     }
 }
 
-/// 设置页：液态玻璃选择行分组，构建设置在头文件导出之上。
+/// 设置页：插件开发、编辑器、通用、数据与存储四组。
 struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
@@ -279,10 +279,8 @@ struct TweakBoxSettingsView: View {
                             subtitle: "从 IPA / Mach-O 导出 class-dump 头文件", chevron: true)
                     }
                     TweakBoxGlassDivider()
-                    NavigationLink(value: TweakBoxSettingsDestination.storage) {
-                        row(icon: "internaldrive", title: "存储空间",
-                            subtitle: "SDK、项目与缓存占用", chevron: true)
-                    }
+                    row(icon: "shippingbox", title: "SDK",
+                        subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
                 }
                 group("编辑器") {
                     toggleRow(icon: "paintbrush", title: "语法高亮",
@@ -333,9 +331,12 @@ struct TweakBoxSettingsView: View {
                               subtitle: taskNotifications && !backgroundRun
                                   ? "后台运行已关闭，切后台后任务暂停，通知会延迟"
                                   : "长任务完成或失败时通知", isOn: $taskNotifications)
-                    TweakBoxGlassDivider()
-                    row(icon: "shippingbox", title: "SDK",
-                        subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
+                }
+                group("数据与存储") {
+                    NavigationLink(value: TweakBoxSettingsDestination.storage) {
+                        row(icon: "internaldrive", title: "存储空间",
+                            subtitle: "SDK、项目与缓存占用", chevron: true)
+                    }
                 }
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
