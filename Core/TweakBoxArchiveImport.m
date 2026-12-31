@@ -14,8 +14,8 @@
 static const NSUInteger TweakBoxMaxEntries = 300000;
 
 // zip 的 DOS 时间下限是 1980 年：包内没带时间时条目时间落在纪元/DOS
-// 下限附近，那不是真实修改时间。解压时不写入（保留落盘时刻），
-// 压缩时改写当前时刻，保证文件始终有真实日期。
+// 下限附近，那不是真实修改时间。解压统一用当前解压时间（见下），
+// 压缩写包时源文件时间无效改写当前时刻，保证始终有真实日期。
 static BOOL TweakBoxIsValidFileTime(time_t stamp) { return stamp > 315619200; }
 
 // 解压上限按设备剩余空间算，不设固定单文件/总量上限：
@@ -225,6 +225,10 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
     if (password.length)
         archive_read_add_passphrase(reader, password.UTF8String);
     BOOL ok = YES;
+    // 解压出的文件与文件夹统一用当前解压时间，不保留包内旧时间/零时间，
+    // 整批一致，文件页与项目里看到的都是解压日期。
+    NSDate *extractedAt = [NSDate date];
+    NSMutableSet<NSString *> *extractedDirectories = [NSMutableSet setWithObject:destination.path];
     NSUInteger count = 0;
     unsigned long long total = 0;
     unsigned long long expandedLimit = TweakBoxExpandedLimit(destination.path);
@@ -319,6 +323,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                     break;
                 }
                 [seenDirectories addObject:collision];
+                [extractedDirectories addObject:target];
                 if (![fm createDirectoryAtPath:target withIntermediateDirectories:YES attributes:nil error:&failure] ||
                     archive_read_data_skip(reader) < ARCHIVE_WARN) {
                     if (!failure)
@@ -340,6 +345,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                           NSLocalizedString(@"解压内容超过设备剩余存储空间", nil));
                 break;
             }
+            [extractedDirectories addObject:target.stringByDeletingLastPathComponent];
             if (![fm createDirectoryAtPath:target.stringByDeletingLastPathComponent
                     withIntermediateDirectories:YES
                                      attributes:nil
@@ -396,15 +402,14 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             if (close(fd) != 0 && ok)
                 ok = Fail(&failure, TweakBoxArchiveInvalid, NSLocalizedString(@"保存解压文件失败", nil));
             if (ok) {
-                // 解压出的文件只作数据，不执行其中脚本。包内时间有效才
-                // 保留；无效就不写修改时间，文件日期即解压落盘时刻。
-                NSMutableDictionary *attributes = [@{
-                    NSFilePosixPermissions : @(archive_entry_perm(entry) & 0111 ? 0700 : 0600)
-                } mutableCopy];
-                if (archive_entry_mtime_is_set(entry) && TweakBoxIsValidFileTime(archive_entry_mtime(entry)))
-                    attributes[NSFileModificationDate] =
-                        [NSDate dateWithTimeIntervalSince1970:archive_entry_mtime(entry)];
-                [fm setAttributes:attributes ofItemAtPath:target error:nil];
+                // 解压出的文件只作数据，不执行其中脚本；修改时间统一
+                // 设为当前解压时间，不保留包内时间。
+                [fm setAttributes:@{
+                    NSFilePosixPermissions : @(archive_entry_perm(entry) & 0111 ? 0700 : 0600),
+                    NSFileModificationDate : extractedAt
+                }
+                     ofItemAtPath:target
+                            error:nil];
                 if (progress)
                     progress(count, total);
             }
@@ -414,6 +419,22 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
         ok = Fail(&failure, TweakBoxArchiveInvalid, NSLocalizedString(@"压缩包校验失败", nil));
     if (cancellation.cancelled && ok)
         ok = Fail(&failure, TweakBoxArchiveCancelled, NSLocalizedString(@"已取消解压", nil));
+    if (ok) {
+        // 文件夹在子文件落盘后修改时间会被顶成落盘时刻，最后统一
+        // 设回整批的解压时间（含隐式建出的中间目录与目标目录）。
+        NSMutableSet<NSString *> *directories = [NSMutableSet new];
+        for (NSString *directory in extractedDirectories) {
+            NSString *path = directory;
+            while ([path hasPrefix:destination.path]) {
+                [directories addObject:path];
+                if ([path isEqualToString:destination.path])
+                    break;
+                path = path.stringByDeletingLastPathComponent;
+            }
+        }
+        for (NSString *directory in directories)
+            [fm setAttributes:@{NSFileModificationDate : extractedAt} ofItemAtPath:directory error:nil];
+    }
     if (!ok)
         [fm removeItemAtURL:destination error:nil];
     if (outError)
