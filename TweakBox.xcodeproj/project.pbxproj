@@ -59,6 +59,8 @@
 		C1C94EF1156BA9BAF48EAE0B /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = FBB0EA7F77C45BEB9830B174;};
 		8E47D618F3942F43081056A7 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 48D561E5411018EC3D8A39F4;};
 		AA11BB22CC33DD44EE55FF66 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FF77;};
+		E5F60718293A4B5C6D7E8F01 /* TweakBoxSourceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5F60718293A4B5C6D7E8F02;};
+		F60718293A4B5C6D7E8F0A01 /* TweakBoxSource.zip in Resources */ = {isa = PBXBuildFile; fileRef = F60718293A4B5C6D7E8F0A02;};
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -176,6 +178,8 @@
 		B1A2C3D4E5F60718293A4B02 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxBinaryToolsView.swift"; path = "Features/TweakBoxBinaryToolsView.swift"; sourceTree = "<group>";};
 		C9D8E7F6A5B4030201000A02 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxPlistEditorView.swift"; path = "Features/TweakBoxPlistEditorView.swift"; sourceTree = "<group>";};
 		A1B2C3D4E5F60718293A4C02 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxMediaPlayerView.swift"; path = "Features/TweakBoxMediaPlayerView.swift"; sourceTree = "<group>";};
+		E5F60718293A4B5C6D7E8F02 /* TweakBoxSourceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxSourceView.swift"; path = "Features/TweakBoxSourceView.swift"; sourceTree = "<group>";};
+		F60718293A4B5C6D7E8F0A02 /* TweakBoxSource.zip */ = {isa = PBXFileReference; lastKnownFileType = file; name = "TweakBoxSource.zip"; path = "Resources/TweakBoxSource.zip"; sourceTree = "<group>";};
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -246,9 +250,11 @@
 				B1A2C3D4E5F60718293A4B02,
 				C9D8E7F6A5B4030201000A02,
 				A1B2C3D4E5F60718293A4C02,
+				E5F60718293A4B5C6D7E8F02,
 			); name = Features; sourceTree = "<group>";};
 		7EE2C29B40E79C338C723C7D /* PBXGroup */ = {isa = PBXGroup; children = (
 				88F63BECBA75A00C1A8A8CB6,
+				F60718293A4B5C6D7E8F0A02,
 				E35237E8C163FBFE6286B031,
 				D89A82520D27E02D398F13FA,
 				DF731B5A226B4EB119C013B6,
@@ -408,6 +414,7 @@
 				D11CCA11E000000000000001,
 				51254BF19BE6C42C2FDF74D0,
 				FF3FA184E03E38BCC0A50314,
+				F60718293A4B5C6D7E8F0A01,
 				89D591DE4A38CA3838722233,
 				FC557ECEA65AF28E70BF2DBF,
 				BC6A0012EA5B4C654FAC7427,
@@ -453,6 +460,7 @@
 				B1A2C3D4E5F60718293A4B01,
 				C9D8E7F6A5B4030201000A01,
 				A1B2C3D4E5F60718293A4C01,
+				E5F60718293A4B5C6D7E8F01,
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 

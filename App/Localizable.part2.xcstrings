@@ -1,150 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "发布裁剪失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Release stripping failed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发布裁剪失败"
-          }
-        }
-      }
-    },
-    "发现多个 .plist 文件，无法确定目标过滤文件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Multiple .plist files were found, so the target filter file could not be determined."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发现多个 .plist 文件，无法确定目标过滤文件。"
-          }
-        }
-      }
-    },
-    "取消": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消"
-          }
-        }
-      }
-    },
-    "取消全选": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deselect All"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消全选"
-          }
-        }
-      }
-    },
-    "取消构建": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel Build"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消构建"
-          }
-        }
-      }
-    },
-    "可重新生成": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can Be Regenerated"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可重新生成"
-          }
-        }
-      }
-    },
-    "同名文件已存在，请使用其他名称。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A file with the same name already exists. Please use a different name."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名文件已存在，请使用其他名称。"
-          }
-        }
-      }
-    },
-    "同名项目已存在": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在"
-          }
-        }
-      }
-    },
-    "同名项目已存在，请使用其他名称，已有文件会保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists. Please use a different name; existing files will be kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
-          }
-        }
-      }
-    },
     "名称": {
       "localizations": {
         "en": {
@@ -3969,50 +3825,306 @@
         }
       }
     },
-    "清除搜索": {
+    "构建包类型未包含当前目标": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear search"
+            "value": "The build package type does not include the current target."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "清除搜索"
+            "value": "构建包类型未包含当前目标"
           }
         }
       }
     },
-    "所选文件": {
+    "构建后，错误与警告会列在这里。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selected Files"
+            "value": "After a build, errors and warnings will be listed here."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "所选文件"
+            "value": "构建后，错误与警告会列在这里。"
           }
         }
       }
     },
-    "新建项目": {
+    "构建失败": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New Project"
+            "value": "Build Failed"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新建项目"
+            "value": "构建失败"
+          }
+        }
+      }
+    },
+    "构建失败，请查看日志和报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the log and report."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看日志和报告"
+          }
+        }
+      }
+    },
+    "构建失败，请查看构建日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志"
+          }
+        }
+      }
+    },
+    "构建失败，请查看构建日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志。"
+          }
+        }
+      }
+    },
+    "构建已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Canceled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建已取消"
+          }
+        }
+      }
+    },
+    "构建已取消；保留检查点供重新审批后续跑。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build canceled; the checkpoint is kept so it can resume after re-approval."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建已取消；保留检查点供重新审批后续跑。"
+          }
+        }
+      }
+    },
+    "构建成功": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Succeeded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建成功"
+          }
+        }
+      }
+    },
+    "构建报告.json": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Report.json"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建报告.json"
+          }
+        }
+      }
+    },
+    "构建报告缺失": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Report Missing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建报告缺失"
+          }
+        }
+      }
+    },
+    "构建文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建文件"
+          }
+        }
+      }
+    },
+    "构建日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Log"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建日志"
+          }
+        }
+      }
+    },
+    "构建日志.txt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Log.txt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建日志.txt"
+          }
+        }
+      }
+    },
+    "构建结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Results"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建结果"
+          }
+        }
+      }
+    },
+    "构建结果与源码快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Results and Source Snapshot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建结果与源码快照"
+          }
+        }
+      }
+    },
+    "构建耗时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建耗时"
+          }
+        }
+      }
+    },
+    "构建设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建设置"
+          }
+        }
+      }
+    },
+    "构建诊断": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Diagnostics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建诊断"
           }
         }
       }

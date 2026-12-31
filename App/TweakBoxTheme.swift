@@ -472,6 +472,34 @@ public struct TweakBoxChevron: View {
     }
 }
 
+/// 设置类行：图标加标题副标题，设置页与源码页共用。
+public struct TweakBoxSettingsRow: View {
+    let icon: String
+    let title: String
+    let subtitle: String
+    var chevron = false
+    public init(icon: String, title: String, subtitle: String, chevron: Bool = false) {
+        self.icon = icon; self.title = title; self.subtitle = subtitle; self.chevron = chevron
+    }
+    public var body: some View {
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxIconBadge(icon)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                Text(subtitle.tweakBoxLocalized)
+                    .font(TweakBoxTheme.secondaryFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+            }
+            Spacer()
+            if chevron { TweakBoxChevron() }
+        }
+        .padding(.horizontal, 8).padding(.vertical, 12)
+        .contentShape(Rectangle())
+    }
+}
+
 private struct TweakBoxGlassCard: ViewModifier {
     let radius: CGFloat
     @Environment(\.colorScheme) private var scheme

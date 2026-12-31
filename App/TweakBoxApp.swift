@@ -233,6 +233,11 @@ struct TweakBoxSettingsView: View {
                     TweakBoxGlassDivider()
                     row(icon: "shippingbox", title: "SDK",
                         subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
+                    TweakBoxGlassDivider()
+                    NavigationLink { TweakBoxSourceView() } label: {
+                        row(icon: "curlybraces", title: "TweakBox 源码",
+                            subtitle: "释放源码离线编辑、导出与恢复", chevron: true)
+                    }
                 }
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
@@ -247,30 +252,16 @@ struct TweakBoxSettingsView: View {
         }
     }
 
-    private func rowLabel(icon: String, title: String, subtitle: String) -> some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            TweakBoxIconBadge(icon)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Text(subtitle.tweakBoxLocalized)
-                    .font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-            }
-            Spacer()
-        }
-    }
 
     private func toggleRow(icon: String, title: String, subtitle: String,
                            isOn: Binding<Bool>) -> some View {
         HStack(spacing: TweakBoxTheme.rowSpacing) {
-            rowLabel(icon: icon, title: title, subtitle: subtitle)
+            TweakBoxSettingsRow(icon: icon, title: title, subtitle: subtitle)
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .tweakBoxGlassToggle()
         }
-        .padding(.horizontal, 8).padding(.vertical, 12)
+        .padding(.trailing, 8)
     }
 
     private func group<Content: View>(_ title: String,
@@ -282,12 +273,7 @@ struct TweakBoxSettingsView: View {
     }
 
     private func row(icon: String, title: String, subtitle: String, chevron: Bool) -> some View {
-        HStack(spacing: TweakBoxTheme.rowSpacing) {
-            rowLabel(icon: icon, title: title, subtitle: subtitle)
-            if chevron { TweakBoxChevron() }
-        }
-        .padding(.horizontal, 8).padding(.vertical, 12)
-        .contentShape(Rectangle())
+        TweakBoxSettingsRow(icon: icon, title: title, subtitle: subtitle, chevron: chevron)
     }
 }
 
