@@ -6,3 +6,4 @@
 #import "TweakBoxArchiveImport.h"
 #import "TweakBoxTaskSupport.h"
 #import "TweakBoxLanguage.h"
+#import "TweakBoxGlassSupport.h"

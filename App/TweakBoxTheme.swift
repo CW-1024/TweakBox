@@ -405,7 +405,7 @@ extension View {
     /// 顶栏背景微透：系统顶栏背景隐藏，自绘方形极淡毛玻璃垫底
     /// 向底边渐隐，无圆角无描边无投影，滚动内容从其下穿过仍可辨认；
     /// 返回、左右按钮与搜索栏保持自带底的胶囊浮在其上。
-    /// 顶栏不显示标题：空标题占住 inline 档位，返回按钮只留箭头，
+    /// 顶栏不显示标题：空标题占住 inline 档位，返回是玻璃胶囊箭头，
     /// 不出现系统「返回」字样，左右按钮位置不被挤偏。
     func tweakBoxGlassNavigationBar() -> some View {
         self.navigationTitle("")
@@ -1089,9 +1089,13 @@ extension TweakBoxTheme {
     /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（存储空间、
     /// 编辑器），返回按钮样式统一。微透毛玻璃加极淡透色，
     /// 无圆角无底部分隔线，深浅模式随系统材质自适应，全系统同效果。
+    /// 返回箭头换玻璃胶囊图，与顶栏其他按钮同风格；
+    /// 系统返回手势与排布（保存紧挨返回）不变。
     static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
+        let back = TweakBoxGlassBackIndicatorImage()
+        appearance.setBackIndicatorImage(back, transitionMaskImage: back)
         appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
         // 暖米灰绿极淡透色，与自绘微透顶栏同一档透明度。
         appearance.backgroundColor = UIColor { traits in

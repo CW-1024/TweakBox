@@ -475,11 +475,63 @@ void TweakBoxGlassStyleFooterView(UIView *view) {
 
 #pragma mark - 导航栏外观
 
+/// 返回箭头胶囊图单版绘制：玻璃圆底（白透底加灰绿透色加细白描边，
+/// 与顶栏图标按钮同一套数值）加居中单色箭头。
+static UIImage *TweakBoxGlassBackIndicatorVariant(BOOL dark) {
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat new];
+    format.opaque = NO;
+    format.traitCollection =
+        [UITraitCollection traitCollectionWithUserInterfaceStyle:
+            dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight];
+    UIGraphicsImageRenderer *renderer =
+        [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(36, 36)
+                                               format:format];
+    return [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        CGRect rect = CGRectInset(CGRectMake(0, 0, 36, 36), 0.4, 0.4);
+        UIBezierPath *circle = [UIBezierPath bezierPathWithOvalInRect:rect];
+        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.10 : 0.38] setFill];
+        [circle fill];
+        [[UIColor colorWithRed:0.55 green:0.60 blue:0.55
+                         alpha:dark ? 0.18 : 0.14] setFill];
+        [circle fill];
+        circle.lineWidth = 0.8;
+        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.18 : 0.60] setStroke];
+        [circle stroke];
+        UIImageSymbolConfiguration *config =
+            [UIImageSymbolConfiguration configurationWithPointSize:15
+                                                            weight:UIImageSymbolWeightSemibold];
+        UIImage *chevron = [[UIImage systemImageNamed:@"chevron.left"
+                                    withConfiguration:config]
+            imageWithTintColor:dark ? [UIColor colorWithWhite:0.92 alpha:1]
+                                    : [UIColor colorWithWhite:0.20 alpha:1]
+                 renderingMode:UIImageRenderingModeAlwaysOriginal];
+        CGRect chevronRect = CGRectMake((36 - chevron.size.width) / 2,
+                                        (36 - chevron.size.height) / 2,
+                                        chevron.size.width, chevron.size.height);
+        [chevron drawInRect:chevronRect];
+    }];
+}
+
+UIImage *TweakBoxGlassBackIndicatorImage(void) {
+    // 深浅两版登记进同一 asset，系统按当前 trait 取版并随外观切换。
+    UIImageAsset *asset = [UIImageAsset new];
+    [asset registerImage:TweakBoxGlassBackIndicatorVariant(NO)
+        withTraitCollection:[UITraitCollection
+            traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight]];
+    [asset registerImage:TweakBoxGlassBackIndicatorVariant(YES)
+        withTraitCollection:[UITraitCollection
+            traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]];
+    return [asset imageWithTraitCollection:UITraitCollection.currentTraitCollection];
+}
+
 /// 导航栏微透：毛玻璃模糊加暖米灰绿极淡透色，与自绘微透顶栏同一档，
-/// 无圆角无底部分隔线；顶栏不显示标题。
+/// 无圆角无底部分隔线；顶栏不显示标题。返回箭头换玻璃胶囊图，
+/// 与顶栏其他按钮同风格，系统返回手势与排布不变。
 static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
     [bar configureWithDefaultBackground];
+    UIImage *back = TweakBoxGlassBackIndicatorImage();
+    [bar setBackIndicatorImage:back transitionMaskImage:back];
     bar.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
     bar.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
         return traits.userInterfaceStyle == UIUserInterfaceStyleDark
