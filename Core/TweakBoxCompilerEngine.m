@@ -39,6 +39,12 @@ static void TweakBoxLog(FILE *stream, const char *format, ...) {
     fflush(stream);
 }
 
+/// 构建报告统一写 Builds/report.json。
+static void TweakBoxWriteBuildReport(NSString *build, NSDictionary *report) {
+    [[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil]
+        writeToFile:[build stringByAppendingPathComponent:@"report.json"] atomically:YES];
+}
+
 // LLVM 14 的 ArrayRef 为指针+长度聚合；直接调用 cc1 入口，避免 driver 的
 // InitLLVM 析构使进程级 pass 注册表在源码间失效。
 typedef struct {
@@ -218,9 +224,8 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
     }
     self.cancelRequested = NO;
     TweakBoxBuildRunning = YES;
-    self.hasBuilt = YES;
     self.lastPackage = nil;
-    TweakBoxScreenAwakeSet(@"build", YES);
+    TweakBoxScreenAwakeSet(YES);
     if (self.statusTextHandler)
         self.statusTextHandler(NSLocalizedString(@"执行 IPA 内嵌编译器…\n", nil));
 
@@ -233,9 +238,8 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                  withIntermediateDirectories:YES
                                                   attributes:nil
                                                        error:&directoryError]) {
-        self.hasBuilt = NO;
         TweakBoxBuildRunning = NO;
-        TweakBoxScreenAwakeSet(@"build", NO);
+        TweakBoxScreenAwakeSet(NO);
         if (self.statusTextHandler)
             self.statusTextHandler([NSLocalizedString(@"创建构建目录失败：", nil)
                 stringByAppendingString:directoryError.localizedDescription]);
@@ -302,14 +306,11 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                 @"commands" : @[],
                 @"packageError" : NSLocalizedString(@"创建构建日志失败，请检查可用存储空间", nil)
             };
-            [[NSJSONSerialization dataWithJSONObject:failure options:0 error:nil]
-                writeToFile:[build stringByAppendingPathComponent:@"report.json"]
-                 atomically:YES];
+            TweakBoxWriteBuildReport(build, failure);
             self.lastReport = failure;
             dispatch_async(dispatch_get_main_queue(), ^{
-                self.hasBuilt = NO;
                 TweakBoxBuildRunning = NO;
-                TweakBoxScreenAwakeSet(@"build", NO);
+                TweakBoxScreenAwakeSet(NO);
                 if (self.statusTextHandler)
                     self.statusTextHandler(failure[@"packageError"]);
                 if (self.buildCompletion)
@@ -366,15 +367,13 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                 @"startedAt" : @(startedAt),
                 @"finishedAt" : @(NSDate.date.timeIntervalSince1970)
             };
-            [[NSJSONSerialization dataWithJSONObject:failure options:NSJSONWritingPrettyPrinted error:nil]
-                writeToFile:[build stringByAppendingPathComponent:@"report.json"] atomically:YES];
+            TweakBoxWriteBuildReport(build, failure);
             self.lastReport = failure;
             fclose(input);
             fclose(log);
             dispatch_async(dispatch_get_main_queue(), ^{
-                self.hasBuilt = NO;
                 TweakBoxBuildRunning = NO;
-                TweakBoxScreenAwakeSet(@"build", NO);
+                TweakBoxScreenAwakeSet(NO);
                 if (self.statusTextHandler)
                     self.statusTextHandler(preflightError);
                 if (self.buildCompletion)
@@ -437,7 +436,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
             if (status == 0)
                 projectSources[logosIndex] = generated;
             else {
-                NSData *failure = [NSJSONSerialization dataWithJSONObject:@{
+                NSDictionary *failure = @{
                     @"execution" : @"embedded iOS frameworks",
                     @"logos" : logosResults,
                     @"commands" : @[],
@@ -445,22 +444,19 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                     @"startedAt" : @(startedAt),
                     @"finishedAt" : @(NSDate.date.timeIntervalSince1970),
                     @"durationSeconds" : @(NSProcessInfo.processInfo.systemUptime - startedUptime)
-                }
-                                                                  options:NSJSONWritingPrettyPrinted
-                                                                    error:nil];
-                [failure writeToFile:[build stringByAppendingPathComponent:@"report.json"] atomically:YES];
+                };
+                TweakBoxWriteBuildReport(build, failure);
                 TweakBoxLog(log, "BUILD FAILED — Logos exit=%d; duration=%.2fs\n", status,
                          NSProcessInfo.processInfo.systemUptime - startedUptime);
                 fflush(log);
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    self.hasBuilt = NO;
                     TweakBoxBuildRunning = NO;
                     if (self.buildCompletion)
                         self.buildCompletion(NO);
                     if (self.statusTextHandler)
                         self.statusTextHandler(
                             NSLocalizedString(@"Logos 执行失败，请点击导出结果，保存 build.log 以便排查。", nil));
-                    TweakBoxScreenAwakeSet(@"build", NO);
+                    TweakBoxScreenAwakeSet(NO);
                 });
                 fclose(input);
                 fclose(log);
@@ -508,16 +504,13 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             @"startedAt" : @(startedAt),
                             @"finishedAt" : @(NSDate.date.timeIntervalSince1970)
                         };
-                        [[NSJSONSerialization dataWithJSONObject:failure options:NSJSONWritingPrettyPrinted error:nil]
-                            writeToFile:[build stringByAppendingPathComponent:@"report.json"]
-                             atomically:YES];
+                        TweakBoxWriteBuildReport(build, failure);
                         self.lastReport = failure;
                         fclose(input);
                         fclose(log);
                         dispatch_async(dispatch_get_main_queue(), ^{
-                            self.hasBuilt = NO;
                             TweakBoxBuildRunning = NO;
-                            TweakBoxScreenAwakeSet(@"build", NO);
+                            TweakBoxScreenAwakeSet(NO);
                             if (self.statusTextHandler)
                                 self.statusTextHandler(sdkError.localizedDescription);
                             if (self.buildCompletion)
@@ -562,14 +555,11 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             @"finishedAt" : @(NSDate.date.timeIntervalSince1970),
                             @"durationSeconds" : @(NSProcessInfo.processInfo.systemUptime - startedUptime)
                         };
-                        [[NSJSONSerialization dataWithJSONObject:failure options:NSJSONWritingPrettyPrinted error:nil]
-                            writeToFile:[build stringByAppendingPathComponent:@"report.json"]
-                             atomically:YES];
+                        TweakBoxWriteBuildReport(build, failure);
                         self.lastReport = failure;
                         dispatch_async(dispatch_get_main_queue(), ^{
-                            self.hasBuilt = NO;
                             TweakBoxBuildRunning = NO;
-                            TweakBoxScreenAwakeSet(@"build", NO);
+                            TweakBoxScreenAwakeSet(NO);
                             if (self.statusTextHandler)
                                 self.statusTextHandler(namingError.localizedDescription);
                             if (self.buildCompletion)
@@ -735,7 +725,6 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
         [link addObjectsFromArray:@[@"-o", [build stringByAppendingPathComponent:dylibName]]];
         [commands addObject:link];
         TweakBoxLog(log, "source count=%lu; compile all objects, then link once\n", (unsigned long)projectSources.count);
-        NSString *inputFingerprint=TweakBoxBuildInputFingerprint(projectDirectory,config);NSString *checkpointCache=self.checkpointCacheDirectory?:[NSSearchPathForDirectoriesInDomains(NSCachesDirectory,NSUserDomainMask,YES).firstObject stringByAppendingPathComponent:@"TweakBoxBuildCheckpoints"];
         NSMutableArray *results = [NSMutableArray array];
         BOOL compileFailed = NO;
         for (NSArray<NSString *> *arguments in commands) {
@@ -762,28 +751,20 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                         NSString *command = [arguments componentsJoinedByString:@" "];
                         TweakBoxLog(log, "\n$ %s\n", command.UTF8String);
                         fflush(log);
-                        BOOL objectStep = progress < compileSources.count;
-                        NSString *objectPath = objectStep ? objects[progress] : nil;
-                        BOOL reused =
-                            objectStep && TweakBoxBuildRestoreObject(inputFingerprint, arguments, projectDirectory, build,
-                                                                  objectPath, checkpointCache);
-                        int status = reused ? 0 : RunTool(arguments, input, log);
-                        if (status == 0 && objectStep && !reused)
-                            TweakBoxBuildSaveObject(inputFingerprint, arguments, projectDirectory, build, objectPath,
-                                                 checkpointCache);
+                        int status = RunTool(arguments, input, log);
                         TweakBoxLog(log, "\nexit=%d\n", status);
                         fflush(log);
                         NSUInteger step = results.count;
                         [results addObject:@{
                             @"command" : command,
                             @"exit" : @(status),
-                            @"reusedCheckpoint" : @(reused),
+                            @"reusedCheckpoint" : @NO,
                             @"stage" : step < compileSources.count ? @"compile" : @"link",
                             @"source" : step < compileSources.count ? compileSources[step] : @"all objects"
                         }];
                         [[NSJSONSerialization dataWithJSONObject:@{
                             @"schema" : @1,
-                            @"inputFingerprint" : inputFingerprint ?: @"unavailable",
+                            @"inputFingerprint" : @"unavailable",
                             @"completedCommands" : results,
                             @"cancelRequested" : @(self.cancelRequested),
                             @"objectReuse" : @NO,
@@ -1081,13 +1062,11 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                      .UTF8String);}
         TweakBoxLog(log, NSLocalizedString(@"签名状态：所有成功导出的动态库均已通过 ad-hoc 签名页哈希验证；设备加载仍需目标环境实测。\n", nil).UTF8String);
         self.lastReport = [report copy];
-        NSData *json = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil];
-        [json writeToFile:[build stringByAppendingPathComponent:@"report.json"] atomically:YES];
+        TweakBoxWriteBuildReport(build, report);
         fflush(log);
-        NSString *text = [NSString stringWithContentsOfFile:logPath encoding:NSUTF8StringEncoding error:nil] ?: @"No log";
         fclose(input); fclose(log);
         dispatch_async(dispatch_get_main_queue(), ^{
-            TweakBoxScreenAwakeSet(@"build", NO);
+            TweakBoxScreenAwakeSet(NO);
             if (self.statusTextHandler) {
                 self.statusTextHandler([NSString
                     stringWithFormat:NSLocalizedString(@"%@ · %lu 个源码\n日志与产物已保存，可导出完整文件。", nil),
@@ -1095,7 +1074,6 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                                                                     : NSLocalizedString(@"构建失败", nil),
                                      (unsigned long)projectSources.count]);
             }
-            self.hasBuilt = NO;
             TweakBoxBuildRunning = NO;
             if (self.buildCompletion)
                 self.buildCompletion([report[@"success"] boolValue]);

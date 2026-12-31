@@ -48,18 +48,12 @@ struct TweakBoxProjectSettingsView: View {
                     Text("发现多个 .plist 文件，无法确定目标过滤文件。")
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                         .font(TweakBoxTheme.bodyFont)
-                } else if let filterName {
-                    TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles).tweakBoxGlassField()
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Text("过滤文件：%@".tweakBoxFormat(filterName))
-                        .font(TweakBoxTheme.captionFont)
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
                 } else {
                     TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles).tweakBoxGlassField()
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Text("未找到 .plist 过滤文件，保存时将按产物名称生成。")
+                    Text(filterName.map { "过滤文件：%@".tweakBoxFormat($0) }
+                            ?? "未找到 .plist 过滤文件，保存时将按产物名称生成。".tweakBoxLocalized)
                         .font(TweakBoxTheme.captionFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                 }
@@ -68,7 +62,7 @@ struct TweakBoxProjectSettingsView: View {
                 NavigationLink { TweakBoxBuildPreferencesView(project: project) } label: {
                     buildRow(title: "构建设置", detail: "SDK、最低系统与产物".tweakBoxLocalized)
                 }
-                .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
+                .tweakBoxListRow(vertical: 5)
                 NavigationLink { TweakBoxOptimizationPickerView(project: project) } label: {
                     buildRow(title: "优化方案",
                              detail: optimization.isEmpty
@@ -76,7 +70,7 @@ struct TweakBoxProjectSettingsView: View {
                                      TweakBoxOptimizationPickerView.globalName())
                                  : TweakBoxOptimizationPickerView.name(for: optimization))
                 }
-                .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
+                .tweakBoxListRow(vertical: 5)
             }
         }
         .tweakBoxPageStyle()

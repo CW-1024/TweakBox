@@ -1,4 +1,4 @@
-// TweakBoxGlassSupport.h — 自绘液态玻璃导航、弹窗与菜单（全系统同一套毛玻璃，无双轨）。
+// TweakBoxGlassSupport.h — 自绘液态玻璃导航与弹窗（全系统同一套毛玻璃，无双轨）。
 #import <UIKit/UIKit.h>
 
 @interface TweakBoxNavigationController : UINavigationController
@@ -8,30 +8,18 @@
 /// 半透明分组行和单色图标，头文件导出/存储空间/导入列表共用。
 void TweakBoxGlassInstallPageBackground(UIView *view);
 UIView *TweakBoxGlassPageBackgroundView(void);
+/// 渐变底加居中空状态文字，列表无内容时作 backgroundView。
+UIView *TweakBoxGlassEmptyBackgroundView(NSString *text);
 UIVisualEffectView *TweakBoxGlassCardView(CGFloat radius);
 void TweakBoxGlassStyleTableView(UITableView *tableView);
 void TweakBoxGlassStyleCell(UITableViewCell *cell);
+/// 已套玻璃样式的副标题单元格，UIKit 列表共用。
+UITableViewCell *TweakBoxGlassSubtitleCell(void);
 void TweakBoxGlassStyleHeaderFooter(UIView *view);
 
-/// 自绘菜单一项：图标加文字，危险操作红色。
-@interface TweakBoxGlassAction : NSObject
-@property (nonatomic, copy) NSString *title;
-@property (nonatomic, copy) NSString *icon;
-@property (nonatomic) BOOL destructive;
-@property (nonatomic, copy) void (^handler)(void);
-+ (instancetype)actionWithTitle:(NSString *)title
-                           icon:(NSString *)icon
-                    destructive:(BOOL)destructive
-                        handler:(void (^)(void))handler;
-@end
-
-/// 自绘玻璃弹窗/菜单呈现器：替代系统 UIAlertController 外观，
+/// 自绘玻璃弹窗呈现器：替代系统 UIAlertController 外观，
 /// 大圆角毛玻璃卡、点外关闭、危险操作红色，全系统同效果。
 @interface TweakBoxGlassPresenter : NSObject
-+ (void)presentMenuFrom:(UIViewController *)host
-                  title:(NSString *)title
-                message:(NSString *)message
-                actions:(NSArray<TweakBoxGlassAction *> *)actions;
 + (void)presentMessageFrom:(UIViewController *)host
                      title:(NSString *)title
                    message:(NSString *)message

@@ -59,25 +59,25 @@ struct TweakBoxBuildPreferencesView: View {
                 }
                 group("构建产物", footer: "dylib 是可单独导出的动态库；deb 是包含动态库的安装包。至少选择一项。") {
                     if project != nil {
-                        toggleRow("输出跟随全局", isOn: $inheritOutput, selected: inheritOutput)
+                        toggleRow("输出跟随全局", isOn: $inheritOutput)
                             .onChange(of: inheritOutput) { _ in applyOutputInheritance() }
                         TweakBoxGlassDivider()
                     }
                     toggleRow("动态库 (.dylib)", isOn: Binding(
                         get: { exportDylib },
-                        set: { if $0 || exportDeb { exportDylib = $0 } }), selected: exportDylib)
+                        set: { if $0 || exportDeb { exportDylib = $0 } }))
                         .onChange(of: exportDylib) { _ in outputChanged() }
                         .disabled(inheritOutput)
                     TweakBoxGlassDivider()
                     toggleRow("Debian 包 (.deb)", isOn: Binding(
                         get: { exportDeb },
-                        set: { if $0 || exportDylib { exportDeb = $0 } }), selected: exportDeb)
+                        set: { if $0 || exportDylib { exportDeb = $0 } }))
                         .onChange(of: exportDeb) { _ in outputChanged() }
                         .disabled(inheritOutput)
                 }
                 group("DEB 类型 · 可多选", footer: "开启 deb 后启用包类型，首次开启默认无根。可同时构建多种包。") {
                     if project != nil {
-                        toggleRow("包类型跟随全局", isOn: $inheritSchemes, selected: inheritSchemes)
+                        toggleRow("包类型跟随全局", isOn: $inheritSchemes)
                             .onChange(of: inheritSchemes) { on in
                                 if on {
                                     schemes = Set((UserDefaults.standard.stringArray(forKey: "TweakBoxPackageSchemes") ?? ["rootless"]))
@@ -222,7 +222,7 @@ struct TweakBoxBuildPreferencesView: View {
         }
     }
 
-    private func toggleRow(_ title: String, isOn: Binding<Bool>, selected: Bool) -> some View {
+    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
         HStack {
             Text(title.tweakBoxLocalized)
                 .font(TweakBoxTheme.bodyFont)
@@ -318,15 +318,13 @@ struct TweakBoxBuildPreferencesView: View {
     private func pickSDKValue(_ value: String?, kind: PickerKind) {
         // value 为 nil 表示跟随全局：清除项目覆盖。
         if value == nil, let project {
-            var manifest = TweakBoxProjectStore.manifest(at: project.root)
             let key: String
             switch kind {
             case .sdk: key = "sdkVersion"
             case .deployment: key = "deploymentTarget"
             case .cxx: key = "cxxStandard"
             }
-            manifest.removeValue(forKey: key)
-            writeManifest(manifest)
+            updateManifest(project) { $0.removeValue(forKey: key) }
             load()
             return
         }
@@ -375,24 +373,20 @@ struct TweakBoxBuildPreferencesView: View {
 
     private func applyOutputInheritance() {
         if inheritOutput, let project {
-            var manifest = TweakBoxProjectStore.manifest(at: project.root)
-            manifest.removeValue(forKey: "package")
-            manifest.removeValue(forKey: "exportDylib")
-            writeManifest(manifest)
+            updateManifest(project) {
+                $0.removeValue(forKey: "package")
+                $0.removeValue(forKey: "exportDylib")
+            }
             load()
         } else {
             save()
         }
     }
 
-    private func writeManifest(_ manifest: [String: Any]) {
-        guard let project else { return }
-        do {
-            try TweakBoxProjectStore.writeManifest(manifest, at: project.root)
-            TweakBoxProjectStore.markSaved(project.root)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+    private func updateManifest(_ project: TweakBoxProject,
+                                _ mutate: (inout [String: Any]) -> Void) {
+        do { try TweakBoxProjectStore.updateManifest(at: project.root, mutate) }
+        catch { errorMessage = error.localizedDescription }
     }
 
     private func save() {
@@ -409,26 +403,26 @@ struct TweakBoxBuildPreferencesView: View {
             return
         }
         guard let project else { return }
-        var manifest = TweakBoxProjectStore.manifest(at: project.root)
-        if !inheritOutput {
-            manifest["package"] = exportDeb
-            manifest["exportDylib"] = exportDylib
-        }
-        if !inheritSchemes {
-            manifest["packageSchemes"] = Array(schemes)
-        } else {
-            manifest.removeValue(forKey: "packageSchemes")
-        }
-        if debPattern.isEmpty { manifest.removeValue(forKey: "outputPattern-deb") }
-        else { manifest["outputPattern-deb"] = debPattern }
-        if dylibPattern.isEmpty { manifest.removeValue(forKey: "outputPattern-dylib") }
-        else { manifest["outputPattern-dylib"] = dylibPattern }
         // 保存前校验包类型非空（合法值由开关保证）。
         if exportDeb, schemes.isEmpty {
             errorMessage = "packageSchemes 至少选择一项".tweakBoxLocalized
             return
         }
-        writeManifest(manifest)
+        updateManifest(project) { manifest in
+            if !inheritOutput {
+                manifest["package"] = exportDeb
+                manifest["exportDylib"] = exportDylib
+            }
+            if !inheritSchemes {
+                manifest["packageSchemes"] = Array(schemes)
+            } else {
+                manifest.removeValue(forKey: "packageSchemes")
+            }
+            if debPattern.isEmpty { manifest.removeValue(forKey: "outputPattern-deb") }
+            else { manifest["outputPattern-deb"] = debPattern }
+            if dylibPattern.isEmpty { manifest.removeValue(forKey: "outputPattern-dylib") }
+            else { manifest["outputPattern-dylib"] = dylibPattern }
+        }
     }
 
     // MARK: - 模板预览

@@ -22,11 +22,9 @@ struct TweakBoxFileItem: Identifiable {
         "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
     ]
     /// 可解压的压缩包（libarchive 实际支持的格式；ipa/tipa/pkg/jar 本质 zip/xar）。
-    var isArchive: Bool {
-        Self.projectArchiveExtensions
-            .union(["cab", "cpio", "deb", "ipa", "tipa", "pkg", "jar"])
-            .contains(url.pathExtension.lowercased())
-    }
+    static let archiveExtensions = projectArchiveExtensions
+        .union(["cab", "cpio", "deb", "ipa", "tipa", "pkg", "jar"])
+    var isArchive: Bool { Self.archiveExtensions.contains(url.pathExtension.lowercased()) }
     /// 应用包目录：长按走导出头文件，不当普通文件夹导入项目。
     var isBundleDirectory: Bool {
         isDirectory && ["app", "framework", "appex", "bundle"]
@@ -63,22 +61,26 @@ struct TweakBoxFileItem: Identifiable {
         guard canTextEdit else { return false }
         let ext = url.pathExtension.lowercased()
         if ext.isEmpty {
-            return ["makefile", "control", "license", "readme", "changelog",
-                    "dockerfile", "gemfile", "podfile", "cartfile", "cmakelists"]
-                .contains(name.lowercased())
-                || name.hasPrefix(".")
+            return Self.textFileNames.contains(name.lowercased()) || name.hasPrefix(".")
         }
-        return ["txt", "md", "log", "srt", "csv", "tsv", "m", "mm", "h", "hpp", "swift",
-                "xm", "x", "c", "cpp", "cc", "cxx", "java", "kt", "kts", "py", "rb", "php",
-                "go", "rs", "lua", "pl", "pm", "sql", "js", "ts", "jsx", "tsx", "vue",
-                "json", "xcstrings", "xml", "storyboard", "xib", "entitlements", "strings",
-                "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "env",
-                "sh", "zsh", "bash", "fish", "bat", "ps1", "css", "scss", "less",
-                "html", "htm", "svg", "xcconfig", "modulemap", "pbxproj", "gradle",
-                "metal", "glsl", "proto", "graphql", "s", "asm", "def", "list",
-                "inc", "inl", "tpp", "tbd", "swiftinterface", "mk", "hxx", "hh",
-                "xcprivacy"].contains(ext)
+        return Self.textFileExtensions.contains(ext)
     }
+    static let textFileNames: Set<String> = [
+        "makefile", "control", "license", "readme", "changelog",
+        "dockerfile", "gemfile", "podfile", "cartfile", "cmakelists",
+    ]
+    static let textFileExtensions: Set<String> = [
+        "txt", "md", "log", "srt", "csv", "tsv", "m", "mm", "h", "hpp", "swift",
+        "xm", "x", "c", "cpp", "cc", "cxx", "java", "kt", "kts", "py", "rb", "php",
+        "go", "rs", "lua", "pl", "pm", "sql", "js", "ts", "jsx", "tsx", "vue",
+        "json", "xcstrings", "xml", "storyboard", "xib", "entitlements", "strings",
+        "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "env",
+        "sh", "zsh", "bash", "fish", "bat", "ps1", "css", "scss", "less",
+        "html", "htm", "svg", "xcconfig", "modulemap", "pbxproj", "gradle",
+        "metal", "glsl", "proto", "graphql", "s", "asm", "def", "list",
+        "inc", "inl", "tpp", "tbd", "swiftinterface", "mk", "hxx", "hh",
+        "xcprivacy",
+    ]
 }
 
 /// 同名自动改名：name、name-1、name-2…（文件操作、压缩暂存、分享接收共用）。
@@ -97,9 +99,10 @@ enum TweakBoxUniqueURL {
     }
 }
 
-struct TweakBoxShareURLs: Identifiable {
+/// 分享内容包装，供 sheet(item:) 驱动。
+struct TweakBoxShareItems: Identifiable {
     let id = UUID()
-    let urls: [URL]
+    let items: [URL]
 }
 
 struct TweakBoxTransfer: Identifiable {
@@ -120,7 +123,7 @@ struct TweakBoxFileManagerView: View {
     @State private var sort: Sort = .name
     @State private var selecting = false
     @State private var selection = Set<String>()
-    @State private var share: TweakBoxShareURLs?
+    @State private var share: TweakBoxShareItems?
     @State private var previewURL: URL?
     @State private var editingItem: TweakBoxFileItem?
     @State private var hexItem: TweakBoxFileItem?
@@ -149,9 +152,6 @@ struct TweakBoxFileManagerView: View {
     @State private var visibleItems: [TweakBoxFileItem] = []
     @State private var displayLimit = 200
     @State private var loadGeneration = 0
-    /// 文件名搜索索引：小写文件名 -> 条目 id 集合，搜索查索引不遍历磁盘；
-    /// reload 时按新旧条目差异增量更新。
-    @State private var searchIndex: [String: Set<String>] = [:]
     /// 自绘长按菜单目标与工具栏自绘菜单开关（不用系统 Menu/contextMenu 外观）。
     @State private var menuItem: TweakBoxFileItem?
     @State private var showCreateMenu = false
@@ -178,18 +178,12 @@ struct TweakBoxFileManagerView: View {
     /// 分页显示：先 200 条，滚动到底部行出现时加载下一批。
     private var paged: [TweakBoxFileItem] { Array(visibleItems.prefix(displayLimit)) }
 
-    /// 按当前搜索/排序重算可见列表；搜索走文件名索引。
+    /// 按当前搜索/排序重算可见列表；搜索按文件名过滤当前目录条目。
     private func refreshVisible() {
-        var list: [TweakBoxFileItem]
-        if searchText.isEmpty {
-            list = items
-        } else {
+        var list = items
+        if !searchText.isEmpty {
             let query = searchText.lowercased()
-            var matched = Set<String>()
-            for (name, ids) in searchIndex where name.contains(query) {
-                matched.formUnion(ids)
-            }
-            list = items.filter { matched.contains($0.id) }
+            list = items.filter { $0.name.lowercased().contains(query) }
         }
         list.sort {
             if $0.isDirectory != $1.isDirectory { return $0.isDirectory }
@@ -200,19 +194,6 @@ struct TweakBoxFileManagerView: View {
             }
         }
         visibleItems = list
-    }
-
-    /// 索引增量更新：只增删新旧条目差异，不整表重建。
-    private func updateIndex(from old: [TweakBoxFileItem], to new: [TweakBoxFileItem]) {
-        let oldIDs = Set(old.map(\.id)), newIDs = Set(new.map(\.id))
-        for item in old where !newIDs.contains(item.id) {
-            let key = item.name.lowercased()
-            searchIndex[key]?.remove(item.id)
-            if searchIndex[key]?.isEmpty == true { searchIndex[key] = nil }
-        }
-        for item in new where !oldIDs.contains(item.id) {
-            searchIndex[item.name.lowercased(), default: []].insert(item.id)
-        }
     }
 
     private var loadingRow: some View {
@@ -235,8 +216,7 @@ struct TweakBoxFileManagerView: View {
             }
             ForEach(paged) { item in
                 row(item)
-                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    .tweakBoxListRow(vertical: 5)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if !selecting && !isPicking {
                             Button(role: .destructive) { deleteItems = [item] } label: {
@@ -289,7 +269,7 @@ struct TweakBoxFileManagerView: View {
             TweakBoxGlassPreviewView(url: target.url) { previewURL = nil }
         }
         .tweakBoxTaskOverlay(taskState) { taskState = nil }
-        .sheet(item: $share) { TweakBoxShareSheet(items: $0.urls) }
+        .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
         .fullScreenCover(item: $transfer) { transfer in
             NavigationStack {
                 TweakBoxFolderPickerView { destination in
@@ -729,7 +709,6 @@ struct TweakBoxFileManagerView: View {
             }
             DispatchQueue.main.async {
                 guard generation == loadGeneration else { return }
-                updateIndex(from: items, to: loaded)
                 items = loaded
                 selection.formIntersection(Set(items.map(\.id)))
                 displayLimit = 200
@@ -999,7 +978,7 @@ struct TweakBoxFileManagerView: View {
             (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
         }
         guard hasDirectory else {
-            share = TweakBoxShareURLs(urls: urls)
+            share = TweakBoxShareItems(items: urls)
             return
         }
         let name = urls.count == 1
@@ -1019,7 +998,7 @@ struct TweakBoxFileManagerView: View {
                 if ok {
                     taskState = nil
                     TweakBoxTaskEnd(token, true, nil)
-                    share = TweakBoxShareURLs(urls: [destination])
+                    share = TweakBoxShareItems(items: [destination])
                 } else {
                     finishTask(token: token, ok: false,
                                title: "压缩失败", text: "压缩失败".tweakBoxLocalized)
@@ -1042,12 +1021,12 @@ struct TweakBoxPreviewTarget: Identifiable {
 struct TweakBoxGlassPreviewView: View {
     let url: URL
     let onClose: () -> Void
-    @State private var share: TweakBoxShareURLs?
+    @State private var share: TweakBoxShareItems?
     var body: some View {
         VStack(spacing: 0) {
             TweakBoxGlassChromeBar(title: url.lastPathComponent, onClose: onClose,
                                    trailingIcon: "square.and.arrow.up") {
-                share = TweakBoxShareURLs(urls: [url])
+                share = TweakBoxShareItems(items: [url])
             }
             TweakBoxQuickLookContent(url: url)
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -1056,7 +1035,7 @@ struct TweakBoxGlassPreviewView: View {
                 .padding(TweakBoxTheme.pageInset)
         }
         .background(TweakBoxGlassBackground())
-        .sheet(item: $share) { TweakBoxShareSheet(items: $0.urls) }
+        .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
     }
 }
 
@@ -1108,7 +1087,7 @@ struct TweakBoxFolderPickerView: View {
                 .tweakBoxGlassRow(selected: true)
             }
             .buttonStyle(.plain)
-            .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
+            .tweakBoxListRow(vertical: 5)
             ForEach(folders, id: \.path) { folder in
                 NavigationLink {
                     TweakBoxFolderPickerView(directory: folder, onSelect: onSelect)
@@ -1122,7 +1101,7 @@ struct TweakBoxFolderPickerView: View {
                     }
                     .tweakBoxGlassRow()
                 }
-                .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
+                .tweakBoxListRow(vertical: 5)
             }
         }
         .listStyle(.plain)
@@ -1302,19 +1281,28 @@ enum TweakBoxIncomingFile {
     @discardableResult
     static func receive(_ url: URL) -> URL? {
         guard url.isFileURL else { return nil }
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        // 已在 Documents 里的文件（原地打开）不复制一份副本。
-        if url.deletingLastPathComponent().standardizedFileURL.path
-            == documents.standardizedFileURL.path,
-           FileManager.default.fileExists(atPath: url.path) {
+        let fm = FileManager.default
+        let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard fm.fileExists(atPath: url.path) else { return nil }
+        let sourcePath = url.standardizedFileURL.path
+        let documentsPath = documents.standardizedFileURL.path
+        // 已在 Documents 里（原地打开，含子文件夹）不复制一份副本；
+        // 系统分享落的 Inbox 副本除外，移到根目录不留双份。
+        let inboxPath = documents.appendingPathComponent("Inbox").standardizedFileURL.path
+        if sourcePath.hasPrefix(documentsPath + "/"), !sourcePath.hasPrefix(inboxPath + "/") {
             NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: url)
             return url
         }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let destination = TweakBoxUniqueURL.make(in: documents, name: url.lastPathComponent)
         do {
-            try FileManager.default.copyItem(at: url, to: destination)
+            // 文件、文件夹、包目录同走 copy/move，不按扩展名过滤格式。
+            if sourcePath.hasPrefix(inboxPath + "/") {
+                try fm.moveItem(at: url, to: destination)
+            } else {
+                try fm.copyItem(at: url, to: destination)
+            }
         } catch { return nil }
         NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: destination)
         return destination

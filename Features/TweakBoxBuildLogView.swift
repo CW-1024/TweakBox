@@ -219,8 +219,7 @@ struct TweakBoxDiagnosticsView: View {
                         .tweakBoxGlassRow()
                     }
                     .buttonStyle(.plain)
-                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    .tweakBoxListRow(vertical: 5)
                 }
             }
         }
@@ -258,8 +257,7 @@ struct TweakBoxBuildResultsView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .tweakBoxGlassRow()
-                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    .tweakBoxListRow(vertical: 5)
                 }
             }
             Section {
@@ -286,8 +284,7 @@ struct TweakBoxBuildResultsView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                             bottom: 5, trailing: TweakBoxTheme.pageInset))
+                        .tweakBoxListRow(vertical: 5)
                     }
                 }
             } header: {

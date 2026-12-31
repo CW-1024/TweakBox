@@ -1,6 +1,5 @@
 // TweakBox 主题与统一组件：液态玻璃、空状态、HUD、弹窗、本地化入口。
 import SwiftUI
-import Combine
 
 /// 全局浮层状态：自绘菜单 / 弹窗 / HUD 呈现或键盘弹起时隐藏悬浮底栏，
 /// 避免底栏盖住菜单底部、浮在键盘上方。浮层出现/消失时计数增减，
@@ -97,6 +96,10 @@ public extension String {
 /// 全局视觉令牌：蓝色强调色、中性灰底、大圆角卡片，深浅模式自适应。
 public enum TweakBoxTheme {
 
+    /// 过渡动画统一参数：菜单/底栏高亮用同一弹簧，弹窗/HUD/底栏显隐用同一淡入淡出。
+    public static let glassSpring = Animation.spring(response: 0.34, dampingFraction: 0.88)
+    public static let glassFade = Animation.easeInOut(duration: 0.2)
+
     /// 蓝色强调色（选中描边、开关、滑杆）。浅色 #007AFF，深色 #0A84FF。
     public static var accentUIColor: UIColor {
         UIColor { traits in
@@ -109,13 +112,6 @@ public enum TweakBoxTheme {
     public static var iconColor: Color { Color(.label) }
     public static var accent: Color { Color(accentUIColor) }
 
-    /// 白底卡片面，深色模式用次级分组底。
-    public static var cardBackground: Color {
-        Color(UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? .secondarySystemGroupedBackground : .white
-        })
-    }
     /// 中性灰白页面底，深色模式用系统分组底。
     public static var pageBackground: Color {
         Color(UIColor { traits in
@@ -140,7 +136,6 @@ public enum TweakBoxTheme {
     public static let cardPadding: CGFloat = 12
     public static let rowSpacing: CGFloat = 12
     /// 图标块尺寸：设置行 / 文件行 / 项目行。
-    public static let iconBox: CGFloat = 34
     public static let fileIconBox: CGFloat = 40
     public static let projectIconBox: CGFloat = 48
     /// iPad 上内容最大宽度，避免卡片拉满横屏。
@@ -271,6 +266,11 @@ public extension View {
         let row = listRowBackground(Color.clear).listRowSeparator(.hidden)
         if let insets { row.listRowInsets(insets) } else { row }
     }
+    /// 同上，左右统一页边距，只给上下间距。
+    func tweakBoxListRow(vertical: CGFloat) -> some View {
+        tweakBoxListRow(insets: EdgeInsets(top: vertical, leading: TweakBoxTheme.pageInset,
+                                           bottom: vertical, trailing: TweakBoxTheme.pageInset))
+    }
     /// 液态玻璃选择行：每行独立大圆角毛玻璃卡，选中行底色加深。
     /// 全系统同一套 ultraThinMaterial 叠灰透色，无版本分支。
     func tweakBoxGlassRow(selected: Bool = false) -> some View {
@@ -278,11 +278,7 @@ public extension View {
     }
     /// Form/List 内的玻璃选择行：行卡加透明行底与行间距。
     func tweakBoxGlassListRow(selected: Bool = false) -> some View {
-        tweakBoxGlassRow(selected: selected)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 4, leading: TweakBoxTheme.pageInset,
-                                      bottom: 4, trailing: TweakBoxTheme.pageInset))
+        tweakBoxGlassRow(selected: selected).tweakBoxListRow(vertical: 4)
     }
     /// 玻璃胶囊底：搜索栏、分段控件、进度条共用，全系统同效果。
     func tweakBoxGlassCapsule() -> some View {
@@ -571,8 +567,7 @@ public struct TweakBoxGlassActionRow: View {
             .tweakBoxGlassRow()
         }
         .buttonStyle(.plain)
-        .tweakBoxListRow(insets: EdgeInsets(top: 4, leading: TweakBoxTheme.pageInset,
-                                             bottom: 4, trailing: TweakBoxTheme.pageInset))
+        .tweakBoxListRow(vertical: 4)
     }
 }
 
@@ -804,7 +799,7 @@ public extension View {
                 .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: state)
+        .animation(TweakBoxTheme.glassFade, value: state)
     }
 }
 
@@ -914,7 +909,7 @@ public extension View {
                 .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: isPresented.wrappedValue)
+        .animation(TweakBoxTheme.glassFade, value: isPresented.wrappedValue)
     }
 
     /// 输入弹窗（重命名、新建文件夹/空文件）。
@@ -1098,8 +1093,7 @@ public extension View {
                 .ignoresSafeArea(.container, edges: .bottom)
             }
         }
-        .animation(.spring(response: 0.34, dampingFraction: 0.88),
-                   value: isPresented.wrappedValue)
+        .animation(TweakBoxTheme.glassSpring, value: isPresented.wrappedValue)
     }
 
     /// 自绘长按触发：与点按/导航并行识别，长按震动后弹出自绘菜单，

@@ -47,8 +47,7 @@ struct TweakBoxProjectListView: View {
                             path.append(TweakBoxProjectDestination.workspace(project))
                         }
                         .tweakBoxLongPress { menuProject = project }
-                        .tweakBoxListRow(insets: EdgeInsets(top: 6, leading: TweakBoxTheme.pageInset,
-                                                             bottom: 6, trailing: TweakBoxTheme.pageInset))
+                        .tweakBoxListRow(vertical: 6)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) { projectToDelete = project } label: {
                                 Label("删除", systemImage: "trash")
@@ -316,8 +315,7 @@ struct TweakBoxAllProjectsView: View {
                 ForEach(visible) { project in
                     TweakBoxProjectRow(project: project)
                         .tag(project.id)
-                        .tweakBoxListRow(insets: EdgeInsets(top: 6, leading: TweakBoxTheme.pageInset,
-                                                             bottom: 6, trailing: TweakBoxTheme.pageInset))
+                        .tweakBoxListRow(vertical: 6)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             guard menuProject == nil,
@@ -417,7 +415,7 @@ struct TweakBoxAllProjectsView: View {
 
 /// 项目回收站：保留 7 天，左滑恢复。
 struct TweakBoxTrashView: View {
-    @State private var entries: [(project: TweakBoxProject, deletedAt: Date?, originalName: String, parent: String)] = []
+    @State private var entries: [TweakBoxTrashEntry] = []
     @State private var errorMessage: String?
 
     var body: some View {
@@ -439,8 +437,7 @@ struct TweakBoxTrashView: View {
                         Spacer()
                     }
                     .tweakBoxGlassRow()
-                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    .tweakBoxListRow(vertical: 5)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button { restore(entry) } label: { Label("恢复", systemImage: "arrow.counterclockwise") }
                             .tint(TweakBoxTheme.accent)
@@ -659,7 +656,7 @@ struct TweakBoxProjectsTabView: View {
 /// 分享项目：源码 ZIP / 完整归档 ZIP，压缩后走系统分享面板。
 struct TweakBoxProjectShareView: View {
     let project: TweakBoxProject
-    @State private var share: TweakBoxShareURLs?
+    @State private var share: TweakBoxShareItems?
     @State private var working = false
     @State private var errorMessage: String?
 
@@ -674,7 +671,7 @@ struct TweakBoxProjectShareView: View {
         .tweakBoxPageStyle()
         .navigationTitle("分享项目")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $share) { TweakBoxShareSheet(items: $0.urls) }
+        .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
         .tweakBoxMessageDialog(title: "分享失败", message: $errorMessage)
     }
 
@@ -711,7 +708,7 @@ struct TweakBoxProjectShareView: View {
             }
             DispatchQueue.main.async {
                 working = false
-                if ok { share = TweakBoxShareURLs(urls: [destination]) }
+                if ok { share = TweakBoxShareItems(items: [destination]) }
                 else { errorMessage = "压缩失败" }
             }
         }

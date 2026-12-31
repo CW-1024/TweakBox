@@ -199,30 +199,6 @@ static NSString *ControlWithFirmware(NSString *control, NSDictionary *config) {
     [lines insertObject:[NSString stringWithFormat:@"Depends: firmware (>= %@)", target] atIndex:0];
     return [lines componentsJoinedByString:@"\n"];
 }
-NSData *TweakBoxMakeDebPackageForProject(NSData *dylib, NSString *name, NSString *bundleID, NSString *scheme,
-                                      NSString *root, NSDictionary *config, NSError **error) {
-    // 无真实目标 Bundle ID 时拒绝打包，不生成假目标过滤。
-    if (![bundleID isKindOfClass:NSString.class] || !bundleID.length ||
-        [bundleID rangeOfString:@"^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$" options:NSRegularExpressionSearch].length !=
-            bundleID.length) {
-        if (error)
-            *error = DebError(5, NSLocalizedString(
-                                     @"缺少有效的目标 Bundle ID，已拒绝打包；请在项目设置填写目标并保存 control 与过滤 plist。",
-                                     nil));
-        return nil;
-    }
-    NSString *control = [NSString
-        stringWithFormat:
-            @"Package: local.tweakbox.%@\nName: %@\nVersion: 1.0.0\nArchitecture: iphoneos-arm64\nMaintainer: DD\nAuthor: DD\nSection: Tweaks\nDepends: mobilesubstrate\nDescription: Built with TweakBox\n",
-            name.lowercaseString, name];
-    NSDictionary *filter = @{@"Filter" : @{@"Bundles" : @[ bundleID ]}};
-    NSData *plist = [NSPropertyListSerialization dataWithPropertyList:filter
-                                                               format:NSPropertyListXMLFormat_v1_0
-                                                              options:0
-                                                                error:error];
-    return TweakBoxMakeDebPackageWithResources(dylib, name, plist, TweakBoxControlForScheme(control, scheme), root, scheme,
-                                            config, error);
-}
 NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSData *filterPlist, NSString *control,
                                          NSString *root, NSString *scheme, NSDictionary *config, NSError **error) {
     NSCharacterSet *bad = [[NSCharacterSet

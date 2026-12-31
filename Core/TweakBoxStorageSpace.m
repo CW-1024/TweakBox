@@ -640,12 +640,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         return;
     self.working = YES;
     [self updateButton];
-    if (!self.snapshot) {
-        UIActivityIndicatorView *spinner =
-            [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
-        [spinner startAnimating];
-        self.tableView.backgroundView = spinner;
-    }
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject,
              *lib = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
     NSString *temporary = NSTemporaryDirectory();
@@ -686,7 +680,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     });
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)t {
-    return self.snapshot ? 3 : 0;
+    return 3;
 }
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s {
     return s == 0 ? 2 : [self groups:s == 1].count;
@@ -703,11 +697,10 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                     : NSLocalizedString(@"项目源码与应用数据保留。", nil);
 }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    TweakBoxGlassStyleCell(cell);
-    cell.textLabel.numberOfLines = 0;
-    cell.detailTextLabel.numberOfLines = 0;
     if (i.section == 0) {
+        UITableViewCell *cell = TweakBoxGlassSubtitleCell();
+        cell.textLabel.numberOfLines = 0;
+        cell.detailTextLabel.numberOfLines = 0;
         unsigned long long total = [self.snapshot[@"deviceTotal"] unsignedLongLongValue],
                            free = [self.snapshot[@"deviceFree"] unsignedLongLongValue];
         cell.textLabel.text =
@@ -751,7 +744,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         @"exports" : NSLocalizedString(@"头文件 ZIP", nil),
         @"headers" : NSLocalizedString(@"导出头文件", nil),
     };
-    cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     TweakBoxGlassStyleCell(cell);
     cell.separatorInset = UIEdgeInsetsMake(0, selectable ? 82 : 54, 0, 0);
     UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:g[@"symbol"]]];
@@ -1050,26 +1043,10 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         NSArray *items = TweakBoxStorageChildren(self.snapshot, self.category, self.directory, &error);
         dispatch_async(dispatch_get_main_queue(), ^{
             self.items = items ?: @[];
-            UILabel *empty = [UILabel new];
-            empty.text = error.localizedDescription ?: NSLocalizedString(@"没有可清理文件", nil);
-            empty.textAlignment = NSTextAlignmentCenter;
-            empty.textColor = UIColor.secondaryLabelColor;
-            empty.numberOfLines = 0;
-            empty.font = [UIFont systemFontOfSize:15];
-            if (self.items.count) {
-                self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
-            } else {
-                UIView *background = TweakBoxGlassPageBackgroundView();
-                empty.translatesAutoresizingMaskIntoConstraints = NO;
-                [background addSubview:empty];
-                [NSLayoutConstraint activateConstraints:@[
-                    [empty.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
-                    [empty.centerYAnchor constraintEqualToAnchor:background.centerYAnchor],
-                    [empty.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:24],
-                    [empty.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-24]
-                ]];
-                self.tableView.backgroundView = background;
-            }
+            self.tableView.backgroundView = self.items.count
+                ? TweakBoxGlassPageBackgroundView()
+                : TweakBoxGlassEmptyBackgroundView(error.localizedDescription
+                                                       ?: NSLocalizedString(@"没有可清理文件", nil));
             self.navigationItem.rightBarButtonItem.enabled = [self canSelectItems] && self.items.count > 0;
             [self.tableView reloadData];
         });
@@ -1086,7 +1063,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     if ([self chosen:path]) { // 取消子项前，先把已选祖先拆成兄弟项。
         for (NSString *selected in self.selection.allKeys)
             if ([path isEqual:selected] || [path hasPrefix:[selected stringByAppendingString:@"/"]]) {
-                NSDictionary *parent = self.selection[selected];
                 [self.selection removeObjectForKey:selected];
                 if (![path isEqual:selected]) {
                     NSString *cursor = selected;
@@ -1105,7 +1081,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                         cursor = next;
                     }
                 }
-                (void)parent;
             }
     } else {
         for (NSString *selected in self.selection.allKeys)
@@ -1156,8 +1131,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
     NSDictionary *item = self.items[i.row];
     NSString *path = item[@"path"];
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    TweakBoxGlassStyleCell(cell);
+    UITableViewCell *cell = TweakBoxGlassSubtitleCell();
     cell.textLabel.text =
         [NSString stringWithFormat:@"%@ · %@", path.lastPathComponent, Bytes([item[@"bytes"] unsignedLongLongValue])];
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;

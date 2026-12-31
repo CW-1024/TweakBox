@@ -8,16 +8,12 @@ import Foundation
 /// 单次构建选项；sourceURL 覆盖入口源文件。
 public struct TweakBoxBuildOptions {
     public var sourceURL: URL?
-    /// 保留兼容字段：当前不复用已编译对象，每次构建完整重新编译，不支持检查点续跑。
-    public var checkpointCacheDirectory: URL?
     /// 主线程回调，fraction 为已完成命令占比。
     public var onProgress: ((String, Double) -> Void)?
 
     public init(sourceURL: URL? = nil,
-                checkpointCacheDirectory: URL? = nil,
                 onProgress: ((String, Double) -> Void)? = nil) {
         self.sourceURL = sourceURL
-        self.checkpointCacheDirectory = checkpointCacheDirectory
         self.onProgress = onProgress
     }
 }
@@ -54,9 +50,6 @@ public final class TweakBoxCompiler {
         self.engine = engine
         engine.importedProject = project.path
         if let source = options.sourceURL { engine.importedSource = source.path }
-        if let cache = options.checkpointCacheDirectory {
-            engine.checkpointCacheDirectory = cache.path
-        }
         let onProgress = options.onProgress
         engine.buildProgress = { label, fraction in
             // 引擎已切回主线程，可直接更新界面。

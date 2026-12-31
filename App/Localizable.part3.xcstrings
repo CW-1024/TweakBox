@@ -1105,22 +1105,6 @@
         }
       }
     },
-    "正在统计…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calculating…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在统计…"
-          }
-        }
-      }
-    },
     "正在解压…": {
       "localizations": {
         "en": {

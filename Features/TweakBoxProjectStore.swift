@@ -20,6 +20,14 @@ public struct TweakBoxProject: Identifiable, Hashable {
     var container: URL? { TweakBoxProjectStore.container(for: root) }
 }
 
+/// 回收站条目：项目及记录的原始名称、父目录和删除时间。
+public struct TweakBoxTrashEntry {
+    public let project: TweakBoxProject
+    public let deletedAt: Date?
+    public let originalName: String
+    public let parent: String
+}
+
 // MARK: - 存储
 
 /// 读取磁盘上的项目集合，不缓存；列表出现和回前台时重新扫描。
@@ -66,6 +74,14 @@ public enum TweakBoxProjectStore {
     public static func writeManifest(_ manifest: [String: Any], at root: URL) throws {
         let data = try JSONSerialization.data(withJSONObject: manifest, options: .prettyPrinted)
         try data.write(to: root.appendingPathComponent("TweakBox.json"), options: .atomic)
+    }
+
+    /// 读出配置、改完写回并刷新保存时间，设置页改单项共用。
+    public static func updateManifest(at root: URL, _ mutate: (inout [String: Any]) -> Void) throws {
+        var manifest = manifest(at: root)
+        mutate(&manifest)
+        try writeManifest(manifest, at: root)
+        markSaved(root)
     }
 
     public static func displayName(at root: URL) -> String {
@@ -241,11 +257,11 @@ public enum TweakBoxProjectStore {
     }
 
     /// 回收站项目及记录的原始名称、父目录和删除时间。
-    public static func loadTrash() -> [(project: TweakBoxProject, deletedAt: Date?, originalName: String, parent: String)] {
+    public static func loadTrash() -> [TweakBoxTrashEntry] {
         let fm = FileManager.default
         pruneTrash()
         guard let names = try? fm.contentsOfDirectory(atPath: trashURL.path) else { return [] }
-        var out: [(TweakBoxProject, Date?, String, String)] = []
+        var out: [TweakBoxTrashEntry] = []
         for name in names {
             let root = trashURL.appendingPathComponent(name)
             var isDir: ObjCBool = false
@@ -257,10 +273,12 @@ public enum TweakBoxProjectStore {
                 if let p = entry["parent"] as? String { parent = p }
             }
             let (date, count) = lastSavedAndCount(at: root)
-            out.append((TweakBoxProject(root: root, name: originalName, isImported: false,
-                                     lastSaved: date, fileCount: count), deletedAt, originalName, parent))
+            out.append(TweakBoxTrashEntry(
+                project: TweakBoxProject(root: root, name: originalName, isImported: false,
+                                         lastSaved: date, fileCount: count),
+                deletedAt: deletedAt, originalName: originalName, parent: parent))
         }
-        return out.sorted { ($0.1 ?? .distantPast) > ($1.1 ?? .distantPast) }
+        return out.sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
     }
 
     /// 清理超过 7 天的回收站条目。

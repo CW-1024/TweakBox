@@ -11,38 +11,37 @@ struct TweakBoxOptimizationPickerView: View {
     @State private var symbolFollowGlobal = false
     @State private var advancedExpanded = false
 
-    static let presets: [(value: String, detail: String, icon: String)] = [
-        ("release-speed", "日常推荐，兼顾运行效率与代码体积。", "slider.horizontal.3"),
-        ("release-size", "更注重体积，接近 Theos 正式构建的默认级别。", "arrow.down.right.and.arrow.up.left"),
-        ("debug", "关闭常规优化，便于定位问题。", "ladybug"),
+    /// 优化方案表：常用三项在前，高级三项在后；名称/图标/说明同源。
+    static let options: [(value: String, name: String, detail: String, icon: String)] = [
+        ("release-speed", "默认均衡 · -O2", "日常推荐，兼顾运行效率与代码体积。", "slider.horizontal.3"),
+        ("release-size", "体积优先 · -Os", "更注重体积，接近 Theos 正式构建的默认级别。",
+         "arrow.down.right.and.arrow.up.left"),
+        ("debug", "调试排错 · -O0", "关闭常规优化，便于定位问题。", "ladybug"),
+        ("-O1", "基础优化 · -O1", "基础优化，适合功能测试。", "dial.low"),
+        ("-O3", "激进优化 · -O3", "更激进，可能增大体积，需实测收益。", "bolt"),
+        ("-Oz", "极限体积 · -Oz", "进一步缩小代码，可能牺牲运行效率。", "arrow.down.to.line"),
     ]
-    static let advanced: [(value: String, detail: String, icon: String)] = [
-        ("-O1", "基础优化，适合功能测试。", "dial.low"),
-        ("-O3", "更激进，可能增大体积，需实测收益。", "bolt"),
-        ("-Oz", "进一步缩小代码，可能牺牲运行效率。", "arrow.down.to.line"),
-    ]
+    static var presets: ArraySlice<(value: String, name: String, detail: String, icon: String)> {
+        options.prefix(3)
+    }
+    static var advanced: ArraySlice<(value: String, name: String, detail: String, icon: String)> {
+        options.suffix(3)
+    }
 
+    /// 旧版直接存 -O0/-O2/-Os，读入时映射回方案名（导入兼容）。
     static func preset(for value: String) -> String {
         ["-O0": "debug", "-O2": "release-speed", "-Os": "release-size"][value] ?? value
     }
 
     static func name(for value: String) -> String {
-        switch preset(for: value) {
-        case "release-speed": return "默认均衡 · -O2"
-        case "release-size": return "体积优先 · -Os"
-        case "debug": return "调试排错 · -O0"
-        case "-O1": return "基础优化 · -O1"
-        case "-O3": return "激进优化 · -O3"
-        case "-Oz": return "极限体积 · -Oz"
-        default: return value
-        }
+        options.first { $0.value == preset(for: value) }?.name ?? value
     }
 
     static func globalName() -> String { name(for: globalValue()) }
 
     static func globalValue() -> String {
         let value = UserDefaults.standard.string(forKey: "TweakBoxOptimization") ?? "release-speed"
-        return ["debug", "release-size", "release-speed", "-O0", "-O1", "-O2", "-O3", "-Os", "-Oz"].contains(value) ? value : "release-speed"
+        return options.contains { $0.value == preset(for: value) } ? value : "release-speed"
     }
 
     var body: some View {
@@ -138,16 +137,14 @@ struct TweakBoxOptimizationPickerView: View {
             symbolPolicy = UserDefaults.standard.string(forKey: "TweakBoxSymbolPolicy") ?? "auto"
             symbolFollowGlobal = project != nil
         }
-        advancedExpanded = ["-O1", "-O3", "-Oz"].contains(Self.preset(for: selected))
+        advancedExpanded = Self.advanced.contains { $0.value == Self.preset(for: selected) }
     }
 
     private func optionRow(value: String, detail: String, icon: String) -> some View {
         Button {
             selected = value
             if let project {
-                var manifest = TweakBoxProjectStore.manifest(at: project.root)
-                manifest["optimization"] = value
-                writeManifest(manifest, project: project)
+                try? TweakBoxProjectStore.updateManifest(at: project.root) { $0["optimization"] = value }
             } else {
                 UserDefaults.standard.set(value, forKey: "TweakBoxOptimization")
             }
@@ -179,17 +176,15 @@ struct TweakBoxOptimizationPickerView: View {
             if value.isEmpty {
                 symbolFollowGlobal = true
                 if let project {
-                    var manifest = TweakBoxProjectStore.manifest(at: project.root)
-                    manifest.removeValue(forKey: "symbolPolicy")
-                    writeManifest(manifest, project: project)
+                    try? TweakBoxProjectStore.updateManifest(at: project.root) {
+                        $0.removeValue(forKey: "symbolPolicy")
+                    }
                 }
             } else {
                 symbolFollowGlobal = false
                 symbolPolicy = value
                 if let project {
-                    var manifest = TweakBoxProjectStore.manifest(at: project.root)
-                    manifest["symbolPolicy"] = value
-                    writeManifest(manifest, project: project)
+                    try? TweakBoxProjectStore.updateManifest(at: project.root) { $0["symbolPolicy"] = value }
                 } else {
                     UserDefaults.standard.set(value, forKey: "TweakBoxSymbolPolicy")
                 }
@@ -202,16 +197,9 @@ struct TweakBoxOptimizationPickerView: View {
         .buttonStyle(.plain)
     }
 
-    private func writeManifest(_ manifest: [String: Any], project: TweakBoxProject) {
-        try? TweakBoxProjectStore.writeManifest(manifest, at: project.root)
-        TweakBoxProjectStore.markSaved(project.root)
-    }
-
     private func clearProjectOverride() {
         guard let project else { return }
         selected = ""
-        var manifest = TweakBoxProjectStore.manifest(at: project.root)
-        manifest.removeValue(forKey: "optimization")
-        writeManifest(manifest, project: project)
+        try? TweakBoxProjectStore.updateManifest(at: project.root) { $0.removeValue(forKey: "optimization") }
     }
 }

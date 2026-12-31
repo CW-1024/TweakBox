@@ -245,8 +245,7 @@ struct TweakBoxEditorView: View {
                         TweakBoxChevron()
                     }
                     .tweakBoxGlassRow()
-                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    .tweakBoxListRow(vertical: 5)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         guard menuFile == nil,
@@ -312,20 +311,26 @@ struct TweakBoxEditorView: View {
         return "\(size) · \(TweakBoxProjectRow.savedLabel(values?.contentModificationDate ?? Date()))"
     }
 
+    /// 把文件载入编辑区；二进制拦截：扩展名、NUL 字节、可打印比例任一命中
+    /// 都不进文本编辑，避免把 dylib/图片等按 GB18030 硬解后保存损坏原文件。
+    /// 失败时不改动当前内容，返回 nil。
+    private func loadCurrent(_ file: URL) -> String? {
+        guard let data = try? Data(contentsOf: file),
+              !TweakBoxTextEncoding.looksBinary(data, pathExtension: file.pathExtension),
+              let (detected, content) = TweakBoxTextEncoding.detect(data) else { return nil }
+        currentFile = file
+        encoding = detected
+        loadedMTime = modificationDate(of: file)
+        text = content
+        loadedContent = content
+        loadFailed = false
+        isDirty = false
+        return content
+    }
+
     private func open(_ file: URL) {
         if !save() { return }
-        // 二进制拦截：扩展名、NUL 字节、可打印比例任一命中都不进文本编辑，
-        // 避免把 dylib/图片等按 GB18030 硬解后保存损坏原文件。
-        if let data = try? Data(contentsOf: file),
-           !TweakBoxTextEncoding.looksBinary(data, pathExtension: file.pathExtension),
-           let (detected, content) = TweakBoxTextEncoding.detect(data) {
-            currentFile = file
-            encoding = detected
-            loadedMTime = modificationDate(of: file)
-            text = content
-            loadedContent = content
-            loadFailed = false
-            isDirty = false
+        if let content = loadCurrent(file) {
             if !opened.contains(file) { opened.append(file) }
             TweakBoxProjectStore.recordRecent(project.root)
             if editorAutoDraft,
@@ -380,15 +385,7 @@ struct TweakBoxEditorView: View {
         opened.removeAll { $0 == file }
         if currentFile == file {
             currentFile = opened.last
-            if let next = currentFile, let data = try? Data(contentsOf: next),
-               !TweakBoxTextEncoding.looksBinary(data, pathExtension: next.pathExtension),
-               let (detected, content) = TweakBoxTextEncoding.detect(data) {
-                encoding = detected
-                loadedMTime = modificationDate(of: next)
-                text = content
-                loadedContent = content
-                loadFailed = false
-                isDirty = false
+            if let next = currentFile, loadCurrent(next) != nil {
             } else if currentFile != nil {
                 // 下一个标签加载失败：内容清空但禁止保存，
                 // 防止编辑后把空内容写回覆盖原文件。
@@ -553,14 +550,6 @@ struct TweakBoxEditorView: View {
     }
 }
 
-// MARK: - 分享内容
-
-/// 分享内容包装，供 sheet(item:) 驱动。
-struct TweakBoxShareItems: Identifiable {
-    let id = UUID()
-    let items: [Any]
-}
-
 // MARK: - 编辑器标签
 
 struct TweakBoxEditorTab: View {
@@ -663,6 +652,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
 
     func updateUIView(_ scroll: UIScrollView, context: Context) {
         let coordinator = context.coordinator
+        coordinator.parent = self
         if let textView = coordinator.textView {
             if textView.font?.pointSize != fontSize {
                 let font = UIFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
@@ -1001,12 +991,12 @@ private struct TweakBoxProjectBuildSheet: View {
                         HStack { TweakBoxIconBadge("scroll")
                             Text("构建日志").foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer(); TweakBoxChevron() }.tweakBoxGlassRow()
-                    }.tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    }.tweakBoxListRow(vertical: 5)
                     NavigationLink { TweakBoxBuildResultsView(project: project) } label: {
                         HStack { TweakBoxIconBadge("shippingbox")
                             Text("查看构建结果").foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer(); TweakBoxChevron() }.tweakBoxGlassRow()
-                    }.tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    }.tweakBoxListRow(vertical: 5)
                 }
             }
         }
@@ -1394,16 +1384,17 @@ struct TweakBoxTextEncoding: Equatable, Identifiable {
     /// 二进制判定：已知二进制扩展名、样本含 NUL、或控制字节
     /// 比例过高（可打印比例过低）任一命中即视为二进制。
     /// 带 BOM 的 UTF-16/32 本身含 NUL，不误判。
+    static let binaryExtensions: Set<String> = [
+        "dylib", "deb", "ipa", "pkg", "zip", "tar", "gz", "tgz", "bz2",
+        "xz", "7z", "rar", "cab", "cpio", "jar", "dmg", "o", "a", "so",
+        "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp",
+        "tiff", "tif", "ico", "icns", "pdf", "mp3", "wav", "m4a", "aac",
+        "flac", "mp4", "mov", "m4v", "ttf", "otf", "woff", "woff2",
+        "p12", "cer", "mobileprovision", "bin", "dat", "db", "sqlite",
+        "car", "nib", "storyboardc", "mom", "momd", "framework", "app",
+    ]
+
     static func looksBinary(_ data: Data, pathExtension: String) -> Bool {
-        let binaryExtensions: Set<String> = [
-            "dylib", "deb", "ipa", "pkg", "zip", "tar", "gz", "tgz", "bz2",
-            "xz", "7z", "rar", "cab", "cpio", "jar", "dmg", "o", "a", "so",
-            "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp",
-            "tiff", "tif", "ico", "icns", "pdf", "mp3", "wav", "m4a", "aac",
-            "flac", "mp4", "mov", "m4v", "ttf", "otf", "woff", "woff2",
-            "p12", "cer", "mobileprovision", "bin", "dat", "db", "sqlite",
-            "car", "nib", "storyboardc", "mom", "momd", "framework", "app",
-        ]
         if binaryExtensions.contains(pathExtension.lowercased()) { return true }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF])
             || data.starts(with: [0x00, 0x00, 0xFE, 0xFF]) {
@@ -1470,17 +1461,14 @@ enum TweakBoxEditorStore {
 
     /// 读草稿并校验基准：基准与当前磁盘内容不一致说明文件已被
     /// 外部修改，草稿作废并清除，不提示恢复覆盖新内容。
-    /// 旧版纯文本草稿无基准信息，仍返回由用户确认是否恢复。
     static func loadDraft(for url: URL, currentContent: String) -> String? {
-        guard let data = try? Data(contentsOf: draftURL(for: url)) else { return nil }
-        if let record = try? JSONDecoder().decode(DraftRecord.self, from: data) {
-            guard record.baselineHash == baselineHash(currentContent) else {
-                clearDraft(for: url)
-                return nil
-            }
-            return record.text
+        guard let data = try? Data(contentsOf: draftURL(for: url)),
+              let record = try? JSONDecoder().decode(DraftRecord.self, from: data) else { return nil }
+        guard record.baselineHash == baselineHash(currentContent) else {
+            clearDraft(for: url)
+            return nil
         }
-        return String(data: data, encoding: .utf8)
+        return record.text
     }
 
     static func clearDraft(for url: URL) {

@@ -16,8 +16,6 @@ FOUNDATION_EXPORT NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *roo
 // 构建输入。
 @property (nonatomic, copy) NSString *importedSource;
 @property (nonatomic, copy) NSString *importedProject;
-// 保留兼容字段：当前不复用已编译对象，每次构建完整重新编译，不支持检查点续跑。
-@property (nonatomic, copy) NSString *checkpointCacheDirectory;
 
 // 输出与回调，均在主队列调用；已有构建在执行时 -build 直接经
 // statusTextHandler 返回，不调用 buildCompletion。
@@ -32,7 +30,6 @@ FOUNDATION_EXPORT NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *roo
 // （未打包时 nil），lastReport 为写入 report.json 的同一字典。
 @property (nonatomic, copy) NSString *lastBuild;
 @property (nonatomic, copy) NSString *lastPackage;
-@property (nonatomic) BOOL hasBuilt;
 @property (nonatomic, copy) NSDictionary *lastReport;
 
 // 启动构建，仅可在主线程调用。

@@ -113,8 +113,8 @@ struct TweakBoxHexEditorView: View {
                 } label: {
                     Text(String(format: "%02X", byte(at: offset)))
                         .font(TweakBoxTheme.logFont)
-                        .foregroundStyle(edits[offset] != nil ? TweakBoxTheme.accent
-                            : selected == offset ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
+                        .foregroundStyle(edits[offset] != nil || selected == offset
+                            ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
                         .frame(width: 26, height: 22)
                         .background(selected == offset
                             ? TweakBoxTheme.accent.opacity(0.16) : Color.clear)
@@ -316,8 +316,6 @@ struct TweakBoxHexEditorView: View {
 
 struct TweakBoxMachOEntry: Identifiable {
     let id: String
-    let slice: Int
-    let arch: String
     let kind: String
     let value: String
     let capacity: Int
@@ -403,7 +401,7 @@ enum TweakBoxMachO {
                     while end < limit, data[end] != 0 { end += 1 }
                     let value = String(bytes: data[start..<end], encoding: .utf8) ?? ""
                     entries.append(TweakBoxMachOEntry(
-                        id: "\(index)-\(commandIndex)", slice: index, arch: arch,
+                        id: "\(index)-\(commandIndex)",
                         kind: kind, value: value,
                         capacity: commandSize - nameOffset - 1,
                         stringOffset: Int64(start)))
@@ -516,8 +514,7 @@ struct TweakBoxMachOEditorView: View {
                                         .tweakBoxGlassRow()
                                     }
                                     .buttonStyle(.plain)
-                                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
+                                    .tweakBoxListRow(vertical: 5)
                                 }
                             }
                         }

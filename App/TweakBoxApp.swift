@@ -165,7 +165,7 @@ struct TweakBoxApp: App {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.easeInOut(duration: 0.22), value: overlayState.hidesTabBar)
+            .animation(TweakBoxTheme.glassFade, value: overlayState.hidesTabBar)
             .environmentObject(overlayState)
             .tint(TweakBoxTheme.accent)
             .preferredColorScheme(TweakBoxAppearance(rawValue: appearanceRaw)?.colorScheme)
@@ -206,7 +206,7 @@ struct TweakBoxFloatingTabBar: View {
                     if selection == tab {
                         onReselect(tab)
                     } else {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        withAnimation(TweakBoxTheme.glassSpring) {
                             selection = tab
                         }
                     }

@@ -460,8 +460,7 @@ struct TweakBoxPlistNodeEditor: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                         bottom: 5, trailing: TweakBoxTheme.pageInset))
+                    .tweakBoxListRow(vertical: 5)
                 }
                 Section("值") {
                     switch kind {
@@ -503,8 +502,7 @@ struct TweakBoxPlistNodeEditor: View {
                                 Spacer() }.tweakBoxGlassRow()
                         }
                         .buttonStyle(.plain)
-                        .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                                             bottom: 5, trailing: TweakBoxTheme.pageInset))
+                        .tweakBoxListRow(vertical: 5)
                     }
                 }
             }

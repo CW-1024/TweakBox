@@ -253,20 +253,12 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
          [attrs[NSFileSize] unsignedLongLongValue] > 4ULL * 1024 * 1024 * 1024)) {
         if (error && !*error)
             *error = Error(NSLocalizedString(@"请选择 4 GB 内的 IPA / Mach-O 文件或应用包", nil));
-        {
-            if (error && !*error)
-                *error = systemError;
-            return nil;
-        }
+        return nil;
     }
     if ([fm fileExistsAtPath:output]) {
         if (error)
             *error = Error(NSLocalizedString(@"输出目录已存在，请创建新的导出目录", nil));
-        {
-            if (error && !*error)
-                *error = systemError;
-            return nil;
-        }
+        return nil;
     }
     if (![fm createDirectoryAtPath:output withIntermediateDirectories:YES attributes:nil error:&systemError]) {
         if (error && !*error)
@@ -359,8 +351,6 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
                         *error = Error(NSLocalizedString(@"IPA 条目读取失败、超出限制或已取消", nil));
                     break;
                 }
-                if (!Mach(data))
-                    continue;
                 if (results.count >= 512 || total + data.length > 8ULL * 1024 * 1024 * 1024) {
                     ok = NO;
                     if (error)
@@ -844,8 +834,7 @@ static NSString *JobRoot(NSString *jobID) {
     return [self.result[@"binaries"] count];
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    TweakBoxGlassStyleCell(cell);
+    UITableViewCell *cell = TweakBoxGlassSubtitleCell();
     NSDictionary *item = self.result[@"binaries"][indexPath.row];
     cell.textLabel.text = item[@"binary"];
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;

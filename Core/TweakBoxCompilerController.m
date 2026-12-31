@@ -62,23 +62,8 @@
     }];
     self.entries = items;
     if (error || !items.count) {
-        UILabel *empty = [UILabel new];
-        empty.text =
-            error.localizedDescription ?: NSLocalizedString(@"此文件夹为空。请先在“文件”App 中复制工程到 TweakBox。", nil);
-        empty.numberOfLines = 0;
-        empty.textAlignment = NSTextAlignmentCenter;
-        empty.textColor = UIColor.secondaryLabelColor;
-        empty.font = [UIFont systemFontOfSize:15];
-        UIView *background = TweakBoxGlassPageBackgroundView();
-        empty.translatesAutoresizingMaskIntoConstraints = NO;
-        [background addSubview:empty];
-        [NSLayoutConstraint activateConstraints:@[
-            [empty.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
-            [empty.centerYAnchor constraintEqualToAnchor:background.centerYAnchor],
-            [empty.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:24],
-            [empty.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-24]
-        ]];
-        self.tableView.backgroundView = background;
+        self.tableView.backgroundView = TweakBoxGlassEmptyBackgroundView(
+            error.localizedDescription ?: NSLocalizedString(@"此文件夹为空。请先在“文件”App 中复制工程到 TweakBox。", nil));
     }
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
@@ -90,8 +75,7 @@
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)index {
     NSDictionary *item = self.entries[index.row];
     BOOL directory = [item[@"directory"] boolValue];
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    TweakBoxGlassStyleCell(cell);
+    UITableViewCell *cell = TweakBoxGlassSubtitleCell();
     cell.textLabel.text = item[@"name"];
     cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
     cell.imageView.image = [UIImage systemImageNamed:directory ? @"folder" : @"doc.text"];
@@ -152,8 +136,7 @@
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)index {
     NSDictionary *project = self.projects[index.row];
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
-    TweakBoxGlassStyleCell(cell);
+    UITableViewCell *cell = TweakBoxGlassSubtitleCell();
     cell.textLabel.text = project[@"name"];
     cell.detailTextLabel.text = [NSString
         stringWithFormat:NSLocalizedString(@"%@ · %@ 个源码", nil), project[@"relative"], project[@"sources"]];
@@ -200,27 +183,29 @@
 @end
 
 @implementation TweakBoxCompilerController
-- (void)showImportMessage:(NSString *)message {
-    if (self.importCompletion && [message hasPrefix:NSLocalizedString(@"已导入", nil)])
-        return;
+/// 宿主正在转场或还挂着弹窗时先等它结束再重试；dismissPresented 为真时
+/// 主动关掉弹窗。返回真表示本次已推迟，调用方直接 return。
+- (BOOL)deferUntilImportHostFree:(void (^)(void))retry dismissPresented:(BOOL)dismissPresented {
     UIViewController *host = [self importHost];
     id<UIViewControllerTransitionCoordinator> transition =
         host.presentedViewController.transitionCoordinator ?: host.transitionCoordinator;
     if (transition &&
         [transition animateAlongsideTransition:nil
                                     completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
-                                        dispatch_async(dispatch_get_main_queue(), ^{
-                                            [self showImportMessage:message];
-                                        });
+                                        dispatch_async(dispatch_get_main_queue(), retry);
                                     }])
-        return;
-    if (host.presentedViewController) {
-        [host dismissViewControllerAnimated:YES
-                                 completion:^{
-                                     [self showImportMessage:message];
-                                 }];
-        return;
+        return YES;
+    if (dismissPresented && host.presentedViewController) {
+        [host dismissViewControllerAnimated:YES completion:retry];
+        return YES;
     }
+    return NO;
+}
+- (void)showImportMessage:(NSString *)message {
+    if (self.importCompletion && [message hasPrefix:NSLocalizedString(@"已导入", nil)])
+        return;
+    if ([self deferUntilImportHostFree:^{ [self showImportMessage:message]; } dismissPresented:YES])
+        return;
     [TweakBoxGlassPresenter presentMessageFrom:[self importHost]
                                          title:NSLocalizedString(@"导入结果", nil)
                                        message:message
@@ -246,17 +231,9 @@
     return self;
 }
 - (void)loadDocumentsProject {
-    UIViewController *host = [self importHost];
-    id<UIViewControllerTransitionCoordinator> transition =
-        host.presentedViewController.transitionCoordinator ?: host.transitionCoordinator;
-    if (transition &&
-        [transition animateAlongsideTransition:nil
-                                    completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
-                                        dispatch_async(dispatch_get_main_queue(), ^{
-                                            [self loadDocumentsProject];
-                                        });
-                                    }])
+    if ([self deferUntilImportHostFree:^{ [self loadDocumentsProject]; } dismissPresented:NO])
         return;
+    UIViewController *host = [self importHost];
     if (host.presentedViewController)
         return;
     NSString *documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
@@ -277,24 +254,8 @@
     [host presentViewController:nav animated:YES completion:nil];
 }
 - (void)afterImportPresentation:(void (^)(void))completion {
-    UIViewController *host = [self importHost];
-    id<UIViewControllerTransitionCoordinator> transition =
-        host.presentedViewController.transitionCoordinator ?: host.transitionCoordinator;
-    if (transition &&
-        [transition animateAlongsideTransition:nil
-                                    completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
-                                        dispatch_async(dispatch_get_main_queue(), ^{
-                                            [self afterImportPresentation:completion];
-                                        });
-                                    }])
+    if ([self deferUntilImportHostFree:^{ [self afterImportPresentation:completion]; } dismissPresented:YES])
         return;
-    if (host.presentedViewController) {
-        [host dismissViewControllerAnimated:YES
-                                 completion:^{
-                                     [self afterImportPresentation:completion];
-                                 }];
-        return;
-    }
     completion();
 }
 - (void)cancelArchive {
@@ -627,10 +588,6 @@
                                             stringByAppendingString:copyError.localizedDescription]];
                 return;
             }
-            NSUInteger logosCount = 0;
-            for (NSString *name in sources)
-                if ([name.pathExtension.lowercaseString isEqualToString:@"xm"])
-                    logosCount++;
             if (!configuredSources.count) {
                 [NSFileManager.defaultManager removeItemAtPath:dest error:nil];
                 [self showImportMessage:NSLocalizedString(
@@ -663,24 +620,8 @@
 - (void)finishPendingImport {
     if (!self.pendingImportedProject)
         return;
-    UIViewController *host = [self importHost];
-    id<UIViewControllerTransitionCoordinator> transition =
-        host.presentedViewController.transitionCoordinator ?: host.transitionCoordinator;
-    if (transition &&
-        [transition animateAlongsideTransition:nil
-                                    completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
-                                        dispatch_async(dispatch_get_main_queue(), ^{
-                                            [self finishPendingImport];
-                                        });
-                                    }])
+    if ([self deferUntilImportHostFree:^{ [self finishPendingImport]; } dismissPresented:YES])
         return;
-    if (host.presentedViewController) {
-        [host dismissViewControllerAnimated:YES
-                                 completion:^{
-                                     [self finishPendingImport];
-                                 }];
-        return;
-    }
     NSString *path = self.pendingImportedProject;
     self.pendingImportedProject = nil;
     if (self.importCompletion)

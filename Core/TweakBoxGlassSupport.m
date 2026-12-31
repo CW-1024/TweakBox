@@ -46,6 +46,25 @@ UIView *TweakBoxGlassPageBackgroundView(void) {
     return view;
 }
 
+UIView *TweakBoxGlassEmptyBackgroundView(NSString *text) {
+    UIView *background = TweakBoxGlassPageBackgroundView();
+    UILabel *empty = [UILabel new];
+    empty.text = text;
+    empty.numberOfLines = 0;
+    empty.textAlignment = NSTextAlignmentCenter;
+    empty.textColor = UIColor.secondaryLabelColor;
+    empty.font = [UIFont systemFontOfSize:15];
+    empty.translatesAutoresizingMaskIntoConstraints = NO;
+    [background addSubview:empty];
+    [NSLayoutConstraint activateConstraints:@[
+        [empty.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
+        [empty.centerYAnchor constraintEqualToAnchor:background.centerYAnchor],
+        [empty.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:24],
+        [empty.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-24]
+    ]];
+    return background;
+}
+
 void TweakBoxGlassInstallPageBackground(UIView *view) {
     UIView *background = TweakBoxGlassPageBackgroundView();
     background.frame = view.bounds;
@@ -86,6 +105,12 @@ void TweakBoxGlassStyleCell(UITableViewCell *cell) {
     cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
     cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
     cell.imageView.tintColor = UIColor.labelColor;
+}
+
+UITableViewCell *TweakBoxGlassSubtitleCell(void) {
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
+    TweakBoxGlassStyleCell(cell);
+    return cell;
 }
 
 void TweakBoxGlassStyleHeaderFooter(UIView *view) {
@@ -182,26 +207,11 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
 }
 @end
 
-@implementation TweakBoxGlassAction
-+ (instancetype)actionWithTitle:(NSString *)title
-                           icon:(NSString *)icon
-                    destructive:(BOOL)destructive
-                        handler:(void (^)(void))handler {
-    TweakBoxGlassAction *action = [self new];
-    action.title = title;
-    action.icon = icon;
-    action.destructive = destructive;
-    action.handler = handler;
-    return action;
-}
-@end
-
-/// 自绘玻璃弹窗控制器：淡遮罩点外关闭，大圆角毛玻璃卡贴底/居中，
-/// 菜单行图标加文字，确认弹窗按钮并排，危险操作红色。
+/// 自绘玻璃弹窗控制器：淡遮罩点外关闭，居中大圆角毛玻璃卡，
+/// 确认弹窗按钮并排，危险操作红色。
 @interface TweakBoxGlassDialogController : UIViewController
 @property (nonatomic, copy) NSString *dialogTitle;
 @property (nonatomic, copy) NSString *dialogMessage;
-@property (nonatomic, strong) NSArray<TweakBoxGlassAction *> *actions;
 @property (nonatomic, copy) NSString *placeholder;
 @property (nonatomic) BOOL secure;
 @property (nonatomic) BOOL textMode;
@@ -219,7 +229,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.24];
     UITapGestureRecognizer *tap =
-        [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(dismissOutside)];
+        [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(cancelTapped)];
     [self.view addGestureRecognizer:tap];
 
     UIVisualEffectView *card = [[UIVisualEffectView alloc]
@@ -267,7 +277,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
         message.text = self.dialogMessage;
         message.font = [UIFont systemFontOfSize:13];
         message.textColor = UIColor.secondaryLabelColor;
-        message.textAlignment = self.actions.count ? NSTextAlignmentCenter : NSTextAlignmentLeft;
+        message.textAlignment = NSTextAlignmentLeft;
         message.numberOfLines = 0;
         [stack addArrangedSubview:message];
     }
@@ -288,48 +298,26 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
         [stack addArrangedSubview:field];
     }
 
-    if (self.actions.count) {
-        for (TweakBoxGlassAction *action in self.actions) {
-            UIButton *row = [UIButton buttonWithType:UIButtonTypeSystem];
-            UIImage *image = action.icon.length
-                ? [UIImage systemImageNamed:action.icon] : nil;
-            [row setImage:image forState:UIControlStateNormal];
-            [row setTitle:[@"  " stringByAppendingString:action.title ?: @""]
-                 forState:UIControlStateNormal];
-            row.titleLabel.font = [UIFont systemFontOfSize:15];
-            row.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-            row.tintColor = action.destructive ? UIColor.systemRedColor : UIColor.labelColor;
-            [row setTitleColor:row.tintColor forState:UIControlStateNormal];
-            row.tag = [self.actions indexOfObject:action];
-            [row addTarget:self action:@selector(actionTapped:)
-                forControlEvents:UIControlEventTouchUpInside];
-            row.translatesAutoresizingMaskIntoConstraints = NO;
-            [row.heightAnchor constraintEqualToConstant:48].active = YES;
-            [stack addArrangedSubview:row];
-        }
-    } else {
-        UIStackView *buttons = [UIStackView new];
-        buttons.axis = UILayoutConstraintAxisHorizontal;
-        buttons.spacing = 12;
-        buttons.distribution = UIStackViewDistributionFillEqually;
-        if (self.cancelHandler) {
-            UIButton *cancel = [self dialogButton:NSLocalizedString(@"取消", nil)
-                                       background:[UIColor.labelColor colorWithAlphaComponent:0.08]
-                                            color:UIColor.labelColor
-                                         selector:@selector(cancelTapped)];
-            [buttons addArrangedSubview:cancel];
-        }
-        UIColor *accent = [UIColor colorWithRed:0.00 green:0.48 blue:1.00 alpha:1];
-        UIButton *confirm = [self dialogButton:self.confirmTitle ?: NSLocalizedString(@"好", nil)
-                                    background:self.destructive ? UIColor.systemRedColor : accent
-                                         color:UIColor.whiteColor
-                                      selector:@selector(confirmTapped)];
-        [buttons addArrangedSubview:confirm];
-        [stack addArrangedSubview:buttons];
+    UIStackView *buttons = [UIStackView new];
+    buttons.axis = UILayoutConstraintAxisHorizontal;
+    buttons.spacing = 12;
+    buttons.distribution = UIStackViewDistributionFillEqually;
+    if (self.cancelHandler) {
+        UIButton *cancel = [self dialogButton:NSLocalizedString(@"取消", nil)
+                                   background:[UIColor.labelColor colorWithAlphaComponent:0.08]
+                                        color:UIColor.labelColor
+                                     selector:@selector(cancelTapped)];
+        [buttons addArrangedSubview:cancel];
     }
+    UIColor *accent = [UIColor colorWithRed:0.00 green:0.48 blue:1.00 alpha:1];
+    UIButton *confirm = [self dialogButton:self.confirmTitle ?: NSLocalizedString(@"好", nil)
+                                background:self.destructive ? UIColor.systemRedColor : accent
+                                     color:UIColor.whiteColor
+                                  selector:@selector(confirmTapped)];
+    [buttons addArrangedSubview:confirm];
+    [stack addArrangedSubview:buttons];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-    BOOL bottom = self.actions.count > 0;
     NSLayoutConstraint *leading =
         [card.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14];
     leading.priority = UILayoutPriorityDefaultHigh;
@@ -346,11 +334,25 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
         [stack.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-14],
         [card.heightAnchor constraintLessThanOrEqualToAnchor:safe.heightAnchor multiplier:0.82],
     ]];
-    if (bottom) {
-        [card.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-10].active = YES;
-    } else {
-        [card.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor].active = YES;
-    }
+    [card.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor].active = YES;
+    // 入场初态与 SwiftUI 弹窗一致：微缩放；
+    // 减弱动态效果开启时不做位移，只保留系统淡入淡出。
+    if (!UIAccessibilityIsReduceMotionEnabled())
+        card.transform = CGAffineTransformMakeScale(0.96, 0.96);
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    // 与 SwiftUI 玻璃弹簧同一参数（response 0.34、damping 0.88）。
+    [UIView animateWithDuration:0.34
+                          delay:0
+         usingSpringWithDamping:0.88
+          initialSpringVelocity:0
+                        options:UIViewAnimationOptionCurveEaseOut
+                     animations:^{
+                         self.card.transform = CGAffineTransformIdentity;
+                     }
+                     completion:nil];
 }
 
 - (UIButton *)dialogButton:(NSString *)title
@@ -377,10 +379,6 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
 }
 
 - (void)ignoreTap {}
-- (void)dismissOutside {
-    void (^cancel)(void) = self.cancelHandler;
-    [self dismissViewControllerAnimated:YES completion:cancel];
-}
 - (void)cancelTapped {
     void (^cancel)(void) = self.cancelHandler;
     [self dismissViewControllerAnimated:YES completion:cancel];
@@ -392,11 +390,6 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
         if (confirm)
             confirm(text);
     }];
-}
-- (void)actionTapped:(UIButton *)sender {
-    TweakBoxGlassAction *action = self.actions[sender.tag];
-    void (^handler)(void) = action.handler;
-    [self dismissViewControllerAnimated:YES completion:handler];
 }
 @end
 
@@ -411,17 +404,6 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     while (presenter.presentedViewController)
         presenter = presenter.presentedViewController;
     [presenter presentViewController:dialog animated:YES completion:nil];
-}
-
-+ (void)presentMenuFrom:(UIViewController *)host
-                  title:(NSString *)title
-                message:(NSString *)message
-                actions:(NSArray<TweakBoxGlassAction *> *)actions {
-    TweakBoxGlassDialogController *dialog = [TweakBoxGlassDialogController new];
-    dialog.dialogTitle = title;
-    dialog.dialogMessage = message;
-    dialog.actions = actions;
-    [self present:dialog from:host];
 }
 
 + (void)presentMessageFrom:(UIViewController *)host
