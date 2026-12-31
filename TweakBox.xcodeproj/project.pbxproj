@@ -47,9 +47,7 @@
 		426C43448346D22E16BDC05D /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 84B05EBBF902CD6C5852875B;};
 		AE0A490F5AA8D4729A013388 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 5680CEC4058BF0FD70092598;};
 		AAFD97A1FF256A4E5CE18FC3 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = F74BDCAD57D3477DBA6FBBD4;};
-		238BCC07C19CE0713C861A14 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 405F0D9829731A064F4243D2;};
 		3CD0671C80387BC8B56E2878 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 729B5DC3807694E8589C29AE;};
-		A7AF53DC9CC7DA02D920A25F /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = D1C3605309F94FB96C6BDBDE;};
 		39D9BC4082126A2B10F7F0AA /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 311E0004270DC2EE7C677C86;};
 		1F5BB64247306EFD58ED4170 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = 2530D3159D35D6A87CE839D2;};
 		890254CC95079FF9F86577C0 /* PBXBuildFile */ = {isa = PBXBuildFile; fileRef = D03BDF7B694486DBD79664B8; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };};
@@ -114,9 +112,7 @@
 		84B05EBBF902CD6C5852875B /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Perl; path = "Resources/Perl"; sourceTree = "<group>";};
 		5680CEC4058BF0FD70092598 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SampleLogosGenerated; path = "Resources/SampleLogosGenerated"; sourceTree = "<group>";};
 		F74BDCAD57D3477DBA6FBBD4 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SampleMultiObjectiveC; path = "Resources/SampleMultiObjectiveC"; sourceTree = "<group>";};
-		405F0D9829731A064F4243D2 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SampleMultiProject; path = "Resources/SampleMultiProject"; sourceTree = "<group>";};
 		729B5DC3807694E8589C29AE /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SampleObjectiveC; path = "Resources/SampleObjectiveC"; sourceTree = "<group>";};
-		D1C3605309F94FB96C6BDBDE /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SampleProject; path = "Resources/SampleProject"; sourceTree = "<group>";};
 		311E0004270DC2EE7C677C86 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = VendorFrameworks; path = "Resources/VendorFrameworks"; sourceTree = "<group>";};
 		2530D3159D35D6A87CE839D2 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = folder; name = logos; path = "Resources/logos"; sourceTree = "<group>";};
 		D03BDF7B694486DBD79664B8 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "clang.xcframework"; path = "Vendor/clang.xcframework"; sourceTree = "<group>";};
@@ -260,9 +256,7 @@
 				84B05EBBF902CD6C5852875B,
 				5680CEC4058BF0FD70092598,
 				F74BDCAD57D3477DBA6FBBD4,
-				405F0D9829731A064F4243D2,
 				729B5DC3807694E8589C29AE,
-				D1C3605309F94FB96C6BDBDE,
 				311E0004270DC2EE7C677C86,
 				2530D3159D35D6A87CE839D2,
 			); name = Resources; sourceTree = "<group>";};
@@ -421,9 +415,7 @@
 				426C43448346D22E16BDC05D,
 				AE0A490F5AA8D4729A013388,
 				AAFD97A1FF256A4E5CE18FC3,
-				238BCC07C19CE0713C861A14,
 				3CD0671C80387BC8B56E2878,
-				A7AF53DC9CC7DA02D920A25F,
 				39D9BC4082126A2B10F7F0AA,
 				1F5BB64247306EFD58ED4170,
 			); runOnlyForDeploymentPostprocessing = 0; };
