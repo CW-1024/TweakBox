@@ -44,7 +44,7 @@ enum TweakBoxLanguageOption: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .system: return "跟随系统"
-        case .chinese: return "简体中文"
+        case .chinese: return "Simplified Chinese"
         case .english: return "English"
         }
     }
