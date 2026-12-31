@@ -196,7 +196,7 @@ struct TweakBoxProjectBuildSheet: View {
                 }
             }
         }
-        .navigationDestination(item: $destination) { destination in
+        .tweakBoxNavigationDestination(item: $destination) { destination in
             switch destination {
             case .log: TweakBoxLogView(project: project)
             case .results: TweakBoxBuildResultsView(project: project)

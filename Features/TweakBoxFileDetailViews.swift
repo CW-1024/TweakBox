@@ -136,7 +136,7 @@ struct TweakBoxFolderPickerView: View {
                 .tweakBoxListRow(vertical: 5)
             }
         }
-        .navigationDestination(item: $nextFolder) { folder in
+        .tweakBoxNavigationDestination(item: $nextFolder) { folder in
             TweakBoxFolderPickerView(directory: folder, excluded: excluded,
                                      onCancel: onCancel, onSelect: onSelect)
         }

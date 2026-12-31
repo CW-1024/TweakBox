@@ -130,11 +130,41 @@ private struct TweakBoxTabBarInset: ViewModifier {
     }
 }
 
+/// 可选目标导航：目标非空时推入子页、返回时清空目标。
+/// 最低系统 iOS 16，用 isPresented 形式实现；返回动画期间
+/// 保留上一目标渲染子页，页面不闪空白。
+private struct TweakBoxItemNavigationDestination<Item: Equatable,
+                                                 Destination: View>: ViewModifier {
+    @Binding var item: Item?
+    let destination: (Item) -> Destination
+    @State private var presented: Item?
+
+    func body(content: Content) -> some View {
+        content
+            .navigationDestination(isPresented: Binding(
+                get: { item != nil },
+                set: { if !$0 { item = nil } })) {
+                if let value = item ?? presented { destination(value) }
+            }
+            .onChange(of: item) { value in
+                if let value { presented = value }
+            }
+    }
+}
+
 public extension View {
     func tweakBoxTrackOverlay(resignKeyboard: Bool = false) -> some View {
         modifier(TweakBoxOverlayTracker(resignKeyboard: resignKeyboard))
     }
     func tweakBoxTabBarInset() -> some View { modifier(TweakBoxTabBarInset()) }
+    /// 可选目标导航，见 TweakBoxItemNavigationDestination。
+    func tweakBoxNavigationDestination<Item: Equatable, Destination: View>(
+        item: Binding<Item?>,
+        @ViewBuilder destination: @escaping (Item) -> Destination
+    ) -> some View {
+        modifier(TweakBoxItemNavigationDestination(item: item,
+                                                   destination: destination))
+    }
 }
 
 /// 本地化：中文原文作键，Localizable.xcstrings 提供英文，

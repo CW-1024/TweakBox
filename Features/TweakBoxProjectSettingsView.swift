@@ -122,7 +122,7 @@ struct TweakBoxProjectSettingsView: View {
                     .disabled(!canSave)
             }
         }
-        .navigationDestination(item: $destination) { destination in
+        .tweakBoxNavigationDestination(item: $destination) { destination in
             switch destination {
             case .build: TweakBoxBuildPreferencesView(project: project)
             case .optimization: TweakBoxOptimizationPickerView(project: project)
