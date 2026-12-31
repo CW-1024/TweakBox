@@ -453,7 +453,7 @@ struct TweakBoxTrashView: View {
         .onAppear { entries = TweakBoxProjectStore.loadTrash() }
     }
 
-    private func restore(_ entry: (project: TweakBoxProject, deletedAt: Date?, originalName: String, parent: String)) {
+    private func restore(_ entry: TweakBoxTrashEntry) {
         if let error = TweakBoxProjectStore.restoreFromTrash(root: entry.project.root, originalName: entry.originalName, parent: entry.parent) {
             errorMessage = error.localizedDescription
         }
