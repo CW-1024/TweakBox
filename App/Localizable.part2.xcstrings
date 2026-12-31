@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "右侧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右侧"
+          }
+        }
+      }
+    },
     "同名文件已存在，请使用其他名称。": {
       "localizations": {
         "en": {
@@ -1745,22 +1761,6 @@
         }
       }
     },
-    "当前没有诊断": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No diagnostics at the moment"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当前没有诊断"
-          }
-        }
-      }
-    },
     "待手动补充的 Make 变量：": {
       "localizations": {
         "en": {
@@ -3457,18 +3457,18 @@
         }
       }
     },
-    "未同时提供 control 与过滤 plist：打包前需在项目设置补齐目标 Bundle ID，或关闭 deb 打包只构建 dylib；不会使用假目标打包。": {
+    "未同时提供 control 与过滤 plist：打包前需在项目配置补齐目标 Bundle ID，或关闭 deb 打包只构建 dylib；不会使用假目标打包。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No control file and filter plist provided together. Add the target Bundle ID in project settings before packaging, or turn off deb packaging to build only the dylib. A placeholder target will not be used."
+            "value": "No control file and filter plist provided together. Add the target Bundle ID in project configuration before packaging, or turn off deb packaging to build only the dylib. A placeholder target will not be used."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未同时提供 control 与过滤 plist：打包前需在项目设置补齐目标 Bundle ID，或关闭 deb 打包只构建 dylib；不会使用假目标打包。"
+            "value": "未同时提供 control 与过滤 plist：打包前需在项目配置补齐目标 Bundle ID，或关闭 deb 打包只构建 dylib；不会使用假目标打包。"
           }
         }
       }
@@ -3693,22 +3693,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建包类型未包含当前目标"
-          }
-        }
-      }
-    },
-    "构建后，错误与警告会列在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After a build, errors and warnings will be listed here."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建后，错误与警告会列在这里。"
           }
         }
       }

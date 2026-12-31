@@ -432,7 +432,7 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
             if (!hasControl || plistCount != 1)
                 preflightError = NSLocalizedString(
                     @"打包需要 control 与唯一过滤 plist（目标 Bundle ID）；当前元数据不完整，已拒绝使用假目标打包。"
-                    @"请在项目设置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。",
+                    @"请在项目配置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。",
                     nil);
         }
         if (preflightError) {
@@ -907,7 +907,7 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                             TweakBoxLog(
                                 log,
                                 NSLocalizedString(
-                                    @"error: 当前内嵌 LLVM 14 链接器将 arm64e 输出为 arm64，已停止打包。请在项目设置选择 arm64；iphoneos-arm64e 隐根包可使用 arm64 动态库。真正 arm64e ABI 需要更新链接器。\n",
+                                    @"error: 当前内嵌 LLVM 14 链接器将 arm64e 输出为 arm64，已停止打包。请在项目配置选择 arm64；iphoneos-arm64e 隐根包可使用 arm64 动态库。真正 arm64e ABI 需要更新链接器。\n",
                                     nil)
                                     .UTF8String);
                             [NSFileManager.defaultManager
@@ -1088,7 +1088,7 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                                                code:5
                                            userInfo:@{
                                                NSLocalizedDescriptionKey : NSLocalizedString(
-                                                   @"请在项目设置填写目标 Bundle ID，并保存 control 和过滤 plist 后构建。",
+                                                   @"请在项目配置填写目标 Bundle ID，并保存 control 和过滤 plist 后构建。",
                                                    nil)
                                            }];
                             NSString *path = [build stringByAppendingPathComponent:variantDeb];

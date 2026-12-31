@@ -161,22 +161,6 @@
         }
       }
     },
-    "构建诊断": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Diagnostics"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建诊断"
-          }
-        }
-      }
-    },
     "构建资源不完整，请重新安装应用后再试。": {
       "localizations": {
         "en": {
@@ -2161,34 +2145,34 @@
         }
       }
     },
-    "请在项目设置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。": {
+    "请在项目配置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter the package identifier and target Bundle ID in project settings and save, or turn off deb packaging to build only the dylib."
+            "value": "Enter the package identifier and target Bundle ID in project configuration and save, or turn off deb packaging to build only the dylib."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在项目设置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。"
+            "value": "请在项目配置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。"
           }
         }
       }
     },
-    "请在项目设置填写目标 Bundle ID，并保存 control 和过滤 plist 后构建。": {
+    "请在项目配置填写目标 Bundle ID，并保存 control 和过滤 plist 后构建。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter the target Bundle ID in Project Settings, and save the control file and filter plist before building."
+            "value": "Enter the target Bundle ID in Project Configuration, and save the control file and filter plist before building."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在项目设置填写目标 Bundle ID，并保存 control 和过滤 plist 后构建。"
+            "value": "请在项目配置填写目标 Bundle ID，并保存 control 和过滤 plist 后构建。"
           }
         }
       }
@@ -3553,18 +3537,18 @@
         }
       }
     },
-    "项目设置": {
+    "项目配置": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Project Settings"
+            "value": "Project Configuration"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "项目设置"
+            "value": "项目配置"
           }
         }
       }

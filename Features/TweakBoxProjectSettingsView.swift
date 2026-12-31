@@ -1,4 +1,4 @@
-// TweakBox 项目设置：工程元数据与目标过滤。构建与优化在软件设置里全局生效。
+// TweakBox 项目配置：工程元数据与目标过滤。构建与优化在软件设置里全局生效。
 import SwiftUI
 
 struct TweakBoxProjectSettingsView: View {

@@ -1089,18 +1089,18 @@
         }
       }
     },
-    "error: 当前内嵌 LLVM 14 链接器将 arm64e 输出为 arm64，已停止打包。请在项目设置选择 arm64；iphoneos-arm64e 隐根包可使用 arm64 动态库。真正 arm64e ABI 需要更新链接器。\n": {
+    "error: 当前内嵌 LLVM 14 链接器将 arm64e 输出为 arm64，已停止打包。请在项目配置选择 arm64；iphoneos-arm64e 隐根包可使用 arm64 动态库。真正 arm64e ABI 需要更新链接器。\n": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "error: The current embedded LLVM 14 linker outputs arm64e as arm64, so packaging has stopped. Select arm64 in the project settings; an iphoneos-arm64e roothide package can use an arm64 dynamic library. A true arm64e ABI requires a newer linker.\n"
+            "value": "error: The current embedded LLVM 14 linker outputs arm64e as arm64, so packaging has stopped. Select arm64 in the project configuration; an iphoneos-arm64e roothide package can use an arm64 dynamic library. A true arm64e ABI requires a newer linker.\n"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "error: 当前内嵌 LLVM 14 链接器将 arm64e 输出为 arm64，已停止打包。请在项目设置选择 arm64；iphoneos-arm64e 隐根包可使用 arm64 动态库。真正 arm64e ABI 需要更新链接器。\n"
+            "value": "error: 当前内嵌 LLVM 14 链接器将 arm64e 输出为 arm64，已停止打包。请在项目配置选择 arm64；iphoneos-arm64e 隐根包可使用 arm64 动态库。真正 arm64e ABI 需要更新链接器。\n"
           }
         }
       }
@@ -3741,22 +3741,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "可直接选择当前文件夹。"
-          }
-        }
-      }
-    },
-    "右侧": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Right"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右侧"
           }
         }
       }

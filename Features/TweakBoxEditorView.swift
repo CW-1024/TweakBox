@@ -28,7 +28,7 @@ struct TweakBoxEditorView: View {
     @State private var showFindReplace = false
     @State private var findQuery = ""
     @State private var findCurrent: NSRange?
-    /// 底部控制台展开的日志面板、构建结果与项目设置底部面板。
+    /// 底部控制台展开的日志面板、构建结果与项目配置底部面板。
     @State private var showConsole = false
     @State private var showBuildResults = false
     @State private var showProjectSettings = false
@@ -44,13 +44,11 @@ struct TweakBoxEditorView: View {
     @State private var showNewFile = false
     @State private var newFileName = ""
     @State private var renameText = ""
-    @State private var showDiagnostics = false
     @State private var errorMessage: String?
     /// 文件长按菜单与操作共用实现（与文件页同一套）。
     @StateObject private var actions = TweakBoxFileActionCenter()
     /// 待重命名的文件（文件长按菜单与工程操作菜单共用）。
     @State private var renameFile: URL?
-    @State private var pendingJump: TweakBoxDiagnostic?
     @State private var showActionsMenu = false
     @State private var menuFile: URL?
     /// 待确认删除的文件（文件长按菜单与工程操作菜单共用）。
@@ -169,7 +167,7 @@ struct TweakBoxEditorView: View {
         .onDisappear { saveForExit() }
     }
 
-    /// 底部面板链：控制台日志、构建结果、项目设置、诊断
+    /// 底部面板链：控制台日志、构建结果、项目配置
     /// 都是半屏起步可上拉的玻璃面板，不再跳全屏页。
     private var covered: some View {
         content
@@ -181,9 +179,6 @@ struct TweakBoxEditorView: View {
         }
         .tweakBoxBottomPanel(isPresented: $showProjectSettings) {
             NavigationStack { TweakBoxProjectSettingsView(project: project) }
-        }
-        .tweakBoxBottomPanel(isPresented: $showDiagnostics) {
-            TweakBoxDiagnosticsView(project: project) { jumpToDiagnostic($0) }
         }
     }
 
@@ -353,8 +348,6 @@ struct TweakBoxEditorView: View {
                               isDirty = true; scheduleDraft()
                           },
                           fontSize: tweakBoxCodeFontSize(editorFontSize),
-                          pendingJump: pendingJump,
-                          onJumpDone: { pendingJump = nil },
                           findQuery: showFindReplace ? findQuery : "",
                           findCurrent: showFindReplace ? findCurrent : nil,
                           diagnosticLines: currentDiagnosticLines,
@@ -406,12 +399,8 @@ struct TweakBoxEditorView: View {
                 renameFile = currentFile
             })
         }
-        items.append(TweakBoxGlassMenuItem("项目设置", icon: "gearshape") {
+        items.append(TweakBoxGlassMenuItem("项目配置", icon: "gearshape") {
             showProjectSettings = true
-        })
-        items.append(TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") {
-            refreshDiagnostics()
-            showDiagnostics = true
         })
         if currentFile != nil, !loadFailed {
             items.append(TweakBoxGlassMenuItem("查找与替换", icon: "magnifyingglass") {
@@ -877,7 +866,7 @@ struct TweakBoxEditorView: View {
         let relative = currentFile.path.replacingOccurrences(
             of: project.root.path + "/", with: "")
         var lines: [Int: String] = [:]
-        for diagnostic in diagnostics where diagnostic.line > 0 {
+        for diagnostic in diagnostics {
             guard diagnostic.file == relative
                     || diagnostic.file.hasSuffix("/" + relative)
                     || (diagnostic.file as NSString).lastPathComponent
@@ -951,22 +940,6 @@ struct TweakBoxEditorView: View {
         #endif
     }
 
-    /// 跳到诊断处：打开项目内文件，光标定位到行/列（UTF-8 字节转 UTF-16 偏移）。
-    private func jumpToDiagnostic(_ diagnostic: TweakBoxDiagnostic) {
-        showDiagnostics = false
-        guard !diagnostic.file.isEmpty else { return }
-        let url = project.root.appendingPathComponent(diagnostic.file)
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        if url == currentFile {
-            showFileList = false
-            pendingJump = diagnostic
-        } else {
-            // 打开成功才挂跳转，失败不把光标跳到错误文件。
-            saveThen {
-                if performOpen(url) { pendingJump = diagnostic }
-            }
-        }
-    }
 }
 
 // MARK: - 编辑器标签
@@ -1127,9 +1100,6 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
     @Binding var text: String
     var onChange: () -> Void
     var fontSize: CGFloat
-    /// 待跳转的诊断，下次布局后定位光标。
-    var pendingJump: TweakBoxDiagnostic? = nil
-    var onJumpDone: (() -> Void)? = nil
     /// 查找条的查找词与当前匹配：代码区实时高亮全部匹配，
     /// 当前匹配底色更深并滚动到可见处。
     var findQuery: String = ""
@@ -1235,11 +1205,6 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 coordinator.lastDiagnosticLines = diagnosticLines
                 coordinator.updateGutter(force: true)
             }
-        }
-        // 跳转后清空待跳转状态，同一诊断可重复点击跳转。
-        if let jump = pendingJump {
-            coordinator.jump(to: jump)
-            DispatchQueue.main.async { onJumpDone?() }
         }
     }
 
@@ -1472,52 +1437,6 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                             - scrollView.bounds.height))
             scrollView.setContentOffset(CGPoint(x: 0, y: y), animated: true)
         }
-
-        /// Clang 列号按 UTF-8 字节计，UITextView 按 UTF-16 单元计。
-        func jump(to diagnostic: TweakBoxDiagnostic) {
-            guard let textView else { return }
-            let text = textView.text ?? ""
-            let offset = TweakBoxEditorView.utf16Offset(in: text, line: diagnostic.line, column: diagnostic.column)
-            let range = NSRange(location: min(offset, (text as NSString).length), length: 0)
-            textView.selectedRange = range
-            // 内层文本视图不滚动，滚外层到光标矩形处。
-            if let scrollView,
-               let position = textView.position(from: textView.beginningOfDocument,
-                                                offset: range.location) {
-                let caret = textView.caretRect(for: position)
-                let target = textView.convert(caret, to: scrollView)
-                let y = min(max(0, target.minY - 80),
-                            max(0, scrollView.contentSize.height
-                                - scrollView.bounds.height))
-                scrollView.setContentOffset(CGPoint(x: 0, y: y), animated: true)
-            }
-        }
     }
 }
 
-extension TweakBoxEditorView {
-    /// 诊断位置换算：逐行走，再按列消费 UTF-8 字节。
-    static func utf16Offset(in text: String, line: Int, column: Int) -> Int {
-        let ns = text as NSString
-        var row = 1
-        var at = 0
-        while at < ns.length && row < line {
-            if ns.character(at: at) == 10 { row += 1 }  // "\n"
-            at += 1
-        }
-        var remaining = column > 0 ? column - 1 : 0
-        while at < ns.length && remaining > 0 && ns.character(at: at) != 10 {
-            let c = ns.character(at: at)
-            var width = 1
-            var bytes = c < 0x80 ? 1 : c < 0x800 ? 2 : 3
-            if CFStringIsSurrogateHighCharacter(c), at + 1 < ns.length,
-               CFStringIsSurrogateLowCharacter(ns.character(at: at + 1)) {
-                width = 2; bytes = 4
-            }
-            if remaining < bytes { break }
-            remaining -= bytes
-            at += width
-        }
-        return at
-    }
-}

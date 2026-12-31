@@ -2,11 +2,11 @@
 import SwiftUI
 import UIKit
 
-struct TweakBoxDiagnostic: Hashable {
+/// 构建诊断行：只留行号旁打点需要的文件、行号与等级，
+/// 完整信息在构建日志里看。
+struct TweakBoxDiagnostic {
     let file: String
     let line: Int
-    let column: Int
-    let message: String
     let severity: String
 }
 
@@ -76,18 +76,16 @@ enum TweakBoxBuildLog {
             if isErrorLine(line) { severity = "error" }
             else if line.contains("warning:") { severity = "warning" }
             else { continue }
-            // 按冒号切分，行号/列号取倒数第二、第三段，文件路径里的冒号不受影响。
+            // 按冒号切分，行号取倒数第三段，文件路径里的冒号不受影响；
+            // 解析不出文件与行号的（如 package error）打不了点，直接跳过。
             let parts = line.components(separatedBy: ":")
             guard parts.count >= 4,
                   let lineNo = Int(parts[parts.count - 3].trimmingCharacters(in: .whitespaces)),
-                  let colNo = Int(parts[parts.count - 2].trimmingCharacters(in: .whitespaces)) else {
-                out.append(TweakBoxDiagnostic(file: "", line: 0, column: 0, message: line, severity: severity))
+                  Int(parts[parts.count - 2].trimmingCharacters(in: .whitespaces)) != nil else {
                 continue
             }
             let file = parts.dropLast(3).joined(separator: ":")
-            let message = parts.last ?? ""
-            out.append(TweakBoxDiagnostic(file: file, line: max(1, lineNo), column: max(1, colNo),
-                                       message: message.trimmingCharacters(in: .whitespaces), severity: severity))
+            out.append(TweakBoxDiagnostic(file: file, line: max(1, lineNo), severity: severity))
         }
         return out
     }
@@ -198,53 +196,6 @@ struct TweakBoxColoredLogText: View {
             result.append(NSAttributedString(string: line + "\n", attributes: attributes))
         }
         return AttributedString(result)
-    }
-}
-
-// MARK: - 诊断列表
-
-/// 诊断面板内容：编辑器底部面板列出全部诊断，
-/// 点一条由调用方关面板并跳回源码行。
-struct TweakBoxDiagnosticsView: View {
-    let project: TweakBoxProject
-    var onJump: (TweakBoxDiagnostic) -> Void
-    @State private var diagnostics: [TweakBoxDiagnostic] = []
-
-    var body: some View {
-        List {
-            if diagnostics.isEmpty {
-                TweakBoxEmptyState(icon: "checkmark.circle", title: "当前没有诊断",
-                                detail: "构建后，错误与警告会列在这里。")
-                    .tweakBoxListRow()
-            } else {
-                ForEach(Array(diagnostics.enumerated()), id: \.offset) { _, diagnostic in
-                    Button {
-                        onJump(diagnostic)
-                    } label: {
-                        // 诊断等级用语义色图标区分：错误红、警告橙。
-                        TweakBoxListRow(
-                            title: diagnostic.message.isEmpty ? diagnostic.severity : diagnostic.message,
-                            subtitle: diagnostic.file.isEmpty ? ""
-                                : "\(diagnostic.file):\(diagnostic.line):\(diagnostic.column)",
-                            options: .init(titleColor: diagnostic.severity == "error"
-                                ? Color.red : TweakBoxTheme.primaryText, subtitleFont: TweakBoxTheme.logFont, textSpacing: 4)) {
-                            TweakBoxGlassFileIcon(
-                                icon: diagnostic.severity == "error"
-                                    ? "xmark.octagon.fill" : "exclamationmark.triangle.fill",
-                                color: diagnostic.severity == "error" ? Color.red : Color.orange)
-                        } trailing: {
-                            TweakBoxChevron()
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .tweakBoxListRow(vertical: 5)
-                }
-            }
-        }
-        .listStyle(.plain)
-        .tweakBoxPageStyle()
-        .padding(.top, 10)
-        .onAppear { diagnostics = TweakBoxBuildLog.diagnostics(for: project) }
     }
 }
 
