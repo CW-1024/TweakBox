@@ -249,31 +249,47 @@ struct TweakBoxApp: App {
 
 // MARK: - 外部文件接收兜底
 
-/// SwiftUI onOpenURL 冷启动分享可能收不到（静默打开 App 没文件），
-/// AppDelegate 再接一路：冷启动 launchOptions、热启动 open url、
-/// 启动与回前台扫 Inbox；与 onOpenURL 在接收中心按源路径去重。
+/// 场景生命周期下原地打开的文件 URL 只送达场景回调，
+/// AppDelegate 的 open url 与 launchOptions 不会被调用
+/// （真机证据：文件共享开时分享静默、关时靠 Inbox 扫描成功）。
+/// AppDelegate 只负责把场景交给 TweakBoxSceneDelegate 接收，
+/// 与 SwiftUI onOpenURL、Inbox 扫描在接收中心按源路径去重。
 final class TweakBoxAppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions:
-            [UIApplication.LaunchOptionsKey: Any]? = nil
-    ) -> Bool {
-        if let url = launchOptions?[.url] as? URL {
-            TweakBoxIncomingCenter.shared.receive(url)
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(
+            name: connectingSceneSession.configuration.name,
+            sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = TweakBoxSceneDelegate.self
+        return configuration
+    }
+}
+
+/// 外部文件接收的场景入口：冷启动 URL 在连接选项里，
+/// 热启动走 openURLContexts，回前台再扫一遍 Inbox。
+final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
+    func scene(
+        _ scene: UIScene, willConnectTo session: UISceneSession,
+        options connectionOptions: UIScene.ConnectionOptions
+    ) {
+        for context in connectionOptions.urlContexts {
+            TweakBoxIncomingCenter.shared.receive(context.url)
         }
         TweakBoxIncomingCenter.shared.sweepInbox()
-        return true
     }
 
-    func application(
-        _ app: UIApplication, open url: URL,
-        options: [UIApplication.OpenURLOptionsKey: Any] = [:]
-    ) -> Bool {
-        TweakBoxIncomingCenter.shared.receive(url)
-        return true
+    func scene(
+        _ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>
+    ) {
+        for context in URLContexts {
+            TweakBoxIncomingCenter.shared.receive(context.url)
+        }
     }
 
-    func applicationDidBecomeActive(_ application: UIApplication) {
+    func sceneDidBecomeActive(_ scene: UIScene) {
         TweakBoxIncomingCenter.shared.sweepInbox()
     }
 }

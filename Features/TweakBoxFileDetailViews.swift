@@ -323,9 +323,9 @@ extension Notification.Name {
 }
 
 /// 其他 App 分享/打开进来的文件接收中心：落到 Documents 根目录，
-/// 同名自动改名。入口有三路——SwiftUI onOpenURL、AppDelegate
-/// （冷启动 launchOptions 与 open url）、启动/回前台扫 Inbox 兜底；
-/// 单靠 onOpenURL 冷启动可能收不到，表现为静默打开 App 没文件。
+/// 同名自动改名。入口有三路——场景回调（冷启动连接选项与
+/// 热启动 openURLContexts）、SwiftUI onOpenURL、启动/回前台扫
+/// Inbox 兜底；场景生命周期下 AppDelegate 收不到文件 URL。
 /// 三路同一次分享可能重复送达，按源路径短时去重只处理一次；
 /// 每条结果（成功/失败及原因）都进 messages 队列由入口逐条提示，
 /// 冷启动时界面未就绪先缓冲，不静默。全部在主线程调用。
