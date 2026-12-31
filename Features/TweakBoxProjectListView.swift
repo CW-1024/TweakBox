@@ -736,10 +736,10 @@ struct TweakBoxProjectShareView: View {
             try? FileManager.default.createDirectory(
                 at: destination.deletingLastPathComponent(),
                 withIntermediateDirectories: true)
-            // 按相对路径暂存再压，保留项目目录层级：
+            // 按相对路径流式压缩，保留项目目录层级：
             // 源码包只含清单文件但子目录结构不压扁，
             // 完整归档含整个项目目录。
-            let ok: Bool
+            let failure: String?
             if sourceOnly {
                 let files = TweakBoxProjectStore.shareableFiles(at: root, sourceOnly: true)
                 let rootPath = root.standardizedFileURL.path
@@ -750,15 +750,15 @@ struct TweakBoxProjectShareView: View {
                         : file.lastPathComponent
                     return (file, name + "/" + relative)
                 }
-                ok = TweakBoxFileZip.makeZip(entries: entries, to: destination)
+                failure = TweakBoxFileZip.makeZip(entries: entries, to: destination)
             } else {
-                ok = TweakBoxFileZip.makeZip(
+                failure = TweakBoxFileZip.makeZip(
                     entries: [(root, name)], to: destination)
             }
             DispatchQueue.main.async {
                 working = false
-                if ok { share = TweakBoxShareItems(items: [destination]) }
-                else { errorMessage = "压缩失败" }
+                if let failure { errorMessage = failure }
+                else { share = TweakBoxShareItems(items: [destination]) }
             }
         }
     }

@@ -566,7 +566,11 @@ static BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **e
     archive_write_set_format_zip(a);
     archive_write_set_format_option(a, "zip", "compression", "deflate");
     archive_write_set_format_option(a, "zip", "compression-level", "6");
+    // 中文文件名带 UTF-8 标志；头文件超过 65535 个时靠 zip64 写条目数。
+    archive_write_set_format_option(a, "zip", "hdrcharset", "UTF-8");
+    archive_write_set_format_option(a, "zip", "zip64", "1");
     BOOL ok = archive_write_open_filename(a, zip.fileSystemRepresentation) == ARCHIVE_OK;
+    char buffer[262144];
     for (NSString *rel in [fm enumeratorAtPath:directory]) {
         @autoreleasepool {
             if (!ok)
@@ -580,19 +584,23 @@ static BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **e
             NSDictionary *attrs = [fm attributesOfItemAtPath:full error:nil];
             if (![attrs[NSFileType] isEqual:NSFileTypeRegular])
                 continue;
-            NSData *data = [NSData dataWithContentsOfFile:full];
-            if (!data) {
+            NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:full];
+            if (!handle) {
                 ok = NO;
                 break;
             }
             struct archive_entry *e = archive_entry_new();
-            archive_entry_set_pathname(e, rel.UTF8String);
+            archive_entry_set_pathname_utf8(e, rel.UTF8String);
             archive_entry_set_filetype(e, AE_IFREG);
             archive_entry_set_perm(e, 0644);
-            archive_entry_set_size(e, data.length);
-            ok = archive_write_header(a, e) == ARCHIVE_OK &&
-                 archive_write_data(a, data.bytes, data.length) == (la_ssize_t)data.length;
+            archive_entry_set_size(e, (la_int64_t)[attrs[NSFileSize] unsignedLongLongValue]);
+            archive_entry_set_mtime(e, (time_t)[attrs[NSFileModificationDate] timeIntervalSince1970], 0);
+            ok = archive_write_header(a, e) == ARCHIVE_OK;
             archive_entry_free(e);
+            NSData *chunk;
+            while (ok && (chunk = [handle readDataOfLength:sizeof(buffer)]).length)
+                ok = archive_write_data(a, chunk.bytes, chunk.length) == (la_ssize_t)chunk.length;
+            [handle closeFile];
         }
     }
     if (archive_write_close(a) != ARCHIVE_OK)

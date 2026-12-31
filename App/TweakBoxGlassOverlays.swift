@@ -17,8 +17,10 @@ public struct TweakBoxTaskState: Equatable {
 public struct TweakBoxTaskHUD: View {
     public let state: TweakBoxTaskState
     public var onDismiss: (() -> Void)?
-    public init(state: TweakBoxTaskState, onDismiss: (() -> Void)? = nil) {
-        self.state = state; self.onDismiss = onDismiss
+    public var onCancel: (() -> Void)?
+    public init(state: TweakBoxTaskState, onDismiss: (() -> Void)? = nil,
+                onCancel: (() -> Void)? = nil) {
+        self.state = state; self.onDismiss = onDismiss; self.onCancel = onCancel
     }
     /// 长任务出结果时轻震一次。
     private func notifyResult(_ result: Bool?) {
@@ -58,6 +60,11 @@ public struct TweakBoxTaskHUD: View {
                     .font(TweakBoxTheme.bodyFont.weight(.semibold))
                     .foregroundStyle(TweakBoxTheme.accent)
             }
+            if state.result == nil, let onCancel {
+                Button("取消", action: onCancel)
+                    .font(TweakBoxTheme.bodyFont.weight(.semibold))
+                    .foregroundStyle(TweakBoxTheme.accent)
+            }
         }
         .padding(20)
         .frame(maxWidth: 300)
@@ -71,12 +78,13 @@ public struct TweakBoxTaskHUD: View {
 
 public extension View {
     /// 长任务 HUD 居中浮层，带淡遮罩；state 为 nil 时不显示。
-    func tweakBoxTaskOverlay(_ state: TweakBoxTaskState?, onDismiss: (() -> Void)? = nil) -> some View {
+    func tweakBoxTaskOverlay(_ state: TweakBoxTaskState?, onDismiss: (() -> Void)? = nil,
+                             onCancel: (() -> Void)? = nil) -> some View {
         overlay {
             if let state {
                 ZStack {
                     Color.black.opacity(0.18).ignoresSafeArea()
-                    TweakBoxTaskHUD(state: state, onDismiss: onDismiss)
+                    TweakBoxTaskHUD(state: state, onDismiss: onDismiss, onCancel: onCancel)
                 }
                 .tweakBoxTrackOverlay()
                 .transition(.opacity)

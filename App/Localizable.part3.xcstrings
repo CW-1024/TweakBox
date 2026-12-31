@@ -2577,22 +2577,6 @@
         }
       }
     },
-    "解压限制：单文件 1 GB，工程总计 4 GB": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extraction limits: 1 GB per file, 4 GB total per project"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解压限制：单文件 1 GB，工程总计 4 GB"
-          }
-        }
-      }
-    },
     "解析器返回了无效声明": {
       "localizations": {
         "en": {
@@ -4557,6 +4541,278 @@
           "stringUnit": {
             "state": "translated",
             "value": "点按、长按与任务完成时震动"
+          }
+        }
+      }
+    },
+    "压缩包条目超过 300000 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive contains more than 300,000 entries"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包条目超过 300000 个"
+          }
+        }
+      }
+    },
+    "解压内容超过设备剩余存储空间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracted content exceeds the device's remaining storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解压内容超过设备剩余存储空间"
+          }
+        }
+      }
+    },
+    "压缩包使用了尚未支持的压缩或加密方式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive uses a compression or encryption method that is not supported yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包使用了尚未支持的压缩或加密方式"
+          }
+        }
+      }
+    },
+    "压缩包不完整，可能缺少分卷或下载未完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive is incomplete; a volume may be missing or the download unfinished"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包不完整，可能缺少分卷或下载未完成"
+          }
+        }
+      }
+    },
+    "压缩包校验失败，文件可能已损坏": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive checksum verification failed; the file may be damaged"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包校验失败，文件可能已损坏"
+          }
+        }
+      }
+    },
+    "缺少第一个分卷（%@），请把全部分卷放在同一文件夹后重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first volume (%@) is missing; put all volumes in the same folder and try again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺少第一个分卷（%@），请把全部分卷放在同一文件夹后重试"
+          }
+        }
+      }
+    },
+    "已取消压缩": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compression canceled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消压缩"
+          }
+        }
+      }
+    },
+    "已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canceled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消"
+          }
+        }
+      }
+    },
+    "文件数量超过 300000 个，无法压缩": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than 300,000 files; cannot compress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件数量超过 300000 个，无法压缩"
+          }
+        }
+      }
+    },
+    "压缩源文件不存在：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source file to compress does not exist: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩源文件不存在：%@"
+          }
+        }
+      }
+    },
+    "包含链接指向不存在的文件：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contains a link to a missing file: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含链接指向不存在的文件：%@"
+          }
+        }
+      }
+    },
+    "包含特殊文件，无法压缩：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contains a special file that cannot be compressed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含特殊文件，无法压缩：%@"
+          }
+        }
+      }
+    },
+    "文件在压缩过程中发生变化：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File changed during compression: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件在压缩过程中发生变化：%@"
+          }
+        }
+      }
+    },
+    "读取文件失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to read file: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取文件失败：%@"
+          }
+        }
+      }
+    },
+    "创建压缩包失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to create archive: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建压缩包失败：%@"
+          }
+        }
+      }
+    },
+    "创建压缩包失败，请检查剩余存储空间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to create archive; check remaining storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建压缩包失败，请检查剩余存储空间"
+          }
+        }
+      }
+    },
+    "没有可压缩的文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No files to compress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可压缩的文件"
           }
         }
       }

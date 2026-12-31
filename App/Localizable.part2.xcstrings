@@ -1,6 +1,278 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "压缩包有重名文件：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive contains duplicate file names: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包有重名文件：%@"
+          }
+        }
+      }
+    },
+    "压缩包校验失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive verification failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包校验失败"
+          }
+        }
+      }
+    },
+    "压缩包根目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive Root Folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包根目录"
+          }
+        }
+      }
+    },
+    "压缩包识别失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to recognize archive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包识别失败"
+          }
+        }
+      }
+    },
+    "压缩包读取失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to read archive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包读取失败"
+          }
+        }
+      }
+    },
+    "压缩包读取失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to read archive: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包读取失败：%@"
+          }
+        }
+      }
+    },
+    "压缩包需要密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive requires a password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包需要密码"
+          }
+        }
+      }
+    },
+    "压缩失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compression failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩失败"
+          }
+        }
+      }
+    },
+    "压缩完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compression complete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩完成"
+          }
+        }
+      }
+    },
+    "压缩文件没有有效的文件名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressed file has no valid file name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩文件没有有效的文件名"
+          }
+        }
+      }
+    },
+    "发布产物更小，完整副本另存本机。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The release product is smaller; a full copy is saved separately on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布产物更小，完整副本另存本机。"
+          }
+        }
+      }
+    },
+    "发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to publish to “Header Exports”: %@ (headers can still be shared from the top right)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）"
+          }
+        }
+      }
+    },
+    "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code, runtime data, or exception unwinding sections after release stripping do not match the full copy; export and packaging have been stopped."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。"
+          }
+        }
+      }
+    },
+    "发布裁剪失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release stripping failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布裁剪失败"
+          }
+        }
+      }
+    },
+    "发现多个 .plist 文件，无法确定目标过滤文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple .plist files were found, so the target filter file could not be determined."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现多个 .plist 文件，无法确定目标过滤文件。"
+          }
+        }
+      }
+    },
+    "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple .plist files found; cannot determine the target filter file. Keep only one and try again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试"
+          }
+        }
+      }
+    },
+    "取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
     "取消全选": {
       "localizations": {
         "en": {
@@ -29,6 +301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消构建"
+          }
+        }
+      }
+    },
+    "只读": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读"
           }
         }
       }
@@ -145,6 +433,22 @@
         }
       }
     },
+    "后台运行已关闭，切后台后任务暂停，通知会延迟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background run is off; tasks pause in background and notifications are delayed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台运行已关闭，切后台后任务暂停，通知会延迟"
+          }
+        }
+      }
+    },
     "后退 10 秒": {
       "localizations": {
         "en": {
@@ -221,6 +525,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "回收站是空的"
+          }
+        }
+      }
+    },
+    "回车沿用缩进，括号后加一级": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep indent on return, add a level after braces"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回车沿用缩进，括号后加一级"
+          }
+        }
+      }
+    },
+    "在项目 Tab 打开即可构建。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open it in the Projects tab to build."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在项目 Tab 打开即可构建。"
           }
         }
       }
@@ -349,6 +685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制失败：%@"
+          }
+        }
+      }
+    },
+    "外观": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
           }
         }
       }
@@ -673,6 +1025,38 @@
         }
       }
     },
+    "密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码"
+          }
+        }
+      }
+    },
+    "导入“%@”失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to import “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入“%@”失败"
+          }
+        }
+      }
+    },
     "导入为项目": {
       "localizations": {
         "en": {
@@ -769,6 +1153,22 @@
         }
       }
     },
+    "导入第一个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import the first"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入第一个"
+          }
+        }
+      }
+    },
     "导入结果": {
       "localizations": {
         "en": {
@@ -781,6 +1181,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入结果"
+          }
+        }
+      }
+    },
+    "导入项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Project"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入项目"
+          }
+        }
+      }
+    },
+    "导出失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出失败"
           }
         }
       }
@@ -913,6 +1345,22 @@
         }
       }
     },
+    "属性查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View attributes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "属性查看"
+          }
+        }
+      }
+    },
     "属性编辑": {
       "localizations": {
         "en": {
@@ -1009,6 +1457,22 @@
         }
       }
     },
+    "工程没有可编译的源码文件，请检查 TweakBox.json 的 sources 配置。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project has no compilable source files. Check the sources setting in TweakBox.json."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工程没有可编译的源码文件，请检查 TweakBox.json 的 sources 配置。"
+          }
+        }
+      }
+    },
     "工程没有配置可编译的源码文件": {
       "localizations": {
         "en": {
@@ -1069,6 +1533,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已保存"
+          }
+        }
+      }
+    },
+    "已保存，仍有 %@ 处未保存修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved, with %@ unsaved changes remaining"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存，仍有 %@ 处未保存修改"
           }
         }
       }
@@ -1169,6 +1649,22 @@
         }
       }
     },
+    "已在目标文件夹中，无需%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in the destination folder; no need to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在目标文件夹中，无需%@"
+          }
+        }
+      }
+    },
     "已复制": {
       "localizations": {
         "en": {
@@ -1229,6 +1725,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已导入 %lu 个源码：%@\n%@\n%@"
+          }
+        }
+      }
+    },
+    "已导入“%@”，在文件 Tab 查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported “%@”; view it in the Files tab"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入“%@”，在文件 Tab 查看"
           }
         }
       }
@@ -1361,6 +1873,38 @@
         }
       }
     },
+    "已选 %@ 个可导入项，将只导入第一个“%@”，其余请逐个导入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ importable items selected. Only the first, “%@”, will be imported; import the rest one by one."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %@ 个可导入项，将只导入第一个“%@”，其余请逐个导入。"
+          }
+        }
+      }
+    },
+    "已选 %@ 个文件，将只导入压缩包“%@”，其余请逐个导入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files selected. Only the archive “%@” will be imported; import the rest one by one."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %@ 个文件，将只导入压缩包“%@”，其余请逐个导入。"
+          }
+        }
+      }
+    },
     "已选 %@ 项": {
       "localizations": {
         "en": {
@@ -1457,6 +2001,22 @@
         }
       }
     },
+    "序列号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serial number"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "序列号"
+          }
+        }
+      }
+    },
     "应用": {
       "localizations": {
         "en": {
@@ -1469,6 +2029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用"
+          }
+        }
+      }
+    },
+    "应用包条目读取失败或已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to read an app bundle entry, or cancelled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用包条目读取失败或已取消"
           }
         }
       }
@@ -1729,6 +2305,22 @@
         }
       }
     },
+    "恢复未保存草稿？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore unsaved draft?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复未保存草稿？"
+          }
+        }
+      }
+    },
     "恢复未完成": {
       "localizations": {
         "en": {
@@ -1777,6 +2369,22 @@
         }
       }
     },
+    "所选包含不能导入为项目的文件，请取消选择后重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection contains files that cannot be imported as a project. Deselect them and try again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选包含不能导入为项目的文件，请取消选择后重试"
+          }
+        }
+      }
+    },
     "所选压缩包不是本地文件，请先在“文件”中下载后重试。": {
       "localizations": {
         "en": {
@@ -1789,6 +2397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "所选压缩包不是本地文件，请先在“文件”中下载后重试。"
+          }
+        }
+      }
+    },
+    "所选文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选文件"
           }
         }
       }
@@ -1825,6 +2449,22 @@
         }
       }
     },
+    "所选没有可导入为项目的压缩包或文件夹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No importable archive or folder in the selection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选没有可导入为项目的压缩包或文件夹"
+          }
+        }
+      }
+    },
     "所选镜像含 cryptid 加密标记，请提供已解密的 IPA；本工具不解密应用。": {
       "localizations": {
         "en": {
@@ -1853,6 +2493,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "打包失败"
+          }
+        }
+      }
+    },
+    "打包需要 control 与唯一过滤 plist（目标 Bundle ID）；当前元数据不完整，已拒绝使用假目标打包。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packaging needs a control file and a single filter plist (target Bundle ID). The metadata is incomplete, so packaging with a placeholder target was refused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包需要 control 与唯一过滤 plist（目标 Bundle ID）；当前元数据不完整，已拒绝使用假目标打包。"
+          }
+        }
+      }
+    },
+    "打包需要填写版本、维护者与描述": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version, maintainer and description are required for packaging"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包需要填写版本、维护者与描述"
           }
         }
       }
@@ -2273,6 +2945,22 @@
         }
       }
     },
+    "数据与存储": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data & Storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据与存储"
+          }
+        }
+      }
+    },
     "数组": {
       "localizations": {
         "en": {
@@ -2301,6 +2989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件"
+          }
+        }
+      }
+    },
+    "文件不是可识别的文本编码，请用预览查看。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a recognizable text encoding. Use preview instead."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件不是可识别的文本编码，请用预览查看。"
           }
         }
       }
@@ -2545,6 +3249,22 @@
         }
       }
     },
+    "文件已被外部修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File modified externally"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件已被外部修改"
+          }
+        }
+      }
+    },
     "文件提供器没有返回可读取的压缩包，请先将文件下载到本机后重试。": {
       "localizations": {
         "en": {
@@ -2557,6 +3277,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件提供器没有返回可读取的压缩包，请先将文件下载到本机后重试。"
+          }
+        }
+      }
+    },
+    "文件页显示以 . 开头的文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show dotfiles in the Files tab"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件页显示以 . 开头的文件"
           }
         }
       }
@@ -2653,6 +3389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新建空文件"
+          }
+        }
+      }
+    },
+    "新建项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Project"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建项目"
           }
         }
       }
@@ -2849,6 +3601,22 @@
         }
       }
     },
+    "无法解析证书或描述文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not parse the certificate or provisioning profile"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解析证书或描述文件"
+          }
+        }
+      }
+    },
     "日常推荐，兼顾运行效率与代码体积。": {
       "localizations": {
         "en": {
@@ -2925,790 +3693,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示产物、日志、报告及修改时间。文本可打开阅读，长按文件可分享；清理构建缓存会同时移除这些结果。"
-          }
-        }
-      }
-    },
-    "显示隐藏文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show Hidden Files"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示隐藏文件"
-          }
-        }
-      }
-    },
-    "暂停": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂停"
-          }
-        }
-      }
-    },
-    "暂无构建结果": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No build results yet."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂无构建结果"
-          }
-        }
-      }
-    },
-    "暂无记录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No records yet."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂无记录"
-          }
-        }
-      }
-    },
-    "更注重体积，接近 Theos 正式构建的默认级别。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prioritizes size more, close to the default level for Theos release builds."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更注重体积，接近 Theos 正式构建的默认级别。"
-          }
-        }
-      }
-    },
-    "更激进，可能增大体积，需实测收益。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More aggressive; may increase size, so measure the benefit in practice."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更激进，可能增大体积，需实测收益。"
-          }
-        }
-      }
-    },
-    "替换为": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replace With"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "替换为"
-          }
-        }
-      }
-    },
-    "替换并查找下一个": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replace and Find Next"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "替换并查找下一个"
-          }
-        }
-      }
-    },
-    "最低系统": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimum OS"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最低系统"
-          }
-        }
-      }
-    },
-    "最低系统版本": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimum OS Version"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最低系统版本"
-          }
-        }
-      }
-    },
-    "最低系统版本应在 15.0 到 %@ 之间；这是当前内嵌工具链支持范围。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The minimum OS version must be between 15.0 and %@; this is the range supported by the current embedded toolchain."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最低系统版本应在 15.0 到 %@ 之间；这是当前内嵌工具链支持范围。"
-          }
-        }
-      }
-    },
-    "最低系统版本格式如 15.0、16.4 或 26.0": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimum OS version format, e.g. 15.0, 16.4, or 26.0"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最低系统版本格式如 15.0、16.4 或 26.0"
-          }
-        }
-      }
-    },
-    "最多 %@ 字节": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Up to %@ bytes"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最多 %@ 字节"
-          }
-        }
-      }
-    },
-    "最近修改": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recently Modified"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近修改"
-          }
-        }
-      }
-    },
-    "有 include 路径待手动配置。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Some include paths need manual configuration."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有 include 路径待手动配置。"
-          }
-        }
-      }
-    },
-    "有任务正在处理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A task is in progress."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有任务正在处理"
-          }
-        }
-      }
-    },
-    "有任务正在处理，请稍后再试。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A task is in progress. Please try again later."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有任务正在处理，请稍后再试。"
-          }
-        }
-      }
-    },
-    "有根 · iphoneos-arm": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rootful · iphoneos-arm"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有根 · iphoneos-arm"
-          }
-        }
-      }
-    },
-    "未保存": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsaved"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未保存"
-          }
-        }
-      }
-    },
-    "未单独指定时，跟随软件设置中的方案。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If not specified separately, this follows the scheme in the app settings."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未单独指定时，跟随软件设置中的方案。"
-          }
-        }
-      }
-    },
-    "未命名文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Untitled File"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未命名文件"
-          }
-        }
-      }
-    },
-    "未执行 Make 函数 %@；相关配置请手动补充。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Make function %@ was not executed; add the related configuration manually."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未执行 Make 函数 %@；相关配置请手动补充。"
-          }
-        }
-      }
-    },
-    "未找到": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not found"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未找到"
-          }
-        }
-      }
-    },
-    "未知时间": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown time"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未知时间"
-          }
-        }
-      }
-    },
-    "未知模板参数：": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown template parameter:"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未知模板参数："
-          }
-        }
-      }
-    },
-    "未知错误": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown Error"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未知错误"
-          }
-        }
-      }
-    },
-    "未识别为 ARM64 Mach-O 或 IPA": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not recognized as an ARM64 Mach-O or IPA."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未识别为 ARM64 Mach-O 或 IPA"
-          }
-        }
-      }
-    },
-    "未选择": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not Selected"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未选择"
-          }
-        }
-      }
-    },
-    "未验证：构建通过仅代表编译、链接和打包完成": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unverified: a successful build only means compilation, linking, and packaging completed."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未验证：构建通过仅代表编译、链接和打包完成"
-          }
-        }
-      }
-    },
-    "本机存储空间": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On-Device Storage"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本机存储空间"
-          }
-        }
-      }
-    },
-    "本次构建": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This Build"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本次构建"
-          }
-        }
-      }
-    },
-    "极限体积 · -Oz": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maximum Size Reduction · -Oz"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "极限体积 · -Oz"
-          }
-        }
-      }
-    },
-    "构建": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建"
-          }
-        }
-      }
-    },
-    "构建产物": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Artifacts"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建产物"
-          }
-        }
-      }
-    },
-    "构建包类型未包含当前目标": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The build package type does not include the current target."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建包类型未包含当前目标"
-          }
-        }
-      }
-    },
-    "构建后，错误与警告会列在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After a build, errors and warnings will be listed here."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建后，错误与警告会列在这里。"
-          }
-        }
-      }
-    },
-    "构建失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Failed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败"
-          }
-        }
-      }
-    },
-    "构建失败，请查看日志和报告": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the log and report."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看日志和报告"
-          }
-        }
-      }
-    },
-    "构建失败，请查看构建日志": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志"
-          }
-        }
-      }
-    },
-    "构建失败，请查看构建日志。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志。"
-          }
-        }
-      }
-    },
-    "构建已取消": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Canceled"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建已取消"
-          }
-        }
-      }
-    },
-    "构建成功": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Succeeded"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建成功"
-          }
-        }
-      }
-    },
-    "构建报告缺失": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Report Missing"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建报告缺失"
-          }
-        }
-      }
-    },
-    "构建文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Files"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建文件"
-          }
-        }
-      }
-    },
-    "构建日志": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Log"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建日志"
-          }
-        }
-      }
-    },
-    "构建结果": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Results"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建结果"
-          }
-        }
-      }
-    },
-    "构建结果与源码快照": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Results and Source Snapshot"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建结果与源码快照"
-          }
-        }
-      }
-    },
-    "构建耗时": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Time"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建耗时"
-          }
-        }
-      }
-    },
-    "构建设置": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Settings"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建设置"
           }
         }
       }

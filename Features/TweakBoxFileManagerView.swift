@@ -26,7 +26,14 @@ struct TweakBoxFileItem: Identifiable {
     /// 可解压的压缩包（libarchive 实际支持的格式；ipa/tipa/pkg/jar 本质 zip/xar）。
     static let archiveExtensions = projectArchiveExtensions
         .union(["cab", "cpio", "deb", "ipa", "tipa", "pkg", "jar"])
-    var isArchive: Bool { Self.archiveExtensions.contains(url.pathExtension.lowercased()) }
+    var isArchive: Bool {
+        let ext = url.pathExtension.lowercased()
+        if Self.archiveExtensions.contains(ext) { return true }
+        // 分卷：旧式 .r00/.r01… 与数字分卷 .001/.002…，点任意一卷可解压。
+        guard ext.count == 3 else { return false }
+        let digits = ext.hasPrefix("r") ? String(ext.dropFirst()) : ext
+        return digits.allSatisfy(\.isNumber)
+    }
     /// 应用包目录：长按走导出头文件，不当普通文件夹导入项目。
     var isBundleDirectory: Bool {
         isDirectory && ["app", "framework", "appex", "bundle"]
@@ -138,6 +145,8 @@ struct TweakBoxFileManagerView: View {
     @State private var mediaSelection: TweakBoxMediaSelection?
     @State private var message: String?
     @State private var taskState: TweakBoxTaskState?
+    /// 正在压缩/解压的取消句柄，HUD 取消按钮用；无任务时为 nil。
+    @State private var taskProgress: Progress?
     @State private var showNewFolder = false
     @State private var newFolderName = ""
     @State private var showNewFile = false
@@ -270,7 +279,8 @@ struct TweakBoxFileManagerView: View {
             set: { previewURL = $0?.url })) { target in
             TweakBoxGlassPreviewView(url: target.url) { previewURL = nil }
         }
-        .tweakBoxTaskOverlay(taskState) { taskState = nil }
+        .tweakBoxTaskOverlay(taskState, onDismiss: { taskState = nil },
+                                 onCancel: taskProgress.map { progress in { progress.cancel() } })
         .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
         .fullScreenCover(item: $transfer) { transfer in
             NavigationStack {
@@ -616,8 +626,7 @@ struct TweakBoxFileManagerView: View {
         let other = Color(.secondaryLabel)
         switch item.url.pathExtension.lowercased() {
         case "deb", "ipa", "tipa", "dylib": return ("shippingbox.fill", package)
-        case "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
-             "cab", "cpio", "pkg", "jar": return ("archivebox.fill", package)
+        case _ where item.isArchive: return ("archivebox.fill", package)
         case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif",
              "svg": return ("photo.fill", image)
         case "pdf": return ("doc.richtext.fill", other)
@@ -894,6 +903,23 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
+    /// 压缩/解压进度回调：节流后更新 HUD 明细（条目数与已处理大小）。
+    private func taskProgressReporter(name: String, title: String) -> (Int, UInt64) -> Void {
+        var updated = Date.distantPast
+        return { files, bytes in
+            let now = Date()
+            guard now.timeIntervalSince(updated) > 0.15 else { return }
+            updated = now
+            let detail = name + " · " + "%lu 个条目 · %@".tweakBoxFormat(
+                files, ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
+            DispatchQueue.main.async {
+                if taskState?.result == nil {
+                    taskState = TweakBoxTaskState(title: title, detail: detail)
+                }
+            }
+        }
+    }
+
     private func zip(_ targets: [TweakBoxFileItem]) {
         let name = targets.count == 1
             ? targets[0].url.deletingPathExtension().lastPathComponent + ".zip"
@@ -901,29 +927,64 @@ struct TweakBoxFileManagerView: View {
         let destination = uniqueURL(in: directory, name: name)
         taskState = TweakBoxTaskState(title: "正在压缩…", detail: name)
         let token = TweakBoxTaskBegin("压缩")
+        let progress = Progress(totalUnitCount: 1)
+        taskProgress = progress
+        let report = taskProgressReporter(name: name, title: "正在压缩…")
         DispatchQueue.global(qos: .userInitiated).async {
-            let ok = TweakBoxFileZip.makeZip(urls: targets.map(\.url), to: destination)
+            let failure = TweakBoxFileZip.makeZip(urls: targets.map(\.url), to: destination,
+                                                  cancellation: progress, progress: report)
             DispatchQueue.main.async {
                 selecting = false
                 selection.removeAll()
-                let text = ok ? "已压缩为 %@".tweakBoxFormat(destination.lastPathComponent) : "压缩失败".tweakBoxLocalized
-                finishTask(token: token, ok: ok,
-                           title: ok ? "压缩完成" : "压缩失败", text: text)
+                taskProgress = nil
+                if let failure {
+                    finishTask(token: token, ok: false,
+                               title: progress.isCancelled ? "已取消" : "压缩失败", text: failure)
+                } else {
+                    finishTask(token: token, ok: true, title: "压缩完成",
+                               text: "已压缩为 %@".tweakBoxFormat(destination.lastPathComponent))
+                }
             }
         }
     }
 
+    /// 解压目标文件夹名：去掉复合扩展名与分卷后缀，
+    /// 如 a.tar.gz -> a、a.part1.rar -> a、a.r00 -> a。
+    private func archiveBaseName(_ item: TweakBoxFileItem) -> String {
+        var name = item.name
+        let lower = name.lowercased()
+        for suffix in [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.lzma"] where lower.hasSuffix(suffix) {
+            name = String(name.dropLast(suffix.count))
+            return name.isEmpty ? item.name : name
+        }
+        if lower.hasSuffix(".rar"), let range = lower.range(of: ".part", options: .backwards) {
+            let digits = lower[range.upperBound...].dropLast(4)
+            if !digits.isEmpty, digits.allSatisfy(\.isNumber) {
+                name = String(name[..<range.lowerBound])
+                return name.isEmpty ? item.name : name
+            }
+        }
+        name = item.url.deletingPathExtension().lastPathComponent
+        return name.isEmpty ? item.name : name
+    }
+
     private func unzip(_ item: TweakBoxFileItem, password: String? = nil) {
-        let destination = uniqueURL(in: directory,
-            name: item.url.deletingPathExtension().lastPathComponent)
+        let destination = uniqueURL(in: directory, name: archiveBaseName(item))
         taskState = TweakBoxTaskState(title: "正在解压…", detail: item.name)
         let token = TweakBoxTaskBegin("解压")
+        let progress = Progress(totalUnitCount: 1)
+        taskProgress = progress
+        let report = taskProgressReporter(name: item.name, title: "正在解压…")
         DispatchQueue.global(qos: .userInitiated).async {
             var error: NSError?
+            let reportBlock: TweakBoxArchiveProgress = { files, bytes in
+                report(Int(files), bytes)
+            }
             let ok = item.isDeb
-                ? TweakBoxExtractDebPackage(item.url, destination, nil, nil, &error)
-                : TweakBoxExtractArchive(item.url, destination, password, nil, nil, &error)
+                ? TweakBoxExtractDebPackage(item.url, destination, progress, reportBlock, &error)
+                : TweakBoxExtractArchive(item.url, destination, password, progress, reportBlock, &error)
             DispatchQueue.main.async {
+                taskProgress = nil
                 if !ok, !item.isDeb, let error,
                    error.domain == "com.tweakbox.archive", error.code == 2 {
                     // 转入等密码分支也要结束后台令牌，否则保活与
@@ -935,10 +996,15 @@ struct TweakBoxFileManagerView: View {
                     reload()
                     return
                 }
-                let text = ok ? "已解压到 %@".tweakBoxFormat(destination.lastPathComponent)
-                              : "解压失败：%@".tweakBoxFormat(error?.localizedDescription ?? "未知错误".tweakBoxLocalized)
-                finishTask(token: token, ok: ok,
-                           title: ok ? "解压完成" : "解压失败", text: text)
+                if ok {
+                    finishTask(token: token, ok: true, title: "解压完成",
+                               text: "已解压到 %@".tweakBoxFormat(destination.lastPathComponent))
+                } else {
+                    finishTask(token: token, ok: false,
+                               title: progress.isCancelled ? "已取消" : "解压失败",
+                               text: "解压失败：%@".tweakBoxFormat(
+                                   error?.localizedDescription ?? "未知错误".tweakBoxLocalized))
+                }
             }
         }
     }
@@ -1003,19 +1069,24 @@ struct TweakBoxFileManagerView: View {
             .appendingPathComponent(name)
         taskState = TweakBoxTaskState(title: "正在压缩…", detail: name)
         let token = TweakBoxTaskBegin("压缩")
+        let progress = Progress(totalUnitCount: 1)
+        taskProgress = progress
+        let report = taskProgressReporter(name: name, title: "正在压缩…")
         DispatchQueue.global(qos: .userInitiated).async {
             try? FileManager.default.createDirectory(
                 at: destination.deletingLastPathComponent(),
                 withIntermediateDirectories: true)
-            let ok = TweakBoxFileZip.makeZip(urls: urls, to: destination)
+            let failure = TweakBoxFileZip.makeZip(urls: urls, to: destination,
+                                                  cancellation: progress, progress: report)
             DispatchQueue.main.async {
-                if ok {
+                taskProgress = nil
+                if let failure {
+                    finishTask(token: token, ok: false,
+                               title: progress.isCancelled ? "已取消" : "压缩失败", text: failure)
+                } else {
                     taskState = nil
                     TweakBoxTaskEnd(token, true, nil)
                     share = TweakBoxShareItems(items: [destination])
-                } else {
-                    finishTask(token: token, ok: false,
-                               title: "压缩失败", text: "压缩失败".tweakBoxLocalized)
                 }
             }
         }

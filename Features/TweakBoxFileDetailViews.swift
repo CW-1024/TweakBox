@@ -202,52 +202,33 @@ struct TweakBoxFilePropertiesView: View {
     }
 }
 
-// MARK: - 原生 zip 压缩
+// MARK: - zip 压缩
 
 enum TweakBoxFileZip {
-    /// 把一个或多个文件/文件夹压成 zip 写到 destination，成功返回 true。
-    /// NSFileCoordinator 的 forUploading 只对目录生成 zip，
-    /// 单文件直接协调只会拿到原文件副本（假 zip），
-    /// 所以一律先把条目复制到暂存目录再协调暂存目录。
-    static func makeZip(urls: [URL], to destination: URL) -> Bool {
-        makeZip(entries: urls.map { ($0, $0.lastPathComponent) }, to: destination)
+    /// 把一个或多个文件/文件夹流式压成 zip 写到 destination。
+    /// 成功返回 nil，失败返回可直接展示的原因（含取消）。
+    /// 不复制暂存：大文件不占双倍空间，多文件/空目录/隐藏文件原样保留，
+    /// zip64 与 UTF-8 文件名由写入层保证。
+    static func makeZip(urls: [URL], to destination: URL,
+                        cancellation: Progress? = nil,
+                        progress: ((Int, UInt64) -> Void)? = nil) -> String? {
+        makeZip(entries: urls.map { ($0, $0.lastPathComponent) }, to: destination,
+                cancellation: cancellation, progress: progress)
     }
 
-    /// 按指定相对路径压 zip：暂存目录内按相对路径建目录层级，
-    /// 项目分享靠这个保留子目录结构，不把文件压扁到根部。
+    /// 按指定相对路径压 zip，保留子目录结构，不把文件压扁到根部。
     static func makeZip(entries: [(url: URL, relativePath: String)],
-                        to destination: URL) -> Bool {
-        guard !entries.isEmpty else { return false }
-        let fm = FileManager.default
-        let staging = fm.temporaryDirectory
-            .appendingPathComponent("TweakBoxZip-\(UUID().uuidString)")
-        defer { try? fm.removeItem(at: staging) }
-        do {
-            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
-            for entry in entries {
-                // 相对路径只取安全分量，防 ../ 越出暂存目录。
-                let parts = entry.relativePath.split(separator: "/")
-                    .map(String.init)
-                    .filter { !$0.isEmpty && $0 != "." && $0 != ".." }
-                guard let leaf = parts.last else { return false }
-                let folder = parts.dropLast().reduce(staging) {
-                    $0.appendingPathComponent($1)
-                }
-                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-                try fm.copyItem(at: entry.url,
-                                to: TweakBoxUniqueURL.make(in: folder, name: leaf))
-            }
-        } catch { return false }
-        var result = false
-        var coordinatorError: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: staging, options: .forUploading,
-                                       error: &coordinatorError) { zipURL in
-            // 协调给出的 zip 在暂存区，复制到目标；目标已存在先删，
-            // 避免 copyItem 因同名失败被误报压缩失败。
-            try? fm.removeItem(at: destination)
-            result = (try? fm.copyItem(at: zipURL, to: destination)) != nil
+                        to destination: URL,
+                        cancellation: Progress? = nil,
+                        progress: ((Int, UInt64) -> Void)? = nil) -> String? {
+        var error: NSError?
+        let report: TweakBoxArchiveProgress? = progress.map { report in
+            { files, bytes in report(Int(files), bytes) }
         }
-        return result
+        let ok = TweakBoxCreateZipArchive(
+            entries.map { $0.url }, entries.map { $0.relativePath },
+            destination, cancellation, report, &error)
+        return ok ? nil : (error?.localizedDescription ?? "压缩失败".tweakBoxLocalized)
     }
 }
 

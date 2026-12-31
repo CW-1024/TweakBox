@@ -12,8 +12,14 @@ typedef NS_ENUM(NSInteger, TweakBoxArchiveErrorCode) {
 typedef void (^TweakBoxArchiveProgress)(NSUInteger files, unsigned long long bytes);
 
 // 解压到新建的私有目录，不执行外部命令或包内代码。
+// 同目录分卷（.partN.rar、.rar+.rNN、.001 起）自动按序合并读取。
 BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password, NSProgress *cancellation,
                          TweakBoxArchiveProgress progress, NSError **error);
+// 流式压缩为 zip（zip64、UTF-8 文件名）：逐文件读取写入，不复制暂存，
+// 大文件与多文件不占双倍空间；失败不留半成品目标文件。
+// sources 与 relativePaths 一一对应，文件夹递归展开并保留空目录与隐藏文件。
+BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *relativePaths, NSURL *destination,
+                              NSProgress *cancellation, TweakBoxArchiveProgress progress, NSError **error);
 BOOL TweakBoxExtractDebPackage(NSURL *input, NSURL *destination, NSProgress *cancellation, TweakBoxArchiveProgress progress,
                             NSError **error);
 NSArray<NSDictionary *> *TweakBoxArchiveProjects(NSString *root, NSProgress *cancellation, NSError **error);

@@ -7,12 +7,23 @@
 #import <fcntl.h>
 #import <unistd.h>
 #import <errno.h>
+#import <sys/stat.h>
 
 #pragma mark - 解压
 
-static const unsigned long long TweakBoxMaxExpanded = 4ULL * 1024 * 1024 * 1024;
-static const unsigned long long TweakBoxMaxFile = 1024ULL * 1024 * 1024;
-static const NSUInteger TweakBoxMaxEntries = 100000;
+static const NSUInteger TweakBoxMaxEntries = 300000;
+
+// 解压上限按设备剩余空间算，不设固定单文件/总量上限：
+// 大文件（如 1 GB 以上的 IPA 内二进制）能正常解压，
+// 压缩炸弹最多填到预留 256 MB 为止，不把设备塞满。
+static unsigned long long TweakBoxExpandedLimit(NSString *path) {
+    NSDictionary *attributes = [NSFileManager.defaultManager attributesOfFileSystemForPath:path error:nil];
+    unsigned long long freeSize = [attributes[NSFileSystemFreeSize] unsignedLongLongValue];
+    if (!freeSize)
+        return 4ULL * 1024 * 1024 * 1024;
+    unsigned long long reserve = 256ULL * 1024 * 1024;
+    return freeSize > reserve ? freeSize - reserve : freeSize;
+}
 
 static NSError *ImportError(TweakBoxArchiveErrorCode code, NSString *message) {
     return [NSError errorWithDomain:@"com.tweakbox.archive" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
@@ -26,6 +37,30 @@ static NSString *ArchiveFailure(struct archive *reader) {
     const char *raw = archive_error_string(reader);
     return raw ? ([NSString stringWithUTF8String:raw] ?: NSLocalizedString(@"压缩包读取失败", nil))
                : NSLocalizedString(@"压缩包已损坏或使用了尚未支持的压缩方式", nil);
+}
+// libarchive 英文报错归类：不支持的压缩/加密方式明确说明且不索要密码，
+// 缺分卷/截断与校验失败给出可理解的提示，其余保留原始信息便于定位。
+static TweakBoxArchiveErrorCode ArchiveErrorCode(NSString *message, BOOL encrypted) {
+    NSString *lower = message.lowercaseString;
+    if ([lower containsString:@"unsupported"] || [lower containsString:@"not supported"] ||
+        [lower containsString:@"unavailable"] || [message containsString:@"尚未支持"])
+        return TweakBoxArchiveInvalid;
+    if (encrypted || [lower containsString:@"passphrase"] || [lower containsString:@"password"])
+        return TweakBoxArchivePassword;
+    return TweakBoxArchiveInvalid;
+}
+static NSString *ArchiveFailureMessage(struct archive *reader) {
+    NSString *message = ArchiveFailure(reader);
+    NSString *lower = message.lowercaseString;
+    if ([lower containsString:@"unsupported"] || [lower containsString:@"not supported"] ||
+        [lower containsString:@"unavailable"])
+        return NSLocalizedString(@"压缩包使用了尚未支持的压缩或加密方式", nil);
+    if ([lower containsString:@"truncated"] || [lower containsString:@"unexpected end"] ||
+        [lower containsString:@"eof"])
+        return NSLocalizedString(@"压缩包不完整，可能缺少分卷或下载未完成", nil);
+    if ([lower containsString:@"crc"] || [lower containsString:@"checksum"])
+        return NSLocalizedString(@"压缩包校验失败，文件可能已损坏", nil);
+    return message;
 }
 static NSString *EntryName(struct archive_entry *entry) {
     const char *raw = archive_entry_pathname_utf8(entry);
@@ -64,6 +99,97 @@ static BOOL IgnoreMetadata(NSString *path) {
     return NO;
 }
 
+// 分卷识别：.partN.rar、.rar + .r00/.r01…、.001/.002… 三种常见命名。
+// 返回按序排列的全部分卷；单文件返回 nil；缺第一个分卷时报错并给出应有文件名。
+// 点中任意一卷都能解压（自动从第一卷开始），其余分卷须在同一文件夹。
+static NSArray<NSURL *> *ArchiveVolumes(NSURL *input, NSError **error) {
+    NSString *name = input.lastPathComponent;
+    NSString *lower = name.lowercaseString;
+    NSString *folder = input.path.stringByDeletingLastPathComponent;
+    NSArray<NSString *> *siblings = [NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:nil];
+    if (!siblings.count)
+        return nil;
+    // 收集同组分卷：编号 -> 文件名。
+    NSMutableDictionary<NSNumber *, NSString *> *parts = [NSMutableDictionary new];
+    NSString *firstName = nil;
+    NSRange partRange = [lower rangeOfString:@".part" options:NSBackwardsSearch];
+    BOOL partStyle = NO;
+    if (partRange.location != NSNotFound && [lower hasSuffix:@".rar"]) {
+        NSString *digits = [lower substringWithRange:NSMakeRange(partRange.location + 5,
+                                                                 lower.length - partRange.location - 5 - 4)];
+        partStyle = digits.length && [digits rangeOfCharacterFromSet:
+                                          NSCharacterSet.decimalDigitCharacterSet.invertedSet].location == NSNotFound;
+        if (partStyle) {
+            NSString *base = [name substringToIndex:partRange.location];
+            firstName = [NSString stringWithFormat:@"%@.part1.rar", base];
+            for (NSString *sibling in siblings) {
+                NSString *siblingLower = sibling.lowercaseString;
+                if (![siblingLower hasPrefix:[base.lowercaseString stringByAppendingString:@".part"]] ||
+                    ![siblingLower hasSuffix:@".rar"])
+                    continue;
+                NSString *number = [siblingLower
+                    substringWithRange:NSMakeRange(base.length + 5, siblingLower.length - base.length - 5 - 4)];
+                if (number.length && [number rangeOfCharacterFromSet:
+                                                 NSCharacterSet.decimalDigitCharacterSet.invertedSet].location == NSNotFound)
+                    parts[@(number.integerValue)] = sibling;
+            }
+        }
+    }
+    if (!partStyle) {
+        NSString *ext = lower.pathExtension;
+        BOOL oldStyle = [ext isEqual:@"rar"] ||
+                        (ext.length == 3 && [ext hasPrefix:@"r"] &&
+                         [ext rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet.invertedSet
+                                               options:0
+                                                 range:NSMakeRange(1, 2)].location == NSNotFound);
+        BOOL numericStyle = ext.length == 3 &&
+                            [ext rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet.invertedSet].location ==
+                                NSNotFound;
+        if (!oldStyle && !numericStyle)
+            return nil;
+        NSString *base = name.stringByDeletingPathExtension;
+        firstName = [base stringByAppendingPathExtension:oldStyle ? @"rar" : @"001"];
+        for (NSString *sibling in siblings) {
+            if (![sibling.stringByDeletingPathExtension.lowercaseString isEqual:base.lowercaseString])
+                continue;
+            NSString *siblingExt = sibling.pathExtension.lowercaseString;
+            if (oldStyle && [siblingExt isEqual:@"rar"])
+                parts[@0] = sibling;
+            else if (oldStyle && siblingExt.length == 3 && [siblingExt hasPrefix:@"r"] &&
+                     [siblingExt rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet.invertedSet
+                                                  options:0
+                                                    range:NSMakeRange(1, 2)].location == NSNotFound)
+                parts[@([siblingExt substringFromIndex:1].integerValue + 1)] = sibling;
+            else if (numericStyle && siblingExt.length == 3 &&
+                     [siblingExt rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet.invertedSet].location ==
+                         NSNotFound)
+                parts[@(siblingExt.integerValue)] = sibling;
+        }
+        // 普通单个 .rar / .001 且无后续分卷：按单文件解压。
+        if (parts.count <= 1 && ([ext isEqual:@"rar"] || [ext isEqual:@"001"]))
+            return nil;
+    }
+    // 第一卷编号：.part1.rar 与 .001 记 1，旧式 .rar 记 0（.r00 记 1）。
+    NSNumber *firstKey = (!partStyle && ([lower.pathExtension isEqual:@"rar"] ||
+                                          [lower.pathExtension hasPrefix:@"r"]))
+                             ? @0
+                             : @1;
+    if (!parts[firstKey]) {
+        if (error)
+            *error = ImportError(TweakBoxArchiveInvalid,
+                                 [NSString stringWithFormat:NSLocalizedString(
+                                                                @"缺少第一个分卷（%@），请把全部分卷放在同一文件夹后重试", nil),
+                                                            firstName]);
+        return @[];
+    }
+    if (parts.count <= 1)
+        return nil;
+    NSMutableArray<NSURL *> *volumes = [NSMutableArray new];
+    for (NSNumber *key in [parts.allKeys sortedArrayUsingSelector:@selector(compare:)])
+        [volumes addObject:[NSURL fileURLWithPath:[folder stringByAppendingPathComponent:parts[key]]]];
+    return volumes;
+}
+
 BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password, NSProgress *cancellation,
                          TweakBoxArchiveProgress progress, NSError **outError) {
     NSError *failure = nil;
@@ -96,14 +222,28 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
     BOOL ok = YES;
     NSUInteger count = 0;
     unsigned long long total = 0;
+    unsigned long long expandedLimit = TweakBoxExpandedLimit(destination.path);
     NSMutableSet *seen = [NSMutableSet new];
-    if (archive_read_open_filename(reader, input.path.fileSystemRepresentation, 65536) != ARCHIVE_OK) {
-        NSString *message = ArchiveFailure(reader);
-        TweakBoxArchiveErrorCode code = ([message.lowercaseString containsString:@"passphrase"] ||
-                          [message.lowercaseString containsString:@"password"])
-                             ? TweakBoxArchivePassword
-                             : TweakBoxArchiveInvalid;
-        ok = Fail(&failure, code, message);
+    NSMutableSet *seenDirectories = [NSMutableSet new];
+    NSError *volumeError = nil;
+    NSArray<NSURL *> *volumes = ArchiveVolumes(input, &volumeError);
+    int openStatus;
+    if (volumes && !volumes.count) {
+        failure = volumeError;
+        ok = NO;
+        openStatus = ARCHIVE_FATAL;
+    } else if (volumes) {
+        const char **names = calloc(volumes.count + 1, sizeof(char *));
+        for (NSUInteger i = 0; i < volumes.count; i++)
+            names[i] = volumes[i].path.fileSystemRepresentation;
+        openStatus = archive_read_open_filenames(reader, names, 262144);
+        free(names);
+    } else {
+        openStatus = archive_read_open_filename(reader, input.path.fileSystemRepresentation, 262144);
+    }
+    if (ok && openStatus != ARCHIVE_OK) {
+        NSString *message = ArchiveFailureMessage(reader);
+        ok = Fail(&failure, ArchiveErrorCode(message, NO), message);
     }
     struct archive_entry *entry = NULL;
     int status = ARCHIVE_EOF;
@@ -114,17 +254,12 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                 break;
             }
             if (status < ARCHIVE_WARN) {
-                NSString *message = ArchiveFailure(reader);
-                ok = Fail(&failure,
-                          ([message.lowercaseString containsString:@"passphrase"] ||
-                           [message.lowercaseString containsString:@"password"])
-                              ? TweakBoxArchivePassword
-                              : TweakBoxArchiveInvalid,
-                          message);
+                NSString *message = ArchiveFailureMessage(reader);
+                ok = Fail(&failure, ArchiveErrorCode(message, archive_entry_is_encrypted(entry) > 0), message);
                 break;
             }
             if (++count > TweakBoxMaxEntries) {
-                ok = Fail(&failure, TweakBoxArchiveLimit, NSLocalizedString(@"压缩包条目超过 100000 个", nil));
+                ok = Fail(&failure, TweakBoxArchiveLimit, NSLocalizedString(@"压缩包条目超过 300000 个", nil));
                 break;
             }
             NSString *name = EntryName(entry);
@@ -135,7 +270,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             }
             if (IgnoreMetadata(relative)) {
                 if (archive_read_data_skip(reader) < ARCHIVE_WARN) {
-                    ok = Fail(&failure, TweakBoxArchiveInvalid, ArchiveFailure(reader));
+                    ok = Fail(&failure, TweakBoxArchiveInvalid, ArchiveFailureMessage(reader));
                     break;
                 }
                 continue;
@@ -152,6 +287,9 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                     break;
                 }
             }
+            // 部分 RAR 目录条目类型标成普通文件，靠名称末尾斜杠识别目录，
+            // 否则会先建同名文件、后续子文件全部失败。
+            BOOL directoryEntry = type == AE_IFDIR || [name hasSuffix:@"/"] || [name hasSuffix:@"\\"];
             if (archive_entry_symlink(entry) || archive_entry_hardlink(entry) ||
                 !(type == AE_IFREG || type == AE_IFDIR)) {
                 ok = Fail(
@@ -162,30 +300,39 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                 break;
             }
             if (!relative.length) {
-                if (type == AE_IFDIR)
+                if (directoryEntry)
                     continue;
                 ok = Fail(&failure, TweakBoxArchiveInvalid, NSLocalizedString(@"压缩包包含空文件路径", nil));
                 break;
             }
             NSString *target = [destination.path stringByAppendingPathComponent:relative];
-            if (type == AE_IFDIR) {
-                if (![fm createDirectoryAtPath:target withIntermediateDirectories:YES attributes:nil error:&failure]) {
+            NSString *collision = relative.precomposedStringWithCanonicalMapping.lowercaseString;
+            if (directoryEntry) {
+                if ([seen containsObject:collision]) {
+                    ok = Fail(&failure, TweakBoxArchiveInvalid,
+                              [NSString stringWithFormat:NSLocalizedString(@"压缩包有重名文件：%@", nil), relative]);
+                    break;
+                }
+                [seenDirectories addObject:collision];
+                if (![fm createDirectoryAtPath:target withIntermediateDirectories:YES attributes:nil error:&failure] ||
+                    archive_read_data_skip(reader) < ARCHIVE_WARN) {
+                    if (!failure)
+                        failure = ImportError(TweakBoxArchiveInvalid, ArchiveFailureMessage(reader));
                     ok = NO;
                     break;
                 }
                 continue;
             }
-            NSString *collision = relative.precomposedStringWithCanonicalMapping.lowercaseString;
-            if ([seen containsObject:collision]) {
+            if ([seen containsObject:collision] || [seenDirectories containsObject:collision]) {
                 ok = Fail(&failure, TweakBoxArchiveInvalid,
                           [NSString stringWithFormat:NSLocalizedString(@"压缩包有重名文件：%@", nil), relative]);
                 break;
             }
             [seen addObject:collision];
             la_int64_t declared = archive_entry_size(entry);
-            if (declared > (la_int64_t)TweakBoxMaxFile ||
-                (declared > 0 && (unsigned long long)declared > TweakBoxMaxExpanded - total)) {
-                ok = Fail(&failure, TweakBoxArchiveLimit, NSLocalizedString(@"解压限制：单文件 1 GB，工程总计 4 GB", nil));
+            if (declared > 0 && (unsigned long long)declared > expandedLimit - total) {
+                ok = Fail(&failure, TweakBoxArchiveLimit,
+                          NSLocalizedString(@"解压内容超过设备剩余存储空间", nil));
                 break;
             }
             if (![fm createDirectoryAtPath:target.stringByDeletingLastPathComponent
@@ -203,17 +350,16 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                 break;
             }
             unsigned long long fileBytes = 0;
-            char buffer[65536];
+            char buffer[262144];
             la_ssize_t length;
             while ((length = archive_read_data(reader, buffer, sizeof(buffer))) > 0) {
                 if (cancellation.cancelled) {
                     ok = Fail(&failure, TweakBoxArchiveCancelled, NSLocalizedString(@"已取消解压", nil));
                     break;
                 }
-                if ((unsigned long long)length > TweakBoxMaxFile - fileBytes ||
-                    (unsigned long long)length > TweakBoxMaxExpanded - total) {
+                if ((unsigned long long)length > expandedLimit - total) {
                     ok = Fail(&failure, TweakBoxArchiveLimit,
-                              NSLocalizedString(@"解压限制：单文件 1 GB，工程总计 4 GB", nil));
+                              NSLocalizedString(@"解压内容超过设备剩余存储空间", nil));
                     break;
                 }
                 size_t written = 0;
@@ -236,16 +382,8 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                     progress(count, total);
             }
             if (length < 0 && ok) {
-                NSString *message = ArchiveFailure(reader);
-                BOOL encrypted = archive_entry_is_encrypted(entry) > 0;
-                BOOL asksPassword = [message.lowercaseString containsString:@"passphrase"] ||
-                                    [message.lowercaseString containsString:@"password"];
-                BOOL unsupported = [message.lowercaseString containsString:@"unsupported"] ||
-                                   [message.lowercaseString containsString:@"not supported"] ||
-                                   [message.lowercaseString containsString:@"unavailable"];
-                ok = Fail(&failure,
-                          (!unsupported && (asksPassword || encrypted)) ? TweakBoxArchivePassword : TweakBoxArchiveInvalid,
-                          message);
+                NSString *message = ArchiveFailureMessage(reader);
+                ok = Fail(&failure, ArchiveErrorCode(message, archive_entry_is_encrypted(entry) > 0), message);
             }
             if (ok && archive_entry_size_is_set(entry) && declared >= 0 && fileBytes != (unsigned long long)declared)
                 ok = Fail(&failure, TweakBoxArchiveInvalid,
@@ -338,6 +476,217 @@ BOOL TweakBoxExtractDebPackage(NSURL *input, NSURL *destination, NSProgress *can
         [fm removeItemAtURL:destination error:nil];
     if (outError)
         *outError = error;
+    return ok;
+}
+
+#pragma mark - 压缩
+
+// 待写入条目：[源路径, 包内相对路径, 是否目录, 大小, 修改时间, 权限]
+typedef NSArray *TweakBoxZipEntry;
+
+static NSString *ZipUniqueRelative(NSString *relative, NSMutableSet *seen) {
+    NSString *candidate = relative;
+    NSUInteger index = 1;
+    while ([seen containsObject:candidate.precomposedStringWithCanonicalMapping.lowercaseString]) {
+        NSString *folder = relative.stringByDeletingLastPathComponent;
+        NSString *leaf = relative.lastPathComponent;
+        NSString *base = leaf.stringByDeletingPathExtension;
+        NSString *ext = leaf.pathExtension;
+        NSString *renamed = ext.length ? [NSString stringWithFormat:@"%@-%lu.%@", base, (unsigned long)index, ext]
+                                       : [NSString stringWithFormat:@"%@-%lu", leaf, (unsigned long)index];
+        candidate = folder.length ? [folder stringByAppendingPathComponent:renamed] : renamed;
+        index++;
+    }
+    [seen addObject:candidate.precomposedStringWithCanonicalMapping.lowercaseString];
+    return candidate;
+}
+
+// 补齐中间目录条目，保证空目录与层级在解压后原样还原。
+static void ZipEnsureParents(NSString *relative, time_t mtime, NSMutableArray *entries, NSMutableSet *seen) {
+    NSArray<NSString *> *parts = relative.pathComponents;
+    NSString *current = @"";
+    for (NSUInteger i = 0; i + 1 < parts.count; i++) {
+        current = current.length ? [current stringByAppendingPathComponent:parts[i]] : parts[i];
+        if ([seen containsObject:current.precomposedStringWithCanonicalMapping.lowercaseString])
+            continue;
+        [seen addObject:current.precomposedStringWithCanonicalMapping.lowercaseString];
+        [entries addObject:@[ @"", current, @YES, @0, @(mtime), @0755 ]];
+    }
+}
+
+static BOOL ZipCollect(NSString *source, NSString *relative, NSMutableArray *entries, NSMutableSet *seen,
+                       NSProgress *cancellation, NSError **error) {
+    if (cancellation.cancelled)
+        return Fail(error, TweakBoxArchiveCancelled, NSLocalizedString(@"已取消压缩", nil));
+    if (entries.count > TweakBoxMaxEntries)
+        return Fail(error, TweakBoxArchiveLimit, NSLocalizedString(@"文件数量超过 300000 个，无法压缩", nil));
+    struct stat info;
+    if (lstat(source.fileSystemRepresentation, &info) != 0)
+        return Fail(error, TweakBoxArchiveInvalid,
+                    [NSString stringWithFormat:NSLocalizedString(@"压缩源文件不存在：%@", nil),
+                                               source.lastPathComponent]);
+    if (S_ISLNK(info.st_mode) && stat(source.fileSystemRepresentation, &info) != 0)
+        return Fail(error, TweakBoxArchiveInvalid,
+                    [NSString stringWithFormat:NSLocalizedString(@"包含链接指向不存在的文件：%@", nil),
+                                               source.lastPathComponent]);
+    // 相对路径只取安全分量，防 ../ 越出包内层级。
+    NSMutableArray<NSString *> *parts = [NSMutableArray new];
+    for (NSString *part in [relative componentsSeparatedByString:@"/"])
+        if (part.length && ![part isEqual:@"."] && ![part isEqual:@".."])
+            [parts addObject:part];
+    if (!parts.count)
+        return Fail(error, TweakBoxArchiveInvalid,
+                    [NSString stringWithFormat:NSLocalizedString(@"压缩源文件不存在：%@", nil),
+                                               source.lastPathComponent]);
+    relative = [parts componentsJoinedByString:@"/"];
+    ZipEnsureParents(relative, info.st_mtime, entries, seen);
+    relative = ZipUniqueRelative(relative, seen);
+    if (S_ISDIR(info.st_mode)) {
+        [entries addObject:@[ source, relative, @YES, @0, @(info.st_mtime), @0755 ]];
+        NSArray<NSString *> *children = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:source error:error]
+            sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
+        if (!children)
+            return NO;
+        for (NSString *child in children)
+            if (!ZipCollect([source stringByAppendingPathComponent:child],
+                            [relative stringByAppendingPathComponent:child], entries, seen, cancellation, error))
+                return NO;
+        return YES;
+    }
+    if (!S_ISREG(info.st_mode))
+        return Fail(error, TweakBoxArchiveInvalid,
+                    [NSString stringWithFormat:NSLocalizedString(@"包含特殊文件，无法压缩：%@", nil),
+                                               source.lastPathComponent]);
+    [entries addObject:@[
+        source, relative, @NO, @((unsigned long long)info.st_size), @(info.st_mtime),
+        @((info.st_mode & 0111) ? 0755 : 0644)
+    ]];
+    return YES;
+}
+
+// 已压缩格式再 deflate 只耗电不省空间，直接存储。
+static BOOL ZipStoreOnly(NSString *relative) {
+    static NSSet *extensions;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        extensions = [NSSet setWithArray:@[
+            @"zip", @"ipa", @"tipa", @"deb", @"jar", @"7z", @"rar", @"gz", @"bz2", @"xz", @"png", @"jpg", @"jpeg",
+            @"gif", @"heic", @"heif", @"webp", @"mp3", @"mp4", @"mov", @"m4a", @"aac", @"flac", @"pdf", @"epub"
+        ]];
+    });
+    return [extensions containsObject:relative.pathExtension.lowercaseString];
+}
+
+BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *relativePaths, NSURL *destination,
+                              NSProgress *cancellation, TweakBoxArchiveProgress progress, NSError **outError) {
+    if (!sources.count || sources.count != relativePaths.count)
+        return Fail(outError, TweakBoxArchiveInvalid, NSLocalizedString(@"没有可压缩的文件", nil));
+    NSMutableArray *entries = [NSMutableArray new];
+    NSMutableSet *seen = [NSMutableSet new];
+    for (NSUInteger i = 0; i < sources.count; i++)
+        if (!ZipCollect(sources[i].path, relativePaths[i], entries, seen, cancellation, outError))
+            return NO;
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *folder = destination.path.stringByDeletingLastPathComponent;
+    if (![fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:outError])
+        return NO;
+    // 先写同目录临时文件，全部成功才换到目标，失败/取消不留半成品。
+    NSString *temporary = [folder stringByAppendingPathComponent:
+                                      [NSString stringWithFormat:@".TweakBoxZip-%@.tmp", NSUUID.UUID.UUIDString]];
+    struct archive *writer = archive_write_new();
+    archive_write_set_format_zip(writer);
+    archive_write_set_format_option(writer, "zip", "compression", "deflate");
+    archive_write_set_format_option(writer, "zip", "compression-level", "6");
+    // hdrcharset 保证中文文件名带 UTF-8 标志，Windows 解压不乱码；
+    // zip64 保证单文件/总量超过 4 GB 与条目超过 65535 个都能写。
+    archive_write_set_format_option(writer, "zip", "hdrcharset", "UTF-8");
+    archive_write_set_format_option(writer, "zip", "zip64", "1");
+    BOOL ok = archive_write_open_filename(writer, temporary.fileSystemRepresentation) == ARCHIVE_OK;
+    NSError *failure = nil;
+    NSUInteger files = 0;
+    unsigned long long bytes = 0;
+    char buffer[262144];
+    for (TweakBoxZipEntry entry in entries) {
+        @autoreleasepool {
+            if (!ok)
+                break;
+            if (cancellation.cancelled) {
+                ok = Fail(&failure, TweakBoxArchiveCancelled, NSLocalizedString(@"已取消压缩", nil));
+                break;
+            }
+            NSString *source = entry[0], *relative = entry[1];
+            BOOL isDirectory = [entry[2] boolValue];
+            unsigned long long size = [entry[3] unsignedLongLongValue];
+            if (isDirectory)
+                archive_write_zip_set_compression_store(writer);
+            else if (ZipStoreOnly(relative))
+                archive_write_zip_set_compression_store(writer);
+            else
+                archive_write_zip_set_compression_deflate(writer);
+            struct archive_entry *header = archive_entry_new();
+            archive_entry_set_pathname_utf8(header,
+                                            isDirectory ? [relative stringByAppendingString:@"/"].UTF8String
+                                                        : relative.UTF8String);
+            archive_entry_set_filetype(header, isDirectory ? AE_IFDIR : AE_IFREG);
+            archive_entry_set_perm(header, [entry[5] intValue]);
+            archive_entry_set_size(header, (la_int64_t)size);
+            archive_entry_set_mtime(header, [entry[4] longLongValue], 0);
+            ok = archive_write_header(writer, header) == ARCHIVE_OK;
+            archive_entry_free(header);
+            if (!ok || isDirectory)
+                continue;
+            int fd = open(source.fileSystemRepresentation, O_RDONLY);
+            if (fd < 0) {
+                ok = Fail(&failure, TweakBoxArchiveInvalid,
+                          [NSString stringWithFormat:NSLocalizedString(@"读取文件失败：%@", nil),
+                                                     source.lastPathComponent]);
+                break;
+            }
+            unsigned long long written = 0;
+            ssize_t length;
+            while ((length = read(fd, buffer, sizeof(buffer))) > 0) {
+                if (cancellation.cancelled) {
+                    ok = Fail(&failure, TweakBoxArchiveCancelled, NSLocalizedString(@"已取消压缩", nil));
+                    break;
+                }
+                if (archive_write_data(writer, buffer, (size_t)length) != length) {
+                    ok = NO;
+                    break;
+                }
+                written += (unsigned long long)length;
+                bytes += (unsigned long long)length;
+                if (progress)
+                    progress(files, bytes);
+            }
+            close(fd);
+            if (ok && (length < 0 || written != size))
+                ok = Fail(&failure, TweakBoxArchiveInvalid,
+                          [NSString stringWithFormat:NSLocalizedString(@"文件在压缩过程中发生变化：%@", nil),
+                                                     source.lastPathComponent]);
+            files++;
+            if (ok && progress)
+                progress(files, bytes);
+        }
+    }
+    if (archive_write_close(writer) != ARCHIVE_OK)
+        ok = NO;
+    if (!ok && !failure) {
+        const char *raw = archive_error_string(writer);
+        NSString *detail = raw ? [NSString stringWithUTF8String:raw] : nil;
+        failure = ImportError(TweakBoxArchiveInvalid,
+                              detail.length ? [NSString stringWithFormat:NSLocalizedString(@"创建压缩包失败：%@", nil),
+                                                                         detail]
+                                            : NSLocalizedString(@"创建压缩包失败，请检查剩余存储空间", nil));
+    }
+    archive_write_free(writer);
+    if (ok) {
+        [fm removeItemAtPath:destination.path error:nil];
+        ok = [fm moveItemAtPath:temporary toPath:destination.path error:&failure];
+    }
+    if (!ok)
+        [fm removeItemAtPath:temporary error:nil];
+    if (outError)
+        *outError = failure;
     return ok;
 }
 
