@@ -834,6 +834,7 @@ struct TweakBoxFileManagerView: View {
     /// 自绘长按菜单目标与工具栏自绘菜单开关（不用系统 Menu/contextMenu 外观）。
     @State private var menuItem: TweakBoxFileItem?
     @State private var showCreateMenu = false
+    @State private var showListMenu = false
     /// 复制/剪切待粘贴内容（跨文件夹共享，粘贴按钮据此显隐）。
     @ObservedObject private var clipboard = TweakBoxFileClipboard.shared
     /// 菜单/弹窗/HUD 呈现时隐藏多选/粘贴栏，不与面板叠在一起。
@@ -1022,6 +1023,9 @@ struct TweakBoxFileManagerView: View {
         .tweakBoxGlassMenu(isPresented: $showCreateMenu,
                            aboveTabBar: !isPicking, anchor: .topTrailing,
                            items: createMenuItems)
+        .tweakBoxGlassMenu(isPresented: $showListMenu,
+                           aboveTabBar: !isPicking, anchor: .topLeading,
+                           items: listMenuItems)
     }
 
     @ToolbarContentBuilder
@@ -1039,10 +1043,11 @@ struct TweakBoxFileManagerView: View {
             }
         } else {
             ToolbarItem(placement: .topBarLeading) {
-                Button { selecting = true } label: {
-                    Text("选择")
-                        .tweakBoxGlassBarTextButton()
+                Button { showListMenu = true } label: {
+                    Image(systemName: "list.bullet")
+                        .tweakBoxGlassBarButton()
                 }
+                .accessibilityLabel("选择".tweakBoxLocalized)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showCreateMenu = true } label: {
@@ -1076,7 +1081,7 @@ struct TweakBoxFileManagerView: View {
     private var selectionBar: some View {
         Group {
             if isPicking {
-                // 导入选择与全部项目多选同一栏式：左已选数、右导入。
+                // 导入选择与项目多选同一栏式：左已选数、右导入。
                 HStack {
                     Text("已选 %@ 项".tweakBoxFormat("\(selection.count)"))
                         .font(TweakBoxTheme.secondaryFont)
@@ -1309,9 +1314,9 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    /// 工具栏 … 自绘菜单：新建、排序（选中态）。
+    /// 右上 … 自绘菜单：只留新建类（回收站与排序在左上列表菜单）。
     private var createMenuItems: [TweakBoxGlassMenuItem] {
-        var items: [TweakBoxGlassMenuItem] = [
+        [
             TweakBoxGlassMenuItem("文件夹", icon: "folder.badge.plus") {
                 newFolderName = ""; showNewFolder = true
             },
@@ -1320,15 +1325,23 @@ struct TweakBoxFileManagerView: View {
             },
             TweakBoxGlassMenuItem("导入文件", icon: "square.and.arrow.down") { showImporter = true },
         ]
+    }
+
+    /// 左上列表菜单：选择、回收站、排序（选中态），与项目页同一构成；
+    /// 导入选择模式没有回收站入口。
+    private var listMenuItems: [TweakBoxGlassMenuItem] {
+        var items: [TweakBoxGlassMenuItem] = [
+            TweakBoxGlassMenuItem("选择", icon: "checkmark.circle") { selecting = true },
+        ]
         if !isPicking {
-            items.append(TweakBoxGlassMenuItem(
-                "回收站", icon: "trash", groupBreak: true) {
+            items.append(TweakBoxGlassMenuItem("回收站", icon: "trash") {
                 path.append(TweakBoxTrashDestination.trash)
             })
         }
         for (index, option) in Sort.allCases.enumerated() {
             items.append(TweakBoxGlassMenuItem(
-                "排序".tweakBoxLocalized + " · " + option.rawValue.tweakBoxLocalized, icon: "arrow.up.arrow.down",
+                "排序".tweakBoxLocalized + " · " + option.rawValue.tweakBoxLocalized,
+                icon: "arrow.up.arrow.down",
                 selected: sort == option, groupBreak: index == 0) { sort = option })
         }
         return items

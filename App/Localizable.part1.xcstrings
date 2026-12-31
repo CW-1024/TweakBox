@@ -2065,22 +2065,6 @@
         }
       }
     },
-    "全部项目": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All Projects"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部项目"
-          }
-        }
-      }
-    },
     "关键字、字符串、注释着色": {
       "localizations": {
         "en": {

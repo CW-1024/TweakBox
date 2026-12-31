@@ -272,7 +272,7 @@ public enum TweakBoxProjectStore {
         return unique
     }
 
-    /// 全部项目，按最后保存时间排序。
+    /// 项目列表，按最后保存时间排序。
     public static func loadProjects() -> [TweakBoxProject] {
         let roots = projectRoots()
         var projects = roots.map { root -> TweakBoxProject in
