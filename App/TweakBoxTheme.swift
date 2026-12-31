@@ -874,7 +874,7 @@ struct TweakBoxOptionTile: View {
                 .font(selected ? TweakBoxTheme.bodyFont.weight(.semibold)
                                : TweakBoxTheme.bodyFont)
                 .foregroundStyle(TweakBoxTheme.primaryText)
-                .lineLimit(1).minimumScaleFactor(0.8)
+                .lineLimit(1).minimumScaleFactor(0.6)
             if !subtitle.isEmpty {
                 Text(subtitle)
                     .font(TweakBoxTheme.footnoteFont)
