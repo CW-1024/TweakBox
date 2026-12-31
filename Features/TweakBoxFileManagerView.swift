@@ -78,16 +78,6 @@ struct TweakBoxFileItem: Identifiable {
         "makefile", "control", "license", "readme", "changelog",
         "dockerfile", "gemfile", "podfile", "cartfile", "cmakelists",
     ]
-    /// 按 URL 现读条目（项目内长按菜单用）：大小/日期/Mach-O 一并判定。
-    init(url: URL) {
-        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
-        let directory = values?.isDirectory ?? false
-        self.init(url: url, isDirectory: directory,
-                  size: Int64(values?.fileSize ?? 0),
-                  modified: url.tweakBoxDisplayDate,
-                  isMachO: !directory && Self.isMachOFile(url))
-    }
-
     /// 读文件头魔数判定 Mach-O（无扩展名主程序、dylib、.o 等）；
     /// 已知文本/媒体/压缩包扩展名不读，省大目录开销。
     static func isMachOFile(_ url: URL) -> Bool {
@@ -113,6 +103,19 @@ struct TweakBoxFileItem: Identifiable {
         "inc", "inl", "tpp", "tbd", "swiftinterface", "mk", "hxx", "hh",
         "xcprivacy",
     ]
+}
+
+extension TweakBoxFileItem {
+    /// 按 URL 现读条目（项目内长按菜单用）：大小/日期/Mach-O 一并判定。
+    /// 放在 extension 里，保留结构体的成员初始化器供列表加载用。
+    init(url: URL) {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+        let directory = values?.isDirectory ?? false
+        self.init(url: url, isDirectory: directory,
+                  size: Int64(values?.fileSize ?? 0),
+                  modified: url.tweakBoxDisplayDate,
+                  isMachO: !directory && Self.isMachOFile(url))
+    }
 }
 
 /// 同名自动改名：name、name-1、name-2…（文件操作、压缩暂存、分享接收共用）。
