@@ -112,6 +112,15 @@ public enum TweakBoxTheme {
     public static var iconColor: Color { Color(.label) }
     public static var accent: Color { Color(accentUIColor) }
 
+    /// 栏体淡渐变透色：悬浮底栏的标志效果，导航栏、多选底栏共用同一份，
+    /// 垫在毛玻璃材质下透出来，顶底两栏看起来是同一块玻璃。
+    public static var glassBarGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color.gray.opacity(0.14), Color.blue.opacity(0.10),
+                     Color.blue.opacity(0.12)],
+            startPoint: .leading, endPoint: .trailing)
+    }
+
     /// 中性灰白页面底，深色模式用系统分组底。
     public static var pageBackground: Color {
         Color(UIColor { traits in
@@ -226,15 +235,23 @@ public extension View {
             .navigationBarTitleDisplayMode(.large)
             .tweakBoxGlassNavigationBar()
     }
-    /// 顶栏透明融入页面渐变底，无底部分割线；按钮自带玻璃胶囊底。
-    /// SwiftUI 毛玻璃顶栏会自带发丝线，故不用 toolbarBackground 材质。
+    /// 导航栏与悬浮底栏同一效果：淡渐变透色垫底加毛玻璃加细白描边
+    /// 加投影，下沿大圆角。系统顶栏背景隐藏（材质顶栏会自带发丝线），
+    /// 自绘垫底盖住状态栏与导航栏区域，滚动内容从其下穿过被模糊，
+    /// 标题与按钮在垫底之上；无底部分割线。
     func tweakBoxGlassNavigationBar() -> some View {
-        self.toolbarBackground(.hidden, for: .navigationBar)
+        modifier(TweakBoxGlassNavigationBar())
     }
-    /// 顶栏按钮玻璃胶囊圆底，和悬浮底栏同材质。
+    /// 栏体表面：渐变垫底加毛玻璃卡加投影，悬浮底栏、多选底栏共用，
+    /// 与导航栏垫底同一套参数，顶底两栏效果一致。
+    func tweakBoxGlassBarSurface(radius: CGFloat) -> some View {
+        modifier(TweakBoxGlassBarSurface(radius: radius))
+    }
+    /// 顶栏按钮玻璃胶囊圆底，和悬浮底栏同材质同投影。
     func tweakBoxGlassBarButton() -> some View {
         self.frame(width: 36, height: 36)
             .tweakBoxGlassCard(radius: 18)
+            .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
     }
     /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选等全 App 同一样式，
     /// 不再是裸蓝色文字。确认类用蓝色字，删除类用红色字。
@@ -255,8 +272,7 @@ public extension View {
     func tweakBoxSelectionBar() -> some View {
         self.padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.vertical, 10)
-            .tweakBoxGlassCard(radius: 24)
-            .shadow(color: .black.opacity(0.14), radius: 16, y: 5)
+            .tweakBoxGlassBarSurface(radius: 24)
             .padding(.horizontal, 18)
             .padding(.bottom, 8)
     }
@@ -322,6 +338,58 @@ private struct TweakBoxGlassCapsule: ViewModifier {
                     .overlay(Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.10 : 0.055)))
                     .overlay(Capsule().strokeBorder(
                         Color.white.opacity(scheme == .dark ? 0.16 : 0.50), lineWidth: 0.8))
+            }
+    }
+}
+
+/// 栏体表面实现：淡渐变透色垫在毛玻璃卡下，投影与悬浮底栏一致。
+private struct TweakBoxGlassBarSurface: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content
+            .background {
+                TweakBoxTheme.glassBarGradient
+                    .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            }
+            .tweakBoxGlassCard(radius: radius)
+            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.14),
+                    radius: 18, y: 6)
+    }
+}
+
+/// 导航栏垫底：与悬浮底栏同一套渐变加毛玻璃加描边加投影，
+/// 仅下沿大圆角、顶沿贴屏幕顶，滚动内容从其下穿过被模糊。
+private struct TweakBoxGlassBarBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: 0, bottomLeadingRadius: 24,
+            bottomTrailingRadius: 24, topTrailingRadius: 0, style: .continuous)
+        shape.fill(.ultraThinMaterial)
+            .overlay(shape.fill(TweakBoxTheme.glassBarGradient))
+            .overlay(shape.fill(Color.primary.opacity(0.045)))
+            .overlay(shape.strokeBorder(
+                Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.14),
+                    radius: 18, y: 6)
+    }
+}
+
+/// 导航栏统一效果：隐藏系统顶栏背景，自绘垫底覆盖状态栏与导航栏
+/// 区域（高度取内容顶部安全区，大标题展开/收起时随之变化），
+/// 不拦截触摸，标题、返回与工具栏按钮仍由系统排布在垫底之上。
+private struct TweakBoxGlassNavigationBar: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .overlay(alignment: .top) {
+                GeometryReader { geo in
+                    TweakBoxGlassBarBackdrop()
+                        .frame(height: geo.safeAreaInsets.top)
+                        .offset(y: -geo.safeAreaInsets.top)
+                }
+                .allowsHitTesting(false)
             }
     }
 }
@@ -542,6 +610,7 @@ private struct TweakBoxGlassBarTextButton: ViewModifier {
             .padding(.horizontal, 14)
             .frame(height: 36)
             .tweakBoxGlassCard(radius: 18)
+            .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
             .opacity(isEnabled ? 1 : 0.4)
     }
 }
@@ -674,10 +743,11 @@ public extension TweakBoxTheme {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
         appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+        // 蓝灰透色与悬浮底栏渐变同色系，毛玻璃模糊下呈现同一效果。
         appearance.backgroundColor = UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor.white.withAlphaComponent(0.08)
-                : UIColor.white.withAlphaComponent(0.35)
+                ? UIColor(red: 0.30, green: 0.40, blue: 0.55, alpha: 0.22)
+                : UIColor(red: 0.80, green: 0.86, blue: 0.94, alpha: 0.42)
         }
         appearance.shadowColor = .clear
         // 标题字号全 App 统一：大标题（文件/项目/设置等根页）由系统
@@ -1163,7 +1233,8 @@ public struct TweakBoxGlassChromeBar: View {
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 8)
-        .background(.ultraThinMaterial)
+        // 与导航栏、悬浮底栏同一套渐变玻璃垫底。
+        .background { TweakBoxGlassBarBackdrop() }
     }
 }
 
@@ -1182,5 +1253,161 @@ public enum TweakBoxLongPressSuppressor {
         guard Date() < suppressUntil else { return false }
         suppressUntil = .distantPast
         return true
+    }
+}
+
+// MARK: - 自绘左滑操作
+
+extension Notification.Name {
+    /// 某行左滑展开：其他已展开的行收到后自动收起，全列表只开一行。
+    static let tweakBoxSwipeOpened = Notification.Name("TweakBoxSwipeOpened")
+}
+
+/// 左滑一项：图标加文字玻璃块，与长按菜单同一语义色：
+/// 普通操作单色、主要操作蓝色、危险操作红色，不用系统方块色块。
+public struct TweakBoxSwipeAction: Identifiable {
+    public enum Kind { case normal, prominent, destructive }
+    public let id = UUID()
+    public let title: String
+    public let icon: String
+    public var kind: Kind = .normal
+    public let action: () -> Void
+    public init(_ title: String, icon: String, kind: Kind = .normal,
+                action: @escaping () -> Void) {
+        self.title = title; self.icon = icon; self.kind = kind; self.action = action
+    }
+}
+
+public extension View {
+    /// 自绘左滑：行卡左移露出圆角玻璃操作块，替代系统 swipeActions
+    /// 的全高方块色块（与玻璃行卡圆角、边距、语义色都不搭，
+    /// 且根 tint 会把删除的红色盖成蓝色）。id 区分行，展开一行收起其他行；
+    /// enabled 为 false（多选/选择模式）时不响应并收起。
+    func tweakBoxSwipeActions(id: String, enabled: Bool = true,
+                              actions: [TweakBoxSwipeAction]) -> some View {
+        modifier(TweakBoxSwipeActions(id: id, enabled: enabled, actions: actions))
+    }
+}
+
+private struct TweakBoxSwipeActions: ViewModifier {
+    let id: String
+    let enabled: Bool
+    let actions: [TweakBoxSwipeAction]
+    @State private var offset: CGFloat = 0
+    @State private var dragBase: CGFloat?
+    @State private var horizontal: Bool?
+    @Environment(\.colorScheme) private var scheme
+
+    private static let tileSize: CGFloat = 60
+    private static let tileSpacing: CGFloat = 8
+    private var totalWidth: CGFloat {
+        CGFloat(actions.count) * Self.tileSize
+            + CGFloat(max(actions.count - 1, 0)) * Self.tileSpacing
+    }
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: .trailing) {
+            if offset < -1 {
+                HStack(spacing: Self.tileSpacing) {
+                    ForEach(actions) { tile($0) }
+                }
+                .opacity(min(1, -offset / 48))
+            }
+            content
+                // 展开后点行卡先收起，不误开文件/项目。
+                .overlay {
+                    if offset <= -totalWidth + 2 {
+                        Color.clear.contentShape(Rectangle())
+                            .onTapGesture { close() }
+                    }
+                }
+                .offset(x: offset)
+        }
+        .simultaneousGesture(drag)
+        .onReceive(NotificationCenter.default.publisher(for: .tweakBoxSwipeOpened)) { note in
+            if (note.object as? String) != id { close() }
+        }
+        .onChange(of: enabled) { if !$0 { close() } }
+        .onDisappear { offset = 0; dragBase = nil; horizontal = nil }
+        .accessibilityCustomActions(actions.map { action in
+            AccessibilityCustomAction(name: Text(action.title.tweakBoxLocalized)) {
+                action.action()
+                return true
+            }
+        })
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 14)
+            .onChanged { value in
+                guard enabled, !actions.isEmpty else { return }
+                if dragBase == nil {
+                    // 首个位移定方向：竖向是列表滚动，不抢手势；
+                    // 在已展开行上竖滑滚动时顺手收起。
+                    horizontal = abs(value.translation.width) >= abs(value.translation.height)
+                    dragBase = offset
+                    if horizontal == false { close() }
+                }
+                guard horizontal == true, let base = dragBase else { return }
+                let proposed = base + value.translation.width
+                // 右滑不露底；左滑过头橡皮筋回弹。
+                offset = proposed > 0 ? 0
+                    : proposed < -totalWidth
+                        ? -totalWidth + (proposed + totalWidth) * 0.22
+                        : proposed
+            }
+            .onEnded { value in
+                defer { dragBase = nil; horizontal = nil }
+                guard enabled, horizontal == true else { return }
+                let shouldOpen = offset < -totalWidth * 0.45
+                    || value.predictedEndTranslation.width < -totalWidth * 0.8
+                let target: CGFloat = shouldOpen ? -totalWidth : 0
+                if target != 0, offset > -totalWidth + 2 {
+                    TweakBoxHaptics.selection()
+                }
+                withAnimation(TweakBoxTheme.glassSpring) { offset = target }
+                if target != 0 {
+                    NotificationCenter.default.post(name: .tweakBoxSwipeOpened, object: id)
+                }
+            }
+    }
+
+    private func close() {
+        guard offset != 0 else { return }
+        withAnimation(TweakBoxTheme.glassSpring) { offset = 0 }
+    }
+
+    private func tile(_ action: TweakBoxSwipeAction) -> some View {
+        let color: Color = switch action.kind {
+        case .normal: TweakBoxTheme.primaryText
+        case .prominent: TweakBoxTheme.accent
+        case .destructive: Color.red
+        }
+        return Button {
+            TweakBoxHaptics.selection()
+            close()
+            DispatchQueue.main.async { action.action() }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: action.icon)
+                    .font(.system(size: 18))
+                Text(action.title.tweakBoxLocalized)
+                    .font(.system(size: 11, weight: .medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(color)
+            .frame(width: Self.tileSize, height: Self.tileSize)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(action.kind == .normal
+                        ? Color.primary.opacity(scheme == .dark ? 0.12 : 0.06)
+                        : color.opacity(scheme == .dark ? 0.24 : 0.14)))
+                    .overlay(shape.strokeBorder(
+                        Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 }

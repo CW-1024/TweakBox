@@ -123,11 +123,17 @@ void TweakBoxGlassStyleHeaderFooter(UIView *view) {
     header.textLabel.textColor = UIColor.secondaryLabelColor;
 }
 
-static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
+/// 导航栏与悬浮底栏同一效果：毛玻璃模糊加蓝灰透色（底栏渐变同色系），
+/// 无底部分隔线；与 SwiftUI 页的自绘垫底一致。
+static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
-    [bar configureWithTransparentBackground];
-    bar.backgroundEffect = nil;
-    bar.backgroundColor = UIColor.clearColor;
+    [bar configureWithDefaultBackground];
+    bar.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    bar.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return traits.userInterfaceStyle == UIUserInterfaceStyleDark
+            ? [UIColor colorWithRed:0.30 green:0.40 blue:0.55 alpha:0.22]
+            : [UIColor colorWithRed:0.80 green:0.86 blue:0.94 alpha:0.42];
+    }];
     bar.shadowColor = UIColor.clearColor;
     // 与 SwiftUI 页同一套标题字号：大标题 28pt 粗体（系统 34pt 改小一档），
     // 小标题 17pt 半粗，按当前动态字体档位缩放。
@@ -149,7 +155,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     self.overrideUserInterfaceStyle = [theme isEqual:@"dark"]    ? UIUserInterfaceStyleDark
                                       : [theme isEqual:@"light"] ? UIUserInterfaceStyleLight
                                                                  : UIUserInterfaceStyleUnspecified;
-    UINavigationBarAppearance *bar = TweakBoxTransparentBarAppearance();
+    UINavigationBarAppearance *bar = TweakBoxGlassBarAppearance();
     self.navigationBar.standardAppearance = bar;
     self.navigationBar.scrollEdgeAppearance = bar;
     self.navigationBar.compactAppearance = bar;

@@ -219,21 +219,19 @@ struct TweakBoxFileManagerView: View {
             }
             ForEach(paged) { item in
                 row(item)
-                    .tweakBoxListRow(vertical: 5)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        if !selecting && !isPicking {
-                            Button(role: .destructive) { deleteItems = [item] } label: {
-                                Label("删除", systemImage: "trash")
-                            }
-                            Button { shareURLs([item.url]) } label: {
-                                Label("分享", systemImage: "square.and.arrow.up")
-                            }.tint(TweakBoxTheme.accent)
-                            Button { renameText = item.name; renameItem = item } label: {
-                                Label("重命名", systemImage: "pencil")
-                            }.tint(Color(.darkGray))
-                        }
-                    }
                     .tweakBoxLongPress(enabled: !selecting && (!isPicking || item.canImportProject)) { menuItem = item }
+                    .tweakBoxSwipeActions(id: "file:\(item.id)",
+                                          enabled: !selecting && !isPicking, actions: [
+                        TweakBoxSwipeAction("重命名", icon: "pencil") {
+                            renameText = item.name; renameItem = item
+                        },
+                        TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
+                                            kind: .prominent) { shareURLs([item.url]) },
+                        TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive) {
+                            deleteItems = [item]
+                        },
+                    ])
+                    .tweakBoxListRow(vertical: 5)
                     .onAppear {
                         if item.id == paged.last?.id, displayLimit < visibleItems.count {
                             displayLimit += 200

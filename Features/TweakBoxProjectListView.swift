@@ -47,20 +47,19 @@ struct TweakBoxProjectListView: View {
                             path.append(TweakBoxProjectDestination.workspace(project))
                         }
                         .tweakBoxLongPress { menuProject = project }
+                        .tweakBoxSwipeActions(id: "project:\(project.id)", actions: [
+                            TweakBoxSwipeAction("编辑", icon: "pencil") {
+                                renameText = project.name; projectToRename = project
+                            },
+                            TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
+                                                kind: .prominent) {
+                                path.append(TweakBoxProjectDestination.shareProject(project))
+                            },
+                            TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive) {
+                                projectToDelete = project
+                            },
+                        ])
                         .tweakBoxListRow(vertical: 6)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) { projectToDelete = project } label: {
-                                Label("删除", systemImage: "trash")
-                            }
-                            Button { renameText = project.name; projectToRename = project } label: {
-                                Label("编辑", systemImage: "pencil")
-                            }
-                            .tint(Color(.darkGray))
-                            Button { path.append(TweakBoxProjectDestination.shareProject(project)) } label: {
-                                Label("分享", systemImage: "square.and.arrow.up")
-                            }
-                            .tint(TweakBoxTheme.accent)
-                        }
                 }
             }
         }
@@ -233,9 +232,20 @@ enum TweakBoxProjectDestination: Hashable {
 
 struct TweakBoxProjectRow: View {
     let project: TweakBoxProject
+    /// 多选模式与选中态：与文件页同一套勾选圈加选中行底色。
+    var selecting = false
+    var selected = false
 
     var body: some View {
         HStack(spacing: TweakBoxTheme.rowSpacing) {
+            if selecting {
+                if selected {
+                    TweakBoxSelectionCheck()
+                } else {
+                    Circle().strokeBorder(Color.secondary, lineWidth: 1.5)
+                        .frame(width: 24, height: 24)
+                }
+            }
             Image(systemName: "shippingbox.fill")
                 .font(.system(size: 22))
                 .foregroundStyle(.white)
@@ -253,9 +263,9 @@ struct TweakBoxProjectRow: View {
                     .lineLimit(1)
             }
             Spacer()
-            TweakBoxChevron()
+            if !selecting { TweakBoxChevron() }
         }
-        .tweakBoxGlassRow()
+        .tweakBoxGlassRow(selected: selecting && selected)
     }
 
     static func subtitle(for project: TweakBoxProject) -> String {
@@ -297,6 +307,8 @@ struct TweakBoxAllProjectsView: View {
     @State private var selectionMode = false
     @State private var showDeleteConfirm = false
     @State private var projectToDelete: TweakBoxProject?
+    @State private var projectToRename: TweakBoxProject?
+    @State private var renameText = ""
     @State private var menuProject: TweakBoxProject?
     @State private var errorMessage: String?
     @Binding var path: NavigationPath
@@ -306,21 +318,21 @@ struct TweakBoxAllProjectsView: View {
     }
 
     var body: some View {
-        List(selection: selectionMode ? $selection : .constant(Set<String>())) {
+        List {
             if visible.isEmpty {
                 TweakBoxEmptyState(icon: searchText.isEmpty ? "shippingbox" : "magnifyingglass",
                                 title: searchText.isEmpty ? "还没有项目" : "没有匹配的项目")
                     .tweakBoxListRow()
             } else {
                 ForEach(visible) { project in
-                    TweakBoxProjectRow(project: project)
-                        .tag(project.id)
-                        .tweakBoxListRow(vertical: 6)
+                    TweakBoxProjectRow(project: project, selecting: selectionMode,
+                                       selected: selection.contains(project.id))
                         .contentShape(Rectangle())
                         .onTapGesture {
                             guard menuProject == nil,
                                   !TweakBoxLongPressSuppressor.consume() else { return }
                             if selectionMode {
+                                TweakBoxHaptics.selection()
                                 if selection.contains(project.id) { selection.remove(project.id) }
                                 else { selection.insert(project.id) }
                             } else {
@@ -328,11 +340,21 @@ struct TweakBoxAllProjectsView: View {
                             }
                         }
                         .tweakBoxLongPress(enabled: !selectionMode) { menuProject = project }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) { projectToDelete = project } label: {
-                                Label("删除", systemImage: "trash")
-                            }
-                        }
+                        // 左滑与长按菜单与项目主页同一套：编辑、分享、删除。
+                        .tweakBoxSwipeActions(id: "all:\(project.id)",
+                                              enabled: !selectionMode, actions: [
+                            TweakBoxSwipeAction("编辑", icon: "pencil") {
+                                renameText = project.name; projectToRename = project
+                            },
+                            TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
+                                                kind: .prominent) {
+                                path.append(TweakBoxProjectDestination.shareProject(project))
+                            },
+                            TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive) {
+                                projectToDelete = project
+                            },
+                        ])
+                        .tweakBoxListRow(vertical: 6)
                 }
             }
         }
@@ -393,6 +415,17 @@ struct TweakBoxAllProjectsView: View {
             }
         }
         .tweakBoxDeleteProjectDialog($projectToDelete, errorMessage: $errorMessage) { reload() }
+        .tweakBoxTextDialog(title: "重命名项目", placeholder: "新项目名称", text: $renameText,
+                         confirmTitle: "保存", isPresented: Binding(
+                            get: { projectToRename != nil },
+                            set: { if !$0 { projectToRename = nil } })) {
+            if let project = projectToRename,
+               let error = TweakBoxProjectStore.rename(project, to: renameText) {
+                errorMessage = error.localizedDescription
+            }
+            projectToRename = nil
+            reload()
+        }
         .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
         .onAppear(perform: reload)
         .tweakBoxGlassMenu(isPresented: Binding(
@@ -403,6 +436,12 @@ struct TweakBoxAllProjectsView: View {
                 [
                     TweakBoxGlassMenuItem("打开", icon: "shippingbox.fill") {
                         path.append(TweakBoxProjectDestination.workspace(project))
+                    },
+                    TweakBoxGlassMenuItem("编辑", icon: "pencil") {
+                        renameText = project.name; projectToRename = project
+                    },
+                    TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
+                        path.append(TweakBoxProjectDestination.shareProject(project))
                     },
                     TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
                                           separatorBefore: true) { projectToDelete = project },
@@ -416,6 +455,7 @@ struct TweakBoxAllProjectsView: View {
 /// 项目回收站：保留 7 天，左滑恢复。
 struct TweakBoxTrashView: View {
     @State private var entries: [TweakBoxTrashEntry] = []
+    @State private var menuEntry: TweakBoxTrashEntry?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -437,11 +477,12 @@ struct TweakBoxTrashView: View {
                         Spacer()
                     }
                     .tweakBoxGlassRow()
+                    .tweakBoxLongPress { menuEntry = entry }
+                    .tweakBoxSwipeActions(id: "trash:\(entry.project.id)", actions: [
+                        TweakBoxSwipeAction("恢复", icon: "arrow.counterclockwise",
+                                            kind: .prominent) { restore(entry) },
+                    ])
                     .tweakBoxListRow(vertical: 5)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button { restore(entry) } label: { Label("恢复", systemImage: "arrow.counterclockwise") }
-                            .tint(TweakBoxTheme.accent)
-                    }
                 }
             }
         }
@@ -449,6 +490,14 @@ struct TweakBoxTrashView: View {
         .tweakBoxPageStyle()
         .navigationTitle("项目回收站")
         .navigationBarTitleDisplayMode(.inline)
+        .tweakBoxGlassMenu(isPresented: Binding(
+            get: { menuEntry != nil }, set: { if !$0 { menuEntry = nil } }),
+            title: menuEntry?.originalName ?? "",
+            items: menuEntry.map { entry in
+                [TweakBoxGlassMenuItem("恢复", icon: "arrow.counterclockwise") {
+                    restore(entry)
+                }]
+            } ?? [])
         .tweakBoxMessageDialog(title: "恢复未完成", message: $errorMessage)
         .onAppear { entries = TweakBoxProjectStore.loadTrash() }
     }

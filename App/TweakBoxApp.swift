@@ -235,17 +235,8 @@ struct TweakBoxFloatingTabBar: View {
             }
         }
         .padding(6)
-        .background {
-            // 淡渐变透色垫在玻璃材质下面，透过毛玻璃显出来。
-            LinearGradient(
-                colors: [Color.gray.opacity(0.14), Color.blue.opacity(0.10),
-                         Color.blue.opacity(0.12)],
-                startPoint: .leading, endPoint: .trailing)
-            .clipShape(Capsule())
-        }
-        .tweakBoxGlassCard(radius: 36)
-        .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.14),
-                radius: 18, y: 6)
+        // 渐变垫底加毛玻璃加投影，与导航栏共用同一份栏体表面。
+        .tweakBoxGlassBarSurface(radius: 36)
         .frame(maxWidth: 520)
         .padding(.horizontal, 18)
         .padding(.bottom, 8)
@@ -303,10 +294,39 @@ struct TweakBoxSettingsView: View {
                     HStack(spacing: TweakBoxTheme.rowSpacing) {
                         TweakBoxSettingsRow(icon: "textformat.size", title: "编辑器字号",
                                             subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)")
-                        Stepper("", value: Binding(
-                            get: { editorFontSize == 0 ? 14 : editorFontSize },
-                            set: { editorFontSize = min(max($0, 10), 24) }), in: 10...24)
-                            .labelsHidden()
+                        // 自绘玻璃步进器，与顶栏按钮同一胶囊效果，
+                        // 不用系统灰底 Stepper。
+                        HStack(spacing: 0) {
+                            Button {
+                                TweakBoxHaptics.selection()
+                                editorFontSize = max((editorFontSize == 0 ? 14 : editorFontSize) - 1, 10)
+                            } label: {
+                                Image(systemName: "minus")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .frame(width: 44, height: 36)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled((editorFontSize == 0 ? 14 : editorFontSize) <= 10)
+                            .opacity((editorFontSize == 0 ? 14 : editorFontSize) <= 10 ? 0.35 : 1)
+                            Divider().frame(height: 20)
+                            Button {
+                                TweakBoxHaptics.selection()
+                                editorFontSize = min((editorFontSize == 0 ? 14 : editorFontSize) + 1, 24)
+                            } label: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .frame(width: 44, height: 36)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled((editorFontSize == 0 ? 14 : editorFontSize) >= 24)
+                            .opacity((editorFontSize == 0 ? 14 : editorFontSize) >= 24 ? 0.35 : 1)
+                        }
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                        .tweakBoxGlassCapsule()
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("编辑器字号".tweakBoxLocalized)
                     }
                     .padding(.trailing, 6)
                 }
