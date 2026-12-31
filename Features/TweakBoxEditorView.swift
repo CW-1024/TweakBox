@@ -117,10 +117,6 @@ struct TweakBoxEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { showLog = true } label: {
-                    Image(systemName: "scroll").tweakBoxGlassBarButton()
-                }
-                .accessibilityLabel("构建日志")
                 Button {
                     saveThen { showBuild = true }
                 } label: {
@@ -223,6 +219,7 @@ struct TweakBoxEditorView: View {
             TweakBoxGlassMenuItem("分享当前源码", icon: "square.and.arrow.up",
                                   disabled: currentFile == nil,
                                   separatorBefore: true) { shareCurrentSource() },
+            TweakBoxGlassMenuItem("构建日志", icon: "scroll") { showLog = true },
             TweakBoxGlassMenuItem("分享构建结果", icon: "shippingbox") { showBuildResults = true },
         ])
         .sheet(item: $shareItems) { items in
@@ -283,26 +280,35 @@ struct TweakBoxEditorView: View {
     }
 
     private func statusBar(for file: URL) -> some View {
-        HStack(spacing: 12) {
-            Text(file.lastPathComponent)
-                .font(TweakBoxTheme.secondaryFont)
-                .foregroundStyle(TweakBoxTheme.primaryText)
-                .lineLimit(1)
-            Spacer()
-            Button(encoding.rawValue) { showEncodingMenu = true }
-                .tweakBoxGlassBarTextButton()
-            Text(isDirty ? "未保存".tweakBoxLocalized : TweakBoxProjectRow.savedLabel(modificationDate(of: file)))
+        HStack(spacing: 10) {
+            Circle()
+                .fill(isDirty ? Color.orange : TweakBoxTheme.accent)
+                .frame(width: 7, height: 7)
+            Text(isDirty ? "未保存".tweakBoxLocalized : "已保存".tweakBoxLocalized)
                 .font(TweakBoxTheme.secondaryFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
-            Button((isDirty ? "保存" : "已保存").tweakBoxLocalized) { _ = save() }
-                .tweakBoxGlassBarTextButton(prominent: true)
-                .disabled(!isDirty || loadFailed)
+            Spacer()
+            Button(encoding.rawValue) { showEncodingMenu = true }
+                .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .tweakBoxGlassCard(radius: 15)
+            if isDirty {
+                Button("保存".tweakBoxLocalized) { _ = save() }
+                    .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+                    .foregroundStyle(TweakBoxTheme.accent)
+                    .padding(.horizontal, 14)
+                    .frame(height: 30)
+                    .tweakBoxGlassCard(radius: 15)
+                    .disabled(loadFailed)
+            }
         }
-        .padding(.horizontal, TweakBoxTheme.pageInset)
-        .padding(.vertical, 8)
-        .tweakBoxGlassBarSurface(radius: 24)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .tweakBoxGlassBarSurface(radius: 22)
         .padding(.horizontal, 18)
-        .padding(.top, 4)
+        .padding(.top, 2)
         .padding(.bottom, 8)
     }
 
@@ -694,7 +700,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         let scroll = UIScrollView()
         scroll.showsVerticalScrollIndicator = true
         scroll.backgroundColor = .clear
-        let gutter = UILabel()
+        let gutter = UITextView()
         gutter.backgroundColor = TweakBoxTheme.cardTintUIColor
         // 行号栏细描边，与代码玻璃卡描边同色。
         gutter.layer.borderWidth = 0.8
@@ -702,10 +708,15 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             UIColor(TweakBoxTheme.glassStroke(
                 dark: traits.userInterfaceStyle == .dark))
         }.cgColor
-        gutter.numberOfLines = 0
         gutter.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
         gutter.textColor = .secondaryLabel
         gutter.textAlignment = .right
+        gutter.isEditable = false
+        gutter.isSelectable = false
+        gutter.isScrollEnabled = false
+        // 与正文相同的顶部内边距，行号和代码行对齐。
+        gutter.textContainerInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 8)
+        gutter.textContainer.lineFragmentPadding = 0
         gutter.translatesAutoresizingMaskIntoConstraints = false
         let textView = UITextView()
         textView.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
@@ -725,7 +736,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         let stack = UIStackView(arrangedSubviews: [gutter, textView])
         stack.axis = .horizontal
         stack.spacing = 8
-        stack.alignment = .top
+        stack.alignment = .fill
         stack.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -734,6 +745,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             stack.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
             stack.bottomAnchor.constraint(equalTo: scroll.bottomAnchor),
             stack.widthAnchor.constraint(equalTo: scroll.widthAnchor),
+            // 内容短时也撑满可视高度，行号栏底色不半截。
+            stack.heightAnchor.constraint(greaterThanOrEqualTo: scroll.heightAnchor),
         ])
         let gutterWidth = gutter.widthAnchor.constraint(equalToConstant: 44)
         gutterWidth.isActive = true
@@ -771,7 +784,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: TweakBoxCodeTextView
-        weak var gutter: UILabel?
+        weak var gutter: UITextView?
         weak var textView: UITextView?
         weak var scrollView: UIScrollView?
         var gutterWidth: NSLayoutConstraint?

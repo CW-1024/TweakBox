@@ -19,6 +19,8 @@ struct TweakBoxProjectSettingsView: View {
     @State private var validationError: String?
     @State private var errorMessage: String?
     @State private var loaded = false
+    @State private var destination: Destination?
+    private enum Destination: Hashable { case build, optimization }
 
     private var canSave: Bool { validationError == nil }
 
@@ -90,12 +92,13 @@ struct TweakBoxProjectSettingsView: View {
                 }
             }
             Section {
-                NavigationLink { TweakBoxBuildPreferencesView(project: project) } label: {
+                Button { destination = .build } label: {
                     buildRow(icon: "hammer", title: "构建设置",
                              detail: "SDK、最低系统与产物".tweakBoxLocalized)
                 }
+                .buttonStyle(.plain)
                 .tweakBoxListRow(vertical: 5)
-                NavigationLink { TweakBoxOptimizationPickerView(project: project) } label: {
+                Button { destination = .optimization } label: {
                     buildRow(icon: "slider.horizontal.3", title: "优化方案",
                              detail: optimization.isEmpty
                                  ? "跟随全局 · %@".tweakBoxFormat(
@@ -117,6 +120,12 @@ struct TweakBoxProjectSettingsView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                     .disabled(!canSave)
+            }
+        }
+        .navigationDestination(item: $destination) { destination in
+            switch destination {
+            case .build: TweakBoxBuildPreferencesView(project: project)
+            case .optimization: TweakBoxOptimizationPickerView(project: project)
             }
         }
         .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)

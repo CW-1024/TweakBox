@@ -74,6 +74,7 @@ struct TweakBoxFolderPickerView: View {
     @State private var didLoad = false
     /// 各子文件夹直属内容个数（不含隐藏项，与选择器可见口径一致）。
     @State private var itemCounts: [String: Int] = [:]
+    @State private var nextFolder: URL?
 
     init(directory: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0],
          excluded: [URL] = [], onCancel: (() -> Void)? = nil,
@@ -114,10 +115,7 @@ struct TweakBoxFolderPickerView: View {
                     .tweakBoxListRow()
             }
             ForEach(folders, id: \.path) { folder in
-                NavigationLink {
-                    TweakBoxFolderPickerView(directory: folder, excluded: excluded,
-                                             onCancel: onCancel, onSelect: onSelect)
-                } label: {
+                Button { nextFolder = folder } label: {
                     HStack(spacing: TweakBoxTheme.rowSpacing) {
                         TweakBoxGlassFileIcon(path: "", isDirectory: true)
                         VStack(alignment: .leading, spacing: 3) {
@@ -134,8 +132,13 @@ struct TweakBoxFolderPickerView: View {
                     }
                     .tweakBoxGlassRow()
                 }
+                .buttonStyle(.plain)
                 .tweakBoxListRow(vertical: 5)
             }
+        }
+        .navigationDestination(item: $nextFolder) { folder in
+            TweakBoxFolderPickerView(directory: folder, excluded: excluded,
+                                     onCancel: onCancel, onSelect: onSelect)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

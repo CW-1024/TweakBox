@@ -129,6 +129,8 @@ struct TweakBoxProjectBuildSheet: View {
     @State private var progress = 0.0
     @State private var hasOutput = false
     @State private var cancelling = false
+    @State private var destination: Destination?
+    private enum Destination: Hashable { case log, results }
 
     var body: some View {
         List {
@@ -161,7 +163,7 @@ struct TweakBoxProjectBuildSheet: View {
             }
             if hasOutput {
                 Section {
-                    NavigationLink { TweakBoxLogView(project: project) } label: {
+                    Button { destination = .log } label: {
                         HStack(spacing: TweakBoxTheme.rowSpacing) {
                             TweakBoxIconBadge("scroll")
                             Text("构建日志".tweakBoxLocalized)
@@ -169,8 +171,8 @@ struct TweakBoxProjectBuildSheet: View {
                                 .foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer(); TweakBoxChevron()
                         }.tweakBoxGlassRow()
-                    }.tweakBoxListRow(vertical: 5)
-                    NavigationLink { TweakBoxBuildResultsView(project: project) } label: {
+                    }.buttonStyle(.plain).tweakBoxListRow(vertical: 5)
+                    Button { destination = .results } label: {
                         HStack(spacing: TweakBoxTheme.rowSpacing) {
                             TweakBoxIconBadge("shippingbox")
                             Text("查看构建结果".tweakBoxLocalized)
@@ -178,7 +180,7 @@ struct TweakBoxProjectBuildSheet: View {
                                 .foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer(); TweakBoxChevron()
                         }.tweakBoxGlassRow()
-                    }.tweakBoxListRow(vertical: 5)
+                    }.buttonStyle(.plain).tweakBoxListRow(vertical: 5)
                 } header: {
                     TweakBoxSectionTitle("构建输出")
                 }
@@ -192,6 +194,12 @@ struct TweakBoxProjectBuildSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
                 }
+            }
+        }
+        .navigationDestination(item: $destination) { destination in
+            switch destination {
+            case .log: TweakBoxLogView(project: project)
+            case .results: TweakBoxBuildResultsView(project: project)
             }
         }
         .interactiveDismissDisabled(building)
@@ -284,20 +292,25 @@ struct TweakBoxTextFileEditorView: View {
                                     detail: "文件不是可识别的文本编码，请用预览查看。")
                     Spacer()
                 }
-                HStack(spacing: 12) {
-                    Text(item.name).font(TweakBoxTheme.secondaryFont)
-                        .foregroundStyle(TweakBoxTheme.primaryText).lineLimit(1)
-                    Spacer()
-                    Button(encoding.rawValue) { showEncodingMenu = true }
-                        .tweakBoxGlassBarTextButton()
-                        .disabled(!loaded)
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(isDirty ? Color.orange : TweakBoxTheme.accent)
+                        .frame(width: 7, height: 7)
                     Text(isDirty ? "未保存".tweakBoxLocalized : "已保存".tweakBoxLocalized)
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
+                    Spacer()
+                    Button(encoding.rawValue) { showEncodingMenu = true }
+                        .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .tweakBoxGlassCard(radius: 15)
+                        .disabled(!loaded)
                 }
-                .padding(.horizontal, TweakBoxTheme.pageInset)
-                .padding(.vertical, 8)
-                .tweakBoxGlassBarSurface(radius: 24)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .tweakBoxGlassBarSurface(radius: 22)
                 .padding(.horizontal, 18)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
