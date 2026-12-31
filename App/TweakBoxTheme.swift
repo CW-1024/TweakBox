@@ -1,5 +1,67 @@
 // TweakBox 主题与统一组件：液态玻璃、空状态、HUD、弹窗、本地化入口。
 import SwiftUI
+import Combine
+
+/// 全局浮层状态：自绘菜单 / 弹窗 / HUD 呈现或键盘弹起时隐藏悬浮底栏，
+/// 避免底栏盖住菜单底部、浮在键盘上方。浮层出现/消失时计数增减，
+/// 嵌套浮层（如菜单里再弹确认框）全部关闭后才恢复底栏。
+public final class TweakBoxOverlayState: ObservableObject {
+    @Published public private(set) var presentedCount = 0
+    @Published public private(set) var keyboardVisible = false
+    public var hidesTabBar: Bool { presentedCount > 0 || keyboardVisible }
+
+    public init() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIResponder.keyboardWillShowNotification,
+                           object: nil, queue: .main) { [weak self] _ in
+            self?.keyboardVisible = true
+        }
+        center.addObserver(forName: UIResponder.keyboardWillHideNotification,
+                           object: nil, queue: .main) { [weak self] _ in
+            self?.keyboardVisible = false
+        }
+    }
+
+    func begin() { presentedCount += 1 }
+    func end() { presentedCount = max(0, presentedCount - 1) }
+}
+
+/// 浮层登记：出现时计数加一、消失时减一，底栏据此隐藏/恢复。
+private struct TweakBoxOverlayTracker: ViewModifier {
+    @EnvironmentObject private var overlay: TweakBoxOverlayState
+    @State private var tracked = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                guard !tracked else { return }
+                tracked = true
+                overlay.begin()
+            }
+            .onDisappear {
+                guard tracked else { return }
+                tracked = false
+                overlay.end()
+            }
+    }
+}
+
+/// 内容底部留白：给悬浮底栏预留高度，滚动内容不被底栏盖住；
+/// 浮层/键盘期间底栏隐藏，留白同步收起，不留空白带。
+private struct TweakBoxTabBarInset: ViewModifier {
+    @EnvironmentObject private var overlay: TweakBoxOverlayState
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: overlay.hidesTabBar ? 0 : 80)
+        }
+    }
+}
+
+public extension View {
+    func tweakBoxTrackOverlay() -> some View { modifier(TweakBoxOverlayTracker()) }
+    func tweakBoxTabBarInset() -> some View { modifier(TweakBoxTabBarInset()) }
+}
 
 /// 本地化：中文原文作键，Localizable.xcstrings 提供英文，
 /// 语言在设置里选择（默认跟随系统，也可手动切换中文 / English）。
@@ -625,6 +687,7 @@ public extension View {
                     Color.black.opacity(0.18).ignoresSafeArea()
                     TweakBoxTaskHUD(state: state, onDismiss: onDismiss)
                 }
+                .tweakBoxTrackOverlay()
                 .transition(.opacity)
             }
         }
@@ -728,6 +791,7 @@ public extension View {
                         }
                     content()
                 }
+                .tweakBoxTrackOverlay()
                 .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
@@ -867,7 +931,7 @@ public struct TweakBoxGlassMenuCard: View {
                 }
                 .padding(.vertical, 6)
             }
-            .frame(maxHeight: 460)
+            .frame(maxHeight: 420)
         }
         .frame(maxWidth: 430)
         .background {
@@ -907,9 +971,10 @@ public extension View {
                     TweakBoxGlassMenuCard(title: title, subtitle: subtitle, items: items) {
                         isPresented.wrappedValue = false
                     }
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 18)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                .tweakBoxTrackOverlay()
                 .ignoresSafeArea(.container, edges: .bottom)
             }
         }

@@ -91,6 +91,7 @@ struct TweakBoxApp: App {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
     @State private var selection: TweakBoxTab = .files
+    @StateObject private var overlayState = TweakBoxOverlayState()
     /// 外部打开文件的导入结果提示（成功/失败都反馈，不静默）。
     @State private var incomingMessage: String?
 
@@ -100,20 +101,29 @@ struct TweakBoxApp: App {
         WindowGroup {
             TabView(selection: $selection) {
                 NavigationStack { TweakBoxFileManagerView() }
+                    .tweakBoxTabBarInset()
                     .tag(TweakBoxTab.files)
                     .toolbar(.hidden, for: .tabBar)
                 TweakBoxProjectsTabView()
+                    .tweakBoxTabBarInset()
                     .tag(TweakBoxTab.projects)
                     .toolbar(.hidden, for: .tabBar)
                 NavigationStack { TweakBoxSettingsView() }
+                    .tweakBoxTabBarInset()
                     .tag(TweakBoxTab.settings)
                     .toolbar(.hidden, for: .tabBar)
             }
-            // 悬浮胶囊底栏走 safeAreaInset：内容自动底部留白防遮挡，
-            // 页面内多选底栏等工具栏叠在胶囊上方，互不冲突。
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                TweakBoxFloatingTabBar(selection: $selection)
+            // 悬浮胶囊底栏叠在各 Tab 预留的底部留白里；
+            // 自绘菜单/弹窗/HUD 呈现或键盘弹起时隐藏，
+            // 不盖菜单底部、不浮在键盘上方。
+            .overlay(alignment: .bottom) {
+                if !overlayState.hidesTabBar {
+                    TweakBoxFloatingTabBar(selection: $selection)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.easeInOut(duration: 0.22), value: overlayState.hidesTabBar)
+            .environmentObject(overlayState)
             .tint(TweakBoxTheme.accent)
             .preferredColorScheme(TweakBoxAppearance(rawValue: appearanceRaw)?.colorScheme)
             .environment(\.locale, Locale(identifier: (TweakBoxLanguageOption(rawValue: languageRaw) ?? .system).effectiveLocaleIdentifier))
