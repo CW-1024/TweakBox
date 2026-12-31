@@ -66,15 +66,15 @@ struct TweakBoxBuildPreferencesView: View {
 
             Section {
                 if project != nil {
-                    Toggle("输出跟随全局", isOn: $inheritOutput)
+                    Toggle("输出跟随全局", isOn: $inheritOutput).tweakBoxGlassToggle()
                         .onChange(of: inheritOutput) { _ in applyOutputInheritance() }
                         .tweakBoxGlassListRow(selected: inheritOutput)
                 }
-                Toggle("动态库 (.dylib)", isOn: $exportDylib)
+                Toggle("动态库 (.dylib)", isOn: $exportDylib).tweakBoxGlassToggle()
                     .onChange(of: exportDylib) { _ in outputChanged() }
                     .disabled(inheritOutput || (exportDylib && !exportDeb))
                     .tweakBoxGlassListRow(selected: exportDylib)
-                Toggle("Debian 包 (.deb)", isOn: $exportDeb)
+                Toggle("Debian 包 (.deb)", isOn: $exportDeb).tweakBoxGlassToggle()
                     .onChange(of: exportDeb) { _ in outputChanged() }
                     .disabled(inheritOutput || (exportDeb && !exportDylib))
                     .tweakBoxGlassListRow(selected: exportDeb)
@@ -86,7 +86,7 @@ struct TweakBoxBuildPreferencesView: View {
 
             Section {
                 if project != nil {
-                    Toggle("包类型跟随全局", isOn: $inheritSchemes)
+                    Toggle("包类型跟随全局", isOn: $inheritSchemes).tweakBoxGlassToggle()
                         .onChange(of: inheritSchemes) { on in
                             if on {
                                 schemes = Set((UserDefaults.standard.stringArray(forKey: "TweakBoxPackageSchemes") ?? ["rootless"]))
@@ -106,7 +106,7 @@ struct TweakBoxBuildPreferencesView: View {
                             else { return }
                             save()
                         }
-                    ))
+                    )).tweakBoxGlassToggle()
                     .disabled(!exportDeb || inheritSchemes || (schemes.count == 1 && schemes.contains(row.id)))
                     .tweakBoxGlassListRow(selected: schemes.contains(row.id))
                 }
@@ -477,10 +477,11 @@ struct TweakBoxPatternEditor: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .padding(EdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12))
-                .background(TweakBoxTheme.cardBackground)
+                .scrollContentBackground(.hidden)
+                .background(.ultraThinMaterial)
                 .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous)
-                    .strokeBorder(Color(.separator), lineWidth: 1))
+                    .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
             Spacer()
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)

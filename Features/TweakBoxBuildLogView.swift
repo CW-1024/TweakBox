@@ -110,6 +110,7 @@ struct TweakBoxLogView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .tweakBoxGlassSegmented()
             .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.top, 8)
             .padding(.bottom, 4)
@@ -256,8 +257,7 @@ struct TweakBoxBuildResultsView: View {
                     ForEach(files, id: \.url) { file in
                         Button { openFile(file) } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: TweakBoxTheme.fileSymbol(for: file.name))
-                                    .foregroundStyle(TweakBoxTheme.fileColor(for: file.name))
+                                TweakBoxGlassFileIcon(path: file.name, size: 38)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(file.name).font(TweakBoxTheme.bodyFont).lineLimit(2)
                                     Text("%@ · %@\n修改于 %@".tweakBoxFormat(file.name.pathExtension.uppercased(), ByteCountFormatter.string(fromByteCount: file.bytes, countStyle: .file), Self.dateString(file.date)))

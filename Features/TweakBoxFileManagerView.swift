@@ -175,7 +175,7 @@ struct TweakBoxFileManagerView: View {
 
     private var loadingRow: some View {
         HStack(spacing: 10) {
-            ProgressView()
+            ProgressView().tint(TweakBoxTheme.accent)
             Text("正在加载…").foregroundStyle(TweakBoxTheme.secondaryText)
         }
         .frame(maxWidth: .infinity)
@@ -226,7 +226,12 @@ struct TweakBoxFileManagerView: View {
         .navigationTitle(isPicking ? "选择要导入的文件"
             : directory.lastPathComponent == "Documents" ? "文件" : directory.lastPathComponent)
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $searchText, prompt: "搜索文件")
+        .safeAreaInset(edge: .top) {
+            TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索文件")
+                .padding(.horizontal, TweakBoxTheme.pageInset)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial)
+        }
         .refreshable { reload() }
         .onAppear { reload() }
         .onChange(of: searchText) { _ in displayLimit = 200; refreshVisible() }
@@ -431,10 +436,7 @@ struct TweakBoxFileManagerView: View {
                         .frame(width: 26, height: 26)
                 }
             }
-            Image(systemName: style.icon)
-                .font(.system(size: 21))
-                .foregroundStyle(style.color)
-                .frame(width: 30)
+            TweakBoxGlassFileIcon(icon: style.icon, color: style.color)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name).font(TweakBoxTheme.bodyFont.weight(.medium)).lineLimit(1)
                 Text(subtitle(item)).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
@@ -551,7 +553,15 @@ struct TweakBoxFileManagerView: View {
             return ("chevron.left.forwardslash.chevron.right", source)
         case "plist": return ("slider.horizontal.3", text)
         case "txt", "md", "log", "srt": return ("doc.text.fill", text)
-        case "json", "xml": return ("doc.fill", text)
+        case "json", "xml", "xcstrings", "entitlements": return ("slider.horizontal.3", text)
+        case "doc", "docx", "pages", "rtf": return ("doc.richtext.fill", text)
+        case "xls", "xlsx", "numbers", "csv", "tsv": return ("tablecells.fill", Color(red: 0.15, green: 0.60, blue: 0.35))
+        case "ppt", "pptx", "key": return ("rectangle.on.rectangle.angled.fill", Color(red: 0.90, green: 0.45, blue: 0.15))
+        case "epub": return ("book.fill", text)
+        case "ttf", "otf", "woff", "woff2": return ("textformat", other)
+        case "cer", "crt", "p12", "pem", "key", "mobileprovision": return ("lock.fill", other)
+        case "dmg", "xcarchive": return ("archivebox.fill", package)
+        case "app", "framework", "bundle": return ("shippingbox.fill", package)
         default: return ("doc.fill", other)
         }
     }
@@ -808,7 +818,7 @@ struct TweakBoxFolderPickerView: View {
         List {
             Button { onSelect(directory) } label: {
                 HStack(spacing: TweakBoxTheme.rowSpacing) {
-                    TweakBoxIconBadge("folder.fill")
+                    TweakBoxGlassFileIcon(path: "", isDirectory: true)
                     Text("选择此文件夹").font(TweakBoxTheme.titleFont)
                         .foregroundStyle(TweakBoxTheme.primaryText)
                     Spacer()
@@ -823,7 +833,7 @@ struct TweakBoxFolderPickerView: View {
                     TweakBoxFolderPickerView(directory: folder, onSelect: onSelect)
                 } label: {
                     HStack(spacing: TweakBoxTheme.rowSpacing) {
-                        TweakBoxIconBadge("folder.fill")
+                        TweakBoxGlassFileIcon(path: "", isDirectory: true)
                         Text(folder.lastPathComponent).font(TweakBoxTheme.titleFont)
                             .foregroundStyle(TweakBoxTheme.primaryText)
                         Spacer()

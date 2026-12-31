@@ -402,7 +402,7 @@ struct TweakBoxPlistNodeEditor: View {
             Form {
                 if onRename != nil {
                     Section("键") {
-                        TextField("键名", text: $keyText)
+                        TextField("键名", text: $keyText).tweakBoxGlassField()
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
@@ -414,21 +414,22 @@ struct TweakBoxPlistNodeEditor: View {
                         }
                     }
                     .pickerStyle(.menu)
+                    .tint(TweakBoxTheme.accent)
                 }
                 Section("值") {
                     switch kind {
                     case .string:
-                        TextField("字符串值", text: $valueText, axis: .vertical)
+                        TextField("字符串值", text: $valueText, axis: .vertical).tweakBoxGlassField()
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     case .number:
-                        TextField("数字值", text: $valueText)
+                        TextField("数字值", text: $valueText).tweakBoxGlassField()
                             .keyboardType(.numbersAndPunctuation)
                     case .bool:
                         Toggle("布尔值", isOn: $boolValue)
-                            .tint(TweakBoxTheme.accent)
+                            .tweakBoxGlassToggle()
                     case .data:
-                        TextField("Base64 数据", text: $valueText, axis: .vertical)
+                        TextField("Base64 数据", text: $valueText, axis: .vertical).tweakBoxGlassField()
                             .font(TweakBoxTheme.codeFont)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -437,6 +438,7 @@ struct TweakBoxPlistNodeEditor: View {
                             .foregroundStyle(TweakBoxTheme.secondaryText)
                     case .date:
                         DatePicker("日期值", selection: $dateValue)
+                            .tint(TweakBoxTheme.accent)
                     case .array, .dict:
                         Text("%@ 项".tweakBoxFormat("\(node.childCount)"))
                             .foregroundStyle(TweakBoxTheme.secondaryText)

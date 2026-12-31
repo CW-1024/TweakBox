@@ -54,7 +54,12 @@ struct TweakBoxProjectListView: View {
         .background(TweakBoxGlassBackground())
         .scrollContentBackground(.hidden)
         .tweakBoxLargeTitle("项目")
-        .searchable(text: $searchText, prompt: "搜索项目")
+        .safeAreaInset(edge: .top) {
+            TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
+                .padding(.horizontal, TweakBoxTheme.pageInset)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial)
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
@@ -273,7 +278,12 @@ struct TweakBoxAllProjectsView: View {
         .tweakBoxPageStyle()
         .navigationTitle("全部项目（%@）".tweakBoxFormat("\(projects.count)"))
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $searchText, prompt: "搜索项目")
+        .safeAreaInset(edge: .top) {
+            TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
+                .padding(.horizontal, TweakBoxTheme.pageInset)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial)
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 16) {
@@ -398,6 +408,7 @@ struct TweakBoxCreateProjectView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .tweakBoxGlassSegmented()
             }
         }
         .tweakBoxPageStyle()
@@ -427,6 +438,7 @@ struct TweakBoxCreateProjectView: View {
             Text(title).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
                 .accessibilityHidden(true)
             TextField(title, text: text)
+                .tweakBoxGlassField()
                 .accessibilityLabel(title)
         }
         .padding(.vertical, 4)
@@ -572,7 +584,7 @@ struct TweakBoxProjectShareView: View {
             Button { makeShare(sourceOnly: false) } label: {
                 Label("分享完整归档 ZIP", systemImage: "archivebox")
             }
-            if working { ProgressView("正在压缩…") }
+            if working { ProgressView("正在压缩…").tint(TweakBoxTheme.accent) }
         }
         .tweakBoxPageStyle()
         .navigationTitle("分享项目")

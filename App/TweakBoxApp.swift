@@ -235,7 +235,7 @@ struct TweakBoxSettingsView: View {
             rowLabel(icon: icon, title: title, subtitle: subtitle)
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .tint(TweakBoxTheme.accent)
+                .tweakBoxGlassToggle()
         }
         .tweakBoxGlassRow()
     }

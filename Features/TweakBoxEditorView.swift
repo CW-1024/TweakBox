@@ -151,7 +151,13 @@ struct TweakBoxEditorView: View {
                 Text("名称 A–Z").tag(false)
             }
             .pickerStyle(.segmented)
-            .padding(TweakBoxTheme.pageInset)
+            .tweakBoxGlassSegmented()
+            .padding(.horizontal, TweakBoxTheme.pageInset)
+            .padding(.top, TweakBoxTheme.pageInset)
+            .padding(.bottom, 8)
+            TweakBoxGlassSearchBar(text: $fileSearch, prompt: "搜索文件")
+                .padding(.horizontal, TweakBoxTheme.pageInset)
+                .padding(.bottom, 8)
             List {
                 if visibleFiles.isEmpty {
                     TweakBoxEmptyState(icon: fileSearch.isEmpty ? "doc" : "magnifyingglass",
@@ -160,8 +166,7 @@ struct TweakBoxEditorView: View {
                 }
                 ForEach(visibleFiles, id: \.self) { file in
                     HStack(spacing: 12) {
-                        Image(systemName: TweakBoxTheme.fileSymbol(for: file.path))
-                            .foregroundStyle(TweakBoxTheme.fileColor(for: file.path))
+                        TweakBoxGlassFileIcon(path: file.path, size: 38)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(file.lastPathComponent).font(TweakBoxTheme.bodyFont)
                             Text(Self.fileDetail(file))
@@ -176,7 +181,6 @@ struct TweakBoxEditorView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .searchable(text: $fileSearch, prompt: "搜索文件")
         }
     }
 
@@ -489,6 +493,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             bar.barStyle = .default
             bar.isTranslucent = true
             bar.tintColor = TweakBoxTheme.accentUIColor
+            // 玻璃胶囊感附件栏：去系统底图，毛玻璃透出键盘上方内容。
+            bar.setBackgroundImage(UIImage(), forToolbarPosition: .any, barMetrics: .default)
+            bar.setShadowImage(UIImage(), forToolbarPosition: .any)
+            bar.backgroundColor = UIColor.secondarySystemBackground.withAlphaComponent(0.55)
             func symbol(_ title: String, _ insert: String) -> UIBarButtonItem {
                 let item = UIBarButtonItem(title: title, style: .plain,
                                            target: self, action: #selector(insertSymbol(_:)))
@@ -592,10 +600,10 @@ struct TweakBoxFindReplaceView: View {
     var body: some View {
         Form {
             Section {
-                TextField("查找", text: $query)
+                TextField("查找", text: $query).tweakBoxGlassField()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField("替换为", text: $replacement)
+                TextField("替换为", text: $replacement).tweakBoxGlassField()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
@@ -671,7 +679,7 @@ private struct TweakBoxProjectBuildSheet: View {
     var body: some View {
         List {
             Section(project.name) {
-                if building { ProgressView(value: progress).tint(TweakBoxTheme.accent) }
+                if building { ProgressView(value: progress).tweakBoxGlassProgress() }
                 Text(status.tweakBoxLocalized).accessibilityIdentifier("project.build.status")
                 if building {
                     Button("取消构建", role: .destructive) {

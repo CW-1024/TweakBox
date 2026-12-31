@@ -33,15 +33,15 @@ struct TweakBoxProjectSettingsView: View {
                 }
             }
             Section("工程元数据") {
-                TextField("项目名称", text: $name)
-                TextField("产物名称", text: $productName)
-                TextField("包标识", text: $package)
+                TextField("项目名称", text: $name).tweakBoxGlassField()
+                TextField("产物名称", text: $productName).tweakBoxGlassField()
+                TextField("包标识", text: $package).tweakBoxGlassField()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField("版本", text: $version)
-                TextField("作者", text: $author)
-                TextField("维护者", text: $maintainer)
-                TextField("描述", text: $description)
+                TextField("版本", text: $version).tweakBoxGlassField()
+                TextField("作者", text: $author).tweakBoxGlassField()
+                TextField("维护者", text: $maintainer).tweakBoxGlassField()
+                TextField("描述", text: $description).tweakBoxGlassField()
             }
             Section("目标过滤") {
                 if ambiguousFilter {
@@ -49,7 +49,7 @@ struct TweakBoxProjectSettingsView: View {
                         .foregroundStyle(Color.orange)
                         .font(TweakBoxTheme.bodyFont)
                 } else if let filterName {
-                    TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles)
+                    TextField("目标 Bundle ID（多个用逗号分隔）", text: $filterBundles).tweakBoxGlassField()
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     Text("过滤文件：%@".tweakBoxFormat(filterName))

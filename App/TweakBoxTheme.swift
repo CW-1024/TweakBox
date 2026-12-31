@@ -70,29 +70,58 @@ public enum TweakBoxTheme {
     public static let codeFont: Font = .system(size: 13, weight: .regular, design: .monospaced)
     public static let logFont: Font = .system(size: 12, weight: .regular, design: .monospaced)
 
-    /// 文件行按扩展名分色。
+    /// 文件类型分色：与文件页一致，包橙黄、文本蓝、源码紫、
+    /// 图片粉、音视频红、配置橙、其他灰。
     public static func fileColor(for path: String) -> Color {
         let ext = (path as NSString).pathExtension.lowercased()
         let name = (path as NSString).lastPathComponent
         switch ext {
-        case "m", "mm": return .blue
-        case "h", "hpp": return .teal
-        case "xm", "x": return .purple
-        case "c", "cpp", "cc": return .indigo
-        case "json", "plist", "xml": return .orange
+        case "deb", "ipa", "dylib", "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2",
+             "xz", "txz", "7z", "rar", "cab", "cpio", "pkg", "jar", "dmg", "xcarchive":
+            return Color(red: 0.85, green: 0.58, blue: 0.10)
+        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg":
+            return Color(red: 0.88, green: 0.35, blue: 0.55)
+        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf",
+             "mp4", "mov", "m4v":
+            return Color(red: 0.85, green: 0.30, blue: 0.35)
+        case "m", "mm", "h", "hpp", "swift", "xm", "x", "c", "cpp", "cc", "cxx":
+            return Color(red: 0.52, green: 0.32, blue: 0.85)
+        case "plist", "json", "xml", "xcstrings", "entitlements":
+            return Color(red: 0.20, green: 0.45, blue: 0.85)
+        case "txt", "md", "log", "srt", "csv", "tsv", "doc", "docx", "pages", "rtf", "epub":
+            return Color(red: 0.20, green: 0.45, blue: 0.85)
+        case "xls", "xlsx", "numbers":
+            return Color(red: 0.15, green: 0.60, blue: 0.35)
+        case "ppt", "pptx", "key":
+            return Color(red: 0.90, green: 0.45, blue: 0.15)
         default:
-            if name == "control" || name == "Makefile" { return .green }
-            return .primary
+            if name == "control" || name == "Makefile" { return accent }
+            return Color(red: 0.45, green: 0.45, blue: 0.48)
         }
     }
 
-    /// 文件行按扩展名选 SF Symbol。
+    /// 文件类型 SF Symbol：与文件页分类一致。
     public static func fileSymbol(for path: String) -> String {
         let ext = (path as NSString).pathExtension.lowercased()
         switch ext {
-        case "m", "mm", "c", "cpp", "xm", "h", "hpp": return "chevron.left.forwardslash.chevron.right"
-        case "json", "plist", "xml": return "slider.horizontal.3"
-        default: return "doc.text"
+        case "deb", "ipa", "dylib", "app", "framework", "bundle": return "shippingbox.fill"
+        case "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
+             "cab", "cpio", "pkg", "jar", "dmg", "xcarchive": return "archivebox.fill"
+        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg":
+            return "photo.fill"
+        case "pdf", "doc", "docx", "pages", "rtf": return "doc.richtext.fill"
+        case "xls", "xlsx", "numbers", "csv", "tsv": return "tablecells.fill"
+        case "ppt", "pptx", "key": return "rectangle.on.rectangle.angled.fill"
+        case "epub": return "book.fill"
+        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf": return "music.note"
+        case "mp4", "mov", "m4v": return "film.fill"
+        case "m", "mm", "h", "hpp", "swift", "xm", "x", "c", "cpp", "cc", "cxx":
+            return "chevron.left.forwardslash.chevron.right"
+        case "plist", "json", "xml", "xcstrings", "entitlements": return "slider.horizontal.3"
+        case "ttf", "otf", "woff", "woff2": return "textformat"
+        case "cer", "crt", "p12", "pem", "key", "mobileprovision": return "lock.fill"
+        case "txt", "md", "log", "srt": return "doc.text.fill"
+        default: return "doc.fill"
         }
     }
 }
@@ -191,6 +220,87 @@ public extension View {
             .listRowInsets(EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
                                       bottom: 5, trailing: TweakBoxTheme.pageInset))
     }
+    /// 玻璃胶囊底：搜索栏、分段控件、进度条共用，旧系统毛玻璃同效果。
+    func tweakBoxGlassCapsule() -> some View {
+        modifier(TweakBoxGlassCapsule())
+    }
+    /// 输入框玻璃底：毛玻璃加大圆角细描边，弹窗与表单共用。
+    func tweakBoxGlassField() -> some View {
+        self.padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(Color.primary.opacity(0.05)))
+                    .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+            }
+    }
+    /// 开关统一深绿开启色，与液态玻璃行底色协调。
+    func tweakBoxGlassToggle() -> some View { tint(TweakBoxTheme.accent) }
+    /// 分段控件玻璃胶囊托底，选中段由系统材质呈现。
+    func tweakBoxGlassSegmented() -> some View {
+        self.padding(4).tweakBoxGlassCapsule()
+    }
+    /// 进度条统一深绿，线性进度置于玻璃胶囊内。
+    func tweakBoxGlassProgress() -> some View {
+        self.tint(TweakBoxTheme.accent)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .tweakBoxGlassCapsule()
+    }
+}
+
+/// 玻璃胶囊底实现：iOS 26 真液态玻璃，旧系统 ultraThinMaterial 加灰透色与细白描边。
+private struct TweakBoxGlassCapsule: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: Capsule())
+        } else {
+            content
+                .background {
+                    Capsule().fill(.ultraThinMaterial)
+                        .overlay(Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.10 : 0.055)))
+                        .overlay(Capsule().strokeBorder(
+                            Color.white.opacity(scheme == .dark ? 0.16 : 0.50), lineWidth: 0.8))
+                }
+        }
+    }
+}
+
+/// 液态玻璃搜索栏：放大镜加输入框加清除按钮，玻璃胶囊底，
+/// 替代系统 searchable 的灰底样式，旧系统毛玻璃同效果。
+public struct TweakBoxGlassSearchBar: View {
+    @Binding var text: String
+    let prompt: String
+    @FocusState private var focused: Bool
+    public init(text: Binding<String>, prompt: String) {
+        self._text = text; self.prompt = prompt
+    }
+    public var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(TweakBoxTheme.secondaryText)
+            TextField(prompt.tweakBoxLocalized, text: $text)
+                .font(TweakBoxTheme.bodyFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($focused)
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color(.tertiaryLabel))
+                }
+                .accessibilityLabel("清除搜索".tweakBoxLocalized)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .tweakBoxGlassCapsule()
+    }
 }
 
 /// 液态玻璃选择行底：毛玻璃加灰透色，选中更深，细白描边。
@@ -284,6 +394,36 @@ public struct TweakBoxIconBadge: View {
     }
 }
 
+/// 文件/文件夹类型图标：统一玻璃底块加类型色图标，
+/// 文件页、文件夹选择、编辑器文件列表、构建结果共用，旧系统毛玻璃同效果。
+public struct TweakBoxGlassFileIcon: View {
+    let icon: String
+    let color: Color
+    var size: CGFloat = TweakBoxTheme.fileIconBox
+    public init(icon: String, color: Color, size: CGFloat = TweakBoxTheme.fileIconBox) {
+        self.icon = icon; self.color = color; self.size = size
+    }
+    /// 按路径分类（文件）；文件夹传 isDirectory 用深绿 folder.fill。
+    public init(path: String, isDirectory: Bool = false,
+                size: CGFloat = TweakBoxTheme.fileIconBox) {
+        self.icon = isDirectory ? "folder.fill" : TweakBoxTheme.fileSymbol(for: path)
+        self.color = isDirectory ? TweakBoxTheme.accent : TweakBoxTheme.fileColor(for: path)
+        self.size = size
+    }
+    public var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: size * 0.46, weight: .medium))
+            .foregroundStyle(color)
+            .frame(width: size, height: size)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(color.opacity(0.14)))
+                    .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+            }
+    }
+}
+
 /// 行尾统一箭头。
 public struct TweakBoxChevron: View {
     public init() {}
@@ -333,6 +473,22 @@ public extension TweakBoxTheme {
         bar.scrollEdgeAppearance = appearance
         bar.compactAppearance = appearance
         bar.tintColor = accentUIColor
+        // 剩余 UIKit 控件统一：开关/分段/进度/滑杆深绿，工具栏毛玻璃，
+        // 覆盖 UIKit 托管页与键盘附件栏，旧系统同效果。
+        UISwitch.appearance().onTintColor = accentUIColor
+        let segmented = UISegmentedControl.appearance()
+        segmented.selectedSegmentTintColor = accentUIColor
+        segmented.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        segmented.setTitleTextAttributes([.foregroundColor: UIColor.label], for: .normal)
+        UIProgressView.appearance().progressTintColor = accentUIColor
+        UIProgressView.appearance().trackTintColor = UIColor.secondarySystemFill
+        UISlider.appearance().minimumTrackTintColor = accentUIColor
+        UITextField.appearance().tintColor = accentUIColor
+        let toolbar = UIToolbar.appearance()
+        toolbar.isTranslucent = true
+        toolbar.tintColor = accentUIColor
+        toolbar.setBackgroundImage(UIImage(), forToolbarPosition: .any, barMetrics: .default)
+        toolbar.setShadowImage(UIImage(), forToolbarPosition: .any)
     }
 }
 
@@ -366,8 +522,8 @@ public struct TweakBoxTaskHUD: View {
             } else if let progress = state.progress {
                 ProgressView(value: min(max(progress, 0), 1))
                     .progressViewStyle(.linear)
-                    .tint(TweakBoxTheme.accent)
                     .frame(width: 180)
+                    .tweakBoxGlassProgress()
             } else {
                 ProgressView()
                     .controlSize(.large)
@@ -466,12 +622,8 @@ public struct TweakBoxDialogCard: View {
                     .focused($focused)
                     .submitLabel(.done)
                     .onSubmit(onConfirm)
-                    .padding(.horizontal, 14)
-                    .frame(height: 44)
-                    .background(Color.primary.opacity(0.06))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.8))
+                    .frame(minHeight: 24)
+                    .tweakBoxGlassField()
             }
             HStack(spacing: 12) {
                 if showCancel {
