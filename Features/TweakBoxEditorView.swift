@@ -1024,7 +1024,9 @@ private final class TweakBoxCodeLayoutManager: NSLayoutManager {
             case 10: mark = "↵"
             default: continue
             }
-            let glyph = glyphIndex(forCharacterAt: index)
+            let glyph = glyphRange(
+                forCharacterRange: NSRange(location: index, length: 1),
+                actualCharacterRange: nil).location
             let fragment = lineFragmentRect(forGlyphAt: glyph,
                                             effectiveRange: nil)
             let location = location(forGlyphAt: glyph)
@@ -1032,14 +1034,18 @@ private final class TweakBoxCodeLayoutManager: NSLayoutManager {
             var x = origin.x + fragment.minX + location.x
             if mark == "↵" {
                 // 换行符画在上一字形之后的行尾，不落到下一行行首。
-                if index > 0, let container = textContainer(
-                    forGlyphAt: glyphIndex(forCharacterAt: index - 1),
-                    effectiveRange: nil) {
-                    x = origin.x + boundingRect(
-                        forGlyphRange: NSRange(
-                            location: glyphIndex(forCharacterAt: index - 1),
-                            length: 1),
-                        in: container).maxX + 2
+                if index > 0 {
+                    let previousGlyph = glyphRange(
+                        forCharacterRange: NSRange(
+                            location: index - 1, length: 1),
+                        actualCharacterRange: nil).location
+                    if let container = textContainer(
+                        forGlyphAt: previousGlyph, effectiveRange: nil) {
+                        x = origin.x + boundingRect(
+                            forGlyphRange: NSRange(
+                                location: previousGlyph, length: 1),
+                            in: container).maxX + 2
+                    }
                 }
             } else if let container = textContainer(
                 forGlyphAt: glyph, effectiveRange: nil) {
@@ -1299,7 +1305,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         var parent: TweakBoxCodeTextView
         weak var gutter: UITextView?
         weak var gutterSeparator: UIView?
-        weak var layoutManager: TweakBoxCodeLayoutManager?
+        var layoutManager: TweakBoxCodeLayoutManager?
         weak var textView: UITextView?
         private weak var undoButton: UIButton?
         private weak var redoButton: UIButton?
@@ -1966,8 +1972,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                         fragmentsPerLine[lines, default: 0] += 1
                         return
                     }
-                    let charIndex = layoutManager.characterIndex(
-                        forGlyphAt: glyphRange.location)
+                    let charIndex = layoutManager.characterRange(
+                        forGlyphRange: NSRange(
+                            location: glyphRange.location, length: 1),
+                        actualGlyphRange: nil).location
                     while nextNewline < newlinePositions.count,
                           newlinePositions[nextNewline] < charIndex {
                         line += 1
