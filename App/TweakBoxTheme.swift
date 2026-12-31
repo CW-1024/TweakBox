@@ -301,14 +301,12 @@ public enum TweakBoxTheme {
     public static let fieldRadius: CGFloat = 14
     public static let badgeRadius: CGFloat = 13
     /// 项目图标圆角（图标块内嵌图片用）。
-    public static let iconRadius: CGFloat = 10
     /// 页面左右边距、卡片内边距、行内间距。
     public static let pageInset: CGFloat = 16
     public static let cardPadding: CGFloat = 12
     public static let rowSpacing: CGFloat = 12
     /// 图标块尺寸：设置行 / 文件行 / 项目行。
     public static let fileIconBox: CGFloat = 42
-    public static let projectIconBox: CGFloat = 48
     /// iPad 上内容最大宽度，避免卡片拉满横屏。
     public static let contentMaxWidth: CGFloat = 760
     /// 悬浮底栏占高：栏体约 67 加底部边距 8，留白再多给几 pt，

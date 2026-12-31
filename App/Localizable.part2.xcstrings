@@ -1521,22 +1521,6 @@
         }
       }
     },
-    "已替换 %@ 处，可在编辑工具中撤销。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replaced %@ occurrences; you can undo this in the editing tools."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已替换 %@ 处，可在编辑工具中撤销。"
-          }
-        }
-      }
-    },
     "已替换 1 处。": {
       "localizations": {
         "en": {

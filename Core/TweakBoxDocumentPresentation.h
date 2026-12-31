@@ -71,12 +71,6 @@ static inline NSString *TweakBoxDocumentStamp(NSString *path) {
     f.dateFormat = @"yyyy-MM-dd HHmmss";
     return [f stringFromDate:date];
 }
-static inline NSString *TweakBoxDocumentInputName(NSString *docs, NSString *identifier) {
-    NSDictionary *meta = TweakBoxDocumentJSON([[docs stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:identifier]]
-        stringByAppendingPathComponent:@".tweakbox-display-name.json"]);
-    NSString *name = meta[@"name"];
-    return [name isKindOfClass:NSString.class] && name.length ? name : NSLocalizedString(@"应用", nil);
-}
 static inline BOOL TweakBoxDocumentCopyOnce(NSString *source, NSString *target, NSError **error) {
     NSFileManager *fm = NSFileManager.defaultManager;
     if (!TweakBoxRegularDocument(source, NO))

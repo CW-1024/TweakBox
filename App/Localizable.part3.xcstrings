@@ -1825,22 +1825,6 @@
         }
       }
     },
-    "缺少有效的目标 Bundle ID，已拒绝打包；请在项目设置填写目标并保存 control 与过滤 plist。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Missing a valid target Bundle ID, so packaging was refused. Enter the target in project settings and save the control file and filter plist."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少有效的目标 Bundle ID，已拒绝打包；请在项目设置填写目标并保存 control 与过滤 plist。"
-          }
-        }
-      }
-    },
     "缺少第一个分卷（%@），请把全部分卷放在同一文件夹后重试": {
       "localizations": {
         "en": {
