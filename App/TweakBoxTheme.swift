@@ -110,16 +110,19 @@ private struct TweakBoxOverlayTracker: ViewModifier {
     }
 }
 
-/// 内容底部留白：给悬浮底栏预留高度，滚动内容不被底栏盖住；
-/// 浮层/键盘期间底栏隐藏，留白同步收起，不留空白带。
+/// 内容底部留白：给悬浮底栏预留高度，滚动内容不被底栏盖住。
+/// 必须加在导航栈内的每个 Tab 页面上：加在导航栈外层时，
+/// 栈内滚动内容吃不到这份留白，最后一项会被底栏压住滚不出来。
+/// 全屏弹窗页不加，弹窗盖住底栏，加了只会多一条空白带。
 private struct TweakBoxTabBarInset: ViewModifier {
     @EnvironmentObject private var overlay: TweakBoxOverlayState
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            // 只在键盘弹起时收留白；菜单/弹窗期间保持高度，
-            // 列表与多选栏不因底栏隐藏上下跳位。
-            Color.clear.frame(height: overlay.keyboardVisible ? 0 : 76)
+            // 只在键盘弹起时收留白（底栏同时隐藏）；
+            // 菜单/弹窗期间保持高度，列表与多选栏不上下跳位。
+            Color.clear.frame(height: overlay.keyboardVisible
+                               ? 0 : TweakBoxTheme.tabBarClearance)
         }
     }
 }
@@ -203,6 +206,9 @@ public enum TweakBoxTheme {
     public static let projectIconBox: CGFloat = 48
     /// iPad 上内容最大宽度，避免卡片拉满横屏。
     public static let contentMaxWidth: CGFloat = 760
+    /// 悬浮底栏占高：栏体约 67 加底部边距 8，留白再多给几 pt，
+    /// 页面最后一项滚到底时完整露在底栏上方。
+    public static let tabBarClearance: CGFloat = 84
 
     // 字号阶梯：16 / 15 / 13，说明文字 12 / 11。
     public static let titleFont: Font = .system(size: 16, weight: .semibold)

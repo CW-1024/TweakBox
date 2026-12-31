@@ -692,19 +692,26 @@ struct TweakBoxProjectsTabView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
+            // 根页与每个子页单独加底部留白，最后一项不被悬浮底栏压住。
             TweakBoxProjectListView(path: $path)
+                .tweakBoxTabBarInset()
                 .navigationDestination(for: TweakBoxProjectDestination.self) { destination in
                     switch destination {
                     case .workspace(let project):
                         TweakBoxEditorView(project: project)
+                            .tweakBoxTabBarInset()
                     case .allProjects:
                         TweakBoxAllProjectsView(path: $path)
+                            .tweakBoxTabBarInset()
                     case .trash:
                         TweakBoxTrashView()
+                            .tweakBoxTabBarInset()
                     case .shareProject(let project):
                         TweakBoxProjectShareView(project: project)
+                            .tweakBoxTabBarInset()
                     case .importFiles:
                         TweakBoxProjectImportView { root in openImported(root) }
+                            .tweakBoxTabBarInset()
                     }
                 }
         }

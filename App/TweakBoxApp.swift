@@ -116,44 +116,53 @@ struct TweakBoxApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // 每个 Tab 页面单独加底部留白（tweakBoxTabBarInset）：
+            // 加在导航栈外层时栈内滚动内容吃不到，最后一项会被底栏压住。
             TabView(selection: $selection) {
                 NavigationStack(path: $filesPath) {
                     TweakBoxFileManagerView(path: $filesPath)
+                        .tweakBoxTabBarInset()
                         .navigationDestination(for: URL.self) { url in
                             TweakBoxFileManagerView(directory: url, path: $filesPath)
+                                .tweakBoxTabBarInset()
                         }
                 }
-                .tweakBoxTabBarInset()
                 .tag(TweakBoxTab.files)
                 .toolbar(.hidden, for: .tabBar)
                 TweakBoxProjectsTabView(path: $projectsPath)
-                    .tweakBoxTabBarInset()
                     .tag(TweakBoxTab.projects)
                     .toolbar(.hidden, for: .tabBar)
                 NavigationStack(path: $settingsPath) {
                     TweakBoxSettingsView()
+                        .tweakBoxTabBarInset()
                         .navigationDestination(for: TweakBoxSettingsDestination.self) { destination in
                             switch destination {
                             case .buildPreferences:
                                 TweakBoxBuildPreferencesView()
+                                    .tweakBoxTabBarInset()
                             case .classDump:
                                 TweakBoxClassDumpHostView()
+                                    .background(TweakBoxGlassBackground())
+                                    .tweakBoxTabBarInset()
                                     .tweakBoxGlassNavigationBar()
                                     .navigationTitle("头文件导出")
                                     .navigationBarTitleDisplayMode(.inline)
                             case .storage:
                                 TweakBoxStorageHostView()
+                                    .background(TweakBoxGlassBackground())
+                                    .tweakBoxTabBarInset()
                                     .tweakBoxGlassNavigationBar()
                                     .navigationTitle("存储空间")
                                     .navigationBarTitleDisplayMode(.inline)
                             case .appearance:
                                 TweakBoxAppearanceSettingsView()
+                                    .tweakBoxTabBarInset()
                             case .language:
                                 TweakBoxLanguageSettingsView()
+                                    .tweakBoxTabBarInset()
                             }
                         }
                 }
-                .tweakBoxTabBarInset()
                 .tag(TweakBoxTab.settings)
                 .toolbar(.hidden, for: .tabBar)
             }

@@ -326,8 +326,8 @@ struct TweakBoxFileManagerView: View {
         .onChange(of: sort) { _ in displayLimit = 200; refreshVisible() }
         .onChange(of: showHidden) { _ in reload() }
         .toolbar { toolbar }
-        // 悬浮操作栏走底部安全区内嵌：外层已给悬浮底栏预留高度，
-        // 操作栏正好叠在底栏上方，不被底栏盖住，内容也不被遮挡。
+        // 悬浮操作栏走底部安全区内嵌：文件 Tab 的底部留白在它外层，
+        // 操作栏叠在悬浮底栏上方；导入选择弹窗没有底栏，贴底显示。
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .fullScreenCover(item: Binding(
             get: { previewURL.map { TweakBoxPreviewTarget(url: $0) } },
