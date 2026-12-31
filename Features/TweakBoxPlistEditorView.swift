@@ -199,17 +199,16 @@ struct TweakBoxPlistEditorView: View {
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItemGroup(placement: .cancellationAction) {
                     Button("关闭") {
                         if isDirty { confirmClose = true } else { dismiss() }
                     }
                     .tweakBoxGlassBarTextButton()
                     .disabled(saving)
-                }
-                if !readOnly {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    // 保存紧挨关闭，仅有未保存修改时显示，保存成功后消失。
+                    if !readOnly && root != nil && isDirty {
                         Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
-                            .disabled(root == nil || !isDirty || saving)
+                            .disabled(saving)
                     }
                 }
             }
@@ -489,6 +488,12 @@ struct TweakBoxPlistNodeEditor: View {
     /// 单行字段（键名/数字值）键盘回车「完成」收键盘，保存走顶栏保存按钮；
     /// 字符串/Base64 为多行输入，回车换行不动。
     @FocusState private var fieldFocused: Bool
+    /// 打开时的字段快照：比对判断有无未保存修改。
+    @State private var loadedSnapshot = ""
+    private var snapshot: String {
+        "\(keyText)|\(kind.rawValue)|\(valueText)|\(boolValue)|\(dateValue.timeIntervalSince1970)"
+    }
+    private var isDirty: Bool { !loadedSnapshot.isEmpty && snapshot != loadedSnapshot }
 
     var body: some View {
         NavigationStack {
@@ -500,11 +505,12 @@ struct TweakBoxPlistNodeEditor: View {
             }
             .tweakBoxPageStyle()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItemGroup(placement: .cancellationAction) {
                     Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") { apply() }.tweakBoxGlassBarTextButton(prominent: true)
+                    // 保存紧挨取消，仅有未保存修改时显示。
+                    if isDirty {
+                        Button("保存") { apply() }.tweakBoxGlassBarTextButton(prominent: true)
+                    }
                 }
             }
             .tweakBoxMessageDialog(title: "提示", message: $message)
@@ -648,6 +654,7 @@ struct TweakBoxPlistNodeEditor: View {
         case .bool: valueText = node.boolValue ? "true" : "false"
         case .date, .array, .dict: valueText = node.preview
         }
+        loadedSnapshot = snapshot
     }
 
     /// 切换类型时把值文本适配成新类型可用的形式。

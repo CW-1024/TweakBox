@@ -70,12 +70,17 @@ struct TweakBoxHexEditorView: View {
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItemGroup(placement: .cancellationAction) {
                     Button("关闭") {
                         if edits.isEmpty { dismiss() } else { confirmClose = true }
                     }
                     .tweakBoxGlassBarTextButton()
                     .disabled(saving)
+                    // 保存紧挨关闭，仅有未保存修改时显示，保存成功后消失。
+                    if !edits.isEmpty {
+                        Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
+                            .disabled(saving)
+                    }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { jumpText = ""; showJump = true } label: {
@@ -83,11 +88,6 @@ struct TweakBoxHexEditorView: View {
                     }
                     Button { searchText = ""; showSearch = true } label: {
                         Image(systemName: "magnifyingglass").tweakBoxGlassBarButton()
-                    }
-                    // 没有修改时不显示保存，与编辑器状态栏一致。
-                    if !edits.isEmpty {
-                        Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
-                            .disabled(saving)
                     }
                 }
             }
@@ -592,15 +592,14 @@ struct TweakBoxMachOEditorView: View {
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItemGroup(placement: .cancellationAction) {
                     Button("关闭") {
                         if edits.isEmpty { dismiss() } else { confirmClose = true }
                     }
                     .tweakBoxGlassBarTextButton()
                     .disabled(saving)
-                }
-                if !edits.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    // 保存紧挨关闭，仅有未保存修改时显示，保存成功后消失。
+                    if !edits.isEmpty {
                         Button("保存") {
                             if anySigned { confirmSave = true } else { save() }
                         }

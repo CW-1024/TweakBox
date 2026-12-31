@@ -30,6 +30,13 @@ struct TweakBoxProjectSettingsView: View {
 
     private var canSave: Bool { validationError == nil }
 
+    /// 打开时的字段快照：与当前值比对判断有无未保存修改。
+    @State private var loadedFields: [String] = []
+    private var fields: [String] {
+        [name, productName, package, version, author, maintainer, description, filterBundles]
+    }
+    private var isDirty: Bool { loaded && fields != loadedFields }
+
     var body: some View {
         Form {
             validationSection
@@ -39,12 +46,13 @@ struct TweakBoxProjectSettingsView: View {
         }
         .tweakBoxPageStyle()
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItemGroup(placement: .cancellationAction) {
                 Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
-                    .disabled(!canSave)
+                // 保存紧挨取消，仅有未保存修改时显示。
+                if isDirty {
+                    Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
+                        .disabled(!canSave)
+                }
             }
         }
         .tweakBoxNavigationDestination(item: $destination) { destination in
@@ -212,6 +220,7 @@ struct TweakBoxProjectSettingsView: View {
                 filterBundles = bundles.joined(separator: ", ")
             }
         }
+        loadedFields = fields
     }
 
     /// 校验 TweakBox.json：数组须为字符串数组，字符串/布尔键类型须对，

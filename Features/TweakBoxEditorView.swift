@@ -220,6 +220,14 @@ struct TweakBoxEditorView: View {
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
         .toolbar {
+            // 保存紧挨返回，仅有未保存修改时显示，保存成功后消失。
+            if isDirty {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("保存") { _ = save() }
+                        .tweakBoxGlassBarTextButton(prominent: true)
+                        .disabled(loadFailed)
+                }
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { showActionsMenu = true } label: {
                     Image(systemName: "ellipsis").tweakBoxGlassBarButton()
@@ -503,15 +511,6 @@ struct TweakBoxEditorView: View {
                 .padding(.horizontal, 12)
                 .frame(height: 30)
                 .tweakBoxGlassCard(radius: 15)
-            if isDirty {
-                Button("保存".tweakBoxLocalized) { _ = save() }
-                    .font(TweakBoxTheme.secondaryFont.weight(.semibold))
-                    .foregroundStyle(TweakBoxTheme.accent)
-                    .padding(.horizontal, 14)
-                    .frame(height: 30)
-                    .tweakBoxGlassCard(radius: 15)
-                    .disabled(loadFailed)
-            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 7)

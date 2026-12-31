@@ -277,11 +277,15 @@ struct TweakBoxTextFileEditorView: View {
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItemGroup(placement: .cancellationAction) {
                     Button("关闭") {
                         if isDirty { showDiscardConfirm = true } else { dismiss() }
                     }
                     .tweakBoxGlassBarTextButton()
+                    // 保存紧挨关闭，仅有未保存修改时显示，保存成功后消失。
+                    if loaded && isDirty {
+                        Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
+                    }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showFindReplace = true } label: {
@@ -289,8 +293,6 @@ struct TweakBoxTextFileEditorView: View {
                     }
                     .accessibilityLabel("查找与替换")
                     .disabled(!loaded)
-                    Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
-                        .disabled(!loaded || !isDirty)
                 }
             }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
