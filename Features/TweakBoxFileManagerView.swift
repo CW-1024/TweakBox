@@ -491,6 +491,7 @@ struct TweakBoxFileManagerView: View {
         label.onTapGesture {
             guard menuItem == nil, !TweakBoxLongPressSuppressor.consume() else { return }
             if selecting {
+                TweakBoxHaptics.selection()
                 if selection.contains(item.id) { selection.remove(item.id) }
                 else { selection.insert(item.id) }
             } else if item.isDirectory {

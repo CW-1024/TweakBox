@@ -202,6 +202,7 @@ struct TweakBoxFloatingTabBar: View {
         HStack(spacing: 4) {
             ForEach(TweakBoxTab.allCases, id: \.self) { tab in
                 Button {
+                    TweakBoxHaptics.selection()
                     if selection == tab {
                         onReselect(tab)
                     } else {
@@ -256,6 +257,7 @@ struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
     @AppStorage("TweakBoxShowHiddenFiles") private var showHiddenFiles = false
+    @AppStorage("TweakBoxHaptics") private var haptics = true
     @AppStorage("TweakBoxBackgroundRun") private var backgroundRun = true
     @AppStorage("TweakBoxTaskNotifications") private var taskNotifications = true
     @AppStorage("TweakBoxFont") private var editorFontSize = 14
@@ -321,6 +323,9 @@ struct TweakBoxSettingsView: View {
                             chevron: true)
                     }
                     TweakBoxGlassDivider()
+                    toggleRow(icon: "waveform", title: "触感反馈",
+                              subtitle: "点按、长按与任务完成时震动", isOn: $haptics)
+                    TweakBoxGlassDivider()
                     toggleRow(icon: "eye", title: "显示隐藏文件",
                               subtitle: "文件页显示以 . 开头的文件", isOn: $showHiddenFiles)
                     TweakBoxGlassDivider()
@@ -359,6 +364,7 @@ struct TweakBoxSettingsView: View {
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .tweakBoxGlassToggle()
+                .onChange(of: isOn.wrappedValue) { _ in TweakBoxHaptics.selection() }
         }
         .padding(.trailing, 6)
     }
@@ -396,7 +402,10 @@ private struct TweakBoxOptionListView: View {
                 TweakBoxGlassGroupCard {
                     HStack(spacing: 10) {
                         ForEach(options) { option in
-                            Button(action: option.action) {
+                            Button {
+                                TweakBoxHaptics.selection()
+                                option.action()
+                            } label: {
                                 TweakBoxOptionTile(icon: option.icon, title: option.title,
                                                    selected: option.selected)
                             }

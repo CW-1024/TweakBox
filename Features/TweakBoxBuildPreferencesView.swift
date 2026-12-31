@@ -91,6 +91,7 @@ struct TweakBoxBuildPreferencesView: View {
                     HStack(spacing: 10) {
                         ForEach(TweakBoxBuildPreferencesView.schemeRows, id: \.id) { row in
                             Button {
+                                TweakBoxHaptics.selection()
                                 if schemes.contains(row.id) {
                                     if schemes.count > 1 { schemes.remove(row.id) } else { return }
                                 } else { schemes.insert(row.id) }
@@ -147,6 +148,7 @@ struct TweakBoxBuildPreferencesView: View {
                                       spacing: 10) {
                                 ForEach(pickerChoices(for: kind), id: \.label) { choice in
                                     Button {
+                                        TweakBoxHaptics.selection()
                                         pickSDKValue(choice.value, kind: kind)
                                         pendingPicker = nil
                                     } label: {
@@ -227,6 +229,7 @@ struct TweakBoxBuildPreferencesView: View {
                 .foregroundStyle(TweakBoxTheme.primaryText)
             Spacer()
             Toggle("", isOn: isOn).labelsHidden().tweakBoxGlassToggle()
+                .onChange(of: isOn.wrappedValue) { _ in TweakBoxHaptics.selection() }
         }
         .padding(.horizontal, 6).padding(.vertical, 9)
     }

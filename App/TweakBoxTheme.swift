@@ -26,6 +26,43 @@ public final class TweakBoxOverlayState: ObservableObject {
     func end() { presentedCount = max(0, presentedCount - 1) }
 }
 
+/// 触感反馈：设置「通用」开关控制，默认开启。
+/// 关键操作触发：底栏切换、长按菜单、菜单/选项选择、开关、
+/// 弹窗确认、长任务成功/失败；普通点按不震，避免打扰。
+public enum TweakBoxHaptics {
+    public static var enabled: Bool {
+        UserDefaults.standard.object(forKey: "TweakBoxHaptics") as? Bool ?? true
+    }
+    private static let selectionGenerator = UISelectionFeedbackGenerator()
+    private static let lightGenerator = UIImpactFeedbackGenerator(style: .light)
+    private static let mediumGenerator = UIImpactFeedbackGenerator(style: .medium)
+    private static let notificationGenerator = UINotificationFeedbackGenerator()
+
+    /// 选择变化：底栏、菜单项、选项、开关、多选勾选。
+    public static func selection() {
+        guard enabled else { return }
+        selectionGenerator.selectionChanged()
+    }
+    /// 轻确认：弹窗确认按钮。
+    public static func light() {
+        guard enabled else { return }
+        lightGenerator.impactOccurred()
+    }
+    /// 较强提示：长按菜单弹出、破坏性操作确认。
+    public static func medium() {
+        guard enabled else { return }
+        mediumGenerator.impactOccurred()
+    }
+    public static func success() {
+        guard enabled else { return }
+        notificationGenerator.notificationOccurred(.success)
+    }
+    public static func error() {
+        guard enabled else { return }
+        notificationGenerator.notificationOccurred(.error)
+    }
+}
+
 /// 浮层登记：出现时计数加一、消失时减一，底栏据此隐藏/恢复。
 private struct TweakBoxOverlayTracker: ViewModifier {
     @EnvironmentObject private var overlay: TweakBoxOverlayState
@@ -720,6 +757,11 @@ public struct TweakBoxTaskHUD: View {
     public init(state: TweakBoxTaskState, onDismiss: (() -> Void)? = nil) {
         self.state = state; self.onDismiss = onDismiss
     }
+    /// 长任务出结果时震动：成功/失败各一次。
+    private func notifyResult(_ result: Bool?) {
+        guard let result else { return }
+        if result { TweakBoxHaptics.success() } else { TweakBoxHaptics.error() }
+    }
     public var body: some View {
         VStack(spacing: 12) {
             if let result = state.result {
@@ -759,6 +801,8 @@ public struct TweakBoxTaskHUD: View {
         .tweakBoxGlassCard(radius: 26)
         .shadow(color: .black.opacity(0.16), radius: 24, y: 8)
         .onTapGesture { if state.result != nil { onDismiss?() } }
+        .onAppear { notifyResult(state.result) }
+        .onChange(of: state.result) { notifyResult($0) }
     }
 }
 
@@ -831,7 +875,7 @@ public struct TweakBoxDialogCard: View {
                     .autocorrectionDisabled()
                     .focused($focused)
                     .submitLabel(.done)
-                    .onSubmit(onConfirm)
+                    .onSubmit(confirm)
                     .frame(minHeight: 24)
                     .tweakBoxGlassField()
             }
@@ -844,7 +888,7 @@ public struct TweakBoxDialogCard: View {
                         .background(Color.primary.opacity(0.08))
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                Button(confirmTitle.tweakBoxLocalized, action: onConfirm)
+                Button(confirmTitle.tweakBoxLocalized, action: confirm)
                     .font(TweakBoxTheme.bodyFont.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 44)
@@ -858,6 +902,12 @@ public struct TweakBoxDialogCard: View {
         .shadow(color: .black.opacity(0.18), radius: 28, y: 10)
         .padding(.horizontal, 28)
         .onAppear { if text != nil { focused = true } }
+    }
+
+    /// 确认时触感反馈：普通确认轻震，破坏性确认较强。
+    private func confirm() {
+        if destructive { TweakBoxHaptics.medium() } else { TweakBoxHaptics.light() }
+        onConfirm()
     }
 }
 
@@ -989,6 +1039,8 @@ public struct TweakBoxGlassMenuCard: View {
                             Divider().padding(.leading, 50).padding(.vertical, 3)
                         }
                         Button {
+                            if item.destructive { TweakBoxHaptics.medium() }
+                            else { TweakBoxHaptics.selection() }
                             onDismiss()
                             DispatchQueue.main.async { item.action() }
                         } label: {
@@ -1077,7 +1129,7 @@ public extension View {
                 .onEnded { _ in
                     guard enabled else { return }
                     TweakBoxLongPressSuppressor.begin()
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    TweakBoxHaptics.medium()
                     action()
                 })
     }

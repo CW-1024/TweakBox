@@ -475,6 +475,7 @@ struct TweakBoxPlistNodeEditor: View {
                     case .bool:
                         Toggle("布尔值", isOn: $boolValue)
                             .tweakBoxGlassToggle()
+                            .onChange(of: boolValue) { _ in TweakBoxHaptics.selection() }
                     case .data:
                         TextField("Base64 数据", text: $valueText, axis: .vertical).tweakBoxGlassField()
                             .font(TweakBoxTheme.codeFont)
