@@ -3,12 +3,16 @@
 import SwiftUI
 import QuickLook
 import UniformTypeIdentifiers
+import Security
+import CryptoKit
 
 struct TweakBoxFileItem: Identifiable {
     let url: URL
     let isDirectory: Bool
     var size: Int64
     var modified: Date
+    /// 是否 Mach-O 镜像（后台读文件头魔数判定，无扩展名主程序也认）。
+    var isMachO = false
     /// 大小/日期是否已后台补齐（先显示文件名，详情延迟刷新）。
     var detailsLoaded = true
     var id: String { url.path }
@@ -17,17 +21,38 @@ struct TweakBoxFileItem: Identifiable {
     static let projectArchiveExtensions: Set<String> = [
         "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
     ]
-    /// 可解压的压缩包（libarchive 实际支持的格式；ipa/pkg/jar 本质 zip/xar）。
+    /// 可解压的压缩包（libarchive 实际支持的格式；ipa/tipa/pkg/jar 本质 zip/xar）。
     var isArchive: Bool {
         Self.projectArchiveExtensions
-            .union(["cab", "cpio", "deb", "ipa", "pkg", "jar"])
+            .union(["cab", "cpio", "deb", "ipa", "tipa", "pkg", "jar"])
+            .contains(url.pathExtension.lowercased())
+    }
+    /// 应用包目录：长按走导出头文件，不当普通文件夹导入项目。
+    var isBundleDirectory: Bool {
+        isDirectory && ["app", "framework", "appex", "bundle"]
             .contains(url.pathExtension.lowercased())
     }
     var canImportProject: Bool {
         Self.projectArchiveExtensions.contains(url.pathExtension.lowercased())
+            || (isDirectory && !isBundleDirectory)
     }
     var isDeb: Bool { url.pathExtension.lowercased() == "deb" }
-    var isDylib: Bool { url.pathExtension.lowercased() == "dylib" }
+    /// 可导出头文件：ipa/tipa、Mach-O 镜像、应用包目录。
+    var canExportHeaders: Bool {
+        isBundleDirectory
+            || ["ipa", "tipa"].contains(url.pathExtension.lowercased())
+            || (!isDirectory && isMachO)
+    }
+    /// 证书/描述文件：长按与点按走只读属性查看。
+    var isCertificate: Bool {
+        !isDirectory && ["p12", "mobileprovision", "cer", "crt", "der", "pem", "key"]
+            .contains(url.pathExtension.lowercased())
+    }
+    /// 文本编辑大小口径：详情未补齐时先放行，编辑器加载时再按
+    /// 实际大小拦截，避免刚进目录长按源码没有「编辑」。
+    var canTextEdit: Bool {
+        !isDirectory && (!detailsLoaded || size <= 10 * 1024 * 1024)
+    }
     /// 音视频点开进播放器（同目录列表），长按菜单保留 QuickLook 预览。
     var isMedia: Bool { !isDirectory && TweakBoxMediaKind.isMedia(url) }
     /// plist 点开走属性编辑，长按菜单保留文本编辑二选一。
@@ -35,11 +60,12 @@ struct TweakBoxFileItem: Identifiable {
     /// 可文本编辑：常见代码/文本/配置扩展名，或无扩展名的 Makefile/control，
     /// 且大小在 10 MB 内（超大文件走 QuickLook 预览防卡顿）。
     var isTextFile: Bool {
-        guard !isDirectory, detailsLoaded, size <= 10 * 1024 * 1024 else { return false }
+        guard canTextEdit else { return false }
         let ext = url.pathExtension.lowercased()
         if ext.isEmpty {
             return ["makefile", "control", "license", "readme", "changelog",
-                    "dockerfile", "gemfile", "podfile", "cartfile"].contains(name.lowercased())
+                    "dockerfile", "gemfile", "podfile", "cartfile", "cmakelists"]
+                .contains(name.lowercased())
                 || name.hasPrefix(".")
         }
         return ["txt", "md", "log", "srt", "csv", "tsv", "m", "mm", "h", "hpp", "swift",
@@ -50,7 +76,8 @@ struct TweakBoxFileItem: Identifiable {
                 "sh", "zsh", "bash", "fish", "bat", "ps1", "css", "scss", "less",
                 "html", "htm", "svg", "xcconfig", "modulemap", "pbxproj", "gradle",
                 "metal", "glsl", "proto", "graphql", "s", "asm", "def", "list",
-                "inc", "inl", "tpp"].contains(ext)
+                "inc", "inl", "tpp", "tbd", "swiftinterface", "mk", "hxx", "hh",
+                "xcprivacy"].contains(ext)
     }
 }
 
@@ -96,6 +123,8 @@ struct TweakBoxFileManagerView: View {
     @State private var hexItem: TweakBoxFileItem?
     @State private var machOItem: TweakBoxFileItem?
     @State private var plistItem: TweakBoxFileItem?
+    @State private var classDumpItem: TweakBoxFileItem?
+    @State private var certificateTarget: TweakBoxCertificateTarget?
     @State private var mediaSelection: TweakBoxMediaSelection?
     @State private var message: String?
     @State private var taskState: TweakBoxTaskState?
@@ -205,7 +234,7 @@ struct TweakBoxFileManagerView: View {
                     .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
                                                          bottom: 5, trailing: TweakBoxTheme.pageInset))
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        if !selecting {
+                        if !selecting && !isPicking {
                             Button(role: .destructive) { deleteItems = [item] } label: {
                                 Label("删除", systemImage: "trash")
                             }
@@ -217,7 +246,7 @@ struct TweakBoxFileManagerView: View {
                             }.tint(Color(.darkGray))
                         }
                     }
-                    .tweakBoxLongPress(enabled: !selecting) { menuItem = item }
+                    .tweakBoxLongPress(enabled: !selecting && (!isPicking || item.canImportProject)) { menuItem = item }
                     .onAppear {
                         if item.id == paged.last?.id, displayLimit < visibleItems.count {
                             displayLimit += 200
@@ -293,6 +322,15 @@ struct TweakBoxFileManagerView: View {
         }
         .fullScreenCover(item: $mediaSelection) { selection in
             TweakBoxMediaPlayerView(selection: selection).tweakBoxGlassFullScreen()
+        }
+        .fullScreenCover(item: $classDumpItem) { item in
+            NavigationStack { TweakBoxClassDumpHostView(url: item.url) }
+                .tweakBoxGlassFullScreen()
+        }
+        .fullScreenCover(item: $certificateTarget) { target in
+            TweakBoxPlistEditorView(item: target.item, readOnly: true,
+                                    initialObject: target.object)
+                .tweakBoxGlassFullScreen()
         }
         .sheet(isPresented: $showImporter) {
             TweakBoxDocumentImportPicker(contentTypes: [.item], allowsMultipleSelection: true) { urls in
@@ -379,7 +417,13 @@ struct TweakBoxFileManagerView: View {
             if isPicking {
                 Spacer()
                 Button("导入所选（%@）".tweakBoxFormat("\(selection.count)")) {
-                    onPick?(selectedItems.map(\.url))
+                    if selectedItems.contains(where: {
+                        ($0.isArchive && !$0.canImportProject) || $0.isBundleDirectory
+                    }) {
+                        message = "所选包含不能导入为项目的文件，请取消选择后重试"
+                    } else {
+                        onPick?(selectedItems.map(\.url))
+                    }
                 }
                 .font(TweakBoxTheme.bodyFont.weight(.semibold))
                 .disabled(selection.isEmpty)
@@ -455,7 +499,13 @@ struct TweakBoxFileManagerView: View {
             } else if item.isDirectory {
                 navigateItem = item
             } else if let onPick {
-                onPick([item.url])
+                if (item.isArchive && !item.canImportProject) || item.isBundleDirectory {
+                    message = "该文件不能导入为项目"
+                } else {
+                    onPick([item.url])
+                }
+            } else if item.isCertificate {
+                openCertificate(item)
             } else if item.isMedia {
                 openPlayer(item)
             } else if item.isPlist {
@@ -468,9 +518,12 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    /// 自绘长按菜单项：覆盖原长按全部操作，功能不变。
+    /// 自绘长按菜单项：按文件类型给专属操作，通用操作在后。
     private func menuItems(_ item: TweakBoxFileItem) -> [TweakBoxGlassMenuItem] {
         if isPicking {
+            // 选择模式只给与多选导入一致的入口：可导入项才显示，
+            // 其余文件长按不误导（点按仍可多选源码文件）。
+            guard item.canImportProject else { return [] }
             return [TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
                 onPick?([item.url])
             }]
@@ -478,19 +531,29 @@ struct TweakBoxFileManagerView: View {
         var items: [TweakBoxGlassMenuItem] = []
         if item.isPlist {
             items.append(TweakBoxGlassMenuItem("属性编辑", icon: "slider.horizontal.3") { plistItem = item })
-            if item.size <= 10 * 1024 * 1024 {
+            if item.canTextEdit {
                 items.append(TweakBoxGlassMenuItem("文本编辑", icon: "doc.text") { editingItem = item })
             }
+        } else if item.isCertificate {
+            items.append(TweakBoxGlassMenuItem("属性查看", icon: "lock.shield") { openCertificate(item) })
         } else if item.isTextFile {
-            items.append(TweakBoxGlassMenuItem("编辑", icon: "pencil") { editingItem = item })
+            items.append(TweakBoxGlassMenuItem("编辑", icon: "doc.text") { editingItem = item })
         }
         if item.isMedia {
             items.append(TweakBoxGlassMenuItem("播放", icon: "play.fill") { openPlayer(item) })
         }
+        if item.canExportHeaders {
+            items.append(TweakBoxGlassMenuItem("导出头文件", icon: "doc.text.magnifyingglass") {
+                classDumpItem = item
+            })
+        }
         if !item.isDirectory {
-            items.append(TweakBoxGlassMenuItem("预览", icon: "eye") { previewURL = item.url })
+            // 安装包/压缩包 QuickLook 基本空白，不给预览；其余保留。
+            if !item.isArchive && !item.isCertificate {
+                items.append(TweakBoxGlassMenuItem("预览", icon: "eye") { previewURL = item.url })
+            }
             items.append(TweakBoxGlassMenuItem("Hex 查看", icon: "number") { hexItem = item })
-            if item.isDylib {
+            if item.isMachO {
                 items.append(TweakBoxGlassMenuItem("Mach-O 依赖", icon: "link") { machOItem = item })
             }
         }
@@ -508,11 +571,14 @@ struct TweakBoxFileManagerView: View {
         items.append(TweakBoxGlassMenuItem("移动到…", icon: "folder") {
             transfer = TweakBoxTransfer(items: [item], isMove: true)
         })
-        items.append(TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip([item]) })
+        // 已是压缩包/安装包再压 zip 无意义，不给。
+        if !item.isArchive {
+            items.append(TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip([item]) })
+        }
         if item.isArchive {
             items.append(TweakBoxGlassMenuItem("解压", icon: "archivebox.fill") { unzip(item) })
         }
-        if item.canImportProject || item.isDirectory {
+        if item.canImportProject {
             items.append(TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
                 importAsProject(item)
             })
@@ -547,18 +613,20 @@ struct TweakBoxFileManagerView: View {
         return items
     }
 
-    /// 多选底栏自绘菜单：压缩、导入为项目。
+    /// 多选底栏自绘菜单：压缩；有可导入项时才给导入为项目。
     private var selectionMenuItems: [TweakBoxGlassMenuItem] {
-        [
-            TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip(selectedItems) },
-            TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
+        var items = [TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip(selectedItems) }]
+        if selectedItems.contains(where: \.canImportProject) {
+            items.append(TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
                 importSelectedAsProjects()
-            },
-        ]
+            })
+        }
+        return items
     }
 
     /// 图标单色：文件夹与文本黑/深灰，包深灰，图片音视频灰，其他次级灰。
     private func iconStyle(_ item: TweakBoxFileItem) -> (icon: String, color: Color) {
+        if item.isBundleDirectory { return ("shippingbox.fill", Color(.darkGray)) }
         if item.isDirectory { return ("folder.fill", TweakBoxTheme.iconColor) }
         let package = Color(.darkGray)
         let text = Color(.label)
@@ -567,7 +635,7 @@ struct TweakBoxFileManagerView: View {
         let media = Color(.gray)
         let other = Color(.secondaryLabel)
         switch item.url.pathExtension.lowercased() {
-        case "deb", "ipa", "dylib": return ("shippingbox.fill", package)
+        case "deb", "ipa", "tipa", "dylib": return ("shippingbox.fill", package)
         case "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
              "cab", "cpio", "pkg", "jar": return ("archivebox.fill", package)
         case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif",
@@ -576,7 +644,8 @@ struct TweakBoxFileManagerView: View {
         case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf":
             return ("music.note", media)
         case "mp4", "mov", "m4v": return ("film.fill", media)
-        case "m", "mm", "h", "swift", "xm", "x", "c", "cpp", "cc", "hpp":
+        case "m", "mm", "h", "swift", "xm", "x", "c", "cpp", "cc", "hpp",
+             "tbd", "swiftinterface", "mk", "hxx", "hh":
             return ("chevron.left.forwardslash.chevron.right", source)
         case "plist": return ("slider.horizontal.3", text)
         case "txt", "md", "log", "srt": return ("doc.text.fill", text)
@@ -588,7 +657,7 @@ struct TweakBoxFileManagerView: View {
         case "ttf", "otf", "woff", "woff2": return ("textformat", other)
         case "cer", "crt", "p12", "pem", "key", "mobileprovision": return ("lock.fill", other)
         case "dmg", "xcarchive": return ("archivebox.fill", package)
-        case "app", "framework", "bundle": return ("shippingbox.fill", package)
+        case "app", "framework", "appex", "bundle": return ("shippingbox.fill", package)
         default: return ("doc.fill", other)
         }
     }
@@ -598,8 +667,36 @@ struct TweakBoxFileManagerView: View {
             return item.isDirectory ? "文件夹".tweakBoxLocalized : "计算中…".tweakBoxLocalized
         }
         let date = item.modified.formatted(date: .numeric, time: .shortened)
+        if item.isBundleDirectory { return "%@ · 应用包".tweakBoxFormat(date) }
         if item.isDirectory { return "%@ · 文件夹".tweakBoxFormat(date) }
         return "\(date) · \(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))"
+    }
+
+    /// 读文件头魔数判定 Mach-O（无扩展名主程序、dylib、.o 等）；
+    /// 已知文本/媒体/压缩包扩展名不读，省大目录开销。
+    private static func isMachOFile(_ url: URL) -> Bool {
+        let ext = url.pathExtension.lowercased()
+        guard ["", "dylib", "o", "a", "so"].contains(ext),
+              let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        let magic = [UInt8](handle.readData(ofLength: 4))
+        return magic == [0xCF, 0xFA, 0xED, 0xFE] || magic == [0xCE, 0xFA, 0xED, 0xFE]
+            || magic == [0xFE, 0xED, 0xFA, 0xCF] || magic == [0xFE, 0xED, 0xFA, 0xCE]
+            || magic == [0xCA, 0xFE, 0xBA, 0xBE] || magic == [0xCA, 0xFE, 0xBA, 0xBF]
+    }
+
+    /// 打开证书/描述文件只读属性：后台解析，失败给提示不假装成功。
+    private func openCertificate(_ item: TweakBoxFileItem) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let object = TweakBoxCertificateInfo.parse(url: item.url)
+            DispatchQueue.main.async {
+                if let object {
+                    certificateTarget = TweakBoxCertificateTarget(item: item, object: object)
+                } else {
+                    message = "无法解析证书或描述文件"
+                }
+            }
+        }
     }
 
     /// 打开播放器：同目录全部音视频按名称排序成播放列表。
@@ -628,7 +725,9 @@ struct TweakBoxFileManagerView: View {
                 guard hidden || !url.lastPathComponent.hasPrefix(".") else { return nil }
                 let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
                 return TweakBoxFileItem(url: url, isDirectory: isDir, size: 0,
-                                     modified: .distantPast, detailsLoaded: false)
+                                     modified: .distantPast,
+                                     isMachO: !isDir && Self.isMachOFile(url),
+                                     detailsLoaded: false)
             }
             DispatchQueue.main.async {
                 guard generation == loadGeneration else { return }
@@ -879,7 +978,7 @@ struct TweakBoxFileManagerView: View {
     /// 多个时明确限制为只导入第一个，其余提示逐个导入，
     /// 不并发提交后被静默丢弃还报成功。
     private func importSelectedAsProjects() {
-        let eligible = selectedItems.filter { $0.canImportProject || $0.isDirectory }
+        let eligible = selectedItems.filter(\.canImportProject)
         guard let first = eligible.first else {
             message = "所选没有可导入为项目的压缩包或文件夹"
             return
@@ -1220,5 +1319,96 @@ enum TweakBoxIncomingFile {
         } catch { return nil }
         NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: destination)
         return destination
+    }
+}
+
+// MARK: - 证书 / 描述文件只读属性
+
+struct TweakBoxCertificateTarget: Identifiable {
+    let item: TweakBoxFileItem
+    let object: Any
+    var id: String { item.id }
+}
+
+/// 本地解析证书与描述文件供只读查看：描述文件取内嵌 plist，
+/// 证书取名称/序列号/指纹，p12 无密码能开才显示证书，
+/// 需要密码时明确说明，不索取、不保存密码。
+enum TweakBoxCertificateInfo {
+    static func parse(url: URL) -> [String: Any]? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        switch url.pathExtension.lowercased() {
+        case "mobileprovision":
+            return provisioning(data)
+        case "p12":
+            return pkcs12(data)
+        case "pem", "key":
+            return pem(data)
+        default:
+            return certificate(data)
+        }
+    }
+
+    /// 描述文件是 CMS 签名包，内嵌 XML plist 在 <?xml 与 </plist> 之间。
+    private static func provisioning(_ data: Data) -> [String: Any]? {
+        guard let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8)),
+              end.upperBound > start.lowerBound,
+              let object = try? PropertyListSerialization.propertyList(
+                from: data[start.lowerBound..<end.upperBound], options: [], format: nil),
+              let dict = object as? [String: Any] else { return nil }
+        return dict
+    }
+
+    private static func pkcs12(_ data: Data) -> [String: Any]? {
+        var items: CFArray?
+        let options = [kSecImportExportPassphrase as String: ""] as CFDictionary
+        let status = SecPKCS12Import(data as CFData, options, &items)
+        guard status == errSecSuccess,
+              let entries = items as? [NSDictionary],
+              let identity = entries.first?[kSecImportItemIdentity as String] else {
+            return ["说明".tweakBoxLocalized:
+                        "需要密码才能查看证书内容".tweakBoxLocalized]
+        }
+        var certificate: SecCertificate?
+        SecIdentityCopyCertificate(identity as! SecIdentity, &certificate)
+        guard let certificate else { return nil }
+        return fields(certificate)
+    }
+
+    private static func pem(_ data: Data) -> [String: Any]? {
+        guard let text = String(data: data, encoding: .utf8) else { return nil }
+        if text.contains("PRIVATE KEY") {
+            return ["说明".tweakBoxLocalized: "私钥文件".tweakBoxLocalized]
+        }
+        let base64 = text.components(separatedBy: .newlines)
+            .filter { !$0.hasPrefix("-----") }
+            .joined()
+        guard let der = Data(base64Encoded: base64) else { return nil }
+        return certificate(der)
+    }
+
+    private static func certificate(_ data: Data) -> [String: Any]? {
+        guard let certificate = SecCertificateCreateWithData(nil, data as CFData)
+        else { return nil }
+        return fields(certificate)
+    }
+
+    private static func fields(_ certificate: SecCertificate) -> [String: Any] {
+        var result: [String: Any] = [:]
+        if let summary = SecCertificateCopySubjectSummary(certificate) as String? {
+            result["名称".tweakBoxLocalized] = summary
+        }
+        var error: Unmanaged<CFError>?
+        if let serial = SecCertificateCopySerialNumberData(certificate, &error) as Data? {
+            result["序列号".tweakBoxLocalized] = hex(serial)
+        }
+        let der = SecCertificateCopyData(certificate) as Data
+        result["SHA-1 指纹".tweakBoxLocalized] =
+            hex(Data(Insecure.SHA1.hash(data: der)))
+        return result
+    }
+
+    private static func hex(_ data: Data) -> String {
+        data.map { String(format: "%02X", $0) }.joined(separator: ":")
     }
 }

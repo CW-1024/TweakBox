@@ -149,6 +149,10 @@ struct TweakBoxPlistEditorView: View {
     @Environment(\.dismiss) private var dismiss
     let item: TweakBoxFileItem
     var onSaved: () -> Void = {}
+    /// 只读查看（描述文件/证书属性）：不保存、不增删改。
+    var readOnly = false
+    /// 预解析对象（描述文件内嵌 plist、证书字段），非空时不读文件本身。
+    var initialObject: Any?
 
     @State private var root: TweakBoxPlistNode?
     @State private var format: PropertyListSerialization.PropertyListFormat = .xml
@@ -166,7 +170,7 @@ struct TweakBoxPlistEditorView: View {
                     List {
                         TweakBoxPlistRow(label: "根".tweakBoxLocalized, node: root, isRoot: true,
                                       onRename: nil, existingKeys: [], onDelete: nil,
-                                      onChanged: markChanged)
+                                      readOnly: readOnly, onChanged: markChanged)
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
@@ -178,10 +182,12 @@ struct TweakBoxPlistEditorView: View {
                 HStack {
                     Text(item.name).font(TweakBoxTheme.secondaryFont).lineLimit(1)
                     Spacer()
-                    Text(format == .binary ? "二进制 plist".tweakBoxLocalized : "XML plist")
+                    Text(readOnly ? "只读".tweakBoxLocalized
+                         : format == .binary ? "二进制 plist".tweakBoxLocalized : "XML plist")
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
-                    Text(isDirty ? "未保存".tweakBoxLocalized : "已保存".tweakBoxLocalized)
+                    Text(readOnly ? "".tweakBoxLocalized
+                         : isDirty ? "未保存".tweakBoxLocalized : "已保存".tweakBoxLocalized)
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                 }
@@ -199,10 +205,12 @@ struct TweakBoxPlistEditorView: View {
                         if isDirty { confirmClose = true } else { dismiss() }
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("保存") { save() }
-                        .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                        .disabled(root == nil || !isDirty)
+                if !readOnly {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("保存") { save() }
+                            .font(TweakBoxTheme.bodyFont.weight(.semibold))
+                            .disabled(root == nil || !isDirty)
+                    }
                 }
             }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
@@ -220,6 +228,10 @@ struct TweakBoxPlistEditorView: View {
 
     private func load() {
         guard root == nil else { return }
+        if let initialObject {
+            root = TweakBoxPlistNode(object: initialObject)
+            return
+        }
         let url = item.url
         DispatchQueue.global(qos: .userInitiated).async {
             do {
@@ -278,6 +290,7 @@ struct TweakBoxPlistRow: View {
     var onRename: ((String) -> Void)?
     var existingKeys: [String] = []
     var onDelete: (() -> Void)?
+    var readOnly = false
     let onChanged: () -> Void
 
     @State private var expanded: Bool
@@ -286,13 +299,15 @@ struct TweakBoxPlistRow: View {
 
     init(label: String, node: TweakBoxPlistNode, isRoot: Bool = false,
          onRename: ((String) -> Void)?, existingKeys: [String],
-         onDelete: (() -> Void)?, onChanged: @escaping () -> Void) {
+         onDelete: (() -> Void)?, readOnly: Bool = false,
+         onChanged: @escaping () -> Void) {
         self.label = label
         self.node = node
         self.isRoot = isRoot
         self.onRename = onRename
         self.existingKeys = existingKeys
         self.onDelete = onDelete
+        self.readOnly = readOnly
         self.onChanged = onChanged
         _expanded = State(initialValue: isRoot)
     }
@@ -302,6 +317,7 @@ struct TweakBoxPlistRow: View {
             if node.kind.isContainer {
                 DisclosureGroup(isExpanded: $expanded) {
                     children
+                    if !readOnly {
                     Button {
                         node.addChild()
                         expanded = true
@@ -310,6 +326,7 @@ struct TweakBoxPlistRow: View {
                         Label("添加子项", systemImage: "plus.circle.fill")
                             .foregroundStyle(TweakBoxTheme.accent)
                     }
+                    }
                 } label: {
                     rowLabel
                 }
@@ -317,7 +334,7 @@ struct TweakBoxPlistRow: View {
                 rowLabel
             }
         }
-        .tweakBoxLongPress { showMenu = true }
+        .tweakBoxLongPress(enabled: !readOnly) { showMenu = true }
         .tweakBoxGlassMenu(isPresented: $showMenu, title: label,
                            subtitle: node.preview, items: menuItems)
         .fullScreenCover(isPresented: $editing) {
@@ -354,6 +371,7 @@ struct TweakBoxPlistRow: View {
                         node.dictChildren.remove(at: index)
                         onChanged()
                     },
+                    readOnly: readOnly,
                     onChanged: onChanged)
             }
         } else {
@@ -365,6 +383,7 @@ struct TweakBoxPlistRow: View {
                         node.arrayChildren.remove(at: index)
                         onChanged()
                     },
+                    readOnly: readOnly,
                     onChanged: onChanged)
             }
         }
@@ -390,8 +409,8 @@ struct TweakBoxPlistRow: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            // 长按菜单刚弹出时抑制松手点按误进编辑。
-            guard !showMenu, !TweakBoxLongPressSuppressor.consume() else { return }
+            // 长按菜单刚弹出时抑制松手点按误进编辑；只读不进编辑。
+            guard !readOnly, !showMenu, !TweakBoxLongPressSuppressor.consume() else { return }
             editing = true
         }
     }

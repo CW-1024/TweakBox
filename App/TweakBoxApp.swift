@@ -392,8 +392,9 @@ struct TweakBoxLanguageSettingsView: View {
 }
 
 struct TweakBoxClassDumpHostView: UIViewControllerRepresentable {
+    var url: URL?
     func makeUIViewController(context: Context) -> UIViewController {
-        TweakBoxClassDumpController()
+        url.map { TweakBoxClassDumpControllerForURL($0) } ?? TweakBoxClassDumpController()
     }
     func updateUIViewController(_ vc: UIViewController, context: Context) {}
 }

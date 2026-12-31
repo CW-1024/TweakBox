@@ -244,10 +244,14 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
     NSError *systemError = nil;
     NSFileManager *fm = NSFileManager.defaultManager;
     NSDictionary *attrs = [fm attributesOfItemAtPath:input error:&systemError];
-    if (![attrs[NSFileType] isEqual:NSFileTypeRegular] ||
-        [attrs[NSFileSize] unsignedLongLongValue] > 4ULL * 1024 * 1024 * 1024) {
+    BOOL bundleDirectory = [attrs[NSFileType] isEqual:NSFileTypeDirectory] &&
+                           [@[ @"app", @"framework", @"appex", @"bundle" ]
+                               containsObject:input.pathExtension.lowercaseString];
+    if ((!bundleDirectory && ![attrs[NSFileType] isEqual:NSFileTypeRegular]) ||
+        (!bundleDirectory &&
+         [attrs[NSFileSize] unsignedLongLongValue] > 4ULL * 1024 * 1024 * 1024)) {
         if (error && !*error)
-            *error = Error(NSLocalizedString(@"请选择 4 GB 内的普通 IPA / Mach-O 文件", nil));
+            *error = Error(NSLocalizedString(@"请选择 4 GB 内的 IPA / Mach-O 文件或应用包", nil));
         {
             if (error && !*error)
                 *error = systemError;
@@ -272,7 +276,7 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
     NSUInteger written = 0;
     BOOL ok = YES;
     unsigned long long total = 0;
-    if ([input.pathExtension.lowercaseString isEqual:@"ipa"]) {
+    if ([@[ @"ipa", @"tipa" ] containsObject:input.pathExtension.lowercaseString]) {
         struct archive *a = archive_read_new();
         archive_read_support_format_zip(a);
         archive_read_support_filter_none(a);
@@ -390,6 +394,80 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
                 *error = Error(NSLocalizedString(@"IPA 归档损坏，解析未完成", nil));
         }
         archive_read_free(a);
+    } else if (bundleDirectory) {
+        // bundle 目录（.app/.framework/.appex/.bundle）：递归找 Mach-O
+        // 镜像（根目录主程序、嵌套 framework/appex 二进制、dylib），
+        // 按相对路径导出；符号链接与非 Mach-O 文件跳过。
+        NSMutableSet *usedRelatives = [NSMutableSet new];
+        for (NSString *relativePath in [fm enumeratorAtPath:input]) {
+            @autoreleasepool {
+                if (cancel.cancelled) {
+                    ok = NO;
+                    if (error)
+                        *error = Error(NSLocalizedString(@"已取消头文件导出", nil));
+                    break;
+                }
+                NSString *full = [input stringByAppendingPathComponent:relativePath];
+                if ([fm destinationOfSymbolicLinkAtPath:full error:nil])
+                    continue;
+                NSDictionary *fileAttrs = [fm attributesOfItemAtPath:full error:nil];
+                if (![fileAttrs[NSFileType] isEqual:NSFileTypeRegular])
+                    continue;
+                // 只看无扩展名主程序与 dylib，魔数校验兜底，
+                // 脚本与资源文件不会误入。
+                NSString *ext = relativePath.pathExtension.lowercaseString;
+                if (ext.length && ![ext isEqual:@"dylib"])
+                    continue;
+                unsigned long long fileSize = [fileAttrs[NSFileSize] unsignedLongLongValue];
+                if (!fileSize || fileSize > 4ULL * 1024 * 1024 * 1024)
+                    continue;
+                NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:full];
+                NSData *magic = [handle readDataOfLength:4];
+                [handle closeFile];
+                if (!Mach(magic))
+                    continue;
+                if (results.count >= 512 || total + fileSize > 8ULL * 1024 * 1024 * 1024) {
+                    ok = NO;
+                    if (error)
+                        *error = Error(NSLocalizedString(@"待解析镜像超过 512 个或合计 8 GB", nil));
+                    break;
+                }
+                NSData *data = [NSData dataWithContentsOfFile:full
+                                                      options:NSDataReadingMappedIfSafe
+                                                        error:&systemError];
+                if (!data) {
+                    ok = NO;
+                    if (error)
+                        *error = Error(NSLocalizedString(@"应用包条目读取失败或已取消", nil));
+                    break;
+                }
+                total += data.length;
+                NSString *relative;
+                if (relativePath.pathComponents.count == 1) {
+                    relative = [@"Main" stringByAppendingPathComponent:SafeName(relativePath)];
+                } else {
+                    relative = @"Images";
+                    for (NSString *component in relativePath.pathComponents)
+                        relative = [relative stringByAppendingPathComponent:SafeName(component)];
+                }
+                NSString *baseRelative = relative;
+                NSUInteger occurrence = 1;
+                while ([usedRelatives containsObject:relative.lowercaseString])
+                    relative = [NSString stringWithFormat:@"%@-%lu", baseRelative, (unsigned long)++occurrence];
+                [usedRelatives addObject:relative.lowercaseString];
+                if (progress)
+                    progress(.5, [NSString stringWithFormat:NSLocalizedString(@"正在解析 %@", nil),
+                                                           relativePath.lastPathComponent]);
+                NSDictionary *r = Dump(data, relative, output, &written, cancel, &systemError);
+                if (!r) {
+                    if (error)
+                        *error = systemError;
+                    ok = NO;
+                    break;
+                }
+                [results addObject:r];
+            }
+        }
     } else {
         NSData *data = [NSData dataWithContentsOfFile:input options:NSDataReadingMappedIfSafe error:&systemError];
         if (!data || !Mach(data)) {
@@ -545,6 +623,8 @@ static NSString *JobRoot(NSString *jobID) {
 @property (nonatomic, strong) UITableView *table;
 @property (nonatomic, strong) NSDictionary *result;
 @property (nonatomic, copy) NSString *jobID;
+@property (nonatomic, strong) NSURL *initialURL;
+- (void)startExportURL:(NSURL *)url;
 @end
 @implementation TweakBoxClassDumpViewController
 - (void)viewDidLoad {
@@ -567,14 +647,14 @@ static NSString *JobRoot(NSString *jobID) {
     [self.view addSubview:stack];
     UILabel *description = [UILabel new];
     description.text = NSLocalizedString(
-        @"本机离线读取 IPA 中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个 IPA。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。",
+        @"本机离线读取 IPA / tipa / 应用包中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个包。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。",
         nil);
     description.numberOfLines = 0;
     description.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     description.textColor = UIColor.secondaryLabelColor;
     [stack addArrangedSubview:description];
     self.pick = [UIButton buttonWithType:UIButtonTypeSystem];
-    [self.pick setTitle:NSLocalizedString(@"选择 IPA / Mach-O", nil) forState:UIControlStateNormal];
+    [self.pick setTitle:NSLocalizedString(@"选择 IPA / Mach-O / 应用包", nil) forState:UIControlStateNormal];
     [self.pick addTarget:self action:@selector(selectFile) forControlEvents:UIControlEventTouchUpInside];
     [stack addArrangedSubview:self.pick];
     self.status = [UILabel new];
@@ -595,6 +675,12 @@ static NSString *JobRoot(NSString *jobID) {
         [stack.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
         [stack.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-12]
     ]];
+    if (self.initialURL) {
+        NSURL *url = self.initialURL;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self startExportURL:url];
+        });
+    }
 }
 - (void)close {
     [self.operation cancel];
@@ -607,13 +693,17 @@ static NSString *JobRoot(NSString *jobID) {
     if (self.operation && !self.operation.finished)
         return;
     UIDocumentPickerViewController *picker =
-        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeData, UTTypeArchive ] asCopy:YES];
+        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeData, UTTypeArchive, UTTypeFolder ] asCopy:YES];
     picker.delegate = self;
     [self presentViewController:picker animated:YES completion:nil];
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     NSURL *url = urls.firstObject;
-    if (!url)
+    if (url)
+        [self startExportURL:url];
+}
+- (void)startExportURL:(NSURL *)url {
+    if (self.operation && !self.operation.finished)
         return;
     self.operation = [NSProgress progressWithTotalUnitCount:100];
     self.pick.enabled = NO;
@@ -635,8 +725,12 @@ static NSString *JobRoot(NSString *jobID) {
                                 withIntermediateDirectories:YES
                                                  attributes:nil
                                                       error:&error];
-        NSString *input = [temp stringByAppendingPathComponent:url.lastPathComponent];
-        if (!error) {
+        NSString *documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)
+                                  .firstObject;
+        BOOL inSandbox = [url.path hasPrefix:[documents stringByAppendingString:@"/"]];
+        NSString *input = inSandbox ? url.path
+                                    : [temp stringByAppendingPathComponent:url.lastPathComponent];
+        if (!error && !inSandbox) {
             NSFileCoordinator *coordinator = [[NSFileCoordinator alloc] init];
             [coordinator coordinateReadingItemAtURL:url
                                             options:NSFileCoordinatorReadingWithoutChanges
@@ -778,5 +872,10 @@ static NSString *JobRoot(NSString *jobID) {
 @end
 UIViewController *TweakBoxClassDumpController(void) {
     return [TweakBoxClassDumpViewController new];
+}
+UIViewController *TweakBoxClassDumpControllerForURL(NSURL *url) {
+    TweakBoxClassDumpViewController *controller = [TweakBoxClassDumpViewController new];
+    controller.initialURL = url;
+    return controller;
 }
 #endif

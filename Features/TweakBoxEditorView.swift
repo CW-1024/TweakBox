@@ -1171,7 +1171,10 @@ struct TweakBoxTextFileEditorView: View {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: item.url),
+        // 大小详情未补齐时菜单先放行，这里按实际大小拦截超大文件。
+        let fileSize = (try? item.url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard fileSize <= 10 * 1024 * 1024,
+              let data = try? Data(contentsOf: item.url),
               !TweakBoxTextEncoding.looksBinary(data, pathExtension: item.url.pathExtension),
               let (detected, content) = TweakBoxTextEncoding.detect(data) else {
             errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(item.name)

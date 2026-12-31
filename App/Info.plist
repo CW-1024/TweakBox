@@ -36,6 +36,7 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>com.tweakbox.deb</string>
+				<string>com.tweakbox.tipa</string>
 				<string>com.apple.itunes.ipa</string>
 			</array>
 		</dict>
@@ -166,6 +167,24 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>deb</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.archive</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>TrollStore Package</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.tweakbox.tipa</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>tipa</string>
 				</array>
 			</dict>
 		</dict>

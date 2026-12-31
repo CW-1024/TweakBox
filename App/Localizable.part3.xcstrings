@@ -1825,22 +1825,6 @@
         }
       }
     },
-    "请选择 4 GB 内的普通 IPA / Mach-O 文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a regular IPA / Mach-O file under 4 GB."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请选择 4 GB 内的普通 IPA / Mach-O 文件"
-          }
-        }
-      }
-    },
     "请选择 ZIP 或其他压缩包文件，不要选择文件夹。": {
       "localizations": {
         "en": {
@@ -3789,6 +3773,742 @@
           "stringUnit": {
             "state": "translated",
             "value": "切后台争取继续完成，系统可能挂起长任务"
+          }
+        }
+      }
+    },
+    "%@ · 应用包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · App bundle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 应用包"
+          }
+        }
+      }
+    },
+    "%@ 个项目删除失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to delete %@ projects"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个项目删除失败"
+          }
+        }
+      }
+    },
+    "%@ 项删除失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to delete %@ items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 项删除失败"
+          }
+        }
+      }
+    },
+    "SHA-1 指纹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-1 fingerprint"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-1 指纹"
+          }
+        }
+      }
+    },
+    "control 的 Package 只能用小写字母、数字、+、-、. 且不能含下划线，请修正后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Package field in control may only use lowercase letters, digits, +, -, . and no underscores. Fix it and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "control 的 Package 只能用小写字母、数字、+、-、. 且不能含下划线，请修正后重试。"
+          }
+        }
+      }
+    },
+    "cpuArchitecture 值不受支持": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported cpuArchitecture value"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cpuArchitecture 值不受支持"
+          }
+        }
+      }
+    },
+    "logosGenerator 值不受支持": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported logosGenerator value"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "logosGenerator 值不受支持"
+          }
+        }
+      }
+    },
+    "sources 不能为空": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sources must not be empty"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sources 不能为空"
+          }
+        }
+      }
+    },
+    "一次只能导入一个项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one project can be imported at a time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次只能导入一个项目"
+          }
+        }
+      }
+    },
+    "不支持 libhooker 生成器：未内置 libhooker/libblackjack.h 头文件与 libblackjack 链接库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The libhooker generator is not supported: libhooker/libblackjack.h and the libblackjack library are not bundled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持 libhooker 生成器：未内置 libhooker/libblackjack.h 头文件与 libblackjack 链接库。"
+          }
+        }
+      }
+    },
+    "外观": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
+          }
+        }
+      }
+    },
+    "导入“%@”失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to import “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入“%@”失败"
+          }
+        }
+      }
+    },
+    "导入第一个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import the first"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入第一个"
+          }
+        }
+      }
+    },
+    "属性查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View attributes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "属性查看"
+          }
+        }
+      }
+    },
+    "工程没有可编译的源码文件，请检查 TweakBox.json 的 sources 配置。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project has no compilable source files. Check the sources setting in TweakBox.json."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工程没有可编译的源码文件，请检查 TweakBox.json 的 sources 配置。"
+          }
+        }
+      }
+    },
+    "已保存，仍有 %@ 处未保存修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved, with %@ unsaved changes remaining"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存，仍有 %@ 处未保存修改"
+          }
+        }
+      }
+    },
+    "已在目标文件夹中，无需%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in the destination folder; no need to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在目标文件夹中，无需%@"
+          }
+        }
+      }
+    },
+    "已导入“%@”，在文件 Tab 查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported “%@”; view it in the Files tab"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入“%@”，在文件 Tab 查看"
+          }
+        }
+      }
+    },
+    "已选 %@ 个可导入项，将只导入第一个“%@”，其余请逐个导入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ importable items selected. Only the first, “%@”, will be imported; import the rest one by one."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %@ 个可导入项，将只导入第一个“%@”，其余请逐个导入。"
+          }
+        }
+      }
+    },
+    "已选 %@ 个文件，将只导入压缩包“%@”，其余请逐个导入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files selected. Only the archive “%@” will be imported; import the rest one by one."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %@ 个文件，将只导入压缩包“%@”，其余请逐个导入。"
+          }
+        }
+      }
+    },
+    "序列号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serial number"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "序列号"
+          }
+        }
+      }
+    },
+    "应用包条目读取失败或已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to read an app bundle entry, or cancelled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用包条目读取失败或已取消"
+          }
+        }
+      }
+    },
+    "所选没有可导入为项目的压缩包或文件夹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No importable archive or folder in the selection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选没有可导入为项目的压缩包或文件夹"
+          }
+        }
+      }
+    },
+    "打包需要 control 与唯一过滤 plist（目标 Bundle ID）；当前元数据不完整，已拒绝使用假目标打包。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packaging needs a control file and a single filter plist (target Bundle ID). The metadata is incomplete, so packaging with a placeholder target was refused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包需要 control 与唯一过滤 plist（目标 Bundle ID）；当前元数据不完整，已拒绝使用假目标打包。"
+          }
+        }
+      }
+    },
+    "打包需要填写版本、维护者与描述": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version, maintainer and description are required for packaging"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包需要填写版本、维护者与描述"
+          }
+        }
+      }
+    },
+    "无法解析证书或描述文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not parse the certificate or provisioning profile"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解析证书或描述文件"
+          }
+        }
+      }
+    },
+    "未同时提供 control 与过滤 plist：打包前需在项目设置补齐目标 Bundle ID，或关闭 deb 打包只构建 dylib；不会使用假目标打包。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No control file and filter plist provided together. Add the target Bundle ID in project settings before packaging, or turn off deb packaging to build only the dylib. A placeholder target will not be used."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未同时提供 control 与过滤 plist：打包前需在项目设置补齐目标 Bundle ID，或关闭 deb 打包只构建 dylib；不会使用假目标打包。"
+          }
+        }
+      }
+    },
+    "未找到 .plist 过滤文件，保存时将按产物名称生成。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No .plist filter file found; one will be generated from the product name when saving."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到 .plist 过滤文件，保存时将按产物名称生成。"
+          }
+        }
+      }
+    },
+    "本机离线读取 IPA / tipa / 应用包中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个包。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads Objective-C metadata from an IPA / tipa / app bundle locally and offline, exporting .h files for the main executable and frameworks. The selected program is never run and the package is never uploaded. Encrypted images are skipped; pure Swift types and standalone protocol declarations are not exported yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机离线读取 IPA / tipa / 应用包中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个包。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。"
+          }
+        }
+      }
+    },
+    "构建已取消；不复用已编译对象，下次构建将完整重新编译。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build cancelled. Compiled objects are not reused; the next build will recompile everything."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建已取消；不复用已编译对象，下次构建将完整重新编译。"
+          }
+        }
+      }
+    },
+    "私钥文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private key file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私钥文件"
+          }
+        }
+      }
+    },
+    "缺少有效的目标 Bundle ID，已拒绝打包；请在项目设置填写目标并保存 control 与过滤 plist。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing a valid target Bundle ID, so packaging was refused. Enter the target in project settings and save the control file and filter plist."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺少有效的目标 Bundle ID，已拒绝打包；请在项目设置填写目标并保存 control 与过滤 plist。"
+          }
+        }
+      }
+    },
+    "说明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说明"
+          }
+        }
+      }
+    },
+    "请在项目设置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the package identifier and target Bundle ID in project settings and save, or turn off deb packaging to build only the dylib."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在项目设置填写包标识与目标 Bundle ID 并保存，或关闭 deb 打包只构建 dylib。"
+          }
+        }
+      }
+    },
+    "请填写有效的目标 Bundle ID（多个用逗号分隔）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid target Bundle ID (separate multiple with commas)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请填写有效的目标 Bundle ID（多个用逗号分隔）"
+          }
+        }
+      }
+    },
+    "请改用 MobileSubstrate 或 internal 生成器，或在工程根目录自备 libhooker/libblackjack.h 与 libblackjack 库后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the MobileSubstrate or internal generator instead, or provide libhooker/libblackjack.h and the libblackjack library in the project root and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请改用 MobileSubstrate 或 internal 生成器，或在工程根目录自备 libhooker/libblackjack.h 与 libblackjack 库后重试。"
+          }
+        }
+      }
+    },
+    "请选择 4 GB 内的 IPA / Mach-O 文件或应用包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an IPA / Mach-O file or app bundle under 4 GB"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择 4 GB 内的 IPA / Mach-O 文件或应用包"
+          }
+        }
+      }
+    },
+    "选择 IPA / Mach-O / 应用包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose IPA / Mach-O / app bundle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 IPA / Mach-O / 应用包"
+          }
+        }
+      }
+    },
+    "需要密码才能查看证书内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A password is required to view the certificate contents"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要密码才能查看证书内容"
+          }
+        }
+      }
+    },
+    "需要输入解压密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction password required"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要输入解压密码"
+          }
+        }
+      }
+    },
+    "只读": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读"
+          }
+        }
+      }
+    },
+    "发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to publish to “Header Exports”: %@ (headers can still be shared from the top right)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）"
+          }
+        }
+      }
+    },
+    "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple .plist files found; cannot determine the target filter file. Keep only one and try again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现多个 .plist 文件，无法确定目标过滤文件，请只保留一个后重试"
+          }
+        }
+      }
+    },
+    "包标识只能用小写字母、数字、+、-、. 且不能含下划线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The package identifier may only use lowercase letters, digits, +, -, . and no underscores"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包标识只能用小写字母、数字、+、-、. 且不能含下划线"
+          }
+        }
+      }
+    },
+    "该文件不能导入为项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file cannot be imported as a project"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件不能导入为项目"
+          }
+        }
+      }
+    },
+    "所选包含不能导入为项目的文件，请取消选择后重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection contains files that cannot be imported as a project. Deselect them and try again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选包含不能导入为项目的文件，请取消选择后重试"
           }
         }
       }

@@ -76,7 +76,7 @@ public enum TweakBoxTheme {
     public static func fileColor(for path: String) -> Color {
         let ext = (path as NSString).pathExtension.lowercased()
         switch ext {
-        case "deb", "ipa", "dylib", "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2",
+        case "deb", "ipa", "tipa", "dylib", "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2",
              "xz", "txz", "7z", "rar", "cab", "cpio", "pkg", "jar", "dmg", "xcarchive":
             return Color(.darkGray)
         case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg",
@@ -91,7 +91,7 @@ public enum TweakBoxTheme {
     public static func fileSymbol(for path: String) -> String {
         let ext = (path as NSString).pathExtension.lowercased()
         switch ext {
-        case "deb", "ipa", "dylib", "app", "framework", "bundle": return "shippingbox.fill"
+        case "deb", "ipa", "tipa", "dylib", "app", "framework", "appex", "bundle": return "shippingbox.fill"
         case "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
              "cab", "cpio", "pkg", "jar", "dmg", "xcarchive": return "archivebox.fill"
         case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg":

@@ -1249,22 +1249,6 @@
         }
       }
     },
-    "已提交导入，在项目 Tab 查看": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import submitted; view it in the Projects tab"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已提交导入，在项目 Tab 查看"
-          }
-        }
-      }
-    },
     "已替换 %@ 处，可在编辑工具中撤销。": {
       "localizations": {
         "en": {
@@ -3265,22 +3249,6 @@
         }
       }
     },
-    "未同时提供 control 与过滤 plist，运行时将提示补齐；仅源码测试可使用默认测试元数据。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If both a control file and a filter plist are not provided, you will be prompted to add them at runtime; for source-only testing, the default test metadata can be used."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未同时提供 control 与过滤 plist，运行时将提示补齐；仅源码测试可使用默认测试元数据。"
-          }
-        }
-      }
-    },
     "未命名文件": {
       "localizations": {
         "en": {
@@ -3325,22 +3293,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "未找到"
-          }
-        }
-      }
-    },
-    "未找到 .plist 过滤文件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No .plist filter file found."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未找到 .plist 过滤文件。"
           }
         }
       }
@@ -3453,22 +3405,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "本机存储空间"
-          }
-        }
-      }
-    },
-    "本机离线读取 IPA 中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个 IPA。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reads Objective-C metadata from the IPA offline on this device and exports .h files for the main executable and Frameworks. It does not run the selected program or upload the entire IPA. Encrypted images are skipped; pure Swift types and standalone protocol declarations are not exported yet."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本机离线读取 IPA 中的 Objective-C 元数据，导出主程序和 Framework 的 .h 文件。不会执行所选程序，也不会上传整个 IPA。加密镜像会跳过；纯 Swift 类型和独立 protocol 声明暂未导出。"
           }
         }
       }
@@ -3645,22 +3581,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建已取消"
-          }
-        }
-      }
-    },
-    "构建已取消；保留检查点供重新审批后续跑。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build canceled; the checkpoint is kept so it can resume after re-approval."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建已取消；保留检查点供重新审批后续跑。"
           }
         }
       }
