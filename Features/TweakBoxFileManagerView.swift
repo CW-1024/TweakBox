@@ -432,11 +432,9 @@ struct TweakBoxFileManagerView: View {
                 }
             }
             Image(systemName: style.icon)
-                .font(.system(size: 19))
+                .font(.system(size: 21))
                 .foregroundStyle(style.color)
-                .frame(width: TweakBoxTheme.fileIconBox, height: TweakBoxTheme.fileIconBox)
-                .background(style.color.opacity(0.14))
-                .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius, style: .continuous))
+                .frame(width: 30)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name).font(TweakBoxTheme.bodyFont.weight(.medium)).lineLimit(1)
                 Text(subtitle(item)).font(TweakBoxTheme.secondaryFont).foregroundStyle(TweakBoxTheme.secondaryText)
