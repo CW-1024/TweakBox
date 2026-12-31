@@ -267,13 +267,13 @@ struct TweakBoxEditorView: View {
                 .font(TweakBoxTheme.secondaryFont)
             Spacer()
             Button(encoding.rawValue) { showEncodingMenu = true }
-                .font(TweakBoxTheme.secondaryFont)
+                .tweakBoxGlassBarTextButton()
             Text(isDirty ? "未保存".tweakBoxLocalized : TweakBoxProjectRow.savedLabel(modificationDate(of: file)))
                 .font(TweakBoxTheme.secondaryFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
             Button((isDirty ? "保存" : "已保存").tweakBoxLocalized) { _ = save() }
+                .tweakBoxGlassBarTextButton(prominent: true)
                 .disabled(!isDirty || loadFailed)
-                .font(TweakBoxTheme.secondaryFont)
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 8)
@@ -1108,7 +1108,7 @@ struct TweakBoxTextFileEditorView: View {
                     Text(item.name).font(TweakBoxTheme.secondaryFont).lineLimit(1)
                     Spacer()
                     Button(encoding.rawValue) { showEncodingMenu = true }
-                        .font(TweakBoxTheme.secondaryFont)
+                        .tweakBoxGlassBarTextButton()
                         .disabled(!loaded)
                     Text(isDirty ? "未保存".tweakBoxLocalized : "已保存".tweakBoxLocalized)
                         .font(TweakBoxTheme.secondaryFont)

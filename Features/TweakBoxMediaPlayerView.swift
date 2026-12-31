@@ -589,9 +589,7 @@ struct TweakBoxMediaPlayerView: View {
             Spacer()
             Button { showRateMenu = true } label: {
                 Text(Self.rateText(controller.rate))
-                    .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                    .foregroundStyle(TweakBoxTheme.accent)
-                    .frame(width: 52, height: 44)
+                    .tweakBoxGlassBarTextButton(prominent: true)
             }
             .accessibilityLabel("倍速".tweakBoxLocalized)
         }
