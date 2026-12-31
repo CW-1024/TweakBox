@@ -67,13 +67,6 @@ enum TweakBoxProjectStore {
         try data.write(to: root.appendingPathComponent("TweakBox.json"), options: .atomic)
     }
 
-    /// 读出配置、改完写回并刷新保存时间，设置页改单项共用。
-    static func updateManifest(at root: URL, _ mutate: (inout [String: Any]) -> Void) throws {
-        var manifest = manifest(at: root)
-        mutate(&manifest)
-        try writeManifest(manifest, at: root)
-        markSaved(root)
-    }
 
     static func displayName(at root: URL) -> String {
         if let control = controlName(at: root) { return control }

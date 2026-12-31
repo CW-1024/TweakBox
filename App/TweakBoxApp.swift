@@ -403,7 +403,7 @@ struct TweakBoxSettingsView: View {
             TweakBoxGlassDivider()
             NavigationLink(value: TweakBoxSettingsDestination.optimization) {
                 row(icon: "slider.horizontal.3", title: "优化方案",
-                    subtitle: TweakBoxOptimizationPickerView.globalName(), chevron: true)
+                    subtitle: TweakBoxOptimizationPickerView.name(for: optimizationRaw), chevron: true)
             }
             TweakBoxGlassDivider()
             row(icon: "shippingbox", title: "SDK",

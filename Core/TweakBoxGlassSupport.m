@@ -453,24 +453,14 @@ UITableViewCell *TweakBoxGlassSubtitleCell(void) {
     return cell;
 }
 
-static void TweakBoxGlassStyleHeaderFooter(UIView *view, BOOL footer) {
+void TweakBoxGlassStyleHeaderView(UIView *view) {
     if (![view isKindOfClass:UITableViewHeaderFooterView.class])
         return;
     UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *)view;
     header.contentView.backgroundColor = UIColor.clearColor;
     header.backgroundView = [UIView new];
-    header.textLabel.font = footer ? [UIFont systemFontOfSize:12]
-                                   : [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-    header.textLabel.textColor =
-        footer ? UIColor.secondaryLabelColor : [UIColor.labelColor colorWithAlphaComponent:0.72];
-}
-
-void TweakBoxGlassStyleHeaderView(UIView *view) {
-    TweakBoxGlassStyleHeaderFooter(view, NO);
-}
-
-void TweakBoxGlassStyleFooterView(UIView *view) {
-    TweakBoxGlassStyleHeaderFooter(view, YES);
+    header.textLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    header.textLabel.textColor = [UIColor.labelColor colorWithAlphaComponent:0.72];
 }
 
 #pragma mark - 导航栏外观

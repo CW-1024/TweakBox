@@ -54,8 +54,6 @@ void TweakBoxGlassStyleCell(UITableViewCell *cell);
 UITableViewCell *TweakBoxGlassSubtitleCell(void);
 /// 分组标题：15pt 半粗、主文字色 α0.72。
 void TweakBoxGlassStyleHeaderView(UIView *view);
-/// 分组脚注：12pt 次级文字色。
-void TweakBoxGlassStyleFooterView(UIView *view);
 
 /// 自绘玻璃弹窗呈现器：替代系统 UIAlertController 外观，
 /// 大圆角毛玻璃卡、点外关闭，确认按钮与普通确认同色，全系统同效果。

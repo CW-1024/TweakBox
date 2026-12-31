@@ -32,7 +32,7 @@ struct TweakBoxOptimizationPickerView: View {
     var body: some View {
         ScrollView {
           VStack(alignment: .leading, spacing: 18) {
-            section("常用方案", footer: "默认使用 -O2，修改后对所有项目生效。") {
+            section("优化方案", footer: "默认使用 -O2，修改后对所有项目生效。") {
                 ForEach(Self.options, id: \.value) { row in
                     optionRow(value: row.value, detail: row.detail, icon: row.icon)
                 }
