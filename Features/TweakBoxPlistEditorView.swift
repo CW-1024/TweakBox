@@ -206,11 +206,6 @@ struct TweakBoxPlistEditorView: View {
                                 confirmTitle: "放弃", destructive: true,
                                 isPresented: $confirmClose) { dismiss() }
             .tweakBoxMessageDialog(title: "提示", message: $message)
-            .tweakBoxGlassMenu(isPresented: $showKindMenu, title: "类型",
-                               items: TweakBoxPlistKind.allCases.map { option in
-                TweakBoxGlassMenuItem(option.rawValue, icon: "slider.horizontal.3",
-                                      selected: kind == option) { kind = option }
-            })
             .onAppear { load() }
         }
     }
