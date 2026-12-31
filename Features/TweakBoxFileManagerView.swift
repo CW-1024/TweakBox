@@ -476,8 +476,8 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    /// 多选操作栏：复制、剪切、移到、压缩、删除、分享从左到右并排，
-    /// 图标加文字，不用再点省略号找后续操作。只在已选了项时出现。
+    /// 多选操作栏：复制、剪切、移到、压缩、分享、删除从左到右并排，
+    /// 删除放最后。图标加文字，不用再点省略号找后续操作。只在已选了项时出现。
     private var selectionBar: some View {
         Group {
             if isPicking {
@@ -506,12 +506,12 @@ struct TweakBoxFileManagerView: View {
                         transfer = TweakBoxTransfer(items: selectedItems, isMove: true)
                     }
                     barButton("压缩", icon: "archivebox") { zip(selectedItems) }
-                    barButton("删除", icon: "trash", destructive: true) {
-                        deleteItems = selectedItems
-                    }
                     barButton("分享", icon: "square.and.arrow.up") {
                         shareClearsSelection = true
                         shareURLs(selectedItems.map(\.url))
+                    }
+                    barButton("删除", icon: "trash", destructive: true) {
+                        deleteItems = selectedItems
                     }
                 }
             }
