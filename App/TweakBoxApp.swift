@@ -205,6 +205,7 @@ struct TweakBoxFloatingTabBar: View {
 struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
+    @AppStorage("TweakBoxShowHiddenFiles") private var showHiddenFiles = false
     @AppStorage("TweakBoxBackgroundRun") private var backgroundRun = true
     @AppStorage("TweakBoxTaskNotifications") private var taskNotifications = true
     @AppStorage("TweakBoxFont") private var editorFontSize = 14
@@ -281,6 +282,9 @@ struct TweakBoxSettingsView: View {
                             subtitle: TweakBoxLanguageOption(rawValue: languageRaw)?.title ?? "跟随系统",
                             chevron: true)
                     }
+                    TweakBoxGlassDivider()
+                    toggleRow(icon: "eye", title: "显示隐藏文件",
+                              subtitle: "文件页显示以 . 开头的文件", isOn: $showHiddenFiles)
                     TweakBoxGlassDivider()
                     toggleRow(icon: "bolt", title: "后台运行",
                               subtitle: "切后台争取继续完成，系统可能挂起长任务", isOn: $backgroundRun)

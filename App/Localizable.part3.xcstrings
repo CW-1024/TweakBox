@@ -4512,6 +4512,22 @@
           }
         }
       }
+    },
+    "文件页显示以 . 开头的文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show dotfiles in the Files tab"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件页显示以 . 开头的文件"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

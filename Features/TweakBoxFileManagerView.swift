@@ -276,6 +276,7 @@ struct TweakBoxFileManagerView: View {
         }
         .onChange(of: searchText) { _ in displayLimit = 200; refreshVisible() }
         .onChange(of: sort) { _ in displayLimit = 200; refreshVisible() }
+        .onChange(of: showHidden) { _ in reload() }
         .toolbar { toolbar }
         .navigationDestination(isPresented: Binding(
             get: { navigateItem != nil }, set: { if !$0 { navigateItem = nil } })) {
