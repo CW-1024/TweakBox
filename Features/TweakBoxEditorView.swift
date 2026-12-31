@@ -78,7 +78,7 @@ struct TweakBoxEditorView: View {
     var body: some View { presented }
 
     /// 主内容、全屏页、弹窗菜单链拆段，避免单个 body 表达式
-    /// 过大触发类型检查超时；行为与原来一整条链一致。
+    /// 避免单条表达式过大触发类型检查超时。
     private var presented: some View {
         covered
         .tweakBoxTextDialog(title: "新建文件", placeholder: "文件名，如 Tweak.m", text: $newFileName,

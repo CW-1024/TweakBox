@@ -123,7 +123,7 @@ struct TweakBoxApp: App {
         // 先落一个可见目录保证稳定出现。原地打开时别的 App 分享
         // 进来的文件由接收逻辑安全作用域拷贝进 Documents。
         _ = TweakBoxProjectStore.projectsURL
-        // 旧版草稿/备份数据清掉：功能已移除，残留目录与开关值不再保留。
+        // 启动清理不再使用的编辑器数据目录与开关值。
         if let support = FileManager.default.urls(for: .applicationSupportDirectory,
                                                   in: .userDomainMask).first {
             try? FileManager.default.removeItem(

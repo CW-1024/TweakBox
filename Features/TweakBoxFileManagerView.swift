@@ -867,7 +867,6 @@ struct TweakBoxFileManagerView: View {
         directory.standardizedFileURL
             == FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].standardizedFileURL
     }
-    private var isRoot: Bool { !isPicking && isDocumentsRoot }
     /// 顶栏标题：根目录「文件」，子文件夹跟随文件夹名。
     private var barTitle: String { isDocumentsRoot ? "文件" : directory.lastPathComponent }
     private var selectedItems: [TweakBoxFileItem] { items.filter { selection.contains($0.id) } }
@@ -903,7 +902,7 @@ struct TweakBoxFileManagerView: View {
     var body: some View { presented }
 
     /// 主内容、弹窗、全屏页与菜单链拆段，避免单个 body 表达式
-    /// 过大触发类型检查超时；行为与原来一整条链一致。
+    /// 避免单条表达式过大触发类型检查超时。
     private var presented: some View {
         covered
         .tweakBoxGlassMenu(isPresented: Binding(
