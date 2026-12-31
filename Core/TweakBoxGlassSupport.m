@@ -137,17 +137,12 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
             : [UIColor colorWithRed:0.80 green:0.86 blue:0.94 alpha:0.42];
     }];
     bar.shadowColor = UIColor.clearColor;
-    // 与 SwiftUI 页同一套标题字号：大标题 28pt 粗体（系统 34pt 改小一档），
-    // 小标题 17pt 半粗，按当前动态字体档位缩放。
+    // 与 SwiftUI 页同一套标题：居中小字，15pt 半粗、主文字色，
+    // 与顶栏文字按钮同一效果，按当前动态字体档位缩放。
     bar.titleTextAttributes = @{
         NSForegroundColorAttributeName : UIColor.labelColor,
         NSFontAttributeName : [[UIFontMetrics metricsForTextStyle:UIFontTextStyleHeadline]
-            scaledFontForFont:[UIFont systemFontOfSize:17 weight:UIFontWeightSemibold]],
-    };
-    bar.largeTitleTextAttributes = @{
-        NSForegroundColorAttributeName : UIColor.labelColor,
-        NSFontAttributeName : [[UIFontMetrics metricsForTextStyle:UIFontTextStyleTitle1]
-            scaledFontForFont:[UIFont systemFontOfSize:28 weight:UIFontWeightBold]],
+            scaledFontForFont:[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]],
     };
     return bar;
 }

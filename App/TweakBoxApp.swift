@@ -414,7 +414,7 @@ struct TweakBoxSettingsView: View {
             .frame(maxWidth: .infinity)
         }
         .background(TweakBoxGlassBackground())
-        .tweakBoxLargeTitle("设置")
+        .tweakBoxRootTitle("设置")
         .onChange(of: taskNotifications) { on in
             if on { TweakBoxRequestNotificationAuthorization() }
         }

@@ -210,6 +210,8 @@ public enum TweakBoxTheme {
     public static let secondaryFont: Font = .system(size: 13)
     public static let captionFont: Font = .system(size: 12)
     public static let footnoteFont: Font = .system(size: 11)
+    /// 导航栏标题与顶栏文字按钮（选择/取消/完成等）共用字号字重。
+    public static let barTitleFont: Font = .system(size: 15, weight: .semibold)
     /// 编辑器等宽字体，日志小一号。
     public static let codeFont: Font = .system(size: 13, weight: .regular, design: .monospaced)
     public static let logFont: Font = .system(size: 12, weight: .regular, design: .monospaced)
@@ -283,10 +285,11 @@ public extension View {
     func tweakBoxGlassCard(radius: CGFloat = TweakBoxTheme.glassRadius) -> some View {
         modifier(TweakBoxGlassCard(radius: radius))
     }
-    /// 根页面大标题加液态玻璃顶栏。
-    func tweakBoxLargeTitle(_ title: String) -> some View {
+    /// 根页面标题：居中小字与左右按钮同行，不占大标题高度；
+    /// 文字与顶栏文字按钮同一效果（15pt 半粗、主文字色，见导航栏外观）。
+    func tweakBoxRootTitle(_ title: String) -> some View {
         self.navigationTitle(title.tweakBoxLocalized)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .tweakBoxGlassNavigationBar()
     }
     /// 导航栏与悬浮底栏同一效果：淡渐变透色垫底加毛玻璃加细白描边
@@ -431,7 +434,7 @@ struct TweakBoxGlassBarBackdrop: View {
 }
 
 /// 导航栏统一效果：隐藏系统顶栏背景，自绘垫底覆盖状态栏与导航栏
-/// 区域（高度取内容顶部安全区，大标题展开/收起时随之变化），
+/// 区域（高度取内容顶部安全区，随顶栏与搜索栏变化），
 /// 不拦截触摸，标题、返回与工具栏按钮仍由系统排布在垫底之上。
 private struct TweakBoxGlassNavigationBar: ViewModifier {
     func body(content: Content) -> some View {
@@ -659,7 +662,7 @@ private struct TweakBoxGlassBarTextButton: ViewModifier {
     @Environment(\.isEnabled) private var isEnabled
     func body(content: Content) -> some View {
         content
-            .font(.system(size: 15, weight: .semibold))
+            .font(TweakBoxTheme.barTitleFont)
             .foregroundStyle(destructive ? Color.red
                              : prominent ? TweakBoxTheme.accent
                              : TweakBoxTheme.primaryText)
@@ -806,18 +809,12 @@ public extension TweakBoxTheme {
                 : UIColor(red: 0.80, green: 0.86, blue: 0.94, alpha: 0.42)
         }
         appearance.shadowColor = .clear
-        // 标题字号全 App 统一：大标题（文件/项目/设置等根页）由系统
-        // 34pt 改小一档为 28pt 粗体，子页小标题 17pt 半粗；
-        // 按当前动态字体档位缩放，启动时生效。
+        // 标题全 App 统一居中小字：与顶栏文字按钮（选择等）同一
+        // 15pt 半粗、主文字色；按当前动态字体档位缩放，启动时生效。
         appearance.titleTextAttributes = [
             .foregroundColor: UIColor.label,
             .font: UIFontMetrics(forTextStyle: .headline)
-                .scaledFont(for: .systemFont(ofSize: 17, weight: .semibold)),
-        ]
-        appearance.largeTitleTextAttributes = [
-            .foregroundColor: UIColor.label,
-            .font: UIFontMetrics(forTextStyle: .title1)
-                .scaledFont(for: .systemFont(ofSize: 28, weight: .bold)),
+                .scaledFont(for: .systemFont(ofSize: 15, weight: .semibold)),
         ]
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = appearance

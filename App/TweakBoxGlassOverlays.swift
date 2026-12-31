@@ -455,18 +455,6 @@ public struct TweakBoxGlassChromeBar: View {
                     .tweakBoxGlassBarButton()
             }
             .accessibilityLabel("关闭".tweakBoxLocalized)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.titleFont)
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                    .lineLimit(1)
-                if !subtitle.isEmpty {
-                    Text(subtitle.tweakBoxLocalized)
-                        .font(TweakBoxTheme.captionFont)
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
-                        .lineLimit(1)
-                }
-            }
             Spacer()
             if let trailingIcon, let onTrailing {
                 Button(action: onTrailing) {
@@ -478,6 +466,23 @@ public struct TweakBoxGlassChromeBar: View {
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 8)
+        // 标题居中与左右按钮同行，文字与顶栏文字按钮同一效果；
+        // 左右留出按钮宽度，长文件名截断不与按钮重叠。
+        .overlay {
+            VStack(spacing: 1) {
+                Text(title.tweakBoxLocalized)
+                    .font(TweakBoxTheme.barTitleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                    .lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(subtitle.tweakBoxLocalized)
+                        .font(TweakBoxTheme.captionFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 56)
+        }
         // 与导航栏、悬浮底栏同一套渐变玻璃垫底。
         .background { TweakBoxGlassBarBackdrop() }
     }

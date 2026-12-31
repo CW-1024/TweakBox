@@ -305,7 +305,7 @@ struct TweakBoxFileManagerView: View {
         .tweakBoxGlassNavigationBar()
         .navigationTitle(isPicking ? "选择要导入的文件"
             : directory.lastPathComponent == "Documents" ? "文件" : directory.lastPathComponent)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top) {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索文件")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
@@ -353,6 +353,7 @@ struct TweakBoxFileManagerView: View {
                     self.transfer = nil
                 }
                 .navigationTitle(transfer.isMove ? "移动到" : "复制到")
+                .navigationBarTitleDisplayMode(.inline)
             }
         }
         .fullScreenCover(item: $propertiesItem) { TweakBoxFilePropertiesView(item: $0).tweakBoxGlassFullScreen() }

@@ -71,7 +71,7 @@ struct TweakBoxProjectListView: View {
         .listStyle(.plain)
         .background(TweakBoxGlassBackground())
         .scrollContentBackground(.hidden)
-        .tweakBoxLargeTitle("项目")
+        .tweakBoxRootTitle("项目")
         .safeAreaInset(edge: .top) {
             TweakBoxGlassSearchBar(text: $searchText, prompt: "搜索项目")
                 .padding(.horizontal, TweakBoxTheme.pageInset)
