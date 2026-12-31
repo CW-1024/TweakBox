@@ -38,7 +38,7 @@ struct TweakBoxEditorView: View {
     @State private var cancelling = false
     @State private var buildStatus: String?
     @State private var buildProgress = 0.0
-    /// 最近一次构建诊断：行号打点与底部提示共用。
+    /// 最近一次构建诊断：行号旁打点用。
     @State private var diagnostics: [TweakBoxDiagnostic] = []
     @State private var keyboardVisible = false
     @State private var showNewFile = false
@@ -208,10 +208,9 @@ struct TweakBoxEditorView: View {
                     // 没打开文件时文件列表兼作空状态，整页显示。
                     fileList
                 }
-                // 键盘弹出时收起控制台与诊断提示，代码区不被挤没；
+                // 键盘弹出时收起控制台，代码区不被挤没；
                 // 查找条要打字，保持显示。没打开文件构建时条也可见。
                 if !keyboardVisible {
-                    diagnosticHintBar
                     consoleBar
                 }
             }
@@ -326,43 +325,12 @@ struct TweakBoxEditorView: View {
         }
     }
 
-    /// 诊断提示条：构建有错误/警告时在代码区下方提示，
-    /// 点开底部面板列全部诊断，点一条跳行。
-    @ViewBuilder
-    private var diagnosticHintBar: some View {
-        let errors = diagnostics.filter { $0.severity == "error" }.count
-        let warnings = diagnostics.count - errors
-        if !diagnostics.isEmpty {
-            HStack(spacing: 10) {
-                Image(systemName: errors > 0
-                      ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(errors > 0 ? Color.red : Color.orange)
-                Text("%@ 个错误 · %@ 个警告".tweakBoxFormat(
-                        "\(errors)", "\(warnings)"))
-                    .font(TweakBoxTheme.secondaryFont.weight(.semibold))
-                    .foregroundStyle(TweakBoxTheme.primaryText)
-                Spacer()
-                Image(systemName: "chevron.up")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .tweakBoxGlassBarSurface(radius: 22)
-            .padding(.horizontal, 18)
-            .padding(.top, 2)
-            .padding(.bottom, 8)
-            .contentShape(Rectangle())
-            .onTapGesture { showDiagnostics = true }
-        }
-    }
-
     /// 打开文件标签页。
     @ViewBuilder
     private var tabBar: some View {
         if !opened.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     ForEach(opened, id: \.self) { file in
                         TweakBoxEditorTab(file: file, isCurrent: file == currentFile,
                                        isDirty: isDirty && file == currentFile) {
@@ -374,7 +342,7 @@ struct TweakBoxEditorView: View {
                 }
                 .padding(.horizontal, TweakBoxTheme.pageInset)
             }
-            .frame(height: 40)
+            .frame(height: 32)
         }
     }
 
@@ -1008,26 +976,28 @@ struct TweakBoxEditorTab: View {
     var onClose: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             Image(systemName: TweakBoxTheme.fileSymbol(for: file.path))
-                .font(.system(size: 13))
+                .font(.system(size: 11))
                 .foregroundStyle(TweakBoxTheme.fileColor(for: file.path))
             Text(file.lastPathComponent)
-                .font(TweakBoxTheme.secondaryFont.weight(isCurrent ? .semibold : .regular))
+                .font(.system(size: 12).weight(isCurrent ? .semibold : .regular))
                 .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: 130, alignment: .leading)
             if isDirty {
-                Circle().fill(TweakBoxTheme.accent).frame(width: 6, height: 6)
+                Circle().fill(TweakBoxTheme.accent).frame(width: 5, height: 5)
             }
             Button(action: onClose) {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
-                    .frame(width: 28, height: 28)
+                Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+                    .frame(width: 20, height: 20)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("关闭".tweakBoxLocalized)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
         // 选中标签：底栏同档灰底加主色半粗，与选择行同一套选中态，胶囊形状不变。
         .foregroundStyle(isCurrent ? TweakBoxTheme.primaryText : TweakBoxTheme.secondaryText)
         .background(isCurrent

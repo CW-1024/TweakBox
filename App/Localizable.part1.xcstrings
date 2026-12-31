@@ -257,22 +257,6 @@
         }
       }
     },
-    "%@ 个错误 · %@ 个警告": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ errors · %@ warnings"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 个错误 · %@ 个警告"
-          }
-        }
-      }
-    },
     "%@ 个项目删除失败": {
       "localizations": {
         "en": {
