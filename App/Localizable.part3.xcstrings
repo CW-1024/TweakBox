@@ -1,6 +1,38 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "构建失败，请查看日志和报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the log and report."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看日志和报告"
+          }
+        }
+      }
+    },
+    "构建失败，请查看构建日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志"
+          }
+        }
+      }
+    },
     "构建失败，请查看构建日志。": {
       "localizations": {
         "en": {
@@ -193,22 +225,6 @@
         }
       }
     },
-    "构建输出": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build output"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建输出"
-          }
-        }
-      }
-    },
     "构建通过 · 运行待验证": {
       "localizations": {
         "en": {
@@ -253,22 +269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "查找"
-          }
-        }
-      }
-    },
-    "查找下一个": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find Next"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查找下一个"
           }
         }
       }

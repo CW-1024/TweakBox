@@ -1,83 +1,107 @@
-// TweakBox 文本编辑：查找替换、构建面板、文件 Tab 文本编辑、编码与草稿。
+// TweakBox 文本编辑：查找替换内嵌条、文件 Tab 文本编辑、编码与草稿。
 import SwiftUI
 import UIKit
 
-// MARK: - 查找替换
+// MARK: - 查找替换内嵌条
 
-/// 查找下一个、替换并查找下一个、全部替换三种模式。
-struct TweakBoxFindReplaceView: View {
+/// 状态栏上方的玻璃查找条：查找/替换框、上一个下一个、替换、
+/// 全部替换都在编辑器本页完成，匹配在代码区实时高亮，
+/// 当前匹配滚动到可见处；项目编辑器与文件 Tab 文本编辑共用。
+struct TweakBoxFindReplaceBar: View {
     @Binding var text: String
+    /// 查找词与当前匹配由调用方持有，传给代码视图画高亮。
+    @Binding var query: String
+    @Binding var currentMatch: NSRange?
     /// 内容被替换后回调一次：调用方置脏并安排草稿。
     var onChanged: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
+    var onClose: () -> Void
     @State private var replacement = ""
     @State private var message: String?
     @State private var searchOffset = 0
-    @FocusState private var fieldFocused: Bool
+    @FocusState private var focusedField: Field?
+    private enum Field: Hashable { case find, replace }
+
+    private var matchCount: Int {
+        query.isEmpty ? 0 : text.components(separatedBy: query).count - 1
+    }
 
     var body: some View {
-        Form {
-            Section {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
                 TextField("查找", text: $query).tweakBoxGlassField()
                     .submitLabel(.search)
-                    .focused($fieldFocused)
+                    .focused($focusedField, equals: .find)
                     .onSubmit { findNext() }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .tweakBoxListRow(vertical: 5)
+                if !query.isEmpty {
+                    Text("\(matchCount)")
+                        .font(TweakBoxTheme.secondaryFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                }
+                Button(action: onClose) {
+                    Image(systemName: "xmark").tweakBoxGlassBarButton()
+                }
+                .accessibilityLabel("关闭")
+            }
+            HStack(spacing: 8) {
                 TextField("替换为", text: $replacement).tweakBoxGlassField()
                     .submitLabel(.done)
-                    .focused($fieldFocused)
-                    .onSubmit { fieldFocused = false }
+                    .focused($focusedField, equals: .replace)
+                    .onSubmit { focusedField = nil }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .tweakBoxListRow(vertical: 5)
-            } header: {
-                TweakBoxSectionTitle("查找与替换")
-            }
-            Section {
-                Button { findNext() } label: {
-                    TweakBoxListRow(icon: "magnifyingglass", title: "查找下一个".tweakBoxLocalized) {
-                        TweakBoxChevron()
-                    }
-                }
-                .buttonStyle(.plain)
-                .tweakBoxListRow(vertical: 4)
-                Button { replaceAndFindNext() } label: {
-                    TweakBoxListRow(icon: "arrow.2.squarepath", title: "替换并查找下一个".tweakBoxLocalized) {
-                        TweakBoxChevron()
-                    }
-                }
-                .buttonStyle(.plain)
-                .tweakBoxListRow(vertical: 4)
-                Button { replaceAll() } label: {
-                    TweakBoxListRow(icon: "arrow.triangle.2.circlepath", title: "全部替换".tweakBoxLocalized) {
-                        TweakBoxChevron()
-                    }
-                }
-                .buttonStyle(.plain)
-                .tweakBoxListRow(vertical: 4)
+                barButton("chevron.up", label: "上一个") { findPrevious() }
+                barButton("chevron.down", label: "下一个") { findNext() }
+                textButton("替换") { replaceAndFindNext() }
+                textButton("全部替换") { replaceAll() }
             }
             if let message {
-                Section {
-                    TweakBoxListRow(icon: "info.circle",
-                                    title: message.tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont))
-                    .tweakBoxListRow(vertical: 5)
-                }
+                Text(message.tweakBoxLocalized)
+                    .font(TweakBoxTheme.secondaryFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .tweakBoxPageStyle()
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
-            }
-        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .tweakBoxGlassBarSurface(radius: 22)
+        .padding(.horizontal, 18)
+        .padding(.top, 2)
+        .padding(.bottom, 8)
+        .onAppear { focusedField = .find }
         .onChange(of: query) { _ in
-            // 换关键词从头找，不停在旧位置漏掉前面的匹配。
+            // 换关键词从头找，不停在旧位置漏掉前面的匹配；
+            // 当前匹配先落到第一处，高亮随输入实时更新。
             searchOffset = 0
             message = nil
+            currentMatch = firstMatch()
         }
+    }
+
+    private func barButton(_ icon: String, label: String,
+                           action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).tweakBoxGlassBarButton()
+        }
+        .accessibilityLabel(label.tweakBoxLocalized)
+    }
+
+    private func textButton(_ title: String,
+                            action: @escaping () -> Void) -> some View {
+        Button(title.tweakBoxLocalized, action: action)
+            .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+            .foregroundStyle(TweakBoxTheme.primaryText)
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .tweakBoxGlassCard(radius: 18)
+            .fixedSize()
+    }
+
+    private func firstMatch() -> NSRange? {
+        guard !query.isEmpty else { return nil }
+        let range = (text as NSString).range(of: query)
+        return range.location == NSNotFound ? nil : range
     }
 
     /// 从当前位置向后找下一个匹配；到末尾绕回开头继续找。
@@ -104,9 +128,34 @@ struct TweakBoxFindReplaceView: View {
             message = "请输入查找内容。"
             return
         }
-        guard let range = nextMatch() else { return }
+        guard let range = nextMatch() else { currentMatch = nil; return }
         searchOffset = range.location + range.length
-        message = "找到第 %@ 个字符处。".tweakBoxFormat("\(range.location + 1)")
+        currentMatch = range
+        message = nil
+    }
+
+    /// 向前找上一个匹配；到开头绕回末尾继续找。
+    private func findPrevious() {
+        guard !query.isEmpty else {
+            message = "请输入查找内容。"
+            return
+        }
+        let ns = text as NSString
+        let end = min(max(searchOffset - (query as NSString).length, 0), ns.length)
+        var range = ns.range(of: query, options: .backwards,
+                             range: NSRange(location: 0, length: end))
+        if range.location == NSNotFound, end < ns.length {
+            range = ns.range(of: query, options: .backwards,
+                             range: NSRange(location: end, length: ns.length - end))
+        }
+        guard range.location != NSNotFound else {
+            message = "没有匹配内容。"
+            currentMatch = nil
+            return
+        }
+        searchOffset = range.location + range.length
+        currentMatch = range
+        message = nil
     }
 
     private func replaceAndFindNext() {
@@ -114,11 +163,15 @@ struct TweakBoxFindReplaceView: View {
             message = "请输入查找内容。"
             return
         }
-        guard let range = nextMatch() else { return }
+        guard let range = nextMatch() else { currentMatch = nil; return }
         text = (text as NSString).replacingCharacters(in: range, with: replacement)
         onChanged()
         searchOffset = range.location + (replacement as NSString).length
         message = "已替换 1 处。"
+        currentMatch = nextMatch()
+        if let currentMatch {
+            searchOffset = currentMatch.location + currentMatch.length
+        }
     }
 
     private func replaceAll() {
@@ -126,132 +179,13 @@ struct TweakBoxFindReplaceView: View {
             message = "请输入查找内容。"
             return
         }
-        let count = text.components(separatedBy: query).count - 1
+        let count = matchCount
         guard count > 0 else { message = "没有匹配内容。"; return }
         text = text.replacingOccurrences(of: query, with: replacement)
         onChanged()
+        searchOffset = 0
+        currentMatch = nil
         message = "已替换 %@ 处。".tweakBoxFormat("\(count)")
-    }
-}
-
-// MARK: - 构建面板
-
-struct TweakBoxProjectBuildSheet: View {
-    let project: TweakBoxProject
-    @Environment(\.dismiss) private var dismiss
-    @State private var compiler = TweakBoxCompiler()
-    @State private var started = false
-    @State private var building = true
-    @State private var status = "准备构建…"
-    @State private var progress = 0.0
-    @State private var hasOutput = false
-    @State private var cancelling = false
-    @State private var destination: Destination?
-    private enum Destination: Hashable { case log, results }
-
-    var body: some View {
-        List {
-            Section {
-                if building {
-                    ProgressView(value: progress).tweakBoxGlassProgress()
-                        .tweakBoxListRow(vertical: 5)
-                }
-                TweakBoxListRow {
-                    TweakBoxIconBadge("hammer")
-                } content: {
-                    Text(status.tweakBoxLocalized)
-                        .font(TweakBoxTheme.bodyFont)
-                        .foregroundStyle(TweakBoxTheme.primaryText)
-                        .accessibilityIdentifier("project.build.status")
-                } trailing: {
-                    EmptyView()
-                }
-                .tweakBoxListRow(vertical: 5)
-                if building {
-                    Button("取消构建") {
-                        cancelling = true
-                        // 立刻给反馈，不等下一次进度回调才变字。
-                        status = "正在停止构建…"
-                        compiler.cancel()
-                    }
-                    .tweakBoxGlassBarTextButton()
-                    .disabled(cancelling)
-                    .tweakBoxListRow(vertical: 5)
-                }
-            } header: {
-                TweakBoxSectionTitle(project.name)
-            }
-            if hasOutput {
-                Section {
-                    Button { destination = .log } label: {
-                        TweakBoxListRow(icon: "scroll", title: "构建日志".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
-                            TweakBoxChevron()
-                        }
-                    }.buttonStyle(.plain).tweakBoxListRow(vertical: 5)
-                    Button { destination = .results } label: {
-                        TweakBoxListRow(icon: "shippingbox", title: "查看构建结果".tweakBoxLocalized, options: .init(titleFont: TweakBoxTheme.bodyFont)) {
-                            TweakBoxChevron()
-                        }
-                    }.buttonStyle(.plain).tweakBoxListRow(vertical: 5)
-                } header: {
-                    TweakBoxSectionTitle("构建输出")
-                }
-            }
-        }
-        .tweakBoxPageStyle()
-        .toolbar {
-            if !building {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
-                }
-            }
-        }
-        .tweakBoxNavigationDestination(item: $destination) { destination in
-            switch destination {
-            case .log: TweakBoxLogView(project: project)
-            case .results: TweakBoxBuildResultsView(project: project)
-            }
-        }
-        .interactiveDismissDisabled(building)
-        .task { await build() }
-    }
-
-    @MainActor private func build() async {
-        guard !started else { return }
-        started = true
-        defer { building = false }
-        #if targetEnvironment(simulator) && arch(arm64)
-        status = "内嵌编译链目前仅支持真机和 x86_64 模拟器，请在 iPhone 或 iPad 上构建此项目。"
-        #else
-        guard !TweakBoxBuildIsRunning() else {
-            status = "已有构建正在执行，请等待当前任务完成。"
-            return
-        }
-        let token = TweakBoxTaskBegin("编译")
-        let result = await compiler.build(project: project.root, options: .init(onProgress: { label, fraction in
-            status = cancelling ? "正在停止构建…" : label
-            progress = min(max(fraction, 0), 1)
-        }))
-        if let directory = result.buildDirectory,
-           FileManager.default.fileExists(atPath: directory.appendingPathComponent("build.log").path) {
-            // 记录相对 Documents 的路径，构建目录在项目容器内也能找回。
-            let documents = TweakBoxProjectStore.documentsURL.path + "/"
-            let saved = directory.path.hasPrefix(documents)
-                ? String(directory.path.dropFirst(documents.count))
-                : directory.lastPathComponent
-            UserDefaults.standard.set(saved, forKey: "TweakBoxBuild-\(project.folderName)")
-            hasOutput = true
-        }
-        TweakBoxTaskEnd(token, result.success,
-                     result.success ? "构建成功" : (cancelling ? "构建已取消" : "构建失败，请查看构建日志"))
-        if result.success {
-            status = "构建成功"
-        } else if cancelling {
-            status = "构建已取消"
-        } else {
-            status = result.report?["packageError"] as? String ?? "构建失败，请查看构建日志。"
-        }
-        #endif
     }
 }
 
@@ -280,6 +214,8 @@ struct TweakBoxTextFileEditorView: View {
     @State private var draftWork: DispatchWorkItem?
     @State private var isDirty = false
     @State private var showFindReplace = false
+    @State private var findQuery = ""
+    @State private var findCurrent: NSRange?
     @State private var errorMessage: String?
     @State private var showDiscardConfirm = false
     @State private var pendingConflictAction: (() -> Void)?
@@ -293,6 +229,8 @@ struct TweakBoxTextFileEditorView: View {
                     TweakBoxCodeTextView(text: $text,
                                       onChange: { isDirty = true; scheduleDraft() },
                                       fontSize: tweakBoxCodeFontSize(editorFontSize),
+                                      findQuery: showFindReplace ? findQuery : "",
+                                      findCurrent: showFindReplace ? findCurrent : nil,
                                       highlight: editorHighlight,
                                       autoIndent: editorAutoIndent,
                                       showLineNumbers: editorLineNumbers)
@@ -306,6 +244,12 @@ struct TweakBoxTextFileEditorView: View {
                     TweakBoxEmptyState(icon: "doc.text", title: "无法以文本打开“%@”。".tweakBoxFormat(item.name),
                                     detail: "文件不是可识别的文本编码，请用预览查看。")
                     Spacer()
+                }
+                if showFindReplace, loaded {
+                    TweakBoxFindReplaceBar(
+                        text: $text, query: $findQuery, currentMatch: $findCurrent,
+                        onChanged: { isDirty = true; scheduleDraft() },
+                        onClose: { showFindReplace = false })
                 }
                 HStack(spacing: 10) {
                     Circle()
@@ -347,13 +291,6 @@ struct TweakBoxTextFileEditorView: View {
                     .disabled(!loaded)
                     Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                         .disabled(!loaded || !isDirty)
-                }
-            }
-            .fullScreenCover(isPresented: $showFindReplace) {
-                NavigationStack {
-                    TweakBoxFindReplaceView(text: $text, onChanged: {
-                        isDirty = true; scheduleDraft()
-                    })
                 }
             }
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",

@@ -542,6 +542,19 @@ extension View {
                 })
     }
 
+    /// 底部玻璃面板：半屏起步、上拉近全屏、下滑关闭，
+    /// 编辑器控制台日志、诊断、项目设置、构建结果共用；
+    /// 内容自带玻璃背景，面板只管高度与拖拽把手。
+    func tweakBoxBottomPanel<Content: View>(
+        isPresented: Binding<Bool>,
+        @ViewBuilder content: @escaping () -> Content) -> some View {
+        sheet(isPresented: isPresented) {
+            content()
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
     /// 自绘全屏玻璃容器：阅览/编辑页不用系统 sheet 卡片外观，
     /// 全屏呈现加液态玻璃背景，内容自带微透顶栏，全系统同效果。
     func tweakBoxGlassFullScreen() -> some View {

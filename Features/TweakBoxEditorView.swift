@@ -26,14 +26,25 @@ struct TweakBoxEditorView: View {
     @State private var text = ""
     @State private var isDirty = false
     @State private var showFindReplace = false
-    @State private var showLog = false
+    @State private var findQuery = ""
+    @State private var findCurrent: NSRange?
+    /// 底部控制台展开的日志面板、构建结果与项目设置底部面板。
+    @State private var showConsole = false
     @State private var showBuildResults = false
     @State private var showProjectSettings = false
+    /// 构建状态住在编辑器层：控制台条显示进度/结果，不跳全屏。
+    @State private var compiler = TweakBoxCompiler()
+    @State private var building = false
+    @State private var cancelling = false
+    @State private var buildStatus: String?
+    @State private var buildProgress = 0.0
+    /// 最近一次构建诊断：行号打点与底部提示共用。
+    @State private var diagnostics: [TweakBoxDiagnostic] = []
+    @State private var keyboardVisible = false
     @State private var showNewFile = false
     @State private var newFileName = ""
     @State private var renameText = ""
     @State private var showDiagnostics = false
-    @State private var showBuild = false
     @State private var errorMessage: String?
     /// 文件长按菜单与操作共用实现（与文件页同一套）。
     @StateObject private var actions = TweakBoxFileActionCenter()
@@ -154,47 +165,57 @@ struct TweakBoxEditorView: View {
             TweakBoxProjectStore.markSaved(project.root)
             reloadFiles()
         }
-        .onAppear { reloadFiles() }
+        .onAppear { reloadFiles(); refreshDiagnostics() }
         .onDisappear { saveForExit() }
     }
 
+    /// 底部面板链：控制台日志、构建结果、项目设置、诊断
+    /// 都是半屏起步可上拉的玻璃面板，不再跳全屏页。
     private var covered: some View {
         content
-        .fullScreenCover(isPresented: $showFindReplace) {
-            NavigationStack {
-                TweakBoxFindReplaceView(text: $text, onChanged: {
-                    guard !loadFailed else { return }
-                    isDirty = true; scheduleDraft()
-                })
-            }
+        .tweakBoxBottomPanel(isPresented: $showConsole) {
+            TweakBoxLogView(project: project)
         }
-        .fullScreenCover(isPresented: $showLog) {
-            NavigationStack { TweakBoxLogView(project: project) }
-        }
-        .fullScreenCover(isPresented: $showBuildResults) {
+        .tweakBoxBottomPanel(isPresented: $showBuildResults) {
             NavigationStack { TweakBoxBuildResultsView(project: project) }
         }
-        .fullScreenCover(isPresented: $showProjectSettings) {
+        .tweakBoxBottomPanel(isPresented: $showProjectSettings) {
             NavigationStack { TweakBoxProjectSettingsView(project: project) }
         }
-        .fullScreenCover(isPresented: $showDiagnostics) {
-            NavigationStack { TweakBoxDiagnosticsView(project: project) { jumpToDiagnostic($0) } }
-        }
-        .fullScreenCover(isPresented: $showBuild) {
-            NavigationStack { TweakBoxProjectBuildSheet(project: project) }
+        .tweakBoxBottomPanel(isPresented: $showDiagnostics) {
+            TweakBoxDiagnosticsView(project: project) { jumpToDiagnostic($0) }
         }
     }
 
     private var content: some View {
-        VStack(spacing: 0) {
-            tabBar
-            if currentFile != nil, !showFileList {
-                editorPane
-                statusBar()
-            } else {
-                // 文件列表兼作空状态。
-                fileList
+        ZStack {
+            VStack(spacing: 0) {
+                tabBar
+                if currentFile != nil {
+                    editorPane
+                    if showFindReplace, !loadFailed {
+                        TweakBoxFindReplaceBar(
+                            text: $text, query: $findQuery,
+                            currentMatch: $findCurrent,
+                            onChanged: {
+                                guard !loadFailed else { return }
+                                isDirty = true; scheduleDraft()
+                            },
+                            onClose: { showFindReplace = false })
+                    }
+                    statusBar()
+                } else {
+                    // 没打开文件时文件列表兼作空状态，整页显示。
+                    fileList
+                }
+                // 键盘弹出时收起控制台与诊断提示，代码区不被挤没；
+                // 查找条要打字，保持显示。没打开文件构建时条也可见。
+                if !keyboardVisible {
+                    diagnosticHintBar
+                    consoleBar
+                }
             }
+            fileDrawer
         }
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar()
@@ -205,6 +226,126 @@ struct TweakBoxEditorView: View {
                 }
                 .accessibilityLabel("工程操作")
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardVisible = false
+        }
+    }
+
+    /// 文件列表抽屉：从左侧滑出盖在编辑器上（搜索+排序在抽屉内），
+    /// 点文件切换并收起，点右侧遮罩收起，不整页替换代码区。
+    @ViewBuilder
+    private var fileDrawer: some View {
+        if showFileList, currentFile != nil {
+            ZStack(alignment: .leading) {
+                Color.black.opacity(0.12)
+                    .ignoresSafeArea()
+                    .onTapGesture { showFileList = false }
+                fileList
+                    .frame(width: 320)
+                    .frame(maxHeight: .infinity)
+                    .background(TweakBoxGlassBackground())
+                    .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: TweakBoxTheme.glassRadius,
+                        style: .continuous))
+                    .padding(.leading, 8)
+                    .padding(.vertical, 8)
+                    .shadow(color: .black.opacity(0.14), radius: 18, y: 6)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+            .animation(.easeInOut(duration: 0.22), value: showFileList)
+        }
+    }
+
+    /// 底部控制台条：构建进度与结果写在条上，点条展开日志面板；
+    /// 构建中可取消，结束后可关掉。没构建过不显示。
+    @ViewBuilder
+    private var consoleBar: some View {
+        if let buildStatus {
+            HStack(spacing: 10) {
+                Image(systemName: "hammer")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(buildStatus.tweakBoxLocalized)
+                        .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                        .lineLimit(1)
+                    if building {
+                        ProgressView(value: buildProgress)
+                            .tint(TweakBoxTheme.accent)
+                    }
+                }
+                Spacer()
+                if building {
+                    Button("取消构建".tweakBoxLocalized) { cancelBuild() }
+                        .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .tweakBoxGlassCard(radius: 15)
+                        .disabled(cancelling)
+                } else {
+                    Button {
+                        self.buildStatus = nil
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(TweakBoxTheme.secondaryText)
+                            .frame(width: 30, height: 30)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("关闭")
+                }
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .tweakBoxGlassBarSurface(radius: 22)
+            .padding(.horizontal, 18)
+            .padding(.top, 2)
+            .padding(.bottom, 8)
+            .contentShape(Rectangle())
+            .onTapGesture { showConsole = true }
+        }
+    }
+
+    /// 诊断提示条：构建有错误/警告时在代码区下方提示，
+    /// 点开底部面板列全部诊断，点一条跳行。
+    @ViewBuilder
+    private var diagnosticHintBar: some View {
+        let errors = diagnostics.filter { $0.severity == "error" }.count
+        let warnings = diagnostics.count - errors
+        if !diagnostics.isEmpty {
+            HStack(spacing: 10) {
+                Image(systemName: errors > 0
+                      ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(errors > 0 ? Color.red : Color.orange)
+                Text("%@ 个错误 · %@ 个警告".tweakBoxFormat(
+                        "\(errors)", "\(warnings)"))
+                    .font(TweakBoxTheme.secondaryFont.weight(.semibold))
+                    .foregroundStyle(TweakBoxTheme.primaryText)
+                Spacer()
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .tweakBoxGlassBarSurface(radius: 22)
+            .padding(.horizontal, 18)
+            .padding(.top, 2)
+            .padding(.bottom, 8)
+            .contentShape(Rectangle())
+            .onTapGesture { showDiagnostics = true }
         }
     }
 
@@ -238,6 +379,9 @@ struct TweakBoxEditorView: View {
                           fontSize: tweakBoxCodeFontSize(editorFontSize),
                           pendingJump: pendingJump,
                           onJumpDone: { pendingJump = nil },
+                          findQuery: showFindReplace ? findQuery : "",
+                          findCurrent: showFindReplace ? findCurrent : nil,
+                          diagnosticLines: currentDiagnosticLines,
                           isEditable: !loadFailed,
                           highlight: editorHighlight,
                           autoIndent: editorAutoIndent,
@@ -254,10 +398,10 @@ struct TweakBoxEditorView: View {
     /// 用不了，直接不显示，不灰显占位。
     private var actionMenuItems: [TweakBoxGlassMenuItem] {
         var items = [
-            // 插件构建置顶：先保存未保存内容再打开构建面板，
+            // 插件构建置顶：先保存未保存内容再在控制台条构建，
             // 保存冲突时挂起，确认覆盖后自动续跑。
             TweakBoxGlassMenuItem("插件构建", icon: "hammer") {
-                saveThen { showBuild = true }
+                saveThen { startBuild() }
             },
             TweakBoxGlassMenuItem("文件列表", icon: "folder") {
                 showFileList = true
@@ -289,6 +433,7 @@ struct TweakBoxEditorView: View {
             showProjectSettings = true
         })
         items.append(TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") {
+            refreshDiagnostics()
             showDiagnostics = true
         })
         if currentFile != nil, !loadFailed {
@@ -302,7 +447,7 @@ struct TweakBoxEditorView: View {
         }
         items.append(TweakBoxGlassMenuItem("构建日志", icon: "scroll",
                                            groupBreak: currentFile == nil) {
-            showLog = true
+            showConsole = true
         })
         items.append(TweakBoxGlassMenuItem("分享构建结果", icon: "shippingbox") {
             showBuildResults = true
@@ -338,7 +483,7 @@ struct TweakBoxEditorView: View {
                     .onTapGesture {
                         guard menuFile == nil,
                               !TweakBoxLongPressSuppressor.consume() else { return }
-                        open(file)
+                        openOrMenu(file)
                     }
                     .tweakBoxLongPress { menuFile = file }
                 }
@@ -435,8 +580,16 @@ struct TweakBoxEditorView: View {
         saveThen { _ = performOpen(file) }
     }
 
+    /// 文件列表点按：文本直接打开；无直接打开方式的
+    /// （deb/二进制/媒体等）弹长按同款菜单，不报错不进占位页。
+    private func openOrMenu(_ file: URL) {
+        saveThen {
+            if !performOpen(file, quiet: true) { menuFile = file }
+        }
+    }
+
     @discardableResult
-    private func performOpen(_ file: URL) -> Bool {
+    private func performOpen(_ file: URL, quiet: Bool = false) -> Bool {
         if let content = loadCurrent(file) {
             showFileList = false
             if !opened.contains(file) { opened.append(file) }
@@ -449,7 +602,9 @@ struct TweakBoxEditorView: View {
             }
             return true
         }
-        errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
+        if !quiet {
+            errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
+        }
         return false
     }
 
@@ -748,12 +903,97 @@ struct TweakBoxEditorView: View {
         reloadFiles()
     }
 
+    // MARK: - 构建与诊断（编辑器同界面）
+
+    /// 当前文件诊断行：日志里文件是相对项目根的路径，
+    /// 按相对路径或文件名匹配，错误优先于同行警告。
+    private var currentDiagnosticLines: [Int: String] {
+        guard let currentFile else { return [:] }
+        let relative = currentFile.path.replacingOccurrences(
+            of: project.root.path + "/", with: "")
+        var lines: [Int: String] = [:]
+        for diagnostic in diagnostics where diagnostic.line > 0 {
+            guard diagnostic.file == relative
+                    || diagnostic.file.hasSuffix("/" + relative)
+                    || (diagnostic.file as NSString).lastPathComponent
+                        == currentFile.lastPathComponent else { continue }
+            if lines[diagnostic.line] != "error" {
+                lines[diagnostic.line] = diagnostic.severity
+            }
+        }
+        return lines
+    }
+
+    private func refreshDiagnostics() {
+        diagnostics = TweakBoxBuildLog.diagnostics(for: project)
+    }
+
+    /// 插件构建：不跳页，进度与结果写进底部控制台条，
+    /// 点条展开完整日志；构建中菜单再点构建不重复启动。
+    private func startBuild() {
+        guard !building else { return }
+        building = true
+        cancelling = false
+        buildProgress = 0
+        buildStatus = "准备构建…"
+        Task { await runBuild() }
+    }
+
+    private func cancelBuild() {
+        cancelling = true
+        // 立刻给反馈，不等下一次进度回调才变字。
+        buildStatus = "正在停止构建…"
+        compiler.cancel()
+    }
+
+    @MainActor private func runBuild() async {
+        defer {
+            building = false
+            refreshDiagnostics()
+            reloadFiles()
+        }
+        #if targetEnvironment(simulator) && arch(arm64)
+        buildStatus = "内嵌编译链目前仅支持真机和 x86_64 模拟器，请在 iPhone 或 iPad 上构建此项目。"
+        #else
+        guard !TweakBoxBuildIsRunning() else {
+            buildStatus = "已有构建正在执行，请等待当前任务完成。"
+            return
+        }
+        let token = TweakBoxTaskBegin("编译")
+        let result = await compiler.build(project: project.root, options: .init(onProgress: { label, fraction in
+            buildStatus = cancelling ? "正在停止构建…" : label
+            buildProgress = min(max(fraction, 0), 1)
+        }))
+        if let directory = result.buildDirectory,
+           FileManager.default.fileExists(atPath: directory.appendingPathComponent("build.log").path) {
+            // 记录相对 Documents 的路径，构建目录在项目容器内也能找回。
+            let documents = TweakBoxProjectStore.documentsURL.path + "/"
+            let saved = directory.path.hasPrefix(documents)
+                ? String(directory.path.dropFirst(documents.count))
+                : directory.lastPathComponent
+            UserDefaults.standard.set(saved, forKey: "TweakBoxBuild-\(project.folderName)")
+        }
+        TweakBoxTaskEnd(token, result.success,
+                     result.success ? "构建成功" : (cancelling ? "构建已取消" : "构建失败，请查看构建日志"))
+        if result.success {
+            buildStatus = "构建成功"
+            buildProgress = 1
+        } else if cancelling {
+            buildStatus = "构建已取消"
+        } else {
+            buildStatus = result.report?["packageError"] as? String ?? "构建失败，请查看构建日志。"
+        }
+        #endif
+    }
+
     /// 跳到诊断处：打开项目内文件，光标定位到行/列（UTF-8 字节转 UTF-16 偏移）。
     private func jumpToDiagnostic(_ diagnostic: TweakBoxDiagnostic) {
+        showDiagnostics = false
         guard !diagnostic.file.isEmpty else { return }
         let url = project.root.appendingPathComponent(diagnostic.file)
         guard FileManager.default.fileExists(atPath: url.path) else { return }
-        if url == currentFile, !showFileList {
+        if url == currentFile {
+            showFileList = false
             pendingJump = diagnostic
         } else {
             // 打开成功才挂跳转，失败不把光标跳到错误文件。
@@ -923,6 +1163,12 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
     /// 待跳转的诊断，下次布局后定位光标。
     var pendingJump: TweakBoxDiagnostic? = nil
     var onJumpDone: (() -> Void)? = nil
+    /// 查找条的查找词与当前匹配：代码区实时高亮全部匹配，
+    /// 当前匹配底色更深并滚动到可见处。
+    var findQuery: String = ""
+    var findCurrent: NSRange? = nil
+    /// 当前文件诊断行（行号 → error/warning）：行号旁打点。
+    var diagnosticLines: [Int: String] = [:]
     var isEditable = true
     /// 语法高亮、自动缩进、行号开关（设置里控制）。
     var highlight: Bool = true
@@ -1008,7 +1254,19 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             }
             textView.isEditable = isEditable
             coordinator.gutter?.isHidden = !showLineNumbers
-            coordinator.gutterWidth?.constant = showLineNumbers ? 44 : 0
+            coordinator.gutterWidth?.constant = showLineNumbers
+                ? (diagnosticLines.isEmpty ? 44 : 56) : 0
+            if coordinator.lastFindQuery != findQuery
+                || coordinator.lastFindCurrent != findCurrent {
+                coordinator.lastFindQuery = findQuery
+                coordinator.lastFindCurrent = findCurrent
+                coordinator.scheduleHighlight()
+                if let findCurrent { coordinator.scrollTo(range: findCurrent) }
+            }
+            if coordinator.lastDiagnosticLines != diagnosticLines {
+                coordinator.lastDiagnosticLines = diagnosticLines
+                coordinator.updateGutter(force: true)
+            }
         }
         // 跳转后清空待跳转状态，同一诊断可重复点击跳转。
         if let jump = pendingJump {
@@ -1024,6 +1282,9 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         weak var scrollView: UIScrollView?
         var gutterWidth: NSLayoutConstraint?
         private var lastLineCount = -1
+        var lastFindQuery = ""
+        var lastFindCurrent: NSRange?
+        var lastDiagnosticLines: [Int: String] = [:]
         private var highlightWork: DispatchWorkItem?
         private var bracketRanges: [NSRange] = []
 
@@ -1140,14 +1401,13 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         /// 语法高亮：防抖后整篇正则着色，保留光标；大文件跳过防卡。
         func scheduleHighlight() {
             highlightWork?.cancel()
-            guard parent.highlight else { return }
             let work = DispatchWorkItem { [weak self] in self?.applyHighlight() }
             highlightWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
         }
 
         private func applyHighlight() {
-            guard let textView, parent.highlight else { return }
+            guard let textView else { return }
             // 中文输入法组字期间不碰文本，防抖后重试，
             // 避免打断拼音组字或清掉撤销栈。
             if textView.markedTextRange != nil {
@@ -1164,6 +1424,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             storage.beginEditing()
             storage.addAttributes([.font: font, .foregroundColor: UIColor.label],
                                   range: full)
+            storage.removeAttribute(.backgroundColor, range: full)
+            bracketRanges = []
             func paint(_ pattern: String, _ color: UIColor) {
                 guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
                 for match in regex.matches(in: text, range: full) {
@@ -1171,6 +1433,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 }
             }
             // 顺序：数字、关键字、Logos 指令、预处理、字符串、注释（后者覆盖前者）。
+            if parent.highlight {
             paint("\\b\\d[\\w.]*\\b", .systemOrange)
             paint("\\b(import|struct|class|enum|extension|func|var|let|return|if|else|for|while|switch|case|guard|self|nil|true|false|void|int|BOOL|id|static|const|@interface|@implementation|@end|@property|@synthesize|@autoreleasepool)\\b", .systemPurple)
             paint("%(hook|end|orig|new|ctor|group|init|log|c)\\b", .systemPink)
@@ -1178,17 +1441,68 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             paint("\"(?:\\\\.|[^\"\\\\])*\"", .systemRed)
             paint("//[^\n]*", .secondaryLabel)
             paint("/\\*[\\s\\S]*?\\*/", .secondaryLabel)
+            }
+            // 查找匹配高亮盖在语法色之上：全部匹配淡底、当前匹配深底。
+            if !parent.findQuery.isEmpty {
+                let ns = text as NSString
+                var at = 0
+                while at < ns.length {
+                    let match = ns.range(of: parent.findQuery, options: [],
+                                         range: NSRange(location: at,
+                                                        length: ns.length - at))
+                    guard match.location != NSNotFound else { break }
+                    let isCurrent = parent.findCurrent == match
+                    storage.addAttribute(
+                        .backgroundColor,
+                        value: TweakBoxTheme.accentUIColor
+                            .withAlphaComponent(isCurrent ? 0.42 : 0.20),
+                        range: match)
+                    at = match.location + max(match.length, 1)
+                }
+            }
             storage.endEditing()
         }
 
         /// 增量行号：行数没变不重建，大文件按键不卡。
-        func updateGutter() {
+        /// 诊断行在行号旁打点（错误红、警告橙），与原版 gutter 一致。
+        func updateGutter(force: Bool = false) {
             guard let textView else { return }
             var lines = 1
             for byte in textView.text.utf8 where byte == 10 { lines += 1 }
-            guard lines != lastLineCount else { return }
+            guard force || lines != lastLineCount else { return }
             lastLineCount = lines
-            gutter?.text = (1...lines).map(String.init).joined(separator: "\n")
+            let font = UIFont.monospacedSystemFont(
+                ofSize: parent.fontSize, weight: .regular)
+            let result = NSMutableAttributedString()
+            for line in 1...lines {
+                if line > 1 { result.append(NSAttributedString(string: "\n")) }
+                if let severity = parent.diagnosticLines[line] {
+                    result.append(NSAttributedString(
+                        string: "●",
+                        attributes: [.font: font,
+                                     .foregroundColor: severity == "error"
+                                        ? UIColor.systemRed : UIColor.systemOrange]))
+                }
+                result.append(NSAttributedString(
+                    string: String(line),
+                    attributes: [.font: font,
+                                 .foregroundColor: UIColor.secondaryLabel]))
+            }
+            gutter?.attributedText = result
+        }
+
+        /// 滚动到指定范围可见处（查找当前匹配用，不抢光标焦点）。
+        func scrollTo(range: NSRange) {
+            guard let textView, let scrollView,
+                  let position = textView.position(
+                    from: textView.beginningOfDocument, offset: range.location)
+            else { return }
+            let caret = textView.caretRect(for: position)
+            let target = textView.convert(caret, to: scrollView)
+            let y = min(max(0, target.minY - 80),
+                        max(0, scrollView.contentSize.height
+                            - scrollView.bounds.height))
+            scrollView.setContentOffset(CGPoint(x: 0, y: y), animated: true)
         }
 
         /// Clang 列号按 UTF-8 字节计，UITextView 按 UTF-16 单元计。

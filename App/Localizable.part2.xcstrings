@@ -1,6 +1,54 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "同名文件已存在，请使用其他名称。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file with the same name already exists. Please use a different name."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名文件已存在，请使用其他名称。"
+          }
+        }
+      }
+    },
+    "同名项目已存在": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project with the same name already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名项目已存在"
+          }
+        }
+      }
+    },
+    "同名项目已存在，请使用其他名称，已有文件会保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project with the same name already exists. Please use a different name; existing files will be kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
+          }
+        }
+      }
+    },
     "名称": {
       "localizations": {
         "en": {
@@ -2241,22 +2289,6 @@
         }
       }
     },
-    "找到第 %@ 个字符处。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Found at character %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找到第 %@ 个字符处。"
-          }
-        }
-      }
-    },
     "报告修改时间": {
       "localizations": {
         "en": {
@@ -3537,6 +3569,22 @@
         }
       }
     },
+    "替换": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换"
+          }
+        }
+      }
+    },
     "替换为": {
       "localizations": {
         "en": {
@@ -3549,22 +3597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "替换为"
-          }
-        }
-      }
-    },
-    "替换并查找下一个": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replace and Find Next"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "替换并查找下一个"
           }
         }
       }
@@ -3981,38 +4013,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建失败"
-          }
-        }
-      }
-    },
-    "构建失败，请查看日志和报告": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the log and report."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看日志和报告"
-          }
-        }
-      }
-    },
-    "构建失败，请查看构建日志": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志"
           }
         }
       }

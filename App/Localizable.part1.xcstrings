@@ -257,6 +257,22 @@
         }
       }
     },
+    "%@ 个错误 · %@ 个警告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ errors · %@ warnings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个错误 · %@ 个警告"
+          }
+        }
+      }
+    },
     "%@ 个项目删除失败": {
       "localizations": {
         "en": {
@@ -1297,6 +1313,22 @@
         }
       }
     },
+    "上一个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一个"
+          }
+        }
+      }
+    },
     "上一页": {
       "localizations": {
         "en": {
@@ -1341,6 +1373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "上行依赖"
+          }
+        }
+      }
+    },
+    "下一个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一个"
           }
         }
       }
@@ -3965,54 +4013,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "右侧"
-          }
-        }
-      }
-    },
-    "同名文件已存在，请使用其他名称。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A file with the same name already exists. Please use a different name."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名文件已存在，请使用其他名称。"
-          }
-        }
-      }
-    },
-    "同名项目已存在": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在"
-          }
-        }
-      }
-    },
-    "同名项目已存在，请使用其他名称，已有文件会保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists. Please use a different name; existing files will be kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
           }
         }
       }

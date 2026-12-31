@@ -64,6 +64,17 @@ struct TweakBoxFileItem: Identifiable {
     var isMedia: Bool { !isDirectory && TweakBoxMediaKind.isMedia(url) }
     /// plist 点开走属性编辑，长按菜单保留文本编辑二选一。
     var isPlist: Bool { !isDirectory && url.pathExtension.lowercased() == "plist" }
+    /// QuickLook 能真正渲染的类型（图片/PDF/办公文档等）才给预览；
+    /// deb/ipa/压缩包/二进制/未知类型预览只有占位页，不给。
+    var canPreview: Bool {
+        !isDirectory && Self.previewExtensions.contains(url.pathExtension.lowercased())
+    }
+    static let previewExtensions: Set<String> = [
+        "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp",
+        "tiff", "tif", "ico", "icns", "pdf", "rtf", "doc", "docx",
+        "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "key",
+        "epub", "svg",
+    ]
     /// 可文本编辑：常见代码/文本/配置扩展名，或无扩展名的 Makefile/control，
     /// 且大小在 10 MB 内（超大文件走 QuickLook 预览防卡顿）。
     var isTextFile: Bool {
@@ -273,8 +284,9 @@ final class TweakBoxFileActionCenter: ObservableObject {
             })
         }
         if !item.isDirectory {
-            // 安装包/压缩包 QuickLook 基本空白，不给预览；其余保留。
-            if !item.isArchive && !item.isCertificate {
+            // 只有 QuickLook 能渲染的类型给预览，
+            // 安装包/压缩包/二进制预览只有占位页，不给。
+            if item.canPreview {
                 items.append(TweakBoxGlassMenuItem("预览", icon: "eye") {
                     self.previewURL = item.url
                 })
@@ -1319,8 +1331,12 @@ struct TweakBoxFileManagerView: View {
                 actions.plistItem = item
             } else if item.isTextFile {
                 editingItem = item
-            } else {
+            } else if item.canPreview {
                 actions.previewURL = item.url
+            } else {
+                // 无直接打开方式（deb/ipa/压缩包/二进制等）：
+                // 点按直接弹长按同款菜单，不进预览占位页。
+                menuItem = item
             }
         }
     }

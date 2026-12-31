@@ -488,14 +488,14 @@ extension View {
 /// 玻璃胶囊底实现：走共用玻璃底，胶囊形状。
 private struct TweakBoxGlassCapsule: ViewModifier {
     func body(content: Content) -> some View {
-        content.background { TweakBoxGlassBackground(shape: Capsule()) }
+        content.background { TweakBoxGlassSurface(shape: Capsule()) }
     }
 }
 
 /// 共用玻璃底：毛玻璃垫底（可关）加透色层（缺省卡片灰绿透色）
 /// 加细白描边；图标底块另叠一层白透色。卡、胶囊、行、瓷砖、
 /// 图标底块、左滑块全部走这一套，底色差异只传 tint。
-struct TweakBoxGlassBackground<ShapeType: InsettableShape>: View {
+struct TweakBoxGlassSurface<ShapeType: InsettableShape>: View {
     let shape: ShapeType
     var tint: Color?
     var material = true
@@ -1078,7 +1078,7 @@ private struct TweakBoxGlassCard: ViewModifier {
     var whiteBase = false
     func body(content: Content) -> some View {
         content.background {
-            TweakBoxGlassBackground(
+            TweakBoxGlassSurface(
                 shape: RoundedRectangle(cornerRadius: radius, style: .continuous),
                 tint: tint, material: material, whiteBase: whiteBase)
         }

@@ -95,14 +95,14 @@ enum TweakBoxBuildLog {
 
 // MARK: - 日志查看
 
+/// 构建日志面板内容：编辑器底部控制台展开后显示，
+/// 筛选与复制都在面板内，不再跳全屏页。
 struct TweakBoxLogView: View {
     let project: TweakBoxProject
-    @Environment(\.dismiss) private var dismiss
     @State private var filter: LogFilter = .all
     @State private var logText: String = ""
     @State private var displayedText: String = ""
     @State private var showCopied = false
-    @State private var showActionsMenu = false
 
     enum LogFilter: Int, CaseIterable {
         case all = 0, errors = 1, warnings = 2
@@ -130,34 +130,25 @@ struct TweakBoxLogView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TweakBoxGlassSegmentedPicker(
-                options: LogFilter.allCases.map { ($0, $0.label) },
-                selection: $filter)
+            HStack(spacing: 10) {
+                TweakBoxGlassSegmentedPicker(
+                    options: LogFilter.allCases.map { ($0, $0.label) },
+                    selection: $filter)
+                Button {
+                    UIPasteboard.general.string = displayedText
+                    showCopied = true
+                } label: {
+                    Image(systemName: "doc.on.doc").tweakBoxGlassBarButton()
+                }
+                .accessibilityLabel("复制全部日志")
+            }
             .padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.top, 8)
+            .padding(.top, 14)
             .padding(.bottom, 4)
             TweakBoxColoredLogText(text: displayedText)
         }
         .background(TweakBoxGlassBackground())
-        .tweakBoxGlassNavigationBar()
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showActionsMenu = true } label: {
-                    Image(systemName: "square.and.arrow.up").tweakBoxGlassBarButton()
-                }
-            }
-        }
         .tweakBoxMessageDialog(title: "已复制", message: "", isPresented: $showCopied)
-        .tweakBoxGlassMenu(isPresented: $showActionsMenu, aboveTabBar: false,
-                          anchor: .topTrailing, items: [
-            TweakBoxGlassMenuItem("复制全部日志", icon: "doc.on.doc") {
-                UIPasteboard.general.string = displayedText
-                showCopied = true
-            },
-        ])
         .onAppear { logText = TweakBoxBuildLog.logText(for: project); refreshDisplayed() }
         .onChange(of: filter) { _ in refreshDisplayed() }
     }
@@ -212,10 +203,11 @@ struct TweakBoxColoredLogText: View {
 
 // MARK: - 诊断列表
 
+/// 诊断面板内容：编辑器底部面板列出全部诊断，
+/// 点一条由调用方关面板并跳回源码行。
 struct TweakBoxDiagnosticsView: View {
     let project: TweakBoxProject
     var onJump: (TweakBoxDiagnostic) -> Void
-    @Environment(\.dismiss) private var dismiss
     @State private var diagnostics: [TweakBoxDiagnostic] = []
 
     var body: some View {
@@ -227,7 +219,6 @@ struct TweakBoxDiagnosticsView: View {
             } else {
                 ForEach(Array(diagnostics.enumerated()), id: \.offset) { _, diagnostic in
                     Button {
-                        dismiss()
                         onJump(diagnostic)
                     } label: {
                         // 诊断等级用语义色图标区分：错误红、警告橙。
@@ -252,11 +243,7 @@ struct TweakBoxDiagnosticsView: View {
         }
         .listStyle(.plain)
         .tweakBoxPageStyle()
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
-            }
-        }
+        .padding(.top, 10)
         .onAppear { diagnostics = TweakBoxBuildLog.diagnostics(for: project) }
     }
 }
@@ -332,12 +319,16 @@ struct TweakBoxBuildResultsView: View {
             get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
             aboveTabBar: false,
             items: menuFile.map { file in
-                [
-                    TweakBoxGlassMenuItem("打开", icon: "doc.text") { openFile(file) },
-                    TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
-                        shareItems = TweakBoxShareItems(items: [file.url])
-                    },
-                ]
+                var items: [TweakBoxGlassMenuItem] = []
+                if Self.isTextFile(file) {
+                    items.append(TweakBoxGlassMenuItem("打开", icon: "doc.text") {
+                        openFile(file)
+                    })
+                }
+                items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
+                    shareItems = TweakBoxShareItems(items: [file.url])
+                })
+                return items
             } ?? [])
         .fullScreenCover(item: $preview) { preview in
             NavigationStack {
@@ -448,17 +439,22 @@ struct TweakBoxBuildResultsView: View {
         files = found
     }
 
+    private static func isTextFile(_ file: (name: String, url: URL, bytes: Int64, date: Date)) -> Bool {
+        let textTypes: Set<String> = ["log", "json", "m", "mm", "xm", "h", "c", "cc", "cpp", "cxx", "plist", "txt"]
+        return textTypes.contains(file.name.pathExtension.lowercased())
+            || (file.name as NSString).lastPathComponent == "control"
+    }
+
     private func openFile(_ file: (name: String, url: URL, bytes: Int64, date: Date)) {
         // 长按分享松手时抑制随后的点按打开。
         guard !TweakBoxLongPressSuppressor.consume() else { return }
-        let textTypes: Set<String> = ["log", "json", "m", "mm", "xm", "h", "c", "cc", "cpp", "cxx", "plist", "txt"]
-        let isText = textTypes.contains(file.name.pathExtension.lowercased())
-            || (file.name as NSString).lastPathComponent == "control"
-        if isText, file.bytes <= 2 * 1024 * 1024,
+        if Self.isTextFile(file), file.bytes <= 2 * 1024 * 1024,
            let content = try? String(contentsOf: file.url, encoding: .utf8) {
             preview = TweakBoxTextPreview(title: file.name, content: content)
         } else {
-            shareItems = TweakBoxShareItems(items: [file.url])
+            // 无直接打开方式（deb/dylib 等）：点按弹长按同款菜单，
+            // 不直接甩分享面板。
+            menuFile = file
         }
     }
 }
