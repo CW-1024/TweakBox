@@ -16,7 +16,7 @@ iOS 上的离线插件开发与文件管理工具：编辑源码、本地编译�
 
 ## 沙盒目录
 
-文件共享已开启（`UIFileSharingEnabled` 与 `UISupportsDocumentBrowser` 为 true、`LSSupportsOpeningDocumentsInPlace` 为 false，系统「文件」App 显示文件夹；别的 App 分享/打开进来的文件由系统先拷进 `Documents/Inbox`，再由 App 接收逻辑移入 Documents 根目录（场景回调、onOpenURL、Inbox 扫描三路接收去重，成功/失败都提示），已在 Documents 内的不重复拷贝）：打开手机「文件」App →「浏览」→「我的 iPhone」→「TweakBox」，即是 App 的 Documents 目录，可直接放取文件，与 App 内文件页同一份。启动时自动建好 `Projects/`，Documents 不为空，文件夹稳定出现；点开头的隐藏目录（如 `.TweakBoxTrash/`）在系统「文件」App 里不显示，只能在 App 内管理。签名工具的「文件共享」选项需打开（关时工具会改写文件共享键，文件夹不显示）。默认目录统一命名：
+文件共享已开启（`UIFileSharingEnabled` 与 `UISupportsDocumentBrowser` 为 true、`LSSupportsOpeningDocumentsInPlace` 为 false，系统「文件」App 显示文件夹；别的 App 分享文件走分享扩展：分享面板选 TweakBox（最多 25 个），扩展把文件拷进 App Group 共享容器 `ShareInbox` 并打开主 App，主 App 扫取导入 Documents 根目录；文档打开路线（系统拷进 `Documents/Inbox`）保留作另一路接收，两路去重、成功/失败都提示，已在 Documents 内的不重复拷贝）：打开手机「文件」App →「浏览」→「我的 iPhone」→「TweakBox」，即是 App 的 Documents 目录，可直接放取文件，与 App 内文件页同一份。启动时自动建好 `Projects/`，Documents 不为空，文件夹稳定出现；点开头的隐藏目录（如 `.TweakBoxTrash/`）在系统「文件」App 里不显示，只能在 App 内管理。签名工具的「文件共享」选项需打开（关时工具会改写文件共享键，文件夹不显示）。默认目录统一命名：
 
 - `Projects/`：项目唯一主文件夹。每个项目一个容器 `Projects/<项目名>/`，内含同名源码目录（配置为 `TweakBox.json`）、`Builds/`（构建结果）与 `Attachments/`（附件）；导入暂存与无归属旧构建收在主文件夹隐藏区，文件根目录不散落项目与构建文件夹。
 - `头文件导出/`：头文件导出的具名 ZIP 副本。

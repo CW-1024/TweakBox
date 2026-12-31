@@ -205,8 +205,13 @@ struct TweakBoxApp: App {
             // 分享/打开进来的文件统一进接收中心（与场景代理、
             // Inbox 扫描三路去重），结果逐条排队提示，不静默。
             .onOpenURL { url in
-                TweakBoxIncomingDiag.log("入口 onOpenURL: \(url.path)")
-                TweakBoxIncomingCenter.shared.receive(url)
+                TweakBoxIncomingDiag.log("入口 onOpenURL: \(url.absoluteString)")
+                if url.scheme == "tweakbox" {
+                    // 分享扩展打开主 App：扫共享容器取文件。
+                    TweakBoxIncomingCenter.shared.sweepInbox()
+                } else {
+                    TweakBoxIncomingCenter.shared.receive(url)
+                }
             }
             // 冷启动先扫 Inbox 再排空提示：分享冷启动时
             // scenePhase 初值不触发 onChange，只靠它会漏扫。

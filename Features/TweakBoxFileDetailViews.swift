@@ -387,6 +387,7 @@ final class TweakBoxIncomingCenter: ObservableObject {
     /// 系统拷贝模式（原地打开关闭）分享落 Documents/Inbox：
     /// 启动与回前台扫一遍移到根目录，送达事件丢了也不丢文件。
     func sweepInbox() {
+        sweepShareInbox()
         let fm = FileManager.default
         let inbox = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Inbox")
@@ -402,6 +403,28 @@ final class TweakBoxIncomingCenter: ObservableObject {
                 try? fm.removeItem(at: item)
             } else {
                 receive(item)
+            }
+        }
+    }
+
+    /// 分享扩展把文件拷进 App Group 共享容器 ShareInbox：
+    /// 启动/回前台扫一遍导入 Documents，取走后删源文件，
+    /// 不重复导入。无 App Group 权限时容器为空，静默跳过。
+    private func sweepShareInbox() {
+        let fm = FileManager.default
+        guard let inbox = fm.containerURL(
+            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")?
+            .appendingPathComponent("ShareInbox"),
+              let items = try? fm.contentsOfDirectory(
+                at: inbox, includingPropertiesForKeys: nil),
+              !items.isEmpty else { return }
+        TweakBoxIncomingDiag.log("扫 ShareInbox：\(items.count) 项")
+        for item in items {
+            if item.lastPathComponent == ".DS_Store" {
+                try? fm.removeItem(at: item)
+            } else {
+                receive(item)
+                try? fm.removeItem(at: item)
             }
         }
     }
