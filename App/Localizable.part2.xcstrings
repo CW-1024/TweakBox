@@ -1,54 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "同名文件已存在，请使用其他名称。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A file with the same name already exists. Please use a different name."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名文件已存在，请使用其他名称。"
-          }
-        }
-      }
-    },
-    "同名项目已存在": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在"
-          }
-        }
-      }
-    },
-    "同名项目已存在，请使用其他名称，已有文件会保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A project with the same name already exists. Please use a different name; existing files will be kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
-          }
-        }
-      }
-    },
     "名称": {
       "localizations": {
         "en": {
@@ -1761,22 +1713,6 @@
         }
       }
     },
-    "应用程序与内置资源": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App and Bundled Resources"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用程序与内置资源"
-          }
-        }
-      }
-    },
     "建议保留": {
       "localizations": {
         "en": {
@@ -1921,22 +1857,6 @@
         }
       }
     },
-    "影响分享": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affects Sharing"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "影响分享"
-          }
-        }
-      }
-    },
     "待手动补充的 Make 变量：": {
       "localizations": {
         "en": {
@@ -1981,22 +1901,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "循环关闭"
-          }
-        }
-      }
-    },
-    "必要内容": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Required Content"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "必要内容"
           }
         }
       }
@@ -2049,18 +1953,18 @@
         }
       }
     },
-    "所选内容属于保留数据，不能清理": {
+    "所选内容不能清理": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The selected content is retained data and cannot be cleaned up."
+            "value": "The selected content cannot be cleaned up"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "所选内容属于保留数据，不能清理"
+            "value": "所选内容不能清理"
           }
         }
       }

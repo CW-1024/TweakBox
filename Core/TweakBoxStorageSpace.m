@@ -109,7 +109,6 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"cache",
             @"name" : NSLocalizedString(@"SDK 与缓存", nil),
-            @"level" : NSLocalizedString(@"可重新生成", nil),
             @"impact" : NSLocalizedString(@"SDK 会在下次构建时重新解压，首次构建稍慢。", nil),
             @"clear" : @YES,
             @"symbol" : @"arrow.triangle.2.circlepath"
@@ -117,7 +116,6 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"temporary",
             @"name" : NSLocalizedString(@"过期临时文件", nil),
-            @"level" : NSLocalizedString(@"低重要性", nil),
             @"impact" : NSLocalizedString(@"仅清理本软件生成且超过 24 小时的临时文件。", nil),
             @"clear" : @YES,
             @"symbol" : @"clock.arrow.circlepath"
@@ -125,7 +123,6 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"projectAttachments",
             @"name" : NSLocalizedString(@"项目附件", nil),
-            @"level" : NSLocalizedString(@"重要文件", nil),
             @"impact" : NSLocalizedString(@"删除项目附件。项目源码保留。", nil),
             @"clear" : @YES,
             @"symbol" : @"paperclip"
@@ -133,7 +130,6 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"projectBuilds",
             @"name" : NSLocalizedString(@"项目构建结果", nil),
-            @"level" : NSLocalizedString(@"请先导出产物", nil),
             @"impact" : NSLocalizedString(@"删除项目内的构建结果、报告与日志。项目源码保留。", nil),
             @"clear" : @YES,
             @"symbol" : @"shippingbox"
@@ -141,7 +137,6 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"builds",
             @"name" : NSLocalizedString(@"构建结果与源码快照", nil),
-            @"level" : NSLocalizedString(@"请先导出产物", nil),
             @"impact" : NSLocalizedString(@"删除 dylib、deb、构建日志和快照；项目源码保留，需重新构建生成结果。", nil),
             @"clear" : @YES,
             @"symbol" : @"shippingbox"
@@ -149,7 +144,6 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"exports",
             @"name" : NSLocalizedString(@"头文件导出 ZIP", nil),
-            @"level" : NSLocalizedString(@"影响分享", nil),
             @"impact" :
                 NSLocalizedString(@"删除导出的 ZIP，包括历史备份。保留的 IPA 可再次生成；先保存需要的副本。", nil),
             @"clear" : @YES,
@@ -158,7 +152,6 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"headers",
             @"name" : NSLocalizedString(@"导出头文件", nil),
-            @"level" : NSLocalizedString(@"重要文件", nil),
             @"impact" : NSLocalizedString(@"导出的头文件目录将失效。需保留原 IPA 才能重新导出。", nil),
             @"clear" : @YES,
             @"symbol" : @"curlybraces"
@@ -166,34 +159,9 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"trash",
             @"name" : NSLocalizedString(@"回收站", nil),
-            @"level" : NSLocalizedString(@"清理后不可恢复", nil),
             @"impact" : NSLocalizedString(@"永久删除回收站内容，提前结束剩余的 7 天恢复期。", nil),
             @"clear" : @YES,
             @"symbol" : @"trash"
-        },
-        @{
-            @"id" : @"projects",
-            @"name" : NSLocalizedString(@"项目源码", nil),
-            @"level" : NSLocalizedString(@"保留", nil),
-            @"impact" : NSLocalizedString(@"通过项目列表管理，清理不会删除这些内容。", nil),
-            @"clear" : @NO,
-            @"symbol" : @"folder"
-        },
-        @{
-            @"id" : @"application",
-            @"name" : NSLocalizedString(@"应用程序与内置资源", nil),
-            @"level" : NSLocalizedString(@"必要内容", nil),
-            @"impact" : NSLocalizedString(@"TweakBox App、内置 SDK 与随应用提供的资源，可浏览，不可删除。", nil),
-            @"clear" : @NO,
-            @"symbol" : @"app"
-        },
-        @{
-            @"id" : @"other",
-            @"name" : NSLocalizedString(@"其他应用数据", nil),
-            @"level" : NSLocalizedString(@"保留", nil),
-            @"impact" : NSLocalizedString(@"包含偏好、导入文件及未分类内容，可浏览但不提供删除入口。", nil),
-            @"clear" : @NO,
-            @"symbol" : @"internaldrive"
         }
     ];
 }
@@ -346,12 +314,14 @@ static NSDictionary *StorageScan(NSString *documents, NSString *library, NSStrin
             remaining[root[@"category"]] = @([remaining[root[@"category"]] integerValue] - 1);
             if (progress && [remaining[root[@"category"]] integerValue] == 0) {
                 NSMutableArray *partial = [NSMutableArray new];
+                // 总占用含程序与项目源码等保留数据，下方只列清理项目。
                 unsigned long long total = 0;
+                for (NSNumber *value in totals.allValues)
+                    total += value.unsignedLongLongValue;
                 for (NSDictionary *d in Definitions()) {
                     NSMutableDictionary *g = [d mutableCopy];
                     g[@"bytes"] = totals[g[@"id"]] ?: @0;
                     g[@"pending"] = @([remaining[g[@"id"]] integerValue] > 0);
-                    total += [g[@"bytes"] unsignedLongLongValue];
                     [partial addObject:g];
                 }
                 progress(@{
@@ -366,10 +336,11 @@ static NSDictionary *StorageScan(NSString *documents, NSString *library, NSStrin
     }
     NSMutableArray *groups = [NSMutableArray new];
     unsigned long long total = 0;
+    for (NSNumber *value in totals.allValues)
+        total += value.unsignedLongLongValue;
     for (NSDictionary *definition in Definitions()) {
         NSMutableDictionary *g = [definition mutableCopy];
         g[@"bytes"] = totals[g[@"id"]] ?: @0;
-        total += [g[@"bytes"] unsignedLongLongValue];
         [groups addObject:g];
     }
     return @{
@@ -478,7 +449,7 @@ static NSDictionary *TweakBoxStorageCleanItems(NSDictionary *snapshot, NSArray *
                 deletable = [definition[@"clear"] boolValue];
         if (!deletable) {
             if (error)
-                *error = SE(NSLocalizedString(@"所选内容属于保留数据，不能清理", nil));
+                *error = SE(NSLocalizedString(@"所选内容不能清理", nil));
             return nil;
         }
         NSString *path = item[@"path"];
@@ -598,7 +569,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.selectedItems = [NSMutableDictionary new];
     self.selected = [NSMutableSet new];
     TweakBoxGlassInstallPageBackground(self.view);
-    self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
+    self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.delegate = self;
     self.tableView.dataSource = self;
@@ -610,8 +581,9 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor]
     ]];
-    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 84, 0);
+    self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 84, 0);
     self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 84, 0);
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 60;
     self.navigationItem.rightBarButtonItem =
@@ -638,11 +610,17 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.cleanButton.layer.shadowOffset = CGSizeMake(0, 6);
     [self.cleanButton addTarget:self action:@selector(confirm) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:self.cleanButton];
+    NSLayoutConstraint *cleanWidth =
+        [self.cleanButton.widthAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.widthAnchor constant:-48];
+    cleanWidth.priority = UILayoutPriorityRequired - 1;
     [NSLayoutConstraint activateConstraints:@[
-        [self.cleanButton.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor
-                                                       constant:24],
-        [self.cleanButton.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
-                                                        constant:-24],
+        [self.cleanButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [self.cleanButton.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor
+                                                                    constant:24],
+        [self.cleanButton.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
+                                                                  constant:-24],
+        [self.cleanButton.widthAnchor constraintLessThanOrEqualToConstant:712],
+        cleanWidth,
         [self.cleanButton.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-96],
         [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:46]
     ]];
@@ -667,10 +645,10 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.cleanButton.layer.shadowPath =
         [UIBezierPath bezierPathWithRoundedRect:self.cleanButton.bounds cornerRadius:18].CGPath;
 }
-- (NSArray *)groups:(BOOL)clear {
+- (NSArray *)cleanupGroups {
     NSMutableArray *out = [NSMutableArray new];
     for (NSDictionary *g in self.snapshot[@"groups"])
-        if ([g[@"clear"] boolValue] == clear)
+        if ([g[@"clear"] boolValue])
             [out addObject:g];
     return out;
 }
@@ -692,7 +670,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.cleanButton.enabled = !self.working && self.selectedBytes > 0;
     // 清理按钮浮在列表上方时底留白加大，最后一行不被按钮盖住。
     CGFloat bottomInset = self.cleanButton.hidden ? 84 : 142;
-    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, bottomInset, 0);
+    self.tableView.contentInset = UIEdgeInsetsMake(10, 0, bottomInset, 0);
     self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, bottomInset, 0);
     TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, !self.working);
 }
@@ -741,58 +719,148 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     });
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)t {
+    return 2;
+}
+// 每组三行：分组标题、玻璃组卡、脚注，与设置首页分组同一排布，
+// 不用系统 insetGrouped 的小圆角卡面。
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s {
     return 3;
 }
-- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s {
-    return s == 0 ? 2 : [self groups:s == 1].count;
+- (UITableViewCell *)textCell:(NSString *)text header:(BOOL)header top:(CGFloat)top bottom:(CGFloat)bottom {
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    cell.backgroundColor = UIColor.clearColor;
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    UILabel *label = [UILabel new];
+    label.text = text;
+    label.numberOfLines = 0;
+    label.font = header ? [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]
+                        : [UIFont systemFontOfSize:12];
+    label.textColor = header ? [UIColor.labelColor colorWithAlphaComponent:0.72]
+                             : UIColor.secondaryLabelColor;
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+    [cell.contentView addSubview:label];
+    NSLayoutConstraint *width =
+        [label.widthAnchor constraintEqualToAnchor:cell.contentView.widthAnchor constant:-44];
+    width.priority = UILayoutPriorityRequired - 1;
+    [NSLayoutConstraint activateConstraints:@[
+        [label.centerXAnchor constraintEqualToAnchor:cell.contentView.centerXAnchor],
+        [label.leadingAnchor constraintGreaterThanOrEqualToAnchor:cell.contentView.leadingAnchor constant:22],
+        [label.trailingAnchor constraintLessThanOrEqualToAnchor:cell.contentView.trailingAnchor constant:-22],
+        [label.widthAnchor constraintLessThanOrEqualToConstant:728],
+        width,
+        [label.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor constant:top],
+        [label.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor constant:-bottom],
+    ]];
+    return cell;
 }
-- (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s {
-    return @[
-        NSLocalizedString(@"空间概览", nil), NSLocalizedString(@"选择清理内容", nil),
-        NSLocalizedString(@"保留内容", nil)
-    ][s];
+- (UIView *)dividerWithLeading:(CGFloat)leading {
+    UIView *container = [UIView new];
+    container.translatesAutoresizingMaskIntoConstraints = NO;
+    UIView *line = [UIView new];
+    line.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.10];
+    line.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:line];
+    [NSLayoutConstraint activateConstraints:@[
+        [container.heightAnchor constraintEqualToConstant:3],
+        [line.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:leading],
+        [line.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [line.centerYAnchor constraintEqualToAnchor:container.centerYAnchor],
+        [line.heightAnchor constraintEqualToConstant:1],
+    ]];
+    return container;
 }
-- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s {
-    return s == 0   ? NSLocalizedString(@"含程序及本机数据，占用估算可能与系统统计略有差异。", nil)
-           : s == 1 ? NSLocalizedString(@"选择需要清理的内容，重要文件请先导出。", nil)
-                    : NSLocalizedString(@"项目源码与应用数据保留。", nil);
-}
-- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
-    if (i.section == 0) {
-        UITableViewCell *cell = TweakBoxGlassSubtitleCell();
-        cell.textLabel.numberOfLines = 0;
-        cell.detailTextLabel.numberOfLines = 0;
-        unsigned long long total = [self.snapshot[@"deviceTotal"] unsignedLongLongValue],
-                           free = [self.snapshot[@"deviceFree"] unsignedLongLongValue];
-        cell.textLabel.text =
-            i.row == 0 ? NSLocalizedString(@"本机存储空间", nil) : NSLocalizedString(@"TweakBox 占用", nil);
-        cell.textLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
-        cell.imageView.image = TweakBoxGlassBadgeImage(i.row == 0 ? @"internaldrive.fill" : @"app.fill",
-                                                       UIColor.labelColor, self.traitCollection);
-        cell.detailTextLabel.text =
-            i.row == 0 ? [NSString stringWithFormat:NSLocalizedString(@"已用 %@ / 共 %@\n可用 %@", nil),
-                                                    Bytes(total > free ? total - free : 0), Bytes(total), Bytes(free)]
-                       : [NSString stringWithFormat:NSLocalizedString(@"%@ · 各类文件占用见下方分类", nil),
-                                                    [self.snapshot[@"pending"] boolValue]
-                                                        ? NSLocalizedString(@"统计中", nil)
-                                                        : Bytes([self.snapshot[@"total"] unsignedLongLongValue])];
-        if (!total && i.row == 0)
-            cell.detailTextLabel.text = NSLocalizedString(@"正在读取本机容量…", nil);
-        cell.selectionStyle = UITableViewCellSelectionStyleNone;
-        return cell;
+// 设置首页同款分组大卡：28 圆角毛玻璃、卡内边距 12、行间分隔线。
+- (UITableViewCell *)groupCellWithRows:(NSArray<UIView *> *)rows dividerLeading:(CGFloat)leading {
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    cell.backgroundColor = UIColor.clearColor;
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    UIView *card = TweakBoxGlassCardView(28);
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [cell.contentView addSubview:card];
+    NSLayoutConstraint *width =
+        [card.widthAnchor constraintEqualToAnchor:cell.contentView.widthAnchor constant:-32];
+    width.priority = UILayoutPriorityRequired - 1;
+    [NSLayoutConstraint activateConstraints:@[
+        [card.centerXAnchor constraintEqualToAnchor:cell.contentView.centerXAnchor],
+        [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:cell.contentView.leadingAnchor constant:16],
+        [card.trailingAnchor constraintLessThanOrEqualToAnchor:cell.contentView.trailingAnchor constant:-16],
+        [card.widthAnchor constraintLessThanOrEqualToConstant:728],
+        width,
+        [card.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor],
+        [card.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor],
+    ]];
+    UIStackView *stack = [UIStackView new];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:12],
+        [stack.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-12],
+        [stack.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
+        [stack.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-12],
+    ]];
+    for (UIView *row in rows) {
+        if (stack.arrangedSubviews.count)
+            [stack addArrangedSubview:[self dividerWithLeading:leading]];
+        [stack addArrangedSubview:row];
     }
-    NSDictionary *g = [self groups:i.section == 1][i.row];
+    return cell;
+}
+- (UIView *)overviewRow:(NSInteger)row {
+    unsigned long long total = [self.snapshot[@"deviceTotal"] unsignedLongLongValue],
+                       free = [self.snapshot[@"deviceFree"] unsignedLongLongValue];
+    UIView *view = [UIView new];
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    UIImageView *icon = [[UIImageView alloc]
+        initWithImage:TweakBoxGlassBadgeImage(row == 0 ? @"internaldrive.fill" : @"app.fill",
+                                              UIColor.labelColor, self.traitCollection)];
+    icon.contentMode = UIViewContentModeScaleAspectFit;
+    UILabel *title = [UILabel new];
+    title.text = row == 0 ? NSLocalizedString(@"本机存储空间", nil) : NSLocalizedString(@"TweakBox 占用", nil);
+    title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    title.numberOfLines = 0;
+    UILabel *detail = [UILabel new];
+    detail.text =
+        row == 0 ? [NSString stringWithFormat:NSLocalizedString(@"已用 %@ / 共 %@\n可用 %@", nil),
+                                              Bytes(total > free ? total - free : 0), Bytes(total), Bytes(free)]
+                 : [NSString stringWithFormat:NSLocalizedString(@"%@ · 清理项目见下方", nil),
+                                              [self.snapshot[@"pending"] boolValue]
+                                                  ? NSLocalizedString(@"统计中", nil)
+                                                  : Bytes([self.snapshot[@"total"] unsignedLongLongValue])];
+    if (!total && row == 0)
+        detail.text = NSLocalizedString(@"正在读取本机容量…", nil);
+    detail.font = [UIFont systemFontOfSize:13];
+    detail.textColor = UIColor.secondaryLabelColor;
+    detail.numberOfLines = 0;
+    UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[ title, detail ]];
+    text.axis = UILayoutConstraintAxisVertical;
+    text.spacing = 2;
+    for (UIView *subview in @[ icon, text ]) {
+        subview.translatesAutoresizingMaskIntoConstraints = NO;
+        [view addSubview:subview];
+    }
+    [NSLayoutConstraint activateConstraints:@[
+        [icon.leadingAnchor constraintEqualToAnchor:view.leadingAnchor constant:6],
+        [icon.widthAnchor constraintEqualToConstant:42],
+        [icon.heightAnchor constraintEqualToConstant:42],
+        [icon.centerYAnchor constraintEqualToAnchor:view.centerYAnchor],
+        [text.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
+        [text.trailingAnchor constraintEqualToAnchor:view.trailingAnchor constant:-6],
+        [text.topAnchor constraintEqualToAnchor:view.topAnchor constant:10],
+        [text.bottomAnchor constraintEqualToAnchor:view.bottomAnchor constant:-10],
+        [view.heightAnchor constraintGreaterThanOrEqualToConstant:62],
+    ]];
+    return view;
+}
+- (UIView *)cleanupRow:(NSDictionary *)g index:(NSInteger)index {
     NSString *key = g[@"id"];
-    BOOL selectable = i.section == 1, checked = [self.selected containsObject:key];
+    BOOL checked = [self.selected containsObject:key];
     BOOL partial = NO;
     for (NSDictionary *item in self.selectedItems.allValues)
         if ([item[@"category"] isEqual:key])
             partial = YES;
-    // 图标与徽章单色动态色：可清理用主文字色，保留内容用次级色。
-    UIColor *color = selectable ? UIColor.labelColor : UIColor.secondaryLabelColor;
-    NSString *badgeText = !selectable                                       ? NSLocalizedString(@"保留", nil)
-                          : [key isEqual:@"trash"]                          ? NSLocalizedString(@"永久删除", nil)
-                          : [key isEqual:@"headers"]                     ? NSLocalizedString(@"重要文件", nil)
+    NSString *badgeText = [key isEqual:@"trash"]                            ? NSLocalizedString(@"永久删除", nil)
+                          : [key isEqual:@"headers"]                        ? NSLocalizedString(@"重要文件", nil)
                           : [@[ @"builds", @"exports" ] containsObject:key] ? NSLocalizedString(@"建议保留", nil)
                                                                             : NSLocalizedString(@"低重要性", nil);
     NSDictionary *names = @{
@@ -802,69 +870,101 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         @"exports" : NSLocalizedString(@"头文件 ZIP", nil),
         @"headers" : NSLocalizedString(@"导出头文件", nil),
     };
-    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
-    TweakBoxGlassStyleCell(cell);
-    cell.separatorInset = UIEdgeInsetsMake(
-        0, TweakBoxGlassSeparatorLeadingInset + (selectable ? 32 : 0), 0, 0);
-    UIImageView *icon = [[UIImageView alloc]
-        initWithImage:TweakBoxGlassBadgeImage(TweakBoxGlassFilledSymbolName(g[@"symbol"]), color,
-                                              self.traitCollection)];
-    icon.contentMode = UIViewContentModeScaleAspectFit;
-    UILabel *title = [UILabel new];
-    title.text = names[key] ?: g[@"name"];
-    title.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
-    title.adjustsFontForContentSizeCategory = YES;
-    title.numberOfLines = 1;
-    title.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    UILabel *size = [UILabel new];
-    size.text =
-        [g[@"pending"] boolValue] ? NSLocalizedString(@"统计中", nil) : Bytes([g[@"bytes"] unsignedLongLongValue]);
-    size.textColor = UIColor.secondaryLabelColor;
-    size.font = [UIFont systemFontOfSize:13];
-    size.adjustsFontForContentSizeCategory = YES;
-    [size setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-    [size setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-
-    TweakBoxStorageBadgeLabel *badge = [TweakBoxStorageBadgeLabel new];
-    badge.text = [NSString stringWithFormat:@"  %@  ", badgeText];
-    badge.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
-    badge.badgeColor = color;
-    [badge setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-    [title setContentHuggingPriority:UILayoutPriorityDefaultHigh forAxis:UILayoutConstraintAxisHorizontal];
-    [badge setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-    UIView *spacer = [UIView new];
-    UIStackView *heading = [[UIStackView alloc] initWithArrangedSubviews:@[ title, badge, spacer ]];
-    heading.spacing = 6;
-    heading.alignment = UIStackViewAlignmentCenter;
     NSDictionary *summaries = @{
         @"cache" : NSLocalizedString(@"清理后自动生成，首次构建稍慢", nil),
         @"temporary" : NSLocalizedString(@"仅删除超过 24 小时的临时文件", nil),
         @"builds" : NSLocalizedString(@"删除产物和日志，项目源码保留", nil),
         @"exports" : NSLocalizedString(@"删除导出 ZIP，分享时需重新生成", nil),
         @"headers" : NSLocalizedString(@"删除头文件，需原 IPA 重新导出", nil),
-        @"trash" : NSLocalizedString(@"永久删除回收站内容，结束恢复期", nil),
-        @"projects" : NSLocalizedString(@"保留项目源码", nil),
-        @"application" : NSLocalizedString(@"TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除", nil),
-        @"other" : NSLocalizedString(@"偏好、导入文件和未分类应用数据；可浏览，不可删除", nil)
+        @"trash" : NSLocalizedString(@"永久删除回收站内容，结束恢复期", nil)
     };
+    UIView *view = [UIView new];
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    view.layer.cornerRadius = 18;
+    view.layer.cornerCurve = kCACornerCurveContinuous;
+    UIImageView *choice = [[UIImageView alloc]
+        initWithImage:[UIImage systemImageNamed:checked   ? @"checkmark.circle.fill"
+                                                 : partial ? @"minus.circle.fill"
+                                                           : @"circle"]];
+    choice.tintColor = checked || partial ? TweakBoxAccentColor() : UIColor.tertiaryLabelColor;
+    choice.contentMode = UIViewContentModeScaleAspectFit;
+    UIImageView *icon = [[UIImageView alloc]
+        initWithImage:TweakBoxGlassBadgeImage(TweakBoxGlassFilledSymbolName(g[@"symbol"]),
+                                              UIColor.labelColor, self.traitCollection)];
+    icon.contentMode = UIViewContentModeScaleAspectFit;
+    UILabel *title = [UILabel new];
+    title.text = names[key] ?: g[@"name"];
+    title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    title.numberOfLines = 1;
+    title.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    TweakBoxStorageBadgeLabel *badge = [TweakBoxStorageBadgeLabel new];
+    badge.text = [NSString stringWithFormat:@"  %@  ", badgeText];
+    badge.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
+    badge.badgeColor = UIColor.labelColor;
+    [badge setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [badge setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [title setContentHuggingPriority:UILayoutPriorityDefaultHigh forAxis:UILayoutConstraintAxisHorizontal];
+    UIView *spacer = [UIView new];
+    UIStackView *heading = [[UIStackView alloc] initWithArrangedSubviews:@[ title, badge, spacer ]];
+    heading.spacing = 6;
+    heading.alignment = UIStackViewAlignmentCenter;
     UILabel *summary = [UILabel new];
     summary.text = summaries[key] ?: g[@"impact"];
     summary.font = [UIFont systemFontOfSize:13];
-    summary.adjustsFontForContentSizeCategory = YES;
     summary.textColor = UIColor.secondaryLabelColor;
     summary.numberOfLines = 2;
     summary.lineBreakMode = NSLineBreakByTruncatingTail;
     UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[ heading, summary ]];
     text.axis = UILayoutConstraintAxisVertical;
-    text.spacing = 5;
-    UIImageView *choice =
-        [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:selectable ? (checked   ? @"checkmark.circle.fill"
-                                                                                   : partial ? @"minus.circle.fill"
-                                                                                             : @"circle")
-                                                                                : @"lock.fill"]];
-    choice.tintColor = selectable && (checked || partial) ? TweakBoxAccentColor()
-                                                          : UIColor.tertiaryLabelColor;
-    choice.contentMode = UIViewContentModeScaleAspectFit;
+    text.spacing = 2;
+    UILabel *size = [UILabel new];
+    size.text =
+        [g[@"pending"] boolValue] ? NSLocalizedString(@"统计中", nil) : Bytes([g[@"bytes"] unsignedLongLongValue]);
+    size.textColor = UIColor.secondaryLabelColor;
+    size.font = [UIFont systemFontOfSize:13];
+    [size setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [size setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    for (UIView *subview in @[ choice, icon, text, size ]) {
+        subview.translatesAutoresizingMaskIntoConstraints = NO;
+        [view addSubview:subview];
+    }
+    [NSLayoutConstraint activateConstraints:@[
+        [choice.leadingAnchor constraintEqualToAnchor:view.leadingAnchor constant:6],
+        [choice.widthAnchor constraintEqualToConstant:22],
+        [choice.heightAnchor constraintEqualToConstant:22],
+        [choice.centerYAnchor constraintEqualToAnchor:view.centerYAnchor],
+        [icon.leadingAnchor constraintEqualToAnchor:choice.trailingAnchor constant:12],
+        [icon.widthAnchor constraintEqualToConstant:42],
+        [icon.heightAnchor constraintEqualToConstant:42],
+        [icon.centerYAnchor constraintEqualToAnchor:view.centerYAnchor],
+        [text.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
+        [text.trailingAnchor constraintEqualToAnchor:size.leadingAnchor constant:-10],
+        [text.topAnchor constraintEqualToAnchor:view.topAnchor constant:10],
+        [text.bottomAnchor constraintEqualToAnchor:view.bottomAnchor constant:-10],
+        [size.trailingAnchor constraintEqualToAnchor:view.trailingAnchor constant:-6],
+        [size.centerYAnchor constraintEqualToAnchor:view.centerYAnchor],
+        [badge.heightAnchor constraintEqualToConstant:20],
+        [view.heightAnchor constraintGreaterThanOrEqualToConstant:62],
+    ]];
+    // 整行点按进分类浏览，圆圈单独全选/取消，与原行为一致。
+    UIButton *open = [UIButton buttonWithType:UIButtonTypeCustom];
+    open.tag = index;
+    open.accessibilityLabel =
+        [NSString stringWithFormat:@"%@，%@，%@", g[@"name"], size.text,
+                                   [badgeText stringByAppendingFormat:@"，%@", summary.text]];
+    open.accessibilityValue = checked   ? NSLocalizedString(@"已选择", nil)
+                              : partial ? NSLocalizedString(@"部分选择", nil)
+                                        : NSLocalizedString(@"未选择", nil);
+    [open addTarget:self action:@selector(openCategory:) forControlEvents:UIControlEventTouchUpInside];
+    [open addTarget:self
+                  action:@selector(rowPressed:)
+        forControlEvents:UIControlEventTouchDown | UIControlEventTouchDragEnter];
+    [open addTarget:self
+                  action:@selector(rowReleased:)
+        forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside |
+                         UIControlEventTouchDragExit | UIControlEventTouchCancel];
+    open.translatesAutoresizingMaskIntoConstraints = NO;
+    [view addSubview:open];
     UIButton *toggle = [UIButton buttonWithType:UIButtonTypeSystem];
     toggle.translatesAutoresizingMaskIntoConstraints = NO;
     toggle.accessibilityLabel = [g[@"name"] stringByAppendingString:NSLocalizedString(@"，全选或取消", nil)];
@@ -873,53 +973,46 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                 [weak toggleCategory:key];
             }]
         forControlEvents:UIControlEventTouchUpInside];
-    if (selectable) {
-        [cell.contentView addSubview:toggle];
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    }
-    for (UIView *view in @[ icon, text, size, choice ]) {
-        view.translatesAutoresizingMaskIntoConstraints = NO;
-        [cell.contentView addSubview:view];
-    }
+    [view addSubview:toggle];
     [NSLayoutConstraint activateConstraints:@[
-        [icon.leadingAnchor constraintEqualToAnchor:cell.contentView.leadingAnchor constant:selectable ? 48 : 16],
-        [icon.widthAnchor constraintEqualToConstant:42], [icon.heightAnchor constraintEqualToConstant:42],
-        [icon.centerYAnchor constraintEqualToAnchor:cell.contentView.centerYAnchor],
-        [text.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
-        [text.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor constant:8],
-        [text.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor constant:-8],
-        [text.trailingAnchor constraintEqualToAnchor:size.leadingAnchor constant:-10],
-        [size.centerYAnchor constraintEqualToAnchor:cell.contentView.centerYAnchor],
-        [size.trailingAnchor constraintEqualToAnchor:cell.contentView.trailingAnchor constant:selectable ? -8 : -40],
-        (selectable ? [choice.leadingAnchor constraintEqualToAnchor:cell.contentView.leadingAnchor constant:14]
-                    : [choice.trailingAnchor constraintEqualToAnchor:cell.contentView.trailingAnchor constant:-16]),
-        [choice.centerYAnchor constraintEqualToAnchor:cell.contentView.centerYAnchor],
-        [choice.widthAnchor constraintEqualToConstant:selectable ? 22 : 14],
-        [choice.heightAnchor constraintEqualToAnchor:choice.widthAnchor],
-        [badge.heightAnchor constraintEqualToConstant:20]
+        [open.leadingAnchor constraintEqualToAnchor:view.leadingAnchor],
+        [open.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
+        [open.topAnchor constraintEqualToAnchor:view.topAnchor],
+        [open.bottomAnchor constraintEqualToAnchor:view.bottomAnchor],
+        [toggle.centerXAnchor constraintEqualToAnchor:choice.centerXAnchor],
+        [toggle.centerYAnchor constraintEqualToAnchor:choice.centerYAnchor],
+        [toggle.widthAnchor constraintEqualToConstant:44],
+        [toggle.heightAnchor constraintEqualToConstant:44],
     ]];
-    if (selectable)
-        [NSLayoutConstraint activateConstraints:@[
-            [toggle.centerXAnchor constraintEqualToAnchor:choice.centerXAnchor],
-            [toggle.centerYAnchor constraintEqualToAnchor:choice.centerYAnchor],
-            [toggle.widthAnchor constraintEqualToConstant:44], [toggle.heightAnchor constraintEqualToConstant:44]
-        ]];
-    cell.accessibilityLabel = [NSString stringWithFormat:@"%@，%@，%@", g[@"name"], size.text,
-                                                         [badgeText stringByAppendingFormat:@"，%@", summary.text]];
-    cell.accessibilityValue = selectable ? (checked   ? NSLocalizedString(@"已选择", nil)
-                                            : partial ? NSLocalizedString(@"部分选择", nil)
-                                                      : NSLocalizedString(@"未选择", nil))
-                                         : NSLocalizedString(@"保留", nil);
-    cell.selectionStyle = [g[@"bytes"] unsignedLongLongValue] > 0 ? UITableViewCellSelectionStyleDefault
-                                                                  : UITableViewCellSelectionStyleNone;
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    return cell;
+    return view;
 }
-- (void)tableView:(UITableView *)t willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
-    TweakBoxGlassStyleHeaderView(view);
+- (void)rowPressed:(UIButton *)sender {
+    sender.superview.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.08];
 }
-- (void)tableView:(UITableView *)t willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
-    TweakBoxGlassStyleFooterView(view);
+- (void)rowReleased:(UIButton *)sender {
+    sender.superview.backgroundColor = UIColor.clearColor;
+}
+- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
+    if (i.row == 0)
+        return [self textCell:i.section == 0 ? NSLocalizedString(@"空间概览", nil)
+                                             : NSLocalizedString(@"清理项目", nil)
+                       header:YES
+                          top:i.section == 0 ? 0 : 18
+                       bottom:8];
+    if (i.row == 2)
+        return [self textCell:i.section == 0
+                                  ? NSLocalizedString(@"含程序及本机数据，占用估算可能与系统统计略有差异。", nil)
+                                  : NSLocalizedString(@"选择需要清理的内容，重要文件请先导出。", nil)
+                       header:NO
+                          top:6
+                       bottom:2];
+    if (i.section == 0)
+        return [self groupCellWithRows:@[ [self overviewRow:0], [self overviewRow:1] ] dividerLeading:60];
+    NSMutableArray *rows = [NSMutableArray new];
+    NSArray *groups = self.cleanupGroups;
+    for (NSInteger index = 0; index < (NSInteger)groups.count; index++)
+        [rows addObject:[self cleanupRow:groups[index] index:index]];
+    return [self groupCellWithRows:rows dividerLeading:94];
 }
 - (void)toggleCategory:(NSString *)key {
     if (self.working)
@@ -934,14 +1027,12 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     [self.tableView reloadData];
     [self updateButton];
 }
-- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)i {
-    [t deselectRowAtIndexPath:i animated:YES];
-    if (i.section == 0 || i.section > 2 || self.working)
+- (void)openCategory:(UIButton *)sender {
+    if (self.working)
         return;
-    BOOL clear = i.section == 1;
-    NSDictionary *g = [self groups:clear][i.row];
+    NSDictionary *g = self.cleanupGroups[sender.tag];
     NSString *key = g[@"id"];
-    if (clear && [self.selected containsObject:key]) {
+    if ([self.selected containsObject:key]) {
         [self.selected removeObject:key];
         for (NSDictionary *root in self.snapshot[@"entries"])
             if ([root[@"category"] isEqual:key])
@@ -970,7 +1061,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     for (NSDictionary *item in self.selectedItems.allValues)
         [lines addObject:[NSString stringWithFormat:@"%@ · %@", [item[@"path"] lastPathComponent],
                                                     Bytes([item[@"bytes"] unsignedLongLongValue])]];
-    for (NSDictionary *g in [self groups:YES])
+    for (NSDictionary *g in self.cleanupGroups)
         if ([self.selected containsObject:g[@"id"]] ||
             [self.selectedItems.allValues
                 filteredArrayUsingPredicate:[NSPredicate
@@ -1032,7 +1123,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                          text:[NSString stringWithFormat:NSLocalizedString(@"已释放约 %@\n%@", nil),
                                                          Bytes([result[@"removed"] unsignedLongLongValue]),
                                                          error.localizedDescription
-                                                             ?: NSLocalizedString(@"保留内容未作更改。", nil)]];
+                                                             ?: NSLocalizedString(@"其他文件未作更改。", nil)]];
             });
         }
     });
@@ -1050,24 +1141,18 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
 @property (copy) void (^changed)(void);
 @end
 @implementation TweakBoxStorageBrowser
-- (BOOL)canSelectItems {
-    for (NSDictionary *definition in Definitions())
-        if ([definition[@"id"] isEqual:self.category])
-            return [definition[@"clear"] boolValue];
-    return NO;
-}
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @""; // 顶栏不显示标题
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
-    self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 92, 0);
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.tableView.contentInset = UIEdgeInsetsMake(10, 0, 92, 0);
     self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 92, 0);
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 60;
-    if ([self canSelectItems])
-        self.navigationItem.rightBarButtonItem = TweakBoxGlassBarTextButtonItem(
-            NSLocalizedString(@"全选", nil), NO, self, @selector(selectAll));
+    self.navigationItem.rightBarButtonItem =
+        TweakBoxGlassBarTextButtonItem(NSLocalizedString(@"全选", nil), NO, self, @selector(selectAll));
     [self loadItems];
 }
 - (void)viewWillAppear:(BOOL)animated {
@@ -1095,8 +1180,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                 ? TweakBoxGlassPageBackgroundView()
                 : TweakBoxGlassEmptyBackgroundView(
                       error.localizedDescription ?: NSLocalizedString(@"没有可清理文件", nil), @"tray");
-            TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem,
-                                             [self canSelectItems] && self.items.count > 0);
+            TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, self.items.count > 0);
             [self.tableView reloadData];
         });
     });
@@ -1171,17 +1255,65 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         }
     }];
 }
-- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)section {
-    return self.items.count;
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)t {
+    return 2;
 }
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)section {
+    return section == 0 ? (NSInteger)self.items.count : (self.items.count ? 1 : 0);
+}
+// 行独立玻璃卡：20 圆角、卡内边距 16/12，与文件列表行同一档。
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)i {
+    UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    cell.backgroundColor = UIColor.clearColor;
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    if (i.section == 1) {
+        UILabel *label = [UILabel new];
+        label.text = NSLocalizedString(@"点击目录查看内部文件，点击右侧圆圈选择清理项。", nil);
+        label.font = [UIFont systemFontOfSize:12];
+        label.textColor = UIColor.secondaryLabelColor;
+        label.numberOfLines = 0;
+        label.translatesAutoresizingMaskIntoConstraints = NO;
+        [cell.contentView addSubview:label];
+        NSLayoutConstraint *width =
+            [label.widthAnchor constraintEqualToAnchor:cell.contentView.widthAnchor constant:-44];
+        width.priority = UILayoutPriorityRequired - 1;
+        [NSLayoutConstraint activateConstraints:@[
+            [label.centerXAnchor constraintEqualToAnchor:cell.contentView.centerXAnchor],
+            [label.leadingAnchor constraintGreaterThanOrEqualToAnchor:cell.contentView.leadingAnchor constant:22],
+            [label.trailingAnchor constraintLessThanOrEqualToAnchor:cell.contentView.trailingAnchor constant:-22],
+            [label.widthAnchor constraintLessThanOrEqualToConstant:728],
+            width,
+            [label.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor constant:6],
+            [label.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor constant:-2],
+        ]];
+        return cell;
+    }
     NSDictionary *item = self.items[i.row];
     NSString *path = item[@"path"];
-    UITableViewCell *cell = TweakBoxGlassSubtitleCell();
-    cell.textLabel.text =
+    UIView *card = TweakBoxGlassCardView(20);
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [cell.contentView addSubview:card];
+    NSLayoutConstraint *cardWidth =
+        [card.widthAnchor constraintEqualToAnchor:cell.contentView.widthAnchor constant:-32];
+    cardWidth.priority = UILayoutPriorityRequired - 1;
+    [NSLayoutConstraint activateConstraints:@[
+        [card.centerXAnchor constraintEqualToAnchor:cell.contentView.centerXAnchor],
+        [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:cell.contentView.leadingAnchor constant:16],
+        [card.trailingAnchor constraintLessThanOrEqualToAnchor:cell.contentView.trailingAnchor constant:-16],
+        [card.widthAnchor constraintLessThanOrEqualToConstant:728],
+        cardWidth,
+        [card.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor constant:6],
+        [card.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor constant:-6],
+    ]];
+    UIImageView *icon = [[UIImageView alloc]
+        initWithImage:TweakBoxGlassBadgeImage([item[@"directory"] boolValue] ? @"folder.fill" : @"doc.fill",
+                                              UIColor.labelColor, self.traitCollection)];
+    icon.contentMode = UIViewContentModeScaleAspectFit;
+    UILabel *title = [UILabel new];
+    title.text =
         [NSString stringWithFormat:@"%@ · %@", path.lastPathComponent, Bytes([item[@"bytes"] unsignedLongLongValue])];
-    cell.textLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
-    cell.textLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    title.lineBreakMode = NSLineBreakByTruncatingMiddle;
     NSString *relative = path;
     for (NSString *root in @[ self.snapshot[@"documents"], self.snapshot[@"library"], self.snapshot[@"temporary"] ])
         if ([path hasPrefix:[root stringByAppendingString:@"/"]]) {
@@ -1189,58 +1321,66 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                 [NSString stringWithFormat:@"%@/%@", root.lastPathComponent, [path substringFromIndex:root.length + 1]];
             break;
         }
-    cell.detailTextLabel.text = relative;
-    cell.detailTextLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
-    if ([self canSelectItems]) {
-        UIButton *check = [UIButton buttonWithType:UIButtonTypeSystem];
-        [check setImage:[UIImage systemImageNamed:[self chosen:path] ? @"checkmark.circle.fill" : @"circle"
-                                withConfiguration:[UIImageSymbolConfiguration
-                                                      configurationWithPointSize:22
-                                                                          weight:UIImageSymbolWeightRegular]]
-               forState:UIControlStateNormal];
-        check.frame = CGRectMake(0, 0, 44, 44);
-        check.tintColor = [self chosen:path] ? TweakBoxAccentColor() : UIColor.tertiaryLabelColor;
-        check.accessibilityLabel =
-            [path.lastPathComponent stringByAppendingString:NSLocalizedString(@"，选择或取消", nil)];
-        [check addAction:[UIAction actionWithHandler:^(UIAction *action) {
-                   [self toggle:item];
-               }]
-            forControlEvents:UIControlEventTouchUpInside];
-        check.accessibilityValue =
-            [self chosen:path] ? NSLocalizedString(@"已选择", nil) : NSLocalizedString(@"未选择", nil);
-        cell.accessoryView = check;
-    } else if ([item[@"directory"] boolValue])
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    else
-        cell.accessoryView = nil;
-    cell.imageView.image = TweakBoxGlassBadgeImage(
-        [item[@"directory"] boolValue] ? @"folder.fill" : @"doc.fill", UIColor.labelColor,
-        self.traitCollection);
+    UILabel *detail = [UILabel new];
+    detail.text = relative;
+    detail.font = [UIFont systemFontOfSize:13];
+    detail.textColor = UIColor.secondaryLabelColor;
+    detail.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[ title, detail ]];
+    text.axis = UILayoutConstraintAxisVertical;
+    text.spacing = 2;
+    UIButton *check = [UIButton buttonWithType:UIButtonTypeSystem];
+    [check setImage:[UIImage systemImageNamed:[self chosen:path] ? @"checkmark.circle.fill" : @"circle"
+                            withConfiguration:[UIImageSymbolConfiguration
+                                                  configurationWithPointSize:22
+                                                                      weight:UIImageSymbolWeightRegular]]
+           forState:UIControlStateNormal];
+    check.tintColor = [self chosen:path] ? TweakBoxAccentColor() : UIColor.tertiaryLabelColor;
+    check.accessibilityLabel =
+        [path.lastPathComponent stringByAppendingString:NSLocalizedString(@"，选择或取消", nil)];
+    [check addAction:[UIAction actionWithHandler:^(UIAction *action) {
+               [self toggle:item];
+           }]
+        forControlEvents:UIControlEventTouchUpInside];
+    check.accessibilityValue =
+        [self chosen:path] ? NSLocalizedString(@"已选择", nil) : NSLocalizedString(@"未选择", nil);
+    for (UIView *subview in @[ icon, text, check ]) {
+        subview.translatesAutoresizingMaskIntoConstraints = NO;
+        [card addSubview:subview];
+    }
+    [NSLayoutConstraint activateConstraints:@[
+        [icon.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
+        [icon.widthAnchor constraintEqualToConstant:42],
+        [icon.heightAnchor constraintEqualToConstant:42],
+        [icon.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+        [text.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
+        [text.trailingAnchor constraintEqualToAnchor:check.leadingAnchor constant:-10],
+        [text.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
+        [text.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-12],
+        [check.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-5],
+        [check.widthAnchor constraintEqualToConstant:44],
+        [check.heightAnchor constraintEqualToConstant:44],
+        [check.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+        [card.heightAnchor constraintGreaterThanOrEqualToConstant:66],
+    ]];
     return cell;
 }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)i {
     [t deselectRowAtIndexPath:i animated:YES];
+    if (i.section != 0)
+        return;
     NSDictionary *item = self.items[i.row];
     if ([item[@"directory"] boolValue])
         [self.navigationController
             pushViewController:StorageBrowser(self.snapshot, self.category, item[@"path"], self.selection, self.changed)
                       animated:YES];
-    else if ([self canSelectItems])
+    else
         [self toggle:item];
-}
-- (void)tableView:(UITableView *)t willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
-    TweakBoxGlassStyleFooterView(view);
-}
-- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)section {
-    return [self canSelectItems]
-               ? NSLocalizedString(@"点击目录查看内部文件，点击右侧圆圈选择清理项。保留内容仅可浏览。", nil)
-               : NSLocalizedString(@"此内容为保留数据，只能浏览，不能从此处删除。", nil);
 }
 @end
 static UIViewController *StorageBrowser(NSDictionary *snapshot, NSString *category, NSString *directory,
                                         NSMutableDictionary *selection, void (^changed)(void)) {
-    TweakBoxStorageBrowser *page = [[TweakBoxStorageBrowser alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    TweakBoxStorageBrowser *page = [[TweakBoxStorageBrowser alloc] initWithStyle:UITableViewStylePlain];
     page.snapshot = snapshot;
     page.category = category;
     page.directory = directory;

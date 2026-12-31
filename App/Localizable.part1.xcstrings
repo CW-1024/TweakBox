@@ -161,22 +161,6 @@
         }
       }
     },
-    "%@ · 各类文件占用见下方分类": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · See the categories below for storage by file type"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 各类文件占用见下方分类"
-          }
-        }
-      }
-    },
     "%@ · 头文件 · %@ · %@": {
       "localizations": {
         "en": {
@@ -205,6 +189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 应用包"
+          }
+        }
+      }
+    },
+    "%@ · 清理项目见下方": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Cleanup items below"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 清理项目见下方"
           }
         }
       }
@@ -1057,38 +1057,6 @@
         }
       }
     },
-    "TweakBox App、内置 SDK 与随应用提供的资源，可浏览，不可删除。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The TweakBox app, built-in SDK, and resources bundled with the app; browsable, not deletable."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox App、内置 SDK 与随应用提供的资源，可浏览，不可删除。"
-          }
-        }
-      }
-    },
-    "TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox app, SDK bundled with the app, and built-in resources; browsable, not deletable"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TweakBox App、随应用提供的 SDK 与内置资源；可浏览，不可删除"
-          }
-        }
-      }
-    },
     "TweakBox 占用": {
       "localizations": {
         "en": {
@@ -1889,54 +1857,6 @@
         }
       }
     },
-    "保留": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留"
-          }
-        }
-      }
-    },
-    "保留内容": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kept Content"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留内容"
-          }
-        }
-      }
-    },
-    "保留内容未作更改。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kept content was not changed."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留内容未作更改。"
-          }
-        }
-      }
-    },
     "保留完整符号": {
       "localizations": {
         "en": {
@@ -1949,22 +1869,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "保留完整符号"
-          }
-        }
-      }
-    },
-    "保留项目源码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep Project Source"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留项目源码"
           }
         }
       }
@@ -2029,22 +1933,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "值"
-          }
-        }
-      }
-    },
-    "偏好、导入文件和未分类应用数据；可浏览，不可删除": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preferences, imported files, and uncategorized app data; browsable, not deletable"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "偏好、导入文件和未分类应用数据；可浏览，不可删除"
           }
         }
       }
@@ -2177,18 +2065,18 @@
         }
       }
     },
-    "其他应用数据": {
+    "其他文件未作更改。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Other App Data"
+            "value": "Other files were left unchanged."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "其他应用数据"
+            "value": "其他文件未作更改。"
           }
         }
       }
@@ -3281,22 +3169,6 @@
         }
       }
     },
-    "包含偏好、导入文件及未分类内容，可浏览但不提供删除入口。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Includes preferences, imported files, and uncategorized content. You can browse it, but there is no delete option."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "包含偏好、导入文件及未分类内容，可浏览但不提供删除入口。"
-          }
-        }
-      }
-    },
     "包含特殊文件，无法压缩：%@": {
       "localizations": {
         "en": {
@@ -3985,22 +3857,6 @@
         }
       }
     },
-    "可重新生成": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can Be Regenerated"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可重新生成"
-          }
-        }
-      }
-    },
     "右侧": {
       "localizations": {
         "en": {
@@ -4013,6 +3869,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "右侧"
+          }
+        }
+      }
+    },
+    "同名文件已存在，请使用其他名称。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file with the same name already exists. Please use a different name."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名文件已存在，请使用其他名称。"
+          }
+        }
+      }
+    },
+    "同名项目已存在": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project with the same name already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名项目已存在"
+          }
+        }
+      }
+    },
+    "同名项目已存在，请使用其他名称，已有文件会保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project with the same name already exists. Please use a different name; existing files will be kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
           }
         }
       }

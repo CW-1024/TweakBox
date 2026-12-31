@@ -609,22 +609,6 @@
         }
       }
     },
-    "此内容为保留数据，只能浏览，不能从此处删除。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This content is retained data; it can only be browsed and cannot be deleted from here."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此内容为保留数据，只能浏览，不能从此处删除。"
-          }
-        }
-      }
-    },
     "此文件夹为空。请先在“文件”App 中复制工程到 TweakBox。": {
       "localizations": {
         "en": {
@@ -913,22 +897,6 @@
         }
       }
     },
-    "清理后不可恢复": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cannot be recovered after cleanup"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清理后不可恢复"
-          }
-        }
-      }
-    },
     "清理后自动生成，首次构建稍慢": {
       "localizations": {
         "en": {
@@ -1005,6 +973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "清理约 %@？"
+          }
+        }
+      }
+    },
+    "清理项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanup Items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理项目"
           }
         }
       }
@@ -1105,18 +1089,18 @@
         }
       }
     },
-    "点击目录查看内部文件，点击右侧圆圈选择清理项。保留内容仅可浏览。": {
+    "点击目录查看内部文件，点击右侧圆圈选择清理项。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap a folder to view its files, and tap the circle on the right to select items to clean. Kept content is view-only."
+            "value": "Tap a folder to view its files, and tap the circle on the right to select items to clean up."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点击目录查看内部文件，点击右侧圆圈选择清理项。保留内容仅可浏览。"
+            "value": "点击目录查看内部文件，点击右侧圆圈选择清理项。"
           }
         }
       }
@@ -2257,22 +2241,6 @@
         }
       }
     },
-    "请先导出产物": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Please export the artifact first."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请先导出产物"
-          }
-        }
-      }
-    },
     "请在构建设置至少勾选 dylib 或 deb。": {
       "localizations": {
         "en": {
@@ -3073,22 +3041,6 @@
         }
       }
     },
-    "选择清理内容": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select Content to Clean"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择清理内容"
-          }
-        }
-      }
-    },
     "选择源码及配置文件": {
       "localizations": {
         "en": {
@@ -3133,22 +3085,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "通用"
-          }
-        }
-      }
-    },
-    "通过项目列表管理，清理不会删除这些内容。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Managed through the project list; cleanup will not delete this content."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过项目列表管理，清理不会删除这些内容。"
           }
         }
       }
@@ -3821,38 +3757,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目构建结果"
-          }
-        }
-      }
-    },
-    "项目源码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Project Source"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "项目源码"
-          }
-        }
-      }
-    },
-    "项目源码与应用数据保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Project source and app data are kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "项目源码与应用数据保留。"
           }
         }
       }
