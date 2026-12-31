@@ -164,6 +164,7 @@ struct TweakBoxSettingsView: View {
                         row(icon: "hammer", title: "构建设置",
                             subtitle: "SDK、优化等级与打包方式", chevron: true)
                     }
+                    TweakBoxGlassDivider()
                     NavigationLink {
                         TweakBoxClassDumpHostView()
                             .navigationTitle("头文件导出")
@@ -172,6 +173,7 @@ struct TweakBoxSettingsView: View {
                         row(icon: "doc.text.magnifyingglass", title: "头文件导出",
                             subtitle: "从 IPA / Mach-O 导出 class-dump 头文件", chevron: true)
                     }
+                    TweakBoxGlassDivider()
                     NavigationLink {
                         TweakBoxStorageHostView()
                             .navigationTitle("存储空间")
@@ -187,17 +189,21 @@ struct TweakBoxSettingsView: View {
                             subtitle: TweakBoxAppearance(rawValue: appearanceRaw)?.title ?? "跟随系统",
                             chevron: true)
                     }
+                    TweakBoxGlassDivider()
                     NavigationLink { TweakBoxLanguageSettingsView() } label: {
                         row(icon: "globe", title: "语言",
                             subtitle: TweakBoxLanguageOption(rawValue: languageRaw)?.title ?? "中文",
                             chevron: true)
                     }
+                    TweakBoxGlassDivider()
                     toggleRow(icon: "bolt", title: "后台运行",
                               subtitle: "编译、解压、压缩、导出切后台继续", isOn: $backgroundRun)
+                    TweakBoxGlassDivider()
                     toggleRow(icon: "bell", title: "任务通知",
                               subtitle: taskNotifications && !backgroundRun
                                   ? "后台运行已关闭，切后台后任务暂停，通知会延迟"
                                   : "长任务完成或失败时通知", isOn: $taskNotifications)
+                    TweakBoxGlassDivider()
                     row(icon: "shippingbox", title: "SDK",
                         subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
                 }
@@ -237,14 +243,14 @@ struct TweakBoxSettingsView: View {
                 .labelsHidden()
                 .tweakBoxGlassToggle()
         }
-        .tweakBoxGlassRow()
+        .padding(.horizontal, 8).padding(.vertical, 12)
     }
 
     private func group<Content: View>(_ title: String,
                                       @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             TweakBoxSectionTitle(title)
-            VStack(spacing: 10) { content() }
+            TweakBoxGlassGroupCard { content() }
         }
     }
 
@@ -253,11 +259,13 @@ struct TweakBoxSettingsView: View {
             rowLabel(icon: icon, title: title, subtitle: subtitle)
             if chevron { TweakBoxChevron() }
         }
-        .tweakBoxGlassRow()
+        .padding(.horizontal, 8).padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 }
 
-/// 单选子页：液态玻璃选择行竖着排列，选中深色对勾圆。
+/// 单选子页：分组小标题加大圆角玻璃组卡，选项横向平铺瓷砖，
+/// 图标在上文字在下，选中灰底加描边，旧系统毛玻璃同效果。
 private struct TweakBoxOptionListView: View {
     struct Option: Identifiable {
         let id: String
@@ -266,24 +274,23 @@ private struct TweakBoxOptionListView: View {
         let selected: Bool
         let action: () -> Void
     }
+    let groupTitle: String
     let options: [Option]
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 10) {
-                ForEach(options) { option in
-                    Button(action: option.action) {
-                        HStack(spacing: TweakBoxTheme.rowSpacing) {
-                            TweakBoxIconBadge(option.icon)
-                            Text(option.title)
-                                .font(TweakBoxTheme.titleFont)
-                                .foregroundStyle(TweakBoxTheme.primaryText)
-                            Spacer()
-                            if option.selected { TweakBoxSelectionCheck() }
+            VStack(alignment: .leading, spacing: 10) {
+                TweakBoxSectionTitle(groupTitle)
+                TweakBoxGlassGroupCard {
+                    HStack(spacing: 12) {
+                        ForEach(options) { option in
+                            Button(action: option.action) {
+                                TweakBoxOptionTile(icon: option.icon, title: option.title,
+                                                   selected: option.selected)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .tweakBoxGlassRow(selected: option.selected)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
@@ -302,7 +309,7 @@ struct TweakBoxAppearanceSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
 
     var body: some View {
-        TweakBoxOptionListView(options: TweakBoxAppearance.allCases.map { option in
+        TweakBoxOptionListView(groupTitle: "外观", options: TweakBoxAppearance.allCases.map { option in
             .init(id: option.id, icon: option.icon,
                   title: option.title.tweakBoxLocalized,
                   selected: appearanceRaw == option.rawValue) {
@@ -318,8 +325,8 @@ struct TweakBoxLanguageSettingsView: View {
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
 
     var body: some View {
-        TweakBoxOptionListView(options: TweakBoxLanguageOption.allCases.map { option in
-            .init(id: option.id, icon: "globe", title: option.title,
+        TweakBoxOptionListView(groupTitle: "语言", options: TweakBoxLanguageOption.allCases.map { option in
+            .init(id: option.id, icon: option == .chinese ? "character" : "textformat.abc", title: option.title,
                   selected: languageRaw == option.rawValue) {
                 languageRaw = option.rawValue
                 TweakBoxSetLanguage(option.rawValue)

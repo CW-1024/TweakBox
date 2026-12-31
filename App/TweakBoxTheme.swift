@@ -327,6 +327,74 @@ private struct TweakBoxGlassRow: ViewModifier {
     }
 }
 
+
+/// 设置分组大卡：分组小标题下的一整块大圆角玻璃卡，
+/// 行、开关、滑杆都在卡内以分隔线区分，旧系统毛玻璃同效果。
+public struct TweakBoxGlassGroupCard<Content: View>: View {
+    let content: Content
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+    public var body: some View {
+        VStack(spacing: 0) { content }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(Color.primary.opacity(0.045)))
+                    .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+            }
+    }
+}
+
+/// 组卡内分隔线：与行首图标对齐缩进。
+public struct TweakBoxGlassDivider: View {
+    public init() {}
+    public var body: some View {
+        Divider().padding(.leading, 52).padding(.vertical, 2)
+    }
+}
+
+/// 横向选项瓷砖：图标在上、文字在下，选中灰底加描边。
+public struct TweakBoxOptionTile: View {
+    let icon: String
+    let title: String
+    var subtitle: String = ""
+    let selected: Bool
+    @Environment(\.colorScheme) private var scheme
+    public init(icon: String, title: String, subtitle: String = "", selected: Bool) {
+        self.icon = icon; self.title = title; self.subtitle = subtitle; self.selected = selected
+    }
+    public var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 24))
+                .foregroundStyle(TweakBoxTheme.primaryText)
+            Text(title)
+                .font(TweakBoxTheme.bodyFont)
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .lineLimit(1).minimumScaleFactor(0.8)
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(TweakBoxTheme.footnoteFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18).padding(.horizontal, 6)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+            shape.fill(Color.primary.opacity(selected ? (scheme == .dark ? 0.24 : 0.14)
+                                                      : (scheme == .dark ? 0.08 : 0.045)))
+                .overlay(shape.strokeBorder(
+                    selected ? TweakBoxTheme.accent.opacity(0.75)
+                             : Color.primary.opacity(0.10),
+                    lineWidth: selected ? 1.4 : 0.8))
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
 /// 选中标记：深色圆底白对勾（深色模式反转），与参考图一致。
 public struct TweakBoxSelectionCheck: View {
     public init() {}
@@ -442,12 +510,13 @@ private struct TweakBoxGlassCard: ViewModifier {
             content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
         } else {
             content
-                .background(.ultraThinMaterial,
-                            in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(Color.white.opacity(scheme == .dark ? 0.18 : 0.55),
-                                      lineWidth: 0.8))
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    shape.fill(.ultraThinMaterial)
+                        .overlay(shape.fill(Color.primary.opacity(0.045)))
+                        .overlay(shape.strokeBorder(
+                            Color.white.opacity(scheme == .dark ? 0.18 : 0.55), lineWidth: 0.8))
+                }
         }
     }
 }
@@ -547,7 +616,7 @@ public struct TweakBoxTaskHUD: View {
         }
         .padding(24)
         .frame(maxWidth: 300)
-        .tweakBoxGlassCard()
+        .tweakBoxGlassCard(radius: 30)
         .shadow(color: .black.opacity(0.16), radius: 24, y: 8)
         .onTapGesture { if state.result != nil { onDismiss?() } }
     }
@@ -644,7 +713,7 @@ public struct TweakBoxDialogCard: View {
         }
         .padding(22)
         .frame(maxWidth: 340)
-        .tweakBoxGlassCard()
+        .tweakBoxGlassCard(radius: 30)
         .shadow(color: .black.opacity(0.18), radius: 28, y: 10)
         .padding(.horizontal, 28)
         .onAppear { if text != nil { focused = true } }
