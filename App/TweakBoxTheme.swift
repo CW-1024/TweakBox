@@ -168,7 +168,7 @@ extension View {
 }
 
 /// 本地化：中文原文作键，Localizable.xcstrings 提供英文，
-/// 语言在设置里选择（默认跟随系统，也可手动切换中文 / English）。
+/// 语言在设置里选择（默认简体中文，也可手动切换 English）。
 extension Date {
     /// zip 的 DOS 时间下限是 1980 年：包内没带时间时条目时间落在
     /// 纪元/DOS 下限附近，那不是真实修改时间，按无效处理。

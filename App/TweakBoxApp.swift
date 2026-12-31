@@ -32,18 +32,15 @@ enum TweakBoxAppearance: String, CaseIterable, Identifiable {
     }
 }
 
-/// 语言：默认跟随系统，也可手动切换中文 / English。
-/// 跟随系统时按系统语言偏好匹配：中文显示中文，其他显示英文。
+/// 语言：默认简体中文，也可手动切换 English。
 enum TweakBoxLanguageOption: String, CaseIterable, Identifiable {
-    case system
     case chinese = "zh-Hans"
     case english = "en"
 
     var id: String { rawValue }
-    /// 跟随系统用当前界面语言显示；中文 / 英文固定显示不随界面语言变。
+    /// 瓷砖下方固定文字，不随界面语言变。
     var title: String {
         switch self {
-        case .system: return "跟随系统"
         case .chinese: return "Simplified Chinese"
         case .english: return "English"
         }
@@ -51,27 +48,8 @@ enum TweakBoxLanguageOption: String, CaseIterable, Identifiable {
     /// 瓷砖上方固定文字：中文 / 英文，不用随语言变的字形图标。
     var iconText: String {
         switch self {
-        case .system: return ""
         case .chinese: return "中文"
         case .english: return "英文"
-        }
-    }
-    var icon: String {
-        switch self {
-        case .system: return "globe"
-        case .chinese, .english: return ""
-        }
-    }
-    /// 实际生效的语言标识：跟随系统时取系统偏好里第一个中文或英文。
-    var effectiveLocaleIdentifier: String {
-        switch self {
-        case .chinese, .english: return rawValue
-        case .system:
-            for language in Locale.preferredLanguages {
-                if language.hasPrefix("zh") { return "zh-Hans" }
-                if language.hasPrefix("en") { return "en" }
-            }
-            return "en"
         }
     }
 }
@@ -106,7 +84,7 @@ enum TweakBoxSettingsDestination: Hashable {
 @main
 struct TweakBoxApp: App {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
-    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
+    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
     @State private var selection: TweakBoxTab = .files
     /// 三个 Tab 各自的导航 path：点当前 Tab 清空对应 path 回根页。
     @State private var filesPath = NavigationPath()
@@ -123,6 +101,12 @@ struct TweakBoxApp: App {
 
     init() {
         TweakBoxTheme.configureNavigationBarAppearance()
+        // 无效的语言存储值归一为默认简体中文。
+        let storedLanguage = UserDefaults.standard.string(forKey: "TweakBoxLanguage")
+        if TweakBoxLanguageOption(rawValue: storedLanguage ?? "") == nil {
+            UserDefaults.standard.set(TweakBoxLanguageOption.chinese.rawValue,
+                                      forKey: "TweakBoxLanguage")
+        }
         // 启动即建 Documents/Projects：Info.plist 里文件共享与文档
         // 浏览器开启、原地打开关闭，系统「文件」App 在「我的
         // iPhone」下显示 TweakBox 文件夹，别的 App 分享进来的文件
@@ -244,7 +228,7 @@ struct TweakBoxApp: App {
             .scrollIndicators(.hidden)
             .tint(TweakBoxTheme.accent)
             .preferredColorScheme(TweakBoxAppearance(rawValue: appearanceRaw)?.colorScheme)
-            .environment(\.locale, Locale(identifier: (TweakBoxLanguageOption(rawValue: languageRaw) ?? .system).effectiveLocaleIdentifier))
+            .environment(\.locale, Locale(identifier: (TweakBoxLanguageOption(rawValue: languageRaw) ?? .chinese).rawValue))
         }
     }
     /// 取走接收中心缓冲的导入结果排队提示（冷启动先缓冲后排空）。
@@ -415,7 +399,7 @@ struct TweakBoxFloatingTabBar: View {
 /// 数据与存储六组，界面与语言选项直接在主界面分组里选。
 struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
-    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.system.rawValue
+    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
     @AppStorage("TweakBoxHaptics") private var haptics = true
     @AppStorage("TweakBoxBackgroundRun") private var backgroundRun = true
     @AppStorage("TweakBoxTaskNotifications") private var taskNotifications = true
@@ -544,8 +528,8 @@ struct TweakBoxSettingsView: View {
     private var languageGroup: some View {
         group("语言") {
             tileRow(TweakBoxLanguageOption.allCases.map { option in
-                TileOption(id: option.id, icon: option.icon, iconText: option.iconText,
-                           title: option.title, fixedTitle: option != .system,
+                TileOption(id: option.id, icon: "", iconText: option.iconText,
+                           title: option.title, fixedTitle: true,
                            selected: languageRaw == option.rawValue) {
                     languageRaw = option.rawValue
                     TweakBoxSetLanguage(option.rawValue)
