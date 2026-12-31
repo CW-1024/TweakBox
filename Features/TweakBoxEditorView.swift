@@ -230,9 +230,13 @@ struct TweakBoxEditorView: View {
             guard let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { return }
             var found: [URL] = []
             for case let url as URL in enumerator {
-                if url.lastPathComponent.hasPrefix(".") { enumerator.skipDescendants(); continue }
                 let values = try? url.resourceValues(forKeys: [.isDirectoryKey])
-                if values?.isDirectory != true { found.append(url) }
+                // 隐藏目录（.git 等）不展开；隐藏配置文件（.clang-format 等）可编辑。
+                if values?.isDirectory == true {
+                    if url.lastPathComponent.hasPrefix(".") { enumerator.skipDescendants() }
+                } else if url.lastPathComponent != ".DS_Store" {
+                    found.append(url)
+                }
             }
             DispatchQueue.main.async { files = found }
         }
@@ -831,14 +835,17 @@ struct TweakBoxTextFileEditorView: View {
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", message: "关闭后未保存内容将丢失。",
                                 confirmTitle: "放弃", destructive: true,
                                 isPresented: $showDiscardConfirm) { dismiss() }
-            .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
+            .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
             .onAppear { load() }
         }
     }
 
     private func load() {
         guard let data = try? Data(contentsOf: item.url),
-              let content = String(data: data, encoding: .utf8) else { return }
+              let content = String(data: data, encoding: .utf8) else {
+            errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(item.name)
+            return
+        }
         text = content
         loaded = true
         isDirty = false

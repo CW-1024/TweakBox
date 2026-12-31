@@ -49,7 +49,8 @@ struct TweakBoxFileItem: Identifiable {
                 "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "env",
                 "sh", "zsh", "bash", "fish", "bat", "ps1", "css", "scss", "less",
                 "html", "htm", "svg", "xcconfig", "modulemap", "pbxproj", "gradle",
-                "metal", "glsl", "proto", "graphql", "s", "asm", "def", "list"].contains(ext)
+                "metal", "glsl", "proto", "graphql", "s", "asm", "def", "list",
+                "inc", "inl", "tpp"].contains(ext)
     }
 }
 
