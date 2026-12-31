@@ -152,6 +152,8 @@ struct TweakBoxProjectBuildSheet: View {
                 if building {
                     Button("取消构建", role: .destructive) {
                         cancelling = true
+                        // 立刻给反馈，不等下一次进度回调才变字。
+                        status = "正在停止构建…"
                         compiler.cancel()
                     }
                     .tweakBoxGlassBarTextButton(destructive: true)

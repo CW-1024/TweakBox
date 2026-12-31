@@ -38,9 +38,9 @@ NSDictionary *TweakBoxSDKBuildSettings(NSDictionary *config, NSUserDefaults *def
 // 内置 SDK 压缩包里的符号链接丢了链接类型：链接文件是只写着
 // 目标相对路径的普通小文件（如 libSystem.tbd 里只有
 // "libSystem.B.tbd"），链接器读到会报 unhandled file type，
-// 头文件链接同理会让编译读到路径文本。解压后把这类文件展开为
-// 目标的真实内容（目录则整树复制），多轮处理链式链接
-// （如 libm -> libSystem -> libSystem.B）。
+// 头文件链接同理会让编译读到路径文本。解压后把这类文件还原为
+// 指向目标的符号链接（目录链接同理，不整树复制大框架），
+// 链式链接（libm -> libSystem -> libSystem.B）由系统逐级解析。
 static NSString *SDKLinkStubTarget(NSString *path, NSString *root) {
     NSFileManager *fm = NSFileManager.defaultManager;
     NSDictionary *attrs = [fm attributesOfItemAtPath:path error:nil];
@@ -77,49 +77,44 @@ static NSString *SDKLinkStubTarget(NSString *path, NSString *root) {
         return nil;
     return [fm fileExistsAtPath:resolved] ? resolved : nil;
 }
-static BOOL RepairSDKLinks(NSString *root) {
+static BOOL RepairSDKLinks(NSString *root, NSProgress *cancellation) {
     NSFileManager *fm = NSFileManager.defaultManager;
-    for (int pass = 0; pass < 8; pass++) {
-        NSMutableArray<NSString *> *stubs = [NSMutableArray array];
-        for (NSString *relative in [fm enumeratorAtPath:root]) {
-            NSString *path = [root stringByAppendingPathComponent:relative];
-            if (SDKLinkStubTarget(path, root))
-                [stubs addObject:path];
-        }
-        if (!stubs.count)
-            return YES;
-        BOOL progress = NO;
-        for (NSString *stub in stubs) {
-            NSString *target = SDKLinkStubTarget(stub, root);
-            if (!target)
-                continue;
-            BOOL directory = NO;
-            [fm fileExistsAtPath:target isDirectory:&directory];
-            // 目标本身还是链接文件时等下一轮，先展开目标。
-            if (!directory && SDKLinkStubTarget(target, root))
-                continue;
-            if (![fm removeItemAtPath:stub error:nil] ||
-                ![fm copyItemAtPath:target toPath:stub error:nil])
-                return NO;
-            progress = YES;
-        }
-        if (!progress)
+    NSMutableArray<NSString *> *stubs = [NSMutableArray array];
+    for (NSString *relative in [fm enumeratorAtPath:root]) {
+        if (cancellation.cancelled)
+            return NO;
+        NSString *path = [root stringByAppendingPathComponent:relative];
+        if (SDKLinkStubTarget(path, root))
+            [stubs addObject:path];
+    }
+    for (NSString *stub in stubs) {
+        if (cancellation.cancelled)
+            return NO;
+        NSString *linkText =
+            [[NSString stringWithContentsOfFile:stub encoding:NSUTF8StringEncoding error:nil]
+                stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (!linkText.length || ![fm removeItemAtPath:stub error:nil] ||
+            ![fm createSymbolicLinkAtPath:stub withDestinationPath:linkText error:nil])
             return NO;
     }
-    return NO;
+    return YES;
 }
-// 缓存完整性：关键头文件/链接描述缺一即视为损坏，重新解压自愈。
-// 链接描述还须是真 tbd 内容、pthread.h 须已展开，
-// 旧缓存里未展开的链接文件会触发重新解压并展开。
-static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *version) {
-    NSFileManager *fm = NSFileManager.defaultManager;
+// 缓存身份：完成标记与版本对得上，内容才值得就地修复链接。
+static BOOL SDKCacheIdentityMatches(NSString *destination, NSString *digest, NSString *version) {
     if (![[NSString stringWithContentsOfFile:[destination stringByAppendingPathComponent:@".complete"]
                                     encoding:NSUTF8StringEncoding
                                        error:nil] isEqual:digest])
         return NO;
     NSDictionary *settings =
         [NSDictionary dictionaryWithContentsOfFile:[destination stringByAppendingPathComponent:@"SDKSettings.plist"]];
-    if (![settings[@"Version"] isEqual:version])
+    return [settings[@"Version"] isEqual:version];
+}
+// 缓存完整性：关键头文件/链接描述缺一即视为损坏，重新解压自愈。
+// 链接描述还须是真 tbd 内容、pthread.h 须已还原，
+// 旧缓存里未还原的链接文件先就地修复，不整包重解压。
+static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *version) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    if (!SDKCacheIdentityMatches(destination, digest, version))
         return NO;
     for (NSString *relative in @[
              @"usr/include/stdio.h", @"usr/include/objc/objc.h", @"usr/include/c++/v1/vector",
@@ -150,7 +145,9 @@ static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *
                     isDirectory:&directory] &&
            directory;
 }
-NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSString *version, NSError **error) {
+NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSString *version,
+                                     NSProgress *cancellation,
+                                     void (^progress)(NSUInteger files), NSError **error) {
     if (![version isEqual:@"26.0"]) {
         if (error)
             *error = SDKError(4, NSLocalizedString(@"内置 SDK 版本不受支持", nil));
@@ -176,6 +173,17 @@ NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSSt
         NSString *destination = [root stringByAppendingPathComponent:digest];
         if (SDKCacheComplete(destination, digest, version))
             return destination;
+        // 身份对得上只是链接未还原：就地修复旧缓存，
+        // 不为几十个链接文件整包重解压。
+        if (SDKCacheIdentityMatches(destination, digest, version) &&
+            RepairSDKLinks(destination, cancellation) &&
+            SDKCacheComplete(destination, digest, version))
+            return destination;
+        if (cancellation.cancelled) {
+            if (error)
+                *error = SDKError(5, NSLocalizedString(@"构建已取消", nil));
+            return nil;
+        }
         // 关键文件缺失或标记不符：不沿用损坏缓存，下方重新解压并整体替换。
         NSData *data = [NSData dataWithContentsOfFile:archive options:NSDataReadingMappedIfSafe error:error];
         if (!data)
@@ -194,12 +202,17 @@ NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSSt
             return nil;
         NSString *staging =
             [root stringByAppendingPathComponent:[@".preparing-" stringByAppendingString:NSUUID.UUID.UUIDString]];
-        if (!TweakBoxExtractArchive([NSURL fileURLWithPath:archive], [NSURL fileURLWithPath:staging], nil, nil, nil,
+        if (!TweakBoxExtractArchive([NSURL fileURLWithPath:archive], [NSURL fileURLWithPath:staging], nil,
+                                 cancellation,
+                                 ^(NSUInteger files, unsigned long long bytes) {
+                                     if (progress)
+                                         progress(files);
+                                 },
                                  error)) {
             [fm removeItemAtPath:staging error:nil];
             return nil;
         }
-        if (!RepairSDKLinks(staging)) {
+        if (!RepairSDKLinks(staging, cancellation)) {
             [fm removeItemAtPath:staging error:nil];
             if (error)
                 *error = SDKError(3, NSLocalizedString(@"内置 SDK 缺少必要头文件。", nil));

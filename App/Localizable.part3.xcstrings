@@ -4144,6 +4144,70 @@
           }
         }
       }
+    },
+    "校验工程…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking project…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校验工程…"
+          }
+        }
+      }
+    },
+    "处理 Logos：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processing Logos: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "处理 Logos：%@"
+          }
+        }
+      }
+    },
+    "准备 SDK（首次构建需要解压）…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing SDK (first build extracts it)…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备 SDK（首次构建需要解压）…"
+          }
+        }
+      }
+    },
+    "解压 SDK…已处理 %lu 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracting SDK… %lu files processed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解压 SDK…已处理 %lu 个文件"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

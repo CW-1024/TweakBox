@@ -215,7 +215,18 @@ struct TweakBoxEditorView: View {
                 ]
             } ?? [])
         .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "工程操作",
-                          anchor: .topTrailing, items: [
+                          anchor: .topTrailing, items: actionMenuItems)
+        .sheet(item: $shareItems) { items in
+            TweakBoxShareSheet(items: items.items)
+        }
+        .onAppear { reloadFiles() }
+        .onDisappear { saveForExit() }
+    }
+
+    /// 工程操作菜单：当前没有打开文件时，重命名/查找/分享/删除
+    /// 用不了，直接不显示，不灰显占位。
+    private var actionMenuItems: [TweakBoxGlassMenuItem] {
+        var items = [
             TweakBoxGlassMenuItem("文件列表", icon: "folder") {
                 showFileList = true
                 reloadFiles()
@@ -223,28 +234,39 @@ struct TweakBoxEditorView: View {
             TweakBoxGlassMenuItem("新建文件", icon: "doc.badge.plus") {
                 newFileName = ""; showNewFile = true
             },
-            TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil",
-                                  disabled: currentFile == nil) {
+        ]
+        if currentFile != nil {
+            items.append(TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil") {
                 renameText = currentFile?.lastPathComponent ?? ""; showRename = true
-            },
-            TweakBoxGlassMenuItem("项目设置", icon: "gearshape") { showProjectSettings = true },
-            TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") { showDiagnostics = true },
-            TweakBoxGlassMenuItem("查找与替换", icon: "magnifyingglass",
-                                  disabled: currentFile == nil || loadFailed) { showFindReplace = true },
-            TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
-                                  disabled: currentFile == nil,
-                                  separatorBefore: true) { shareCurrentFile() },
-            TweakBoxGlassMenuItem("构建日志", icon: "scroll") { showLog = true },
-            TweakBoxGlassMenuItem("分享构建结果", icon: "shippingbox") { showBuildResults = true },
-            TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                  disabled: currentFile == nil,
-                                  separatorBefore: true) { deleteFile = currentFile },
-        ])
-        .sheet(item: $shareItems) { items in
-            TweakBoxShareSheet(items: items.items)
+            })
         }
-        .onAppear { reloadFiles() }
-        .onDisappear { saveForExit() }
+        items.append(TweakBoxGlassMenuItem("项目设置", icon: "gearshape") {
+            showProjectSettings = true
+        })
+        items.append(TweakBoxGlassMenuItem("构建诊断", icon: "stethoscope") {
+            showDiagnostics = true
+        })
+        if currentFile != nil, !loadFailed {
+            items.append(TweakBoxGlassMenuItem("查找与替换", icon: "magnifyingglass") {
+                showFindReplace = true
+            })
+        }
+        if currentFile != nil {
+            items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
+                                               separatorBefore: true) { shareCurrentFile() })
+        }
+        items.append(TweakBoxGlassMenuItem("构建日志", icon: "scroll",
+                                           separatorBefore: currentFile == nil) {
+            showLog = true
+        })
+        items.append(TweakBoxGlassMenuItem("分享构建结果", icon: "shippingbox") {
+            showBuildResults = true
+        })
+        if currentFile != nil {
+            items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                               separatorBefore: true) { deleteFile = currentFile })
+        }
+        return items
     }
 
     // MARK: - 文件列表

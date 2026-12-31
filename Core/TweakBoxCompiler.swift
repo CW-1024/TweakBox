@@ -38,6 +38,8 @@ public struct TweakBoxBuildResult {
 @MainActor
 public final class TweakBoxCompiler {
     private var engine: TweakBoxCompilerEngine?
+    /// 构建启动前点下的取消先记下，引擎建好立刻生效，不丢。
+    private var cancelPending = false
 
     public init() {}
 
@@ -47,6 +49,7 @@ public final class TweakBoxCompiler {
             return TweakBoxBuildResult(success: false, buildDirectory: nil, packagePath: nil, report: nil)
         }
         let engine = TweakBoxCompilerEngine()
+        engine.cancelRequested = cancelPending
         self.engine = engine
         engine.importedProject = project.path
         if let source = options.sourceURL { engine.importedSource = source.path }
@@ -72,12 +75,14 @@ public final class TweakBoxCompiler {
             }
             engine.build()
         }
+        cancelPending = false
         return result
     }
 
     /// 请求取消正在执行的构建，任意线程可调用。
     public nonisolated func cancel() {
         Task { @MainActor in
+            self.cancelPending = true
             self.engine?.cancelRequested = true
         }
     }

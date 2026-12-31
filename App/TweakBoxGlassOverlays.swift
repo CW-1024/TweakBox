@@ -328,15 +328,14 @@ public struct TweakBoxGlassMenuItem: Identifiable {
     public let title: String
     public let icon: String
     public var destructive = false
-    public var disabled = false
     public var selected = false
     public var separatorBefore = false
     public let action: () -> Void
     public init(_ title: String, icon: String, destructive: Bool = false,
-                disabled: Bool = false, selected: Bool = false,
+                selected: Bool = false,
                 separatorBefore: Bool = false, action: @escaping () -> Void) {
         self.title = title; self.icon = icon; self.destructive = destructive
-        self.disabled = disabled; self.selected = selected
+        self.selected = selected
         self.separatorBefore = separatorBefore; self.action = action
     }
 }
@@ -444,8 +443,6 @@ public struct TweakBoxGlassMenuCard: View {
                                 ? TweakBoxTheme.selectionFillOpacity(
                                     dark: scheme == .dark) : 0,
                             inset: anchored ? 10 : 8))
-                        .disabled(item.disabled)
-                        .opacity(item.disabled ? 0.38 : 1)
                     }
                 }
                 .padding(.vertical, anchored ? 10 : 6)

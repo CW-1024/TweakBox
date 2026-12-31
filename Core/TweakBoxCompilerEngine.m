@@ -238,6 +238,47 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
 
 #pragma mark - 构建引擎
 
+/// 阶段进度回主线程：准备阶段（校验、Logos、SDK 解压）也要让界面
+/// 看得出在动，不能只在执行编译命令时才更新。
+static void TweakBoxReportStage(TweakBoxCompilerEngine *engine, NSString *label) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (engine.statusTextHandler)
+            engine.statusTextHandler(label);
+        if (engine.buildProgress)
+            engine.buildProgress(label, 0);
+    });
+}
+
+/// 取消收尾：写报告、关日志、回主线程完成回调，与失败路径同规格。
+static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *build, FILE *log,
+                                    FILE *input, NSTimeInterval startedAt,
+                                    NSTimeInterval startedUptime, NSUInteger sourceCount) {
+    TweakBoxLog(log, "BUILD CANCELLED\n");
+    NSDictionary *report = @{
+        @"success" : @NO,
+        @"cancelled" : @YES,
+        @"execution" : @"embedded iOS frameworks",
+        @"commands" : @[],
+        @"packageError" : NSLocalizedString(@"构建已取消；不复用已编译对象，下次构建将完整重新编译。", nil),
+        @"sourceCount" : @(sourceCount),
+        @"startedAt" : @(startedAt),
+        @"finishedAt" : @(NSDate.date.timeIntervalSince1970),
+        @"durationSeconds" : @(NSProcessInfo.processInfo.systemUptime - startedUptime)
+    };
+    TweakBoxWriteBuildReport(build, report);
+    engine.lastReport = report;
+    fclose(input);
+    fclose(log);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        TweakBoxBuildRunning = NO;
+        TweakBoxScreenAwakeSet(NO);
+        if (engine.statusTextHandler)
+            engine.statusTextHandler(NSLocalizedString(@"构建已取消", nil));
+        if (engine.buildCompletion)
+            engine.buildCompletion(NO);
+    });
+}
+
 @implementation TweakBoxCompilerEngine
 
 - (void)build {
@@ -246,7 +287,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
             self.statusTextHandler(NSLocalizedString(@"已有构建正在执行，请等待当前任务完成。", nil));
         return;
     }
-    self.cancelRequested = NO;
+    // 不清 cancelRequested：启动前点下的取消要保留到工作线程检查。
     TweakBoxBuildRunning = YES;
     self.lastPackage = nil;
     TweakBoxScreenAwakeSet(YES);
@@ -349,6 +390,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
             });
             return;
         }
+        TweakBoxReportStage(self, NSLocalizedString(@"校验工程…", nil));
         // 前置校验：空源码、libhooker 缺头文件/库、无元数据打包都在编译前明确报错。
         NSString *preflightError = nil;
         if (!projectSources.count)
@@ -418,6 +460,11 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
             });
             return;
         }
+        if (self.cancelRequested) {
+            TweakBoxFinishCancelled(self, build, log, input, startedAt, startedUptime,
+                                    projectSources.count);
+            return;
+        }
         initializeEnvironment();
         setenv("SYSROOT", NSBundle.mainBundle.bundlePath.fileSystemRepresentation, 1);
         NSString *perlLib = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Perl"];
@@ -445,12 +492,15 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
         fflush(log);
         for (NSUInteger logosIndex = 0; logosIndex < originalSources.count; logosIndex++) {
             if (self.cancelRequested) {
-                TweakBoxLog(log, "BUILD CANCELLED before Logos step\n");
-                break;
+                TweakBoxFinishCancelled(self, build, log, input, startedAt, startedUptime,
+                                        projectSources.count);
+                return;
             }
             NSString *original = originalSources[logosIndex];
             if (![@[ @"x", @"xm" ] containsObject:original.pathExtension.lowercaseString])
                 continue;
+            TweakBoxReportStage(self, [NSString stringWithFormat:NSLocalizedString(@"处理 Logos：%@", nil),
+                                                                 original.lastPathComponent]);
             source = original;
             NSString *extension = [original.pathExtension.lowercaseString isEqual:@"x"] ? @"m" : @"mm";
             NSString *generated =
@@ -506,15 +556,38 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
             }
         }
         TweakBoxLog(log, NSLocalizedString(@"准备本地 SDK（首次构建或缓存清理后需要解压）\n", nil).UTF8String);
+        TweakBoxReportStage(self, NSLocalizedString(@"准备 SDK（首次构建需要解压）…", nil));
         NSError *sdkError = nil;
         NSDictionary *sdkSettings = TweakBoxSDKBuildSettings(config, NSUserDefaults.standardUserDefaults, &sdkError);
         NSString *sdkVersion = sdkSettings[@"sdkVersion"], *minimum = sdkSettings[@"deploymentTarget"];
+        NSProgress *sdkCancellation = [NSProgress progressWithTotalUnitCount:1];
+        __block NSUInteger sdkReportedFiles = 0;
         NSString *sdk =
             sdkSettings ? TweakBoxPrepareSelectedSDK(
                               NSBundle.mainBundle,
                               NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject,
-                              sdkVersion, &sdkError)
+                              sdkVersion, sdkCancellation,
+                              ^(NSUInteger files) {
+                                  // 解压回调很密：取消要立刻生效，
+                                  // 界面文案每 100 个文件更新一次即可。
+                                  if (self.cancelRequested)
+                                      [sdkCancellation cancel];
+                                  if (files - sdkReportedFiles >= 100) {
+                                      sdkReportedFiles = files;
+                                      TweakBoxReportStage(
+                                          self,
+                                          [NSString stringWithFormat:NSLocalizedString(
+                                                                         @"解压 SDK…已处理 %lu 个文件", nil),
+                                                                     (unsigned long)files]);
+                                  }
+                              },
+                              &sdkError)
                         : nil;
+        if (!sdk && self.cancelRequested) {
+            TweakBoxFinishCancelled(self, build, log, input, startedAt, startedUptime,
+                                    projectSources.count);
+            return;
+        }
         NSString *cppSDK = sdk;
         BOOL hasCxxSource = NO;
         for (NSString *source in originalSources)
