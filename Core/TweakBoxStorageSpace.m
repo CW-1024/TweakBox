@@ -1341,11 +1341,25 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         forControlEvents:UIControlEventTouchUpInside];
     check.accessibilityValue =
         [self chosen:path] ? NSLocalizedString(@"已选择", nil) : NSLocalizedString(@"未选择", nil);
-    for (UIView *subview in @[ icon, text, check ]) {
+    // 可进入的文件夹行尾补箭头（与行尾统一箭头同档），文件行不加。
+    UIImageView *chevron = nil;
+    if ([item[@"directory"] boolValue]) {
+        chevron = [[UIImageView alloc]
+            initWithImage:[UIImage systemImageNamed:@"chevron.right"
+                                  withConfiguration:[UIImageSymbolConfiguration
+                                                        configurationWithPointSize:13
+                                                                            weight:UIImageSymbolWeightSemibold]]];
+        chevron.tintColor = UIColor.tertiaryLabelColor;
+        chevron.contentMode = UIViewContentModeScaleAspectFit;
+    }
+    NSMutableArray *subviews = [NSMutableArray arrayWithObjects:icon, text, check, nil];
+    if (chevron)
+        [subviews addObject:chevron];
+    for (UIView *subview in subviews) {
         subview.translatesAutoresizingMaskIntoConstraints = NO;
         [card addSubview:subview];
     }
-    [NSLayoutConstraint activateConstraints:@[
+    NSMutableArray *constraints = [NSMutableArray arrayWithObjects:
         [icon.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
         [icon.widthAnchor constraintEqualToConstant:42],
         [icon.heightAnchor constraintEqualToConstant:42],
@@ -1354,12 +1368,21 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         [text.trailingAnchor constraintEqualToAnchor:check.leadingAnchor constant:-10],
         [text.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
         [text.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-12],
-        [check.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-5],
         [check.widthAnchor constraintEqualToConstant:44],
         [check.heightAnchor constraintEqualToConstant:44],
         [check.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
         [card.heightAnchor constraintGreaterThanOrEqualToConstant:66],
-    ]];
+        nil];
+    if (chevron) {
+        [constraints addObjectsFromArray:@[
+            [chevron.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
+            [chevron.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+            [check.trailingAnchor constraintEqualToAnchor:chevron.leadingAnchor constant:-2],
+        ]];
+    } else {
+        [constraints addObject:[check.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-5]];
+    }
+    [NSLayoutConstraint activateConstraints:constraints];
     return cell;
 }
 - (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)i {
