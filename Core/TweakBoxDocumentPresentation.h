@@ -14,9 +14,6 @@ static inline BOOL TweakBoxDocumentUUID(id value) {
 static inline NSDictionary *TweakBoxDocumentJSON(NSString *path) {
     if (!TweakBoxRegularDocument(path, NO))
         return @{};
-    NSDictionary *a = [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil];
-    if ([a[NSFileSize] unsignedLongLongValue] > 1024 * 1024)
-        return @{};
     id v = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:path] ?: NSData.data
                                            options:0
                                              error:nil];

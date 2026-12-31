@@ -3,15 +3,38 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <mach-o/loader.h>
 #import <mach-o/nlist.h>
+static NSString *HashBytes(const unsigned char *h) {
+    NSMutableString *s = [NSMutableString new];
+    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++)
+        [s appendFormat:@"%02x", h[i]];
+    return s;
+}
 static NSString *Hash(NSData *d) {
     if (!d)
         return @"unavailable";
     unsigned char h[CC_SHA256_DIGEST_LENGTH];
     CC_SHA256(d.bytes, (CC_LONG)d.length, h);
-    NSMutableString *s = [NSMutableString new];
-    for (int i = 0; i < sizeof(h); i++)
-        [s appendFormat:@"%02x", h[i]];
-    return s;
+    return HashBytes(h);
+}
+// 输入文件流式哈希，不设大小上限也不全量载入内存。
+static NSString *HashFile(NSString *path) {
+    NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:path];
+    if (!handle)
+        return @"unavailable";
+    CC_SHA256_CTX ctx;
+    CC_SHA256_Init(&ctx);
+    @try {
+        NSData *chunk;
+        while ((chunk = [handle readDataOfLength:1024 * 1024]).length)
+            CC_SHA256_Update(&ctx, chunk.bytes, (CC_LONG)chunk.length);
+    } @catch (NSException *exception) {
+        [handle closeFile];
+        return @"unavailable";
+    }
+    [handle closeFile];
+    unsigned char h[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256_Final(h, &ctx);
+    return HashBytes(h);
 }
 static BOOL Span(NSUInteger n, uint64_t off, uint64_t len) {
     return off <= n && len <= n - off;
@@ -162,7 +185,7 @@ NSDictionary *TweakBoxBinaryIndex(NSData *d) {
     if (base == UINT64_MAX)
         base = 0;
     NSMutableArray *symbols = [NSMutableArray new];
-    if (st.nsyms <= 1000000 && Span(d.length, st.symoff, (uint64_t)st.nsyms * sizeof(struct nlist_64)) &&
+    if (Span(d.length, st.symoff, (uint64_t)st.nsyms * sizeof(struct nlist_64)) &&
         Span(d.length, st.stroff, st.strsize))
         for (uint32_t i = 0; i < st.nsyms; i++) {
             struct nlist_64 n;
@@ -199,7 +222,6 @@ NSDictionary *TweakBoxBinaryIndex(NSData *d) {
 NSDictionary *TweakBoxBuildProvenance(NSString *root, NSArray *sources, NSDictionary *config, NSString *build) {
     NSMutableArray *inputs = [NSMutableArray new];
     NSDirectoryEnumerator *en = [NSFileManager.defaultManager enumeratorAtPath:root];
-    NSUInteger count = 0;
     for (NSString *f in en) {
         if ([f hasPrefix:@"."] || [f containsString:@"/."]) {
             [en skipDescendants];
@@ -214,15 +236,11 @@ NSDictionary *TweakBoxBuildProvenance(NSString *root, NSArray *sources, NSDictio
                 hasPrefix:[[root stringByResolvingSymlinksInPath] stringByAppendingString:@"/"]])
             continue;
         NSDictionary *a = [NSFileManager.defaultManager attributesOfItemAtPath:p error:nil];
-        if (a.fileSize > 16 * 1024 * 1024)
-            continue;
         [inputs addObject:@{
             @"file" : f,
-            @"sha256" : Hash([NSData dataWithContentsOfFile:p]),
+            @"sha256" : HashFile(p),
             @"bytes" : @(a.fileSize)
         }];
-        if (++count >= 5000)
-            break;
     }
     return @{@"schema":@1,@"buildID":build.lastPathComponent,@"compiler":@"embedded Clang / LLVM 14",@"sdk":@"iPhoneOS 26.0 (embedded)",@"optimization":TweakBoxResolvedOptimization(config),@"profile":config[@"optimization"]?:[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxOptimization"]?:@"release-speed",@"symbolPolicy":config[@"symbolPolicy"]?:[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxSymbolPolicy"]?:@"auto",@"stripSymbols":@(TweakBoxShouldStripSymbols(config)),@"effectiveConfiguration":config,@"compiledSources":sources,@"inputs":inputs,@"runtimeVerification":NSLocalizedString(@"未验证：构建通过仅代表编译、链接和打包完成", nil)};
 }

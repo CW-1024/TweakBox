@@ -448,7 +448,7 @@ struct TweakBoxBuildResultsView: View {
     private func openFile(_ file: (name: String, url: URL, bytes: Int64, date: Date)) {
         // 长按分享松手时抑制随后的点按打开。
         guard !TweakBoxLongPressSuppressor.consume() else { return }
-        if Self.isTextFile(file), file.bytes <= 2 * 1024 * 1024,
+        if Self.isTextFile(file),
            let content = try? String(contentsOf: file.url, encoding: .utf8) {
             preview = TweakBoxTextPreview(title: file.name, content: content)
         } else {

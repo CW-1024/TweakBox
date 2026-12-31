@@ -322,7 +322,6 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
         } else
             [entries addObject:resource];
     }
-    unsigned long long total = 0;
     for (NSDictionary *entry in entries) {
         NSString *source = entry[@"source"], *destination = entry[@"destination"],
                  *full = [root stringByAppendingPathComponent:source];
@@ -364,13 +363,11 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
                 break;
             }
         }
-        unsigned long long size = [a[NSFileSize] unsignedLongLongValue];
-        total += size;
-        if (pathConflict || [destinations containsObject:key] || size > 64 * 1024 * 1024 || total > 128 * 1024 * 1024 ||
+        if (pathConflict || [destinations containsObject:key] ||
             [path.lastPathComponent lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 100 ||
             [path.stringByDeletingLastPathComponent lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 154) {
             if (error)
-                *error = DebError(6, NSLocalizedString(@"资源重复、目录与文件冲突、路径过长或超过打包限制（单文件 64 MB / 总计 128 MB）", nil));
+                *error = DebError(6, NSLocalizedString(@"资源重复、目录与文件冲突或路径过长", nil));
             return nil;
         }
         [destinations addObject:key];

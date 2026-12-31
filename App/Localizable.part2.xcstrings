@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "名称": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名称"
-          }
-        }
-      }
-    },
     "名称 A–Z": {
       "localizations": {
         "en": {
@@ -481,22 +465,6 @@
         }
       }
     },
-    "头文件总输出超过 512 MB": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total header output exceeds 512 MB"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "头文件总输出超过 512 MB"
-          }
-        }
-      }
-    },
     "好": {
       "localizations": {
         "en": {
@@ -913,18 +881,18 @@
         }
       }
     },
-    "将移入回收站保留 7 天，过期后永久删除。": {
+    "将移入回收站，可随时恢复。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It will move to Trash for 7 days, then be permanently deleted."
+            "value": "It will move to Trash and can be restored anytime."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将移入回收站保留 7 天，过期后永久删除。"
+            "value": "将移入回收站，可随时恢复。"
           }
         }
       }
@@ -1057,22 +1025,6 @@
         }
       }
     },
-    "工程文件数量超出限制": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Number of project files exceeds the limit"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工程文件数量超出限制"
-          }
-        }
-      }
-    },
     "工程没有可编译的源码文件，请检查 TweakBox.json 的 sources 配置。": {
       "localizations": {
         "en": {
@@ -1117,22 +1069,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "工程源码路径无效：%@"
-          }
-        }
-      }
-    },
-    "工程目录数量超出限制": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Number of project folders exceeds the limit"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工程目录数量超出限制"
           }
         }
       }
@@ -1873,22 +1809,6 @@
         }
       }
     },
-    "待解析镜像超过 512 个或合计 8 GB": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Images to parse exceed 512 in number or 8 GB in total"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "待解析镜像超过 512 个或合计 8 GB"
-          }
-        }
-      }
-    },
     "循环关闭": {
       "localizations": {
         "en": {
@@ -2049,18 +1969,18 @@
         }
       }
     },
-    "所选的 %@ 个项目将移入回收站保留 7 天，过期后永久删除。": {
+    "所选的 %@ 个项目将移入回收站，可随时恢复。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The %@ selected projects will move to Trash for 7 days, then be permanently deleted."
+            "value": "The %@ selected projects will move to Trash and can be restored anytime."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "所选的 %@ 个项目将移入回收站保留 7 天，过期后永久删除。"
+            "value": "所选的 %@ 个项目将移入回收站，可随时恢复。"
           }
         }
       }
@@ -2909,22 +2829,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件提供器没有返回可读取的压缩包，请先将文件下载到本机后重试。"
-          }
-        }
-      }
-    },
-    "文件数量超过 300000 个，无法压缩": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More than 300,000 files; cannot compress"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件数量超过 300000 个，无法压缩"
           }
         }
       }
@@ -3917,6 +3821,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建失败"
+          }
+        }
+      }
+    },
+    "构建失败，请查看日志和报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the log and report."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看日志和报告"
+          }
+        }
+      }
+    },
+    "构建失败，请查看构建日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志"
           }
         }
       }

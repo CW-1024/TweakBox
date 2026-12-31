@@ -1,38 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "构建失败，请查看日志和报告": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the log and report."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看日志和报告"
-          }
-        }
-      }
-    },
-    "构建失败，请查看构建日志": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志"
-          }
-        }
-      }
-    },
     "构建失败，请查看构建日志。": {
       "localizations": {
         "en": {
@@ -673,18 +641,18 @@
         }
       }
     },
-    "永久删除回收站内容，提前结束剩余的 7 天恢复期。": {
+    "永久删除回收站内容，删除后无法恢复。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permanently deletes Trash contents, ending the remaining 7-day recovery period early."
+            "value": "Permanently delete Trash contents. This cannot be undone."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "永久删除回收站内容，提前结束剩余的 7 天恢复期。"
+            "value": "永久删除回收站内容，删除后无法恢复。"
           }
         }
       }
@@ -1969,22 +1937,6 @@
         }
       }
     },
-    "解压内容超过设备剩余存储空间": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extracted content exceeds the device's remaining storage"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解压内容超过设备剩余存储空间"
-          }
-        }
-      }
-    },
     "解压失败": {
       "localizations": {
         "en": {
@@ -2465,18 +2417,18 @@
         }
       }
     },
-    "请选择 4 GB 内的 IPA / Mach-O 文件或应用包": {
+    "请选择 IPA / Mach-O 文件或应用包": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose an IPA / Mach-O file or app bundle under 4 GB"
+            "value": "Choose an IPA / Mach-O file or app bundle"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请选择 4 GB 内的 IPA / Mach-O 文件或应用包"
+            "value": "请选择 IPA / Mach-O 文件或应用包"
           }
         }
       }
@@ -2593,18 +2545,18 @@
         }
       }
     },
-    "资源重复、目录与文件冲突、路径过长或超过打包限制（单文件 64 MB / 总计 128 MB）": {
+    "资源重复、目录与文件冲突或路径过长": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Duplicate resources, a folder/file conflict, an overly long path, or packaging limits exceeded (64 MB per file / 128 MB total)"
+            "value": "Duplicate resources, directory/file conflicts, or paths too long"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "资源重复、目录与文件冲突、路径过长或超过打包限制（单文件 64 MB / 总计 128 MB）"
+            "value": "资源重复、目录与文件冲突或路径过长"
           }
         }
       }
@@ -3681,18 +3633,18 @@
         }
       }
     },
-    "项目“%@”将移入回收站保留 7 天，过期后永久删除。": {
+    "项目“%@”将移入回收站，可随时恢复。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The project “%@” will be moved to the trash and kept for 7 days, then permanently deleted."
+            "value": "Project “%@” will move to Trash and can be restored anytime."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "项目“%@”将移入回收站保留 7 天，过期后永久删除。"
+            "value": "项目“%@”将移入回收站，可随时恢复。"
           }
         }
       }

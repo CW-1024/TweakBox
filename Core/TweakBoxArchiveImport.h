@@ -5,7 +5,6 @@ typedef NS_ENUM(NSInteger, TweakBoxArchiveErrorCode) {
     TweakBoxArchiveInvalid = 1,
     TweakBoxArchivePassword = 2,
     TweakBoxArchiveCancelled = 3,
-    TweakBoxArchiveLimit = 4,
     TweakBoxArchiveProjectInvalid = 5,
 };
 

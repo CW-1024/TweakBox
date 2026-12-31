@@ -769,34 +769,18 @@
         }
       }
     },
-    "IPA 条目读取失败、超出限制或已取消": {
+    "IPA 条目读取失败或已取消": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to read an IPA entry, a limit was exceeded, or the operation was canceled"
+            "value": "Failed to read IPA entry or cancelled"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "IPA 条目读取失败、超出限制或已取消"
-          }
-        }
-      }
-    },
-    "IPA 项目数量超过 200000 上限": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The number of IPA entries exceeds the 200,000 limit"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IPA 项目数量超过 200000 上限"
+            "value": "IPA 条目读取失败或已取消"
           }
         }
       }
@@ -945,34 +929,18 @@
         }
       }
     },
-    "Makefile 行数超出限制": {
+    "Makefile 读取失败": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Makefile exceeds the line limit"
+            "value": "Failed to read Makefile"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Makefile 行数超出限制"
-          }
-        }
-      }
-    },
-    "Makefile 读取失败或体积超出限制": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed to read the Makefile or it exceeds the size limit"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makefile 读取失败或体积超出限制"
+            "value": "Makefile 读取失败"
           }
         }
       }
@@ -2561,18 +2529,18 @@
         }
       }
     },
-    "删除于 %@ · %@ · 保留 7 天": {
+    "删除于 %@ · %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deleted %@ · %@ · kept for 7 days"
+            "value": "Deleted %@ · %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "删除于 %@ · %@ · 保留 7 天"
+            "value": "删除于 %@ · %@"
           }
         }
       }
@@ -3265,22 +3233,6 @@
         }
       }
     },
-    "单个二进制超过 4 GB": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A single binary exceeds 4 GB"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "单个二进制超过 4 GB"
-          }
-        }
-      }
-    },
     "单曲循环": {
       "localizations": {
         "en": {
@@ -3485,22 +3437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "压缩包有重名文件：%@"
-          }
-        }
-      }
-    },
-    "压缩包条目超过 300000 个": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Archive contains more than 300,000 entries"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包条目超过 300000 个"
           }
         }
       }
@@ -3917,6 +3853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "同名项目已存在，请使用其他名称，已有文件会保留。"
+          }
+        }
+      }
+    },
+    "名称": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称"
           }
         }
       }

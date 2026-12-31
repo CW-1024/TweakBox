@@ -159,7 +159,7 @@ static NSArray *Definitions(void) {
         @{
             @"id" : @"trash",
             @"name" : NSLocalizedString(@"回收站", nil),
-            @"impact" : NSLocalizedString(@"永久删除回收站内容，提前结束剩余的 7 天恢复期。", nil),
+            @"impact" : NSLocalizedString(@"永久删除回收站内容，删除后无法恢复。", nil),
             @"clear" : @YES,
             @"symbol" : @"trash"
         }

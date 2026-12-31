@@ -21,7 +21,7 @@ iOS 上的离线插件开发与文件管理工具：编辑源码、本地编译�
 - `Projects/`：项目唯一主文件夹。每个项目一个容器 `Projects/<项目名>/`，内含同名源码目录（配置为 `TweakBox.json`）、`Builds/`（构建结果）与 `Attachments/`（附件）；导入暂存与无归属旧构建收在主文件夹隐藏区，文件根目录不散落项目与构建文件夹。
 - `头文件导出/`：头文件导出的具名 ZIP 副本。
 - `HeaderExport-<uuid>/`、`HeaderExports/`：头文件导出的内部工作目录。
-- `.TweakBoxTrash/`：文件与项目共用回收站（隐藏，保留 7 天）。
+- `.TweakBoxTrash/`：文件与项目共用回收站（隐藏，一直保留到手动永久删除或清空）。
 - `Library/Caches/com.tweakbox.sdk/`：SDK 缓存，可在设置 → 存储空间清理。构建不复用已编译对象、不支持检查点续跑，每次完整重新编译。
 
 ## SDK 与工具链

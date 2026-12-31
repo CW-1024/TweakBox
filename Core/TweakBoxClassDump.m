@@ -130,10 +130,6 @@ static NSDictionary *Dump(NSData *data, NSString *relative, NSString *out, NSUIn
         NSUInteger occurrence = 1;
         while ([seen containsObject:filename.lowercaseString])
             filename = [NSString stringWithFormat:@"%@-%lu.h", stem, (unsigned long)++occurrence];
-        if (bytes.length > 512ULL * 1024 * 1024 || *written > 512ULL * 1024 * 1024 - bytes.length) {
-            writeError = Error(NSLocalizedString(@"头文件总输出超过 512 MB", nil));
-            return NO;
-        }
         if (!count && ![NSFileManager.defaultManager createDirectoryAtPath:folder
                                                withIntermediateDirectories:YES
                                                                 attributes:nil
@@ -194,22 +190,16 @@ static NSDictionary *Dump(NSData *data, NSString *relative, NSString *out, NSUIn
         @"skipped_headers" : skipped
     };
 }
-static NSData *ReadImage(struct archive *a, NSData *prefix, NSUInteger cap, NSProgress *cancel) {
+static NSData *ReadImage(struct archive *a, NSData *prefix, NSProgress *cancel) {
     NSString *path = [NSTemporaryDirectory()
         stringByAppendingPathComponent:[@"TweakBoxClassDumpImage-" stringByAppendingString:NSUUID.UUID.UUIDString]];
     FILE *f = fopen(path.fileSystemRepresentation, "wb");
     if (!f)
         return nil;
     BOOL ok = fwrite(prefix.bytes, 1, prefix.length, f) == prefix.length;
-    NSUInteger written = prefix.length;
     char buffer[65536];
     la_ssize_t n = 0;
     while (ok && !cancel.cancelled && (n = archive_read_data(a, buffer, sizeof(buffer))) > 0) {
-        if ((NSUInteger)n > cap - written) {
-            ok = NO;
-            break;
-        }
-        written += n;
         ok = fwrite(buffer, 1, n, f) == (size_t)n;
     }
     if (fclose(f) != 0)
@@ -247,11 +237,9 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
     BOOL bundleDirectory = [attrs[NSFileType] isEqual:NSFileTypeDirectory] &&
                            [@[ @"app", @"framework", @"appex", @"bundle" ]
                                containsObject:input.pathExtension.lowercaseString];
-    if ((!bundleDirectory && ![attrs[NSFileType] isEqual:NSFileTypeRegular]) ||
-        (!bundleDirectory &&
-         [attrs[NSFileSize] unsignedLongLongValue] > 4ULL * 1024 * 1024 * 1024)) {
+    if (!bundleDirectory && ![attrs[NSFileType] isEqual:NSFileTypeRegular]) {
         if (error && !*error)
-            *error = Error(NSLocalizedString(@"请选择 4 GB 内的 IPA / Mach-O 文件或应用包", nil));
+            *error = Error(NSLocalizedString(@"请选择 IPA / Mach-O 文件或应用包", nil));
         return nil;
     }
     if ([fm fileExistsAtPath:output]) {
@@ -267,7 +255,6 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
     NSMutableArray *results = [NSMutableArray new];
     NSUInteger written = 0;
     BOOL ok = YES;
-    unsigned long long total = 0;
     if ([@[ @"ipa", @"tipa" ] containsObject:input.pathExtension.lowercaseString]) {
         struct archive *a = archive_read_new();
         archive_read_support_format_zip(a);
@@ -279,19 +266,12 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
         }
         struct archive_entry *e;
         int state = ARCHIVE_EOF;
-        NSUInteger entries = 0;
         while (ok && (state = archive_read_next_header(a, &e)) == ARCHIVE_OK) {
             @autoreleasepool {
                 if (cancel.cancelled) {
                     ok = NO;
                     if (error)
                         *error = Error(NSLocalizedString(@"已取消头文件导出", nil));
-                    break;
-                }
-                if (++entries > 200000) {
-                    ok = NO;
-                    if (error)
-                        *error = Error(NSLocalizedString(@"IPA 项目数量超过 200000 上限", nil));
                     break;
                 }
                 const char *raw = archive_entry_pathname_utf8(e);
@@ -330,33 +310,13 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
                     archive_read_data_skip(a);
                     continue;
                 }
-                la_int64_t size = archive_entry_size(e);
-                if (size < 0 || size > 4ULL * 1024 * 1024 * 1024) {
-                    if (main || framework || library) {
-                        [results addObject:@{
-                            @"binary" : path,
-                            @"status" : @"skipped",
-                            @"message" : NSLocalizedString(@"单个二进制超过 4 GB", nil),
-                            @"headers" : @0
-                        }];
-                    }
-                    archive_read_data_skip(a);
-                    continue;
-                }
-                NSData *data = ReadImage(a, magic, 4ULL * 1024 * 1024 * 1024, cancel);
+                NSData *data = ReadImage(a, magic, cancel);
                 if (!data) {
                     ok = NO;
                     if (error)
-                        *error = Error(NSLocalizedString(@"IPA 条目读取失败、超出限制或已取消", nil));
+                        *error = Error(NSLocalizedString(@"IPA 条目读取失败或已取消", nil));
                     break;
                 }
-                if (results.count >= 512 || total + data.length > 8ULL * 1024 * 1024 * 1024) {
-                    ok = NO;
-                    if (error)
-                        *error = Error(NSLocalizedString(@"待解析镜像超过 512 个或合计 8 GB", nil));
-                    break;
-                }
-                total += data.length;
                 NSString *relative = main ? [@"Main" stringByAppendingPathComponent:SafeName(parts.lastObject)]
                                           : [@"Frameworks" stringByAppendingPathComponent:SafeName(parts[3])];
                 if (!main && !framework && !library) {
@@ -409,19 +369,13 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
                 if (ext.length && ![ext isEqual:@"dylib"])
                     continue;
                 unsigned long long fileSize = [fileAttrs[NSFileSize] unsignedLongLongValue];
-                if (!fileSize || fileSize > 4ULL * 1024 * 1024 * 1024)
+                if (!fileSize)
                     continue;
                 NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:full];
                 NSData *magic = [handle readDataOfLength:4];
                 [handle closeFile];
                 if (!Mach(magic))
                     continue;
-                if (results.count >= 512 || total + fileSize > 8ULL * 1024 * 1024 * 1024) {
-                    ok = NO;
-                    if (error)
-                        *error = Error(NSLocalizedString(@"待解析镜像超过 512 个或合计 8 GB", nil));
-                    break;
-                }
                 NSData *data = [NSData dataWithContentsOfFile:full
                                                       options:NSDataReadingMappedIfSafe
                                                         error:&systemError];
@@ -431,7 +385,6 @@ static NSDictionary *ClassDumpInternal(NSString *input, NSString *output, NSProg
                         *error = Error(NSLocalizedString(@"应用包条目读取失败或已取消", nil));
                     break;
                 }
-                total += data.length;
                 NSString *relative;
                 if (relativePath.pathComponents.count == 1) {
                     relative = [@"Main" stringByAppendingPathComponent:SafeName(relativePath)];

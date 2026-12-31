@@ -11,24 +11,13 @@
 
 #pragma mark - 解压
 
-static const NSUInteger TweakBoxMaxEntries = 300000;
-
 // zip 的 DOS 时间下限是 1980 年：包内没带时间时条目时间落在纪元/DOS
 // 下限附近，那不是真实修改时间。解压统一用当前解压时间（见下），
 // 压缩写包时源文件时间无效改写当前时刻，保证始终有真实日期。
 static BOOL TweakBoxIsValidFileTime(time_t stamp) { return stamp > 315619200; }
 
-// 解压上限按设备剩余空间算，不设固定单文件/总量上限：
-// 大文件（如 1 GB 以上的 IPA 内二进制）能正常解压，
-// 压缩炸弹最多填到预留 256 MB 为止，不把设备塞满。
-static unsigned long long TweakBoxExpandedLimit(NSString *path) {
-    NSDictionary *attributes = [NSFileManager.defaultManager attributesOfFileSystemForPath:path error:nil];
-    unsigned long long freeSize = [attributes[NSFileSystemFreeSize] unsignedLongLongValue];
-    if (!freeSize)
-        return 4ULL * 1024 * 1024 * 1024;
-    unsigned long long reserve = 256ULL * 1024 * 1024;
-    return freeSize > reserve ? freeSize - reserve : freeSize;
-}
+// 解压不设条目数与展开大小上限，流式写盘；空间不足时写入失败，
+// 失败会清掉整个目标目录，不留半截结果。
 
 static NSError *ImportError(TweakBoxArchiveErrorCode code, NSString *message) {
     return [NSError errorWithDomain:@"com.tweakbox.archive" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
@@ -249,7 +238,6 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
     NSMutableSet<NSString *> *extractedDirectories = [NSMutableSet setWithObject:destination.path];
     NSUInteger count = 0;
     unsigned long long total = 0;
-    unsigned long long expandedLimit = TweakBoxExpandedLimit(destination.path);
     NSMutableSet *seen = [NSMutableSet new];
     NSMutableSet *seenDirectories = [NSMutableSet new];
     NSError *volumeError = nil;
@@ -285,10 +273,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
                 ok = Fail(&failure, ArchiveErrorCode(message, archive_entry_is_encrypted(entry) > 0), message);
                 break;
             }
-            if (++count > TweakBoxMaxEntries) {
-                ok = Fail(&failure, TweakBoxArchiveLimit, NSLocalizedString(@"压缩包条目超过 300000 个", nil));
-                break;
-            }
+            count++;
             NSString *name = EntryName(entry);
             NSString *relative = CleanRelativePath(name);
             if (!relative) {
@@ -358,11 +343,6 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             }
             [seen addObject:collision];
             la_int64_t declared = archive_entry_size(entry);
-            if (declared > 0 && (unsigned long long)declared > expandedLimit - total) {
-                ok = Fail(&failure, TweakBoxArchiveLimit,
-                          NSLocalizedString(@"解压内容超过设备剩余存储空间", nil));
-                break;
-            }
             [extractedDirectories addObject:target.stringByDeletingLastPathComponent];
             if (![fm createDirectoryAtPath:target.stringByDeletingLastPathComponent
                     withIntermediateDirectories:YES
@@ -384,11 +364,6 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             while ((length = archive_read_data(reader, buffer, sizeof(buffer))) > 0) {
                 if (cancellation.cancelled) {
                     ok = Fail(&failure, TweakBoxArchiveCancelled, NSLocalizedString(@"已取消解压", nil));
-                    break;
-                }
-                if ((unsigned long long)length > expandedLimit - total) {
-                    ok = Fail(&failure, TweakBoxArchiveLimit,
-                              NSLocalizedString(@"解压内容超过设备剩余存储空间", nil));
                     break;
                 }
                 size_t written = 0;
@@ -565,8 +540,6 @@ static BOOL ZipCollect(NSString *source, NSString *relative, NSMutableArray *ent
                        NSProgress *cancellation, NSError **error) {
     if (cancellation.cancelled)
         return Fail(error, TweakBoxArchiveCancelled, NSLocalizedString(@"已取消压缩", nil));
-    if (entries.count > TweakBoxMaxEntries)
-        return Fail(error, TweakBoxArchiveLimit, NSLocalizedString(@"文件数量超过 300000 个，无法压缩", nil));
     struct stat info;
     if (lstat(source.fileSystemRepresentation, &info) != 0)
         return Fail(error, TweakBoxArchiveInvalid,
@@ -752,16 +725,10 @@ static NSArray *SourceFiles(NSString *root, NSError **error) {
     NSFileManager *fm = NSFileManager.defaultManager;
     NSMutableArray *sources = [NSMutableArray new];
     NSDirectoryEnumerator *enumerator = [fm enumeratorAtPath:root];
-    NSUInteger count = 0;
     for (NSString *relative in enumerator) {
-        if (++count > TweakBoxMaxEntries) {
-            if (error)
-                *error = ImportError(TweakBoxArchiveLimit, NSLocalizedString(@"工程文件数量超出限制", nil));
-            return nil;
-        }
         NSDictionary *attributes = [enumerator fileAttributes];
         if ([attributes[NSFileType] isEqual:NSFileTypeDirectory]) {
-            if (SkipDirectory(relative.lastPathComponent) || relative.pathComponents.count > 32)
+            if (SkipDirectory(relative.lastPathComponent))
                 [enumerator skipDescendants];
             continue;
         }
@@ -792,7 +759,6 @@ NSArray<NSDictionary *> *TweakBoxArchiveProjects(NSString *root, NSProgress *can
     NSFileManager *fm = NSFileManager.defaultManager;
     NSMutableArray *candidates = [NSMutableArray new];
     NSMutableArray *queue = [NSMutableArray arrayWithObject:root];
-    NSUInteger inspected = 0;
     while (queue.count) {
         if (cancellation.cancelled) {
             if (error)
@@ -801,11 +767,6 @@ NSArray<NSDictionary *> *TweakBoxArchiveProjects(NSString *root, NSProgress *can
         }
         NSString *path = queue.firstObject;
         [queue removeObjectAtIndex:0];
-        if (++inspected > TweakBoxMaxEntries) {
-            if (error)
-                *error = ImportError(TweakBoxArchiveLimit, NSLocalizedString(@"工程目录数量超出限制", nil));
-            return nil;
-        }
         NSArray *names = [fm contentsOfDirectoryAtPath:path error:error];
         if (!names)
             return nil;
@@ -1025,7 +986,7 @@ NSDictionary *TweakBoxPrepareImportedProject(NSString *root, NSString *fallbackN
                     [files skipDescendants];
                 continue;
             }
-            if ([@[ @"h", @"hpp" ] containsObject:path.pathExtension.lowercaseString] && includes.count < 512)
+            if ([@[ @"h", @"hpp" ] containsObject:path.pathExtension.lowercaseString])
                 [includes addObject:path.stringByDeletingLastPathComponent.length
                                         ? path.stringByDeletingLastPathComponent
                                         : @"."];

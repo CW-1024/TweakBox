@@ -127,7 +127,7 @@ struct TweakBoxEditorView: View {
         }
         .tweakBoxConfirmDialog(title: "删除文件“%@”？".tweakBoxFormat(
                                    deleteFile?.lastPathComponent ?? ""),
-                               message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除",
+                               message: "将移入回收站，可随时恢复。", confirmTitle: "删除",
                                isPresented: Binding(
                                    get: { deleteFile != nil },
                                    set: { if !$0 { deleteFile = nil } })) {

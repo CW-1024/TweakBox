@@ -73,7 +73,7 @@ struct TweakBoxProjectListView: View {
     private var covered: some View {
         content
         .tweakBoxConfirmDialog(title: "确认删除所选项目？",
-                            message: "所选的 %@ 个项目将移入回收站保留 7 天，过期后永久删除。".tweakBoxFormat("\(selection.count)"),
+                            message: "所选的 %@ 个项目将移入回收站，可随时恢复。".tweakBoxFormat("\(selection.count)"),
                             confirmTitle: "删除", isPresented: $showDeleteConfirm) {
             var failures = 0
             for id in selection {
@@ -715,13 +715,13 @@ struct TweakBoxProjectShareView: View {
 }
 
 private extension View {
-    /// 删除项目确认：移入回收站保留 7 天，失败时把错误写入 errorMessage。
+    /// 删除项目确认：移入回收站，失败时把错误写入 errorMessage。
     func tweakBoxDeleteProjectDialog(_ project: Binding<TweakBoxProject?>,
                                      errorMessage: Binding<String?>? = nil,
                                      onFinish: @escaping () -> Void) -> some View {
         tweakBoxConfirmDialog(
             title: "确认删除项目？",
-            message: "项目“%@”将移入回收站保留 7 天，过期后永久删除。"
+            message: "项目“%@”将移入回收站，可随时恢复。"
                 .tweakBoxFormat(project.wrappedValue?.name ?? ""),
             confirmTitle: "删除",
             isPresented: Binding(get: { project.wrappedValue != nil },

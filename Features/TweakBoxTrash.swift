@@ -1,7 +1,7 @@
 // TweakBox 回收站：文件页与项目共用同一存储与列表页。
 // 删除统一移入 Documents/.TweakBoxTrash/<uuid>/，条目目录里
 // 放本体与 .tweakbox-trash.json 记录（类型、原名、原父目录、
-// 删除时间），保留 7 天，过期自动永久删除。
+// 删除时间），一直保留到手动永久删除或清空。
 import SwiftUI
 
 // MARK: - 模型
@@ -31,7 +31,7 @@ struct TweakBoxTrashEntry: Identifiable, Hashable {
 
 // MARK: - 存储
 
-/// 共用回收站存储：移入、列出、恢复、永久删除、清空、过期清理。
+/// 共用回收站存储：移入、列出、恢复、永久删除、清空。
 /// 文件页删除与项目删除都走这里，不各写一套。
 enum TweakBoxTrashStore {
     static var documentsURL: URL { TweakBoxProjectStore.documentsURL }
@@ -40,7 +40,6 @@ enum TweakBoxTrashStore {
     }
     private static let metadataName = ".tweakbox-trash.json"
     private static let layoutMarker = ".tweakbox-project-layout"
-    private static let retention: TimeInterval = 7 * 24 * 3600
 
     /// 把单个文件/文件夹移入回收站，记录原位置以便恢复回原处。
     /// 已在回收站内的不再重复移入。
@@ -102,10 +101,9 @@ enum TweakBoxTrashStore {
         }
     }
 
-    /// 全部条目，按删除时间倒序；顺带清理过期条目。
+    /// 全部条目，按删除时间倒序。
     /// 旧项目条目（记录写在项目根目录里、本体即条目目录）同样读出。
     static func load() -> [TweakBoxTrashEntry] {
-        prune()
         let fm = FileManager.default
         guard let names = try? fm.contentsOfDirectory(atPath: trashURL.path)
         else { return [] }
@@ -142,21 +140,6 @@ enum TweakBoxTrashStore {
         }
         return out.sorted {
             ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast)
-        }
-    }
-
-    /// 清理超过保留期的条目。
-    static func prune() {
-        let fm = FileManager.default
-        guard let names = try? fm.contentsOfDirectory(atPath: trashURL.path)
-        else { return }
-        let cutoff = Date().addingTimeInterval(-retention)
-        for name in names {
-            let root = trashURL.appendingPathComponent(name)
-            if let stamp = metadata(at: root)?["deletedAt"] as? Double,
-               Date(timeIntervalSince1970: stamp) < cutoff {
-                try? fm.removeItem(at: root)
-            }
         }
     }
 
@@ -294,7 +277,7 @@ enum TweakBoxTrashStore {
 // MARK: - 列表页
 
 /// 共用回收站页：文件页与项目入口打开同一页。
-/// 长按/左滑恢复或永久删除，顶栏可清空；保留 7 天。
+/// 长按/左滑恢复或永久删除，顶栏可清空。
 struct TweakBoxTrashView: View {
     @State private var entries: [TweakBoxTrashEntry] = []
     @State private var menuEntry: TweakBoxTrashEntry?
@@ -394,7 +377,7 @@ struct TweakBoxTrashView: View {
         let deleted = entry.deletedAt.flatMap {
             $0.tweakBoxIsValidFileTime ? $0 : nil
         } ?? entry.payload.tweakBoxDisplayDate
-        return "删除于 %@ · %@ · 保留 7 天".tweakBoxFormat(
+        return "删除于 %@ · %@".tweakBoxFormat(
             TweakBoxProjectRow.savedLabel(deleted), entry.size.tweakBoxFileSize)
     }
 

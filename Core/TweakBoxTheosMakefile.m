@@ -87,7 +87,6 @@ static NSArray *Arguments(NSString *s) {
 @property NSMutableArray *notes;
 @property NSMutableSet *stack;
 @property NSError *failure;
-@property NSUInteger lines;
 - (NSString *)expand:(NSString *)text depth:(NSUInteger)depth;
 - (void)read:(NSString *)path depth:(NSUInteger)depth;
 @end
@@ -157,10 +156,6 @@ static NSArray *Arguments(NSString *s) {
                                                                               length:strlen(found.gl_pathv[i])];
                 if ([p hasPrefix:[self.root stringByAppendingString:@"/"]])
                     [out addObject:[p substringFromIndex:self.root.length + 1]];
-                if (out.count > 100000) {
-                    globfree(&found);
-                    return nil;
-                }
             }
             globfree(&found);
         }
@@ -200,7 +195,7 @@ static NSArray *Arguments(NSString *s) {
     return [out componentsJoinedByString:@" "];
 }
 - (NSString *)expand:(NSString *)text depth:(NSUInteger)depth {
-    if (depth > 32 || text.length > 1024 * 1024 || [text containsString:@"`"])
+    if (depth > 32 || [text containsString:@"`"])
         return nil;
     NSMutableString *out = [NSMutableString new];
     for (NSUInteger i = 0; i < text.length; i++) {
@@ -236,8 +231,6 @@ static NSArray *Arguments(NSString *s) {
         if (!value)
             return nil;
         [out appendString:value];
-        if (out.length > 1024 * 1024)
-            return nil;
     }
     return out;
 }
@@ -276,8 +269,8 @@ static NSArray *Arguments(NSString *s) {
         return;
     }
     NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
-    if (!text || text.length > 1024 * 1024) {
-        self.failure = MakeError(NSLocalizedString(@"Makefile 读取失败或体积超出限制", nil));
+    if (!text) {
+        self.failure = MakeError(NSLocalizedString(@"Makefile 读取失败", nil));
         return;
     }
     [self.stack addObject:path];
@@ -291,10 +284,6 @@ static NSArray *Arguments(NSString *s) {
                                                                                 options:0
                                                                                   error:nil];
     for (NSString *rawLine in [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
-        if (++self.lines > 100000) {
-            self.failure = MakeError(NSLocalizedString(@"Makefile 行数超出限制", nil));
-            break;
-        }
         if ([rawLine hasPrefix:@"\t"])
             continue;
         NSMutableString *line = [NSMutableString new];

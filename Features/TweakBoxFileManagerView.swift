@@ -55,11 +55,8 @@ struct TweakBoxFileItem: Identifiable {
         !isDirectory && ["p12", "mobileprovision", "cer", "crt", "der", "pem", "key"]
             .contains(url.pathExtension.lowercased())
     }
-    /// 文本编辑大小口径：详情未补齐时先放行，编辑器加载时再按
-    /// 实际大小拦截，避免刚进目录长按源码没有「编辑」。
-    var canTextEdit: Bool {
-        !isDirectory && (!detailsLoaded || size <= 10 * 1024 * 1024)
-    }
+    /// 非目录文件都可尝试文本编辑，不设大小上限。
+    var canTextEdit: Bool { !isDirectory }
     /// 音视频点开进播放器（同目录列表），长按菜单保留 QuickLook 预览。
     var isMedia: Bool { !isDirectory && TweakBoxMediaKind.isMedia(url) }
     /// plist 点开走属性编辑，长按菜单保留文本编辑二选一。
@@ -75,8 +72,7 @@ struct TweakBoxFileItem: Identifiable {
         "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "key",
         "epub", "svg",
     ]
-    /// 可文本编辑：常见代码/文本/配置扩展名，或无扩展名的 Makefile/control，
-    /// 且大小在 10 MB 内（超大文件走 QuickLook 预览防卡顿）。
+    /// 可文本编辑：常见代码/文本/配置扩展名，或无扩展名的 Makefile/control。
     var isTextFile: Bool {
         guard canTextEdit else { return false }
         let ext = url.pathExtension.lowercased()
@@ -977,7 +973,7 @@ struct TweakBoxFileManagerView: View {
                          confirmTitle: "保存", isPresented: Binding(
                             get: { renameItem != nil }, set: { if !$0 { renameItem = nil } })) { rename() }
         .tweakBoxConfirmDialog(title: "删除所选 %@ 项？".tweakBoxFormat("\(deleteItems.count)"),
-                            message: "将移入回收站保留 7 天，过期后永久删除。", confirmTitle: "删除",
+                            message: "将移入回收站，可随时恢复。", confirmTitle: "删除",
                             isPresented: Binding(
                                 get: { !deleteItems.isEmpty }, set: { if !$0 { deleteItems = [] } })) {
             delete(deleteItems)
@@ -1551,7 +1547,7 @@ struct TweakBoxFileManagerView: View {
         let urls = targets.map(\.url)
         deleteItems = []
         actions.runFileTask("正在删除…") {
-            // 删除统一移入共用回收站（与项目同一套），保留 7 天可恢复。
+            // 删除统一移入共用回收站（与项目同一套），可随时恢复。
             var failures = 0
             var deleted: [URL] = []
             for url in urls {
