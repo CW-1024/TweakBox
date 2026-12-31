@@ -332,13 +332,11 @@ struct TweakBoxEditorView: View {
                           findCurrent: showFindReplace ? findCurrent : nil,
                           diagnosticLines: currentDiagnosticLines,
                           isEditable: !loadFailed,
+                          onFind: { showFindReplace = true },
                           highlight: editorHighlight,
                           autoIndent: editorAutoIndent,
                           showLineNumbers: editorLineNumbers)
-            .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
-            .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
-                                        style: .continuous))
-            .padding(.horizontal, TweakBoxTheme.pageInset)
+            .tweakBoxCodePane()
             .padding(.vertical, 8)
     }
 
@@ -928,107 +926,226 @@ struct TweakBoxEditorTab: View {
     }
 }
 
+// MARK: - GitHub 式代码配色
+
+/// 代码区配色照 GitHub 编辑器：深色深底浅字、浅色白底深字，
+/// 行号栏、当前行、语法色、符号浮条同一套色板随深浅模式切换；
+/// 页面其余部分仍是应用整体玻璃风格，只有代码区用这套。
+enum TweakBoxCodePalette {
+    private static func rgb(_ hex: UInt32) -> UIColor {
+        UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+    private static func dynamic(dark: UInt32, light: UInt32) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) }
+    }
+    static var background: UIColor { dynamic(dark: 0x0D1117, light: 0xFFFFFF) }
+    static var gutterBackground: UIColor { dynamic(dark: 0x0D1117, light: 0xF6F8FA) }
+    static var foreground: UIColor { dynamic(dark: 0xE6EDF3, light: 0x1F2328) }
+    static var lineNumber: UIColor { dynamic(dark: 0x6E7681, light: 0x6E7781) }
+    static var separator: UIColor { dynamic(dark: 0x21262D, light: 0xD1D9E0) }
+    static var currentLine: UIColor { dynamic(dark: 0x161B22, light: 0xEFF1F3) }
+    static var cursor: UIColor { dynamic(dark: 0x2F81F7, light: 0x0969DA) }
+    static var keyword: UIColor { dynamic(dark: 0xFF7B72, light: 0xCF222E) }
+    static var string: UIColor { dynamic(dark: 0xA5D6FF, light: 0x0A3069) }
+    static var comment: UIColor { dynamic(dark: 0x8B949E, light: 0x59636E) }
+    static var number: UIColor { dynamic(dark: 0x79C0FF, light: 0x0550AE) }
+    static var type: UIColor { dynamic(dark: 0xFFA657, light: 0x953800) }
+    static var function: UIColor { dynamic(dark: 0xD2A8FF, light: 0x8250DF) }
+    static var invisible: UIColor {
+        UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? rgb(0x484F58).withAlphaComponent(0.85)
+                : rgb(0xB7C0C8)
+        }
+    }
+    static var findBackground: UIColor {
+        UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? rgb(0xBB8009).withAlphaComponent(0.40)
+                : rgb(0xFFD43B).withAlphaComponent(0.45)
+        }
+    }
+    static var accessoryBackground: UIColor { dynamic(dark: 0x161B22, light: 0xF6F8FA) }
+    static var accessoryButton: UIColor { dynamic(dark: 0x21262D, light: 0xFFFFFF) }
+    static var accessoryBorder: UIColor { dynamic(dark: 0x30363D, light: 0xD1D9E0) }
+    static var backgroundColor: Color { Color(background) }
+    static var separatorColor: Color { Color(separator) }
+
+    /// 代码行段落：行高放宽到 GitHub 档，自动换行的续行与行首对齐。
+    static var paragraphStyle: NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.lineHeightMultiple = 1.35
+        style.lineBreakMode = .byWordWrapping
+        return style
+    }
+}
+
+extension View {
+    /// 代码区外框：GitHub 底色整幅铺开，上下各一条细分隔线，
+    /// 不再套玻璃卡；项目编辑器与文件文本编辑共用。
+    func tweakBoxCodePane() -> some View {
+        background(TweakBoxCodePalette.backgroundColor)
+            .overlay(alignment: .top) {
+                Rectangle().fill(TweakBoxCodePalette.separatorColor)
+                    .frame(height: 0.5)
+            }
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(TweakBoxCodePalette.separatorColor)
+                    .frame(height: 0.5)
+            }
+    }
+}
+
+/// 空白符可见：空格画小点、Tab 画箭头、换行画 ↵，与 GitHub 一致；
+/// 只在绘制层画，不改文本本身。大文件跳过，与语法高亮同一上限。
+private final class TweakBoxCodeLayoutManager: NSLayoutManager {
+    var codeFont = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+
+    override func drawBackground(forGlyphRange glyphsToShow: NSRange,
+                                 at origin: CGPoint) {
+        super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
+        guard let storage = textStorage, storage.length <= 512 * 1024 else { return }
+        let chars = characterRange(forGlyphRange: glyphsToShow,
+                                   actualGlyphRange: nil)
+        guard chars.length > 0 else { return }
+        let ns = storage.string as NSString
+        let font = UIFont.monospacedSystemFont(
+            ofSize: codeFont.pointSize, weight: .regular)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font, .foregroundColor: TweakBoxCodePalette.invisible,
+        ]
+        for index in chars.location..<NSMaxRange(chars) {
+            let mark: String
+            switch ns.character(at: index) {
+            case 32: mark = "·"
+            case 9: mark = "→"
+            case 10: mark = "↵"
+            default: continue
+            }
+            let glyph = glyphIndex(forCharacterAt: index)
+            let fragment = lineFragmentRect(forGlyphAt: glyph,
+                                            effectiveRange: nil)
+            let location = location(forGlyphAt: glyph)
+            let size = (mark as NSString).size(withAttributes: attributes)
+            var x = origin.x + fragment.minX + location.x
+            if mark == "↵" {
+                // 换行符画在上一字形之后的行尾，不落到下一行行首。
+                if index > 0, let container = textContainer(
+                    forGlyphAt: glyphIndex(forCharacterAt: index - 1),
+                    effectiveRange: nil) {
+                    x = origin.x + boundingRect(
+                        forGlyphRange: NSRange(
+                            location: glyphIndex(forCharacterAt: index - 1),
+                            length: 1),
+                        in: container).maxX + 2
+                }
+            } else if let container = textContainer(
+                forGlyphAt: glyph, effectiveRange: nil) {
+                let width = boundingRect(
+                    forGlyphRange: NSRange(location: glyph, length: 1),
+                    in: container).width
+                x += max(0, (width - size.width) / 2)
+            }
+            let y = origin.y + fragment.minY + location.y - font.ascender
+            (mark as NSString).draw(at: CGPoint(x: x, y: y),
+                                    withAttributes: attributes)
+        }
+    }
+}
+
 // MARK: - 键盘符号条
 
-/// 键盘上方符号条：与编辑器状态栏同一套悬浮玻璃胶囊
-/// （左右留边 18、高 44、圆角 22、栏体渐变加毛玻璃加细白描边加投影），
-/// 容器透明，胶囊浮在键盘上方；深浅模式随材质与动态色自适应。
+/// 键盘上方符号条：照 GitHub 分组（撤销/重做、Tab 与符号、查找/收键盘），
+/// 但整条做成悬浮胶囊、按钮做成胶囊块，底色与描边走 GitHub 色板
+/// 随深浅模式切换；按钮多时条内横滑，不挤压变形，无滚动条。
 private final class TweakBoxKeyboardAccessoryBar: UIView {
     private let capsule = UIView()
-    private let clip = UIView()
-    private let gradient = CAGradientLayer()
 
-    init(buttons: [UIButton]) {
-        super.init(frame: CGRect(x: 0, y: 0, width: 0, height: 56))
+    init(groups: [[UIButton]]) {
+        super.init(frame: CGRect(x: 0, y: 0, width: 0, height: 60))
         autoresizingMask = [.flexibleWidth]
         backgroundColor = .clear
         capsule.translatesAutoresizingMaskIntoConstraints = false
-        capsule.layer.cornerRadius = 22
+        capsule.backgroundColor = TweakBoxCodePalette.accessoryBackground
+        capsule.layer.cornerRadius = 24
         capsule.layer.cornerCurve = .continuous
+        capsule.layer.borderWidth = 0.5
+        capsule.layer.borderColor = TweakBoxCodePalette.accessoryBorder.cgColor
         capsule.layer.shadowColor = UIColor.black.cgColor
         capsule.layer.shadowRadius = 18
         capsule.layer.shadowOffset = CGSize(width: 0, height: 6)
+        capsule.layer.shadowOpacity = 0.18
         addSubview(capsule)
-        clip.translatesAutoresizingMaskIntoConstraints = false
-        clip.layer.cornerRadius = 22
-        clip.layer.cornerCurve = .continuous
-        clip.layer.borderWidth = 0.8
-        clip.clipsToBounds = true
-        capsule.addSubview(clip)
-        let effect = UIVisualEffectView(
-            effect: UIBlurEffect(style: .systemUltraThinMaterial))
-        effect.translatesAutoresizingMaskIntoConstraints = false
-        clip.addSubview(effect)
-        // 栏体淡渐变与状态栏 glassBarGradient 同一份参数。
-        gradient.colors = [
-            UIColor(red: 0.85, green: 0.80, blue: 0.72, alpha: 0.20).cgColor,
-            UIColor(red: 0.62, green: 0.68, blue: 0.60, alpha: 0.18).cgColor,
-            UIColor(red: 0.62, green: 0.68, blue: 0.60, alpha: 0.22).cgColor,
-        ]
-        gradient.startPoint = CGPoint(x: 0, y: 0.5)
-        gradient.endPoint = CGPoint(x: 1, y: 0.5)
-        clip.layer.addSublayer(gradient)
-        // 鼠尾草透色与玻璃卡 cardTint 同一档，动态色随深浅模式切换。
-        let tint = UIView()
-        tint.backgroundColor = UIColor { traits in
-            UIColor(red: 0.55, green: 0.60, blue: 0.55,
-                    alpha: traits.userInterfaceStyle == .dark ? 0.14 : 0.12)
+        let scroll = UIScrollView()
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.showsVerticalScrollIndicator = false
+        scroll.alwaysBounceHorizontal = true
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        capsule.addSubview(scroll)
+        let groupStacks = groups.map { buttons -> UIStackView in
+            for button in buttons {
+                button.widthAnchor.constraint(equalToConstant: 40).isActive = true
+                button.heightAnchor.constraint(equalToConstant: 36).isActive = true
+            }
+            let stack = UIStackView(arrangedSubviews: buttons)
+            stack.axis = .horizontal
+            stack.spacing = 6
+            stack.alignment = .center
+            return stack
         }
-        tint.translatesAutoresizingMaskIntoConstraints = false
-        clip.addSubview(tint)
-        let stack = UIStackView(arrangedSubviews: buttons)
+        let stack = UIStackView(arrangedSubviews: groupStacks)
         stack.axis = .horizontal
-        stack.distribution = .fillEqually
-        stack.alignment = .fill
+        stack.spacing = 16
+        stack.alignment = .center
         stack.translatesAutoresizingMaskIntoConstraints = false
-        capsule.addSubview(stack)
+        scroll.addSubview(stack)
         NSLayoutConstraint.activate([
-            capsule.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
-            capsule.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -18),
+            capsule.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            capsule.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
             capsule.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            capsule.heightAnchor.constraint(equalToConstant: 44),
-            clip.topAnchor.constraint(equalTo: capsule.topAnchor),
-            clip.leadingAnchor.constraint(equalTo: capsule.leadingAnchor),
-            clip.trailingAnchor.constraint(equalTo: capsule.trailingAnchor),
-            clip.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
-            effect.topAnchor.constraint(equalTo: clip.topAnchor),
-            effect.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
-            effect.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
-            effect.bottomAnchor.constraint(equalTo: clip.bottomAnchor),
-            tint.topAnchor.constraint(equalTo: clip.topAnchor),
-            tint.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
-            tint.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
-            tint.bottomAnchor.constraint(equalTo: clip.bottomAnchor),
-            stack.topAnchor.constraint(equalTo: capsule.topAnchor),
-            stack.leadingAnchor.constraint(equalTo: capsule.leadingAnchor, constant: 6),
-            stack.trailingAnchor.constraint(equalTo: capsule.trailingAnchor, constant: -6),
-            stack.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
+            capsule.heightAnchor.constraint(equalToConstant: 48),
+            scroll.topAnchor.constraint(equalTo: capsule.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: capsule.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: capsule.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
+            stack.leadingAnchor.constraint(
+                equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 6),
+            stack.trailingAnchor.constraint(
+                equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -6),
+            stack.topAnchor.constraint(
+                equalTo: scroll.contentLayoutGuide.topAnchor),
+            stack.bottomAnchor.constraint(
+                equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            stack.heightAnchor.constraint(
+                equalTo: scroll.frameLayoutGuide.heightAnchor),
         ])
-        updateAppearance()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        gradient.frame = clip.bounds
         capsule.layer.shadowPath = UIBezierPath(
-            roundedRect: capsule.bounds, cornerRadius: 22).cgPath
+            roundedRect: capsule.bounds, cornerRadius: 24).cgPath
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
-            updateAppearance()
+            // 动态色本身会切换，CGColor 描边要手动刷新（胶囊与按钮）。
+            capsule.layer.borderColor =
+                TweakBoxCodePalette.accessoryBorder.cgColor
+            func refreshBorders(in view: UIView) {
+                if view is UIButton {
+                    view.layer.borderColor =
+                        TweakBoxCodePalette.accessoryBorder.cgColor
+                }
+                view.subviews.forEach(refreshBorders)
+            }
+            refreshBorders(in: capsule)
         }
-    }
-
-    /// 描边与投影随深浅模式取档，与玻璃栏表面一致。
-    private func updateAppearance() {
-        let dark = traitCollection.userInterfaceStyle == .dark
-        clip.layer.borderColor = UIColor.white
-            .withAlphaComponent(dark ? 0.18 : 0.60).cgColor
-        capsule.layer.shadowOpacity = dark ? 0.35 : 0.14
     }
 }
 
@@ -1046,6 +1163,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
     /// 当前文件诊断行（行号 → error/warning）：行号旁打点。
     var diagnosticLines: [Int: String] = [:]
     var isEditable = true
+    /// 符号条查找按钮：打开调用方的查找替换条。
+    var onFind: (() -> Void)? = nil
     /// 语法高亮、自动缩进、行号开关（设置里控制）。
     var highlight: Bool = true
     var autoIndent: Bool = true
@@ -1057,26 +1176,33 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         let scroll = UIScrollView()
         scroll.showsVerticalScrollIndicator = false
         scroll.showsHorizontalScrollIndicator = false
-        scroll.backgroundColor = .clear
+        scroll.backgroundColor = TweakBoxCodePalette.background
         let gutter = UITextView()
-        gutter.backgroundColor = TweakBoxTheme.cardTintUIColor
-        // 行号栏细描边，与代码玻璃卡描边同色。
-        gutter.layer.borderWidth = 0.8
-        gutter.layer.borderColor = UIColor { traits in
-            UIColor(TweakBoxTheme.glassStroke(
-                dark: traits.userInterfaceStyle == .dark))
-        }.cgColor
+        gutter.backgroundColor = TweakBoxCodePalette.gutterBackground
         gutter.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
-        gutter.textColor = .secondaryLabel
+        gutter.textColor = TweakBoxCodePalette.lineNumber
         gutter.textAlignment = .right
         gutter.isEditable = false
         gutter.isSelectable = false
         gutter.isScrollEnabled = false
         // 与正文相同的顶部内边距，行号和代码行对齐。
-        gutter.textContainerInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 8)
+        gutter.textContainerInset = UIEdgeInsets(top: 12, left: 0, bottom: 12, right: 10)
         gutter.textContainer.lineFragmentPadding = 0
         gutter.translatesAutoresizingMaskIntoConstraints = false
-        let textView = UITextView()
+        // 行号栏与代码之间的细分隔线，GitHub 式。
+        let separator = UIView()
+        separator.backgroundColor = TweakBoxCodePalette.separator
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        separator.widthAnchor.constraint(equalToConstant: 0.5).isActive = true
+        // 自定义布局管理器画空白符小点/换行符，文本本身不动。
+        let storage = NSTextStorage()
+        let layout = TweakBoxCodeLayoutManager()
+        layout.codeFont = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        storage.addLayoutManager(layout)
+        let container = NSTextContainer()
+        container.widthTracksTextView = true
+        layout.addTextContainer(container)
+        let textView = UITextView(frame: .zero, textContainer: container)
         textView.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
         textView.autocapitalizationType = .none
         textView.autocorrectionType = .no
@@ -1084,16 +1210,22 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         textView.smartDashesType = .no
         // 外层 UIScrollView 负责滚动；文本视图按内容撑高，行号栏随之增长。
         textView.isScrollEnabled = false
-        textView.backgroundColor = .clear
-        textView.tintColor = TweakBoxTheme.accentUIColor
+        textView.backgroundColor = TweakBoxCodePalette.background
+        textView.textColor = TweakBoxCodePalette.foreground
+        textView.tintColor = TweakBoxCodePalette.cursor
+        textView.typingAttributes = [
+            .font: UIFont.monospacedSystemFont(ofSize: fontSize, weight: .regular),
+            .foregroundColor: TweakBoxCodePalette.foreground,
+            .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+        ]
         textView.inputAccessoryView = context.coordinator.makeAccessoryBar()
         textView.delegate = context.coordinator
         textView.translatesAutoresizingMaskIntoConstraints = false
-        textView.textContainerInset = UIEdgeInsets(top: 12, left: 8, bottom: 12, right: 12)
+        textView.textContainerInset = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
         textView.textContainer.lineFragmentPadding = 0
-        let stack = UIStackView(arrangedSubviews: [gutter, textView])
+        let stack = UIStackView(arrangedSubviews: [gutter, separator, textView])
         stack.axis = .horizontal
-        stack.spacing = 8
+        stack.spacing = 0
         stack.alignment = .fill
         stack.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(stack)
@@ -1106,10 +1238,12 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             // 内容短时也撑满可视高度，行号栏底色不半截。
             stack.heightAnchor.constraint(greaterThanOrEqualTo: scroll.heightAnchor),
         ])
-        let gutterWidth = gutter.widthAnchor.constraint(equalToConstant: 44)
+        let gutterWidth = gutter.widthAnchor.constraint(equalToConstant: 52)
         gutterWidth.isActive = true
         context.coordinator.gutterWidth = gutterWidth
         context.coordinator.gutter = gutter
+        context.coordinator.gutterSeparator = separator
+        context.coordinator.layoutManager = layout
         context.coordinator.textView = textView
         context.coordinator.scrollView = scroll
         return scroll
@@ -1123,6 +1257,14 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 let font = UIFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
                 textView.font = font
                 coordinator.gutter?.font = font
+                coordinator.layoutManager?.codeFont = font
+                textView.typingAttributes = [
+                    .font: font,
+                    .foregroundColor: TweakBoxCodePalette.foreground,
+                    .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+                ]
+                coordinator.updateGutter(force: true)
+                coordinator.scheduleHighlight()
             }
             if textView.text != text {
                 textView.text = text
@@ -1131,8 +1273,10 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             }
             textView.isEditable = isEditable
             coordinator.gutter?.isHidden = !showLineNumbers
+            coordinator.gutterSeparator?.isHidden = !showLineNumbers
             coordinator.gutterWidth?.constant = showLineNumbers
-                ? (diagnosticLines.isEmpty ? 44 : 56) : 0
+                ? (diagnosticLines.isEmpty ? 52 : 64) : 0
+            coordinator.refreshAccessory()
             if coordinator.lastFindQuery != findQuery
                 || coordinator.lastFindCurrent != findCurrent {
                 coordinator.lastFindQuery = findQuery
@@ -1150,7 +1294,13 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: TweakBoxCodeTextView
         weak var gutter: UITextView?
+        weak var gutterSeparator: UIView?
+        weak var layoutManager: TweakBoxCodeLayoutManager?
         weak var textView: UITextView?
+        private weak var undoButton: UIButton?
+        private weak var redoButton: UIButton?
+        private var currentLine = 1
+        private var currentLineRange: NSRange?
         weak var scrollView: UIScrollView?
         var gutterWidth: NSLayoutConstraint?
         private var lastLineCount = -1
@@ -1162,12 +1312,20 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
 
         init(_ parent: TweakBoxCodeTextView) { self.parent = parent }
 
-        /// 键盘符号条：与状态栏同款悬浮玻璃胶囊，常用符号一键插入，撤销/重做。
+        /// 键盘符号条：GitHub 分组胶囊浮条，撤销/重做、Tab 与符号、
+        /// 查找/收键盘；没有对应功能的设置齿轮不加假按钮。
         func makeAccessoryBar() -> UIView {
             func button(image: String? = nil, title: String? = nil,
-                        insert: String? = nil, action: Selector) -> UIButton {
+                        insert: String? = nil, label: String? = nil,
+                        action: Selector) -> UIButton {
                 let button = UIButton(type: .system)
-                button.tintColor = TweakBoxTheme.accentUIColor
+                button.tintColor = TweakBoxCodePalette.foreground
+                button.backgroundColor = TweakBoxCodePalette.accessoryButton
+                button.layer.cornerRadius = 18
+                button.layer.cornerCurve = .continuous
+                button.layer.borderWidth = 0.5
+                button.layer.borderColor =
+                    TweakBoxCodePalette.accessoryBorder.cgColor
                 if let image {
                     button.setImage(UIImage(
                         systemName: image,
@@ -1176,25 +1334,45 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 }
                 if let title {
                     button.setTitle(title, for: .normal)
-                    button.setTitleColor(TweakBoxTheme.accentUIColor, for: .normal)
-                    button.titleLabel?.font = .systemFont(ofSize: 16)
+                    button.setTitleColor(TweakBoxCodePalette.foreground,
+                                         for: .normal)
+                    button.titleLabel?.font = .monospacedSystemFont(
+                        ofSize: 15, weight: .regular)
                 }
                 button.accessibilityValue = insert
+                button.accessibilityLabel = label
                 button.addTarget(self, action: action, for: .touchUpInside)
                 return button
             }
             func symbol(_ title: String, _ insert: String) -> UIButton {
-                button(title: title, insert: insert, action: #selector(insertSymbol(_:)))
+                button(title: title, insert: insert,
+                       action: #selector(insertSymbol(_:)))
             }
-            return TweakBoxKeyboardAccessoryBar(buttons: [
-                button(image: "arrow.uturn.backward", action: #selector(undoEdit)),
-                button(image: "arrow.uturn.forward", action: #selector(redoEdit)),
-                symbol("Tab", "\t"), symbol("{ }", "{}"), symbol("( )", "()"),
-                symbol("[ ]", "[]"), symbol("\" \"", "\"\""), symbol(";", ";"),
-                symbol(":", ":"), symbol(".", "."),
-                button(image: "keyboard.chevron.compact.down",
-                       action: #selector(dismissKeyboard)),
+            let undo = button(image: "arrow.uturn.backward", label: "撤销",
+                              action: #selector(undoEdit))
+            let redo = button(image: "arrow.uturn.forward", label: "重做",
+                              action: #selector(redoEdit))
+            undoButton = undo
+            redoButton = redo
+            return TweakBoxKeyboardAccessoryBar(groups: [
+                [undo, redo],
+                [symbol("⇥", "\t"), symbol("(", "()"), symbol("{", "{}"),
+                 symbol("[", "[]"), symbol("\"", "\"\""),
+                 symbol(";", ";"), symbol(":", ":"), symbol(".", "."),
+                 symbol("=", "="), symbol("#", "#")],
+                [button(image: "magnifyingglass", label: "查找与替换",
+                        action: #selector(openFind)),
+                 button(image: "keyboard.chevron.compact.down",
+                        label: "收起键盘",
+                        action: #selector(dismissKeyboard))],
             ])
+        }
+
+        /// 撤销/重做无可撤销时变淡，与 GitHub 一致。
+        func refreshAccessory() {
+            let manager = textView?.undoManager
+            undoButton?.alpha = manager?.canUndo == true ? 1 : 0.35
+            redoButton?.alpha = manager?.canRedo == true ? 1 : 0.35
         }
 
         @objc private func insertSymbol(_ sender: UIButton) {
@@ -1205,17 +1383,55 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 let at = textView.selectedRange.location
                 textView.selectedRange = NSRange(location: max(0, at - 1), length: 0)
             }
+            refreshAccessory()
         }
 
-        @objc private func undoEdit() { textView?.undoManager?.undo() }
-        @objc private func redoEdit() { textView?.undoManager?.redo() }
+        @objc private func undoEdit() {
+            textView?.undoManager?.undo()
+            refreshAccessory()
+        }
+        @objc private func redoEdit() {
+            textView?.undoManager?.redo()
+            refreshAccessory()
+        }
+        @objc private func openFind() { parent.onFind?() }
         @objc private func dismissKeyboard() { textView?.resignFirstResponder() }
 
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
             updateGutter()
             scheduleHighlight()
+            refreshAccessory()
             parent.onChange()
+        }
+
+        /// 当前行：整行铺 GitHub 当前行底色，行号同步变亮；
+        /// 只动底色属性，不碰文本、光标与撤销栈。
+        private func refreshCurrentLine() {
+            guard let textView else { return }
+            let storage = textView.textStorage
+            if let old = currentLineRange,
+               NSMaxRange(old) <= storage.length {
+                storage.removeAttribute(.backgroundColor, range: old)
+            }
+            currentLineRange = nil
+            let ns = textView.text as NSString
+            let cursor = min(textView.selectedRange.location, ns.length)
+            let range = ns.lineRange(for: NSRange(location: cursor, length: 0))
+            if range.length > 0 {
+                storage.addAttribute(.backgroundColor,
+                                     value: TweakBoxCodePalette.currentLine,
+                                     range: range)
+                currentLineRange = range
+            }
+            var line = 1
+            for byte in ns.substring(to: cursor).utf8 where byte == 10 {
+                line += 1
+            }
+            if line != currentLine {
+                currentLine = line
+                updateGutter(force: true)
+            }
         }
 
         /// 自动缩进：回车沿用当前行缩进，行尾是 { 时再加一级。
@@ -1240,6 +1456,9 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 storage.removeAttribute(.backgroundColor, range: old)
             }
             bracketRanges = []
+            // 先清括号底色再铺当前行，避免清出缺口；括号随后盖回。
+            refreshCurrentLine()
+            refreshAccessory()
             let ns = textView.text as NSString
             let pairs: [unichar: unichar] = [40: 41, 41: 40, 91: 93, 93: 91, 123: 125, 125: 123]
             let cursor = textView.selectedRange.location
@@ -1256,7 +1475,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                     if c == mate {
                         depth -= 1
                         if depth == 0 {
-                            let color = TweakBoxTheme.accentUIColor.withAlphaComponent(0.22)
+                            let color = TweakBoxCodePalette.cursor
+                                .withAlphaComponent(0.30)
                             for r in [NSRange(location: at, length: 1), NSRange(location: i, length: 1)] {
                                 storage.addAttribute(.backgroundColor, value: color, range: r)
                                 bracketRanges.append(r)
@@ -1294,26 +1514,36 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             // 只改属性不替换整篇 attributedText：光标、选区、
             // 撤销栈与括号底色都不受影响。
             storage.beginEditing()
-            storage.addAttributes([.font: font, .foregroundColor: UIColor.label],
-                                  range: full)
+            storage.addAttributes([
+                .font: font,
+                .foregroundColor: TweakBoxCodePalette.foreground,
+                .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+            ], range: full)
             storage.removeAttribute(.backgroundColor, range: full)
             bracketRanges = []
+            currentLineRange = nil
             func paint(_ pattern: String, _ color: UIColor) {
                 guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
                 for match in regex.matches(in: text, range: full) {
                     storage.addAttribute(.foregroundColor, value: color, range: match.range)
                 }
             }
-            // 顺序：数字、关键字、Logos 指令、预处理、字符串、注释（后者覆盖前者）。
+            // GitHub 配色，顺序：数字、类型、函数、关键字、Logos 指令、
+            // 预处理、字符串、注释（后者覆盖前者）。
             if parent.highlight {
-            paint("\\b\\d[\\w.]*\\b", .systemOrange)
-            paint("\\b(import|struct|class|enum|extension|func|var|let|return|if|else|for|while|switch|case|guard|self|nil|true|false|void|int|BOOL|id|static|const|@interface|@implementation|@end|@property|@synthesize|@autoreleasepool)\\b", .systemPurple)
-            paint("%(hook|end|orig|new|ctor|group|init|log|c)\\b", .systemPink)
-            paint("(?m)^\\s*#\\w+.*$", .systemTeal)
-            paint("\"(?:\\\\.|[^\"\\\\])*\"", .systemRed)
-            paint("//[^\n]*", .secondaryLabel)
-            paint("/\\*[\\s\\S]*?\\*/", .secondaryLabel)
+            paint("\\b\\d[\\w.]*\\b", TweakBoxCodePalette.number)
+            paint("\\b[A-Z][A-Za-z0-9_]*\\b", TweakBoxCodePalette.type)
+            paint("\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()", TweakBoxCodePalette.function)
+            paint("\\b(import|struct|class|enum|extension|func|var|let|return|if|else|for|while|switch|case|guard|self|nil|true|false|void|int|BOOL|id|static|const|@interface|@implementation|@end|@property|@synthesize|@autoreleasepool)\\b", TweakBoxCodePalette.keyword)
+            paint("%(hook|end|orig|new|ctor|group|init|log|c)\\b", TweakBoxCodePalette.keyword)
+            paint("(?m)^\\s*#\\w+", TweakBoxCodePalette.keyword)
+            paint("(?m)^\\s*#(?:import|include)\\s*<[^>\\n]+>", TweakBoxCodePalette.string)
+            paint("\"(?:\\\\.|[^\"\\\\])*\"", TweakBoxCodePalette.string)
+            paint("//[^\n]*", TweakBoxCodePalette.comment)
+            paint("/\\*[\\s\\S]*?\\*/", TweakBoxCodePalette.comment)
             }
+            // 当前行底色先铺，查找匹配再盖在其上。
+            refreshCurrentLine()
             // 查找匹配高亮盖在语法色之上：全部匹配淡底、当前匹配深底。
             if !parent.findQuery.isEmpty {
                 let ns = text as NSString
@@ -1326,13 +1556,14 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                     let isCurrent = parent.findCurrent == match
                     storage.addAttribute(
                         .backgroundColor,
-                        value: TweakBoxTheme.accentUIColor
-                            .withAlphaComponent(isCurrent ? 0.42 : 0.20),
+                        value: TweakBoxCodePalette.findBackground
+                            .withAlphaComponent(isCurrent ? 0.85 : 0.45),
                         range: match)
                     at = match.location + max(match.length, 1)
                 }
             }
             storage.endEditing()
+            updateGutter(force: true)
         }
 
         /// 增量行号：行数没变不重建，大文件按键不卡。
@@ -1345,6 +1576,39 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             lastLineCount = lines
             let font = UIFont.monospacedSystemFont(
                 ofSize: parent.fontSize, weight: .regular)
+            // 自动换行续行在行号栏留空行占位，行号与代码行始终对齐。
+            var fragmentsPerLine: [Int: Int] = [:]
+            if let layoutManager, let container = layoutManager.textContainers.first,
+               container.size.width > 0, textView.textStorage.length > 0,
+               textView.text.utf8.count <= 256 * 1024 {
+                layoutManager.ensureLayout(for: container)
+                let ns = textView.text as NSString
+                var newlinePositions: [Int] = []
+                for index in 0..<ns.length where ns.character(at: index) == 10 {
+                    newlinePositions.append(index)
+                }
+                var line = 1
+                var nextNewline = 0
+                layoutManager.enumerateLineFragments(
+                    forGlyphRange: NSRange(
+                        location: 0,
+                        length: layoutManager.numberOfGlyphs)) {
+                        _, _, _, glyphRange, _ in
+                    // 末尾空行片段可能没有字形，按最后一行计。
+                    guard glyphRange.location < layoutManager.numberOfGlyphs else {
+                        fragmentsPerLine[lines, default: 0] += 1
+                        return
+                    }
+                    let charIndex = layoutManager.characterIndex(
+                        forGlyphAt: glyphRange.location)
+                    while nextNewline < newlinePositions.count,
+                          newlinePositions[nextNewline] < charIndex {
+                        line += 1
+                        nextNewline += 1
+                    }
+                    fragmentsPerLine[line, default: 0] += 1
+                }
+            }
             let result = NSMutableAttributedString()
             for line in 1...lines {
                 if line > 1 { result.append(NSAttributedString(string: "\n")) }
@@ -1355,10 +1619,27 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                                      .foregroundColor: severity == "error"
                                         ? UIColor.systemRed : UIColor.systemOrange]))
                 }
+                // 当前行行号变亮加粗，其余 GitHub 灰；段落行高与代码一致对齐。
+                let isCurrent = line == currentLine
                 result.append(NSAttributedString(
                     string: String(line),
-                    attributes: [.font: font,
-                                 .foregroundColor: UIColor.secondaryLabel]))
+                    attributes: [
+                        .font: UIFont.monospacedSystemFont(
+                            ofSize: parent.fontSize,
+                            weight: isCurrent ? .semibold : .regular),
+                        .foregroundColor: isCurrent
+                            ? TweakBoxCodePalette.foreground
+                            : TweakBoxCodePalette.lineNumber,
+                        .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+                    ]))
+                for _ in 1..<max(1, fragmentsPerLine[line] ?? 1) {
+                    result.append(NSAttributedString(
+                        string: "\n",
+                        attributes: [
+                            .font: font,
+                            .paragraphStyle: TweakBoxCodePalette.paragraphStyle,
+                        ]))
+                }
             }
             gutter?.attributedText = result
         }

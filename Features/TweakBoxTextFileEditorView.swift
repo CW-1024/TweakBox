@@ -224,13 +224,11 @@ struct TweakBoxTextFileEditorView: View {
                                       fontSize: tweakBoxCodeFontSize(editorFontSize),
                                       findQuery: showFindReplace ? findQuery : "",
                                       findCurrent: showFindReplace ? findCurrent : nil,
+                                      onFind: { showFindReplace = true },
                                       highlight: editorHighlight,
                                       autoIndent: editorAutoIndent,
                                       showLineNumbers: editorLineNumbers)
-                    .tweakBoxGlassCard(radius: TweakBoxTheme.glassRadius)
-                    .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
-                                                style: .continuous))
-                    .padding(.horizontal, TweakBoxTheme.pageInset)
+                    .tweakBoxCodePane()
                     .padding(.vertical, 8)
                 } else {
                     Spacer()
