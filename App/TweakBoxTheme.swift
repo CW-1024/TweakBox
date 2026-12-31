@@ -650,8 +650,19 @@ public extension TweakBoxTheme {
                 : UIColor.white.withAlphaComponent(0.35)
         }
         appearance.shadowColor = .clear
-        appearance.titleTextAttributes = [.foregroundColor: UIColor.label]
-        appearance.largeTitleTextAttributes = [.foregroundColor: UIColor.label]
+        // 标题字号全 App 统一：大标题（文件/项目/设置等根页）由系统
+        // 34pt 改小一档为 28pt 粗体，子页小标题 17pt 半粗；
+        // 按当前动态字体档位缩放，启动时生效。
+        appearance.titleTextAttributes = [
+            .foregroundColor: UIColor.label,
+            .font: UIFontMetrics(forTextStyle: .headline)
+                .scaledFont(for: .systemFont(ofSize: 17, weight: .semibold)),
+        ]
+        appearance.largeTitleTextAttributes = [
+            .foregroundColor: UIColor.label,
+            .font: UIFontMetrics(forTextStyle: .title1)
+                .scaledFont(for: .systemFont(ofSize: 28, weight: .bold)),
+        ]
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
