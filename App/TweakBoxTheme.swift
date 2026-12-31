@@ -1329,12 +1329,14 @@ private struct TweakBoxSwipeActions: ViewModifier {
         }
         .onChange(of: enabled) { if !$0 { close() } }
         .onDisappear { offset = 0; dragBase = nil; horizontal = nil }
-        .accessibilityCustomActions(actions.map { action in
-            AccessibilityCustomAction(name: Text(action.title.tweakBoxLocalized)) {
-                action.action()
-                return true
+        // VoiceOver 自定义操作：左滑块手势不可达时仍可触发同一批操作。
+        .accessibilityActions {
+            if enabled {
+                ForEach(actions) { action in
+                    Button(action.title.tweakBoxLocalized) { action.action() }
+                }
             }
-        })
+        }
     }
 
     private var drag: some Gesture {
