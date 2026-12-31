@@ -625,7 +625,7 @@ static NSString *JobRoot(NSString *jobID) {
 @interface TweakBoxClassDumpViewController : UIViewController<UIDocumentPickerDelegate, UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) NSProgress *operation;
 @property (nonatomic, strong) UIProgressView *bar;
-@property (nonatomic, strong) UIView *barBox;
+@property (nonatomic, strong) UIVisualEffectView *barBox;
 @property (nonatomic, strong) UILabel *status;
 @property (nonatomic, strong) UIButton *pick;
 @property (nonatomic, strong) UITableView *table;
@@ -639,9 +639,9 @@ static NSString *JobRoot(NSString *jobID) {
     [super viewDidLoad];
     self.title = NSLocalizedString(@"头文件导出", nil);
     TweakBoxGlassInstallPageBackground(self.view);
-    self.navigationItem.leftBarButtonItem =
-        TweakBoxGlassBarIconButtonItem(@"xmark", self, @selector(close));
-    self.navigationItem.leftBarButtonItem.accessibilityLabel = NSLocalizedString(@"关闭", nil);
+    // 左上角关闭按钮在 viewWillAppear 按呈现方式决定：
+    // 设置页推入时用系统返回（不手动 pop SwiftUI 导航栈），
+    // 文件页弹窗根页才显示关闭。
     self.navigationItem.rightBarButtonItem =
         TweakBoxGlassBarIconButtonItem(@"square.and.arrow.up", self, @selector(share));
     self.navigationItem.rightBarButtonItem.accessibilityLabel = NSLocalizedString(@"分享", nil);
@@ -701,12 +701,13 @@ static NSString *JobRoot(NSString *jobID) {
     self.bar.progressTintColor = TweakBoxAccentColor();
     self.bar.trackTintColor = UIColor.secondarySystemFillColor;
     self.bar.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.barBox addSubview:self.bar];
+    // 毛玻璃子视图加进 contentView，不直接加在 UIVisualEffectView 上。
+    [self.barBox.contentView addSubview:self.bar];
     [NSLayoutConstraint activateConstraints:@[
         [self.barBox.heightAnchor constraintEqualToConstant:20],
-        [self.bar.leadingAnchor constraintEqualToAnchor:self.barBox.leadingAnchor constant:12],
-        [self.bar.trailingAnchor constraintEqualToAnchor:self.barBox.trailingAnchor constant:-12],
-        [self.bar.centerYAnchor constraintEqualToAnchor:self.barBox.centerYAnchor]
+        [self.bar.leadingAnchor constraintEqualToAnchor:self.barBox.contentView.leadingAnchor constant:12],
+        [self.bar.trailingAnchor constraintEqualToAnchor:self.barBox.contentView.trailingAnchor constant:-12],
+        [self.bar.centerYAnchor constraintEqualToAnchor:self.barBox.contentView.centerYAnchor]
     ]];
     [cardStack addArrangedSubview:self.barBox];
     self.table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
@@ -740,6 +741,13 @@ static NSString *JobRoot(NSString *jobID) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     TweakBoxGlassApplyAppearancePreference(self);
+    if (self.navigationController.viewControllers.count > 1) {
+        self.navigationItem.leftBarButtonItem = nil;
+    } else if (!self.navigationItem.leftBarButtonItem) {
+        self.navigationItem.leftBarButtonItem =
+            TweakBoxGlassBarIconButtonItem(@"xmark", self, @selector(close));
+        self.navigationItem.leftBarButtonItem.accessibilityLabel = NSLocalizedString(@"关闭", nil);
+    }
 }
 - (void)refreshEmptyState {
     self.table.backgroundView = [self.result[@"binaries"] count]
@@ -749,10 +757,7 @@ static NSString *JobRoot(NSString *jobID) {
 }
 - (void)close {
     [self.operation cancel];
-    if (self.navigationController.viewControllers.count > 1)
-        [self.navigationController popViewControllerAnimated:YES];
-    else
-        [self dismissViewControllerAnimated:YES completion:nil];
+    [self dismissViewControllerAnimated:YES completion:nil];
 }
 - (void)selectFile {
     if (self.operation && !self.operation.finished)
@@ -933,6 +938,9 @@ static NSString *JobRoot(NSString *jobID) {
         BOOL ok = TweakBoxClassDumpZip(directory, zip, &error);
         dispatch_async(dispatch_get_main_queue(), ^{
             TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, YES);
+            // 打包期间已关页时不再从不在窗口层级的页面弹分享面板。
+            if (!self.view.window)
+                return;
             if (ok) {
                 UIActivityViewController *share =
                     [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:zip] ]

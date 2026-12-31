@@ -33,22 +33,6 @@
         }
       }
     },
-    "取消全选": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deselect All"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消全选"
-          }
-        }
-      }
-    },
     "取消构建": {
       "localizations": {
         "en": {
@@ -849,6 +833,22 @@
         }
       }
     },
+    "导入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        }
+      }
+    },
     "导入“%@”失败": {
       "localizations": {
         "en": {
@@ -925,22 +925,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入工程"
-          }
-        }
-      }
-    },
-    "导入所选（%@）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import Selected (%@)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入所选（%@）"
           }
         }
       }

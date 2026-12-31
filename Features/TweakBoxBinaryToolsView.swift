@@ -86,8 +86,11 @@ struct TweakBoxHexEditorView: View {
                     Button { searchText = ""; showSearch = true } label: {
                         Image(systemName: "magnifyingglass").tweakBoxGlassBarButton()
                     }
-                    Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
-                        .disabled(edits.isEmpty || saving)
+                    // 没有修改时不显示保存，与编辑器状态栏一致。
+                    if !edits.isEmpty {
+                        Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
+                            .disabled(saving)
+                    }
                 }
             }
             .onAppear { loadWindow(start: 0) }
@@ -609,12 +612,14 @@ struct TweakBoxMachOEditorView: View {
                     .tweakBoxGlassBarTextButton()
                     .disabled(saving)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("保存") {
-                        if anySigned { confirmSave = true } else { save() }
+                if !edits.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("保存") {
+                            if anySigned { confirmSave = true } else { save() }
+                        }
+                        .tweakBoxGlassBarTextButton(prominent: true)
+                        .disabled(saving)
                     }
-                    .tweakBoxGlassBarTextButton(prominent: true)
-                    .disabled(edits.isEmpty || saving)
                 }
             }
             .onAppear { reload() }

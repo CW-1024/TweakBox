@@ -235,11 +235,18 @@ UIView *TweakBoxGlassEmptyBackgroundView(NSString *text, NSString *symbol) {
     NSLayoutConstraint *preferredWidth =
         [card.widthAnchor constraintEqualToAnchor:background.widthAnchor constant:-32];
     preferredWidth.priority = UILayoutPriorityDefaultHigh;
+    // 左右边距降一档优先级：空状态在表格零尺寸时先赋值，
+    // required 约束不可满足会被系统永久移除、卡片长期偏位。
+    NSLayoutConstraint *leading =
+        [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:16];
+    leading.priority = UILayoutPriorityRequired - 1;
+    NSLayoutConstraint *trailing =
+        [card.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-16];
+    trailing.priority = UILayoutPriorityRequired - 1;
     [NSLayoutConstraint activateConstraints:@[
         [card.centerXAnchor constraintEqualToAnchor:background.centerXAnchor],
         [card.centerYAnchor constraintEqualToAnchor:background.centerYAnchor],
-        [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:background.leadingAnchor constant:16],
-        [card.trailingAnchor constraintLessThanOrEqualToAnchor:background.trailingAnchor constant:-16],
+        leading, trailing,
         width, preferredWidth,
         [stack.topAnchor constraintEqualToAnchor:card.topAnchor constant:20],
         [stack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],

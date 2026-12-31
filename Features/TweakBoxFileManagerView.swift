@@ -333,7 +333,11 @@ struct TweakBoxFileManagerView: View {
         .toolbar { toolbar }
         // 悬浮操作栏走底部安全区内嵌：文件 Tab 的底部留白在它外层，
         // 操作栏叠在悬浮底栏上方；导入选择弹窗没有底栏，贴底显示。
-        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            bottomBar
+                .animation(TweakBoxTheme.glassSpring, value: selection.isEmpty)
+                .animation(TweakBoxTheme.glassSpring, value: selecting)
+        }
         .fullScreenCover(item: Binding(
             get: { previewURL.map { TweakBoxPreviewTarget(url: $0) } },
             set: { previewURL = $0?.url })) { target in
@@ -431,13 +435,14 @@ struct TweakBoxFileManagerView: View {
     private var toolbar: some ToolbarContent {
         if selecting {
             ToolbarItem(placement: .topBarLeading) {
-                Button((selection.count == visibleItems.count && !visibleItems.isEmpty ? "取消全选" : "全选").tweakBoxLocalized) {
-                    selection = selection.count == visibleItems.count ? [] : Set(visibleItems.map(\.id))
+                // 全选后不切换成取消全选：要退出多选点右上角取消。
+                Button("全选") {
+                    selection = Set(visibleItems.map(\.id))
                 }
                 .tweakBoxGlassBarTextButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("完成") { selecting = false; selection.removeAll() }.tweakBoxGlassBarTextButton(prominent: true)
+                Button("取消") { selecting = false; selection.removeAll() }.tweakBoxGlassBarTextButton(prominent: true)
             }
         } else {
             ToolbarItem(placement: .topBarLeading) {
@@ -455,38 +460,44 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    /// 底部悬浮栏：多选时是六项操作栏；复制/剪切后换成右侧小粘贴按钮，
-    /// 两者都在悬浮底栏上方同一位置。选择模式（导入项目）只给导入按钮。
+    /// 底部悬浮栏：多选且已选了项时是六项操作栏，未选任何项不显示；
+    /// 复制/剪切后换成右侧小粘贴按钮，两者都在悬浮底栏上方同一位置。
+    /// 选择模式（导入项目）只给导入按钮，同样未选不显示。
     @ViewBuilder
     private var bottomBar: some View {
         if overlayState.presentedCount > 0 {
             EmptyView()
-        } else if selecting {
+        } else if selecting, !selection.isEmpty {
             selectionBar
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if !isPicking, !clipboard.urls.isEmpty {
+        } else if !selecting, !isPicking, !clipboard.urls.isEmpty {
             pasteBar
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
     /// 多选操作栏：复制、剪切、移到、压缩、删除、分享从左到右并排，
-    /// 图标加文字，不用再点省略号找后续操作。未选任何项时整栏置灰。
+    /// 图标加文字，不用再点省略号找后续操作。只在已选了项时出现。
     private var selectionBar: some View {
         Group {
             if isPicking {
-                Button("导入所选（%@）".tweakBoxFormat("\(selection.count)")) {
-                    if selectedItems.contains(where: {
-                        ($0.isArchive && !$0.canImportProject) || $0.isBundleDirectory
-                    }) {
-                        message = "所选包含不能导入为项目的文件，请取消选择后重试"
-                    } else {
-                        onPick?(selectedItems.map(\.url))
+                // 导入选择与全部项目多选同一栏式：左已选数、右导入。
+                HStack {
+                    Text("已选 %@ 项".tweakBoxFormat("\(selection.count)"))
+                        .font(TweakBoxTheme.secondaryFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                    Spacer()
+                    Button("导入") {
+                        if selectedItems.contains(where: {
+                            ($0.isArchive && !$0.canImportProject) || $0.isBundleDirectory
+                        }) {
+                            message = "所选包含不能导入为项目的文件，请取消选择后重试"
+                        } else {
+                            onPick?(selectedItems.map(\.url))
+                        }
                     }
+                    .tweakBoxGlassBarTextButton(prominent: true)
                 }
-                .tweakBoxGlassBarTextButton(prominent: true)
-                .disabled(selection.isEmpty)
-                .frame(maxWidth: .infinity)
             } else {
                 HStack(spacing: 4) {
                     barButton("复制", icon: "doc.on.doc") { stageClipboard(isCut: false) }
@@ -519,17 +530,14 @@ struct TweakBoxFileManagerView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selection.isEmpty ? TweakBoxTheme.secondaryText
-                : destructive ? Color.red : TweakBoxTheme.accent)
+            .foregroundStyle(destructive ? Color.red : TweakBoxTheme.accent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
             // 每项独立玻璃胶囊描边，与顶栏按钮、选项瓷砖同一套效果。
             .tweakBoxGlassCapsule()
-            .opacity(selection.isEmpty ? 0.55 : 1)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(selection.isEmpty)
     }
 
     /// 粘贴按钮：复制/剪切后出现在底栏上方右侧的小胶囊，

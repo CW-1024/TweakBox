@@ -321,11 +321,13 @@ struct TweakBoxBuildResultsView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { shareItems = TweakBoxShareItems(items: files.map(\.url)) } label: {
-                    Image(systemName: "square.and.arrow.up").tweakBoxGlassBarButton()
+            // 没有产物时不显示分享，与多选栏未选不显示一致。
+            if !files.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { shareItems = TweakBoxShareItems(items: files.map(\.url)) } label: {
+                        Image(systemName: "square.and.arrow.up").tweakBoxGlassBarButton()
+                    }
                 }
-                .disabled(files.isEmpty)
             }
         }
         .sheet(item: $shareItems) { items in TweakBoxShareSheet(items: items.items) }

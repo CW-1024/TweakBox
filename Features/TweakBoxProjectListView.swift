@@ -374,6 +374,15 @@ struct TweakBoxAllProjectsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 16) {
+                    if selectionMode {
+                        // 全选放顶栏：底部操作栏未选任何项时不显示，
+                        // 全选入口不能跟着一起藏掉；全选后不切换成取消全选。
+                        Button("全选") {
+                            selection = Set(visible.map(\.id))
+                        }
+                        .tweakBoxGlassBarTextButton()
+                        .disabled(visible.isEmpty)
+                    }
                     Button((selectionMode ? "取消" : "多选").tweakBoxLocalized) {
                         selectionMode.toggle()
                         selection.removeAll()
@@ -385,22 +394,22 @@ struct TweakBoxAllProjectsView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if selectionMode {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // 未选任何项不显示操作栏，与文件页多选一致。
+            if selectionMode, !selection.isEmpty {
                 HStack {
-                    Button("全选") { selection = Set(visible.map(\.id)) }.tweakBoxGlassBarTextButton()
-                        .disabled(visible.isEmpty)
-                    Spacer()
                     Text("已选 %@ 项".tweakBoxFormat("\(selection.count)"))
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                     Spacer()
                     Button("删除（%@）".tweakBoxFormat("\(selection.count)"), role: .destructive) { showDeleteConfirm = true }.tweakBoxGlassBarTextButton(destructive: true)
-                        .disabled(selection.isEmpty)
                 }
                 .tweakBoxSelectionBar()
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .animation(TweakBoxTheme.glassSpring, value: selection.isEmpty)
+        .animation(TweakBoxTheme.glassSpring, value: selectionMode)
         .scrollDismissesKeyboard(.immediately)
         .onChange(of: searchText) { _ in
             // 被搜索过滤掉的已选项目同步取消，不连隐藏的一起删。
