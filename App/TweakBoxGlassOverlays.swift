@@ -592,27 +592,41 @@ struct TweakBoxGlassChromeBar: View {
     }
     var body: some View {
         HStack(spacing: 12) {
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .tweakBoxGlassBarButton()
-            }
-            .accessibilityLabel("关闭".tweakBoxLocalized)
+            closeButton
             Spacer()
-            if let title, !title.isEmpty {
-                TweakBoxGlassBarTitle(title: title, localized: false)
-            }
+            titleView
             Spacer()
-            if let trailingIcon, let onTrailing {
-                Button(action: onTrailing) {
-                    Image(systemName: trailingIcon)
-                        .tweakBoxGlassBarButton()
-                }
-            }
+            trailingButton
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 8)
         // 与系统导航栏同一层微透垫底，按钮胶囊浮在其上。
         .background { TweakBoxTopBarBackdrop() }
+    }
+
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Image(systemName: "xmark")
+                .tweakBoxGlassBarButton()
+        }
+        .accessibilityLabel("关闭".tweakBoxLocalized)
+    }
+
+    @ViewBuilder
+    private var titleView: some View {
+        if let title, !title.isEmpty {
+            TweakBoxGlassBarTitle(title: title, localized: false)
+        }
+    }
+
+    @ViewBuilder
+    private var trailingButton: some View {
+        if let trailingIcon, let onTrailing {
+            Button(action: onTrailing) {
+                Image(systemName: trailingIcon)
+                    .tweakBoxGlassBarButton()
+            }
+        }
     }
 }
 

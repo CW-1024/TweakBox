@@ -434,8 +434,10 @@ extension View {
             .tweakBoxGlassCard(radius: TweakBoxTheme.tileRadius)
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
     }
-    /// 顶栏中央胶囊标题：与左右玻璃按钮同高同材质，文字居中；
-    /// 长名中间截断并限宽，不挤左右按钮。
+}
+
+/// 顶栏中央胶囊标题：与左右玻璃按钮同高同材质，文字居中；
+/// 长名中间截断并限宽，不挤左右按钮。
 struct TweakBoxGlassBarTitle: View {
     let title: String
     var localized = true
@@ -453,7 +455,8 @@ struct TweakBoxGlassBarTitle: View {
     }
 }
 
-/// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选/删除等全 App 同一样式，
+extension View {
+    /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选/删除等全 App 同一样式，
     /// 不再是裸彩色文字。确认类用炭黑字，其余单色。
     func tweakBoxGlassBarTextButton(prominent: Bool = false,
                                     height: CGFloat = 36) -> some View {
