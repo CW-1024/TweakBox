@@ -1,6 +1,25 @@
 // TweakBox 玻璃浮层：长任务 HUD、统一弹窗、长按菜单与左滑操作。
 import SwiftUI
 
+// MARK: - 限高滚动区
+
+/// 内容按实际高度显示，超过上限才在限高内滚动。
+/// 直接给 ScrollView 加 maxHeight 会让它始终撑满上限，
+/// 短消息、少项菜单也会留一大片空白。
+private struct TweakBoxCappedScroll<Content: View>: View {
+    let maxHeight: CGFloat
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content()
+            ScrollView { content() }
+                .scrollIndicators(.visible)
+                .frame(height: maxHeight)
+        }
+        .frame(maxHeight: maxHeight)
+    }
+}
+
 // MARK: - 长任务 HUD
 
 /// 长任务状态：进行中（可选进度）/ 成功 / 失败，液态玻璃卡片统一呈现。
@@ -51,10 +70,13 @@ public struct TweakBoxTaskHUD: View {
                 .foregroundStyle(TweakBoxTheme.primaryText)
                 .multilineTextAlignment(.center)
             if !state.detail.isEmpty {
-                Text(state.detail.tweakBoxLocalized)
-                    .font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                    .multilineTextAlignment(.center)
+                TweakBoxCappedScroll(maxHeight: 160) {
+                    Text(state.detail.tweakBoxLocalized)
+                        .font(TweakBoxTheme.secondaryFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
             }
             if state.result == false, let onDismiss {
                 hudButton("好", action: onDismiss)
@@ -140,15 +162,15 @@ public struct TweakBoxDialogCard: View {
                 .foregroundStyle(TweakBoxTheme.primaryText)
                 .multilineTextAlignment(.center)
             if !message.isEmpty {
-                // 长错误信息限高滚动，按钮不被顶出屏幕。
-                ScrollView {
+                // 短消息按实际高度显示；长错误信息限高滚动，
+                // 按钮不被顶出屏幕。
+                TweakBoxCappedScroll(maxHeight: 220) {
                     Text(message.tweakBoxLocalized)
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 }
-                .frame(maxHeight: 220)
             }
             if let text {
                 Group {
@@ -336,7 +358,9 @@ public struct TweakBoxGlassMenuCard: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 18).padding(.vertical, 6)
             }
-            ScrollView {
+            // 少项菜单按行数实际高度显示，不留空白；
+            // 多项时限高滚动，滚动条提示还有更多项（如底部删除）。
+            TweakBoxCappedScroll(maxHeight: maxHeight) {
                 VStack(spacing: 0) {
                     ForEach(items) { item in
                         if item.separatorBefore {
@@ -384,10 +408,6 @@ public struct TweakBoxGlassMenuCard: View {
                 }
                 .padding(.vertical, 6)
             }
-            .scrollIndicators(.visible)
-            // 行区限高随可用空间：长屏多露几行，横屏/小屏不把标题顶出屏幕；
-            // 超出部分在卡内滚动，滚动条提示还有更多项（如底部删除）。
-            .frame(maxHeight: maxHeight)
         }
         .frame(maxWidth: 430)
         .background {
