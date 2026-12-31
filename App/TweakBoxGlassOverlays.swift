@@ -597,8 +597,8 @@ public struct TweakBoxGlassChromeBar: View {
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
         .padding(.vertical, 8)
-        // 与导航栏、悬浮底栏同一套渐变玻璃垫底。
-        .background { TweakBoxGlassBarBackdrop() }
+        // 与系统导航栏同一层微透垫底，按钮胶囊浮在其上。
+        .background { TweakBoxTopBarBackdrop() }
     }
 }
 

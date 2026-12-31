@@ -253,8 +253,8 @@ public enum TweakBoxTheme {
     public static var iconColor: Color { Color(.label) }
     public static var accent: Color { Color(accentUIColor) }
 
-    /// 栏体淡渐变透色：悬浮底栏的标志效果，导航栏、多选底栏共用同一份，
-    /// 垫在毛玻璃材质下透出来，顶底两栏看起来是同一块玻璃。
+    /// 栏体淡渐变透色：悬浮底栏的标志效果，多选底栏共用同一份，
+    /// 垫在毛玻璃材质下透出来。
     public static var glassBarGradient: LinearGradient {
         LinearGradient(
             colors: [Color(red: 0.85, green: 0.80, blue: 0.72).opacity(0.20),
@@ -399,10 +399,9 @@ public extension View {
     func tweakBoxGlassCard(radius: CGFloat = TweakBoxTheme.glassRadius) -> some View {
         modifier(TweakBoxGlassCard(radius: radius))
     }
-    /// 导航栏与悬浮底栏同一效果：淡渐变透色垫底加毛玻璃加细白描边
-    /// 加投影，下沿大圆角。系统顶栏背景隐藏（材质顶栏会自带发丝线），
-    /// 自绘垫底盖住状态栏与导航栏区域，滚动内容从其下穿过被模糊，
-    /// 返回与左右按钮在垫底之上；无底部分割线。
+    /// 顶栏背景微透：系统顶栏背景隐藏，自绘方形极淡毛玻璃垫底
+    /// 向底边渐隐，无圆角无描边无投影，滚动内容从其下穿过仍可辨认；
+    /// 返回、左右按钮与搜索栏保持自带底的胶囊浮在其上。
     /// 顶栏不显示标题：空标题占住 inline 档位，返回按钮只留箭头，
     /// 不出现系统「返回」字样，左右按钮位置不被挤偏。
     func tweakBoxGlassNavigationBar() -> some View {
@@ -410,8 +409,7 @@ public extension View {
             .navigationBarTitleDisplayMode(.inline)
             .modifier(TweakBoxGlassNavigationBar())
     }
-    /// 栏体表面：渐变垫底加毛玻璃卡加投影，悬浮底栏、多选底栏共用，
-    /// 与导航栏垫底同一套参数，顶底两栏效果一致。
+    /// 栏体表面：渐变垫底加毛玻璃卡加投影，悬浮底栏、多选底栏共用。
     func tweakBoxGlassBarSurface(radius: CGFloat) -> some View {
         modifier(TweakBoxGlassBarSurface(radius: radius))
     }
@@ -430,7 +428,7 @@ public extension View {
                                     height: CGFloat = 36) -> some View {
         modifier(TweakBoxGlassBarTextButton(prominent: prominent, height: height))
     }
-    /// 子页统一页面样式：液态玻璃背景加毛玻璃顶栏，
+    /// 子页统一页面样式：液态玻璃背景加微透顶栏，
     /// Form/List 隐藏系统滚动底色透出渐变。
     func tweakBoxPageStyle() -> some View {
         self.scrollContentBackground(.hidden)
@@ -538,26 +536,27 @@ private struct TweakBoxGlassBarSurface: ViewModifier {
     }
 }
 
-/// 导航栏垫底：与悬浮底栏同一套渐变加毛玻璃加描边加投影，
-/// 仅下沿大圆角、顶沿贴屏幕顶，滚动内容从其下穿过被模糊。
-struct TweakBoxGlassBarBackdrop: View {
+/// 顶栏微透垫底：方形极淡毛玻璃加一层同色系透色，向底边渐隐，
+/// 无圆角、无描边、无投影，滚动内容从其下穿过仍可辨认；
+/// 顶栏按钮与搜索栏是自带底的胶囊，浮在这层微透之上。
+struct TweakBoxTopBarBackdrop: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 0, bottomLeadingRadius: TweakBoxTheme.glassRadius,
-            bottomTrailingRadius: TweakBoxTheme.glassRadius, topTrailingRadius: 0,
-            style: .continuous)
-        shape.fill(.ultraThinMaterial)
-            .overlay(shape.fill(TweakBoxTheme.glassBarGradient))
-            .overlay(shape.fill(Color.primary.opacity(0.045)))
-            .overlay(shape.strokeBorder(
-                TweakBoxTheme.glassStroke(dark: scheme == .dark), lineWidth: 0.8))
-            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.14),
-                    radius: 18, y: 6)
+        Rectangle().fill(.ultraThinMaterial)
+            .overlay(Rectangle().fill(scheme == .dark
+                ? Color(red: 0.35, green: 0.40, blue: 0.35).opacity(0.12)
+                : Color(red: 0.90, green: 0.90, blue: 0.84).opacity(0.16)))
+            .mask {
+                LinearGradient(
+                    stops: [.init(color: .black, location: 0),
+                            .init(color: .black.opacity(0.75), location: 0.65),
+                            .init(color: .clear, location: 1)],
+                    startPoint: .top, endPoint: .bottom)
+            }
     }
 }
 
-/// 导航栏统一效果：隐藏系统顶栏背景，自绘垫底覆盖状态栏与导航栏
+/// 顶栏统一效果：隐藏系统顶栏背景，自绘微透垫底覆盖状态栏与导航栏
 /// 区域（高度取内容顶部安全区，随顶栏与搜索栏变化），
 /// 不拦截触摸，返回与工具栏按钮仍由系统排布在垫底之上。
 private struct TweakBoxGlassNavigationBar: ViewModifier {
@@ -566,7 +565,7 @@ private struct TweakBoxGlassNavigationBar: ViewModifier {
             .toolbarBackground(.hidden, for: .navigationBar)
             .overlay(alignment: .top) {
                 GeometryReader { geo in
-                    TweakBoxGlassBarBackdrop()
+                    TweakBoxTopBarBackdrop()
                         .frame(height: geo.safeAreaInsets.top)
                         .offset(y: -geo.safeAreaInsets.top)
                 }
@@ -1190,17 +1189,17 @@ private struct TweakBoxGlassCard: ViewModifier {
 
 public extension TweakBoxTheme {
     /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（存储空间、
-    /// 编辑器），返回按钮样式统一。毛玻璃模糊加
-    /// 中性淡透色，无底部分隔线，深浅模式随系统材质自适应，全系统同效果。
+    /// 编辑器），返回按钮样式统一。微透毛玻璃加极淡透色，
+    /// 无圆角无底部分隔线，深浅模式随系统材质自适应，全系统同效果。
     static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
         appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
-        // 暖米灰绿透色与悬浮底栏渐变同色系，毛玻璃模糊下呈现同一效果。
+        // 暖米灰绿极淡透色，与自绘微透顶栏同一档透明度。
         appearance.backgroundColor = UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.35, green: 0.40, blue: 0.35, alpha: 0.28)
-                : UIColor(red: 0.90, green: 0.90, blue: 0.84, alpha: 0.45)
+                ? UIColor(red: 0.35, green: 0.40, blue: 0.35, alpha: 0.12)
+                : UIColor(red: 0.90, green: 0.90, blue: 0.84, alpha: 0.16)
         }
         appearance.shadowColor = .clear
         // 顶栏不显示标题（各页空标题、UIKit 页同），不设标题字样。

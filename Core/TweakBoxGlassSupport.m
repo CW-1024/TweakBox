@@ -472,16 +472,16 @@ void TweakBoxGlassStyleFooterView(UIView *view) {
 
 #pragma mark - 导航栏外观
 
-/// 导航栏与悬浮底栏同一效果：毛玻璃模糊加暖米灰绿透色（底栏渐变同色系），
-/// 无底部分隔线；顶栏不显示标题。
+/// 导航栏微透：毛玻璃模糊加暖米灰绿极淡透色，与自绘微透顶栏同一档，
+/// 无圆角无底部分隔线；顶栏不显示标题。
 static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
     [bar configureWithDefaultBackground];
     bar.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
     bar.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
         return traits.userInterfaceStyle == UIUserInterfaceStyleDark
-            ? [UIColor colorWithRed:0.35 green:0.40 blue:0.35 alpha:0.28]
-            : [UIColor colorWithRed:0.90 green:0.90 blue:0.84 alpha:0.45];
+            ? [UIColor colorWithRed:0.35 green:0.40 blue:0.35 alpha:0.12]
+            : [UIColor colorWithRed:0.90 green:0.90 blue:0.84 alpha:0.16];
     }];
     bar.shadowColor = UIColor.clearColor;
     return bar;
