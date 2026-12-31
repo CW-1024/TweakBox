@@ -585,10 +585,8 @@ struct TweakBoxPlistNodeEditor: View {
             TweakBoxSectionTitle("值")
         } footer: {
             if kind == .data {
-                Text("%@ 字节".tweakBoxFormat(
+                TweakBoxSectionFooter("%@ 字节".tweakBoxFormat(
                     "\(Data(base64Encoded: valueText)?.count ?? 0)"))
-                    .font(TweakBoxTheme.captionFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
             }
         }
     }

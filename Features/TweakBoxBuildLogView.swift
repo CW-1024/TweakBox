@@ -337,9 +337,7 @@ struct TweakBoxBuildResultsView: View {
                 TweakBoxSectionTitle("产物与构建记录")
             } footer: {
                 if !files.isEmpty {
-                    Text("显示产物、日志、报告及修改时间。文本可打开阅读，长按文件可分享；清理构建缓存会同时移除这些结果。".tweakBoxLocalized)
-                        .font(TweakBoxTheme.captionFont)
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                    TweakBoxSectionFooter("显示产物、日志、报告及修改时间。文本可打开阅读，长按文件可分享；清理构建缓存会同时移除这些结果。".tweakBoxLocalized)
                 }
             }
         }
@@ -442,7 +440,12 @@ struct TweakBoxBuildResultsView: View {
                 if url.pathExtension.lowercased() == "o" { continue }
                 let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey])
                 guard values?.isDirectory == false else { continue }
-                let relative = url.path.replacingOccurrences(of: dir.path + "/", with: "")
+                // 枚举器返回 /private 前缀路径而 dir 是 /var 前缀，
+                // 先统一解析符号链接再剥前缀，否则文件名带 /private。
+                let base = dir.resolvingSymlinksInPath().path
+                let full = url.resolvingSymlinksInPath().path
+                let relative = full.hasPrefix(base + "/")
+                    ? String(full.dropFirst(base.count + 1)) : url.lastPathComponent
                 found.append((name: relative, url: url,
                               bytes: Int64(values?.fileSize ?? 0),
                               date: values?.contentModificationDate ?? .distantPast))

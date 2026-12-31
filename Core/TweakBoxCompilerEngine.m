@@ -627,6 +627,8 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                             @"clang",
                             @"-cc1",
                             @"-fdiagnostics-parseable-fixits",
+                            // 日志是纯文本文件，关掉诊断颜色转义码。
+                            @"-fno-color-diagnostics",
                             @"-triple",
                             [NSString stringWithFormat:@"%@-apple-ios%@", cpu, minimum],
                             @"-emit-obj",
@@ -737,7 +739,7 @@ NSArray<NSString *> *TweakBoxCompilerSourcePaths(NSString *root) {
                         [compileSources
                             addObject:RelativeProjectPath(projectDirectory, originalSources[index])];
         }
-        NSMutableArray *link = [@[@"ld64.lld", @"-dylib", @"-arch", cpu, @"-platform_version", @"ios", minimum, sdkVersion, @"-syslibroot", sdk, @"-lSystem", @"-lobjc", @"-lc++", @"-framework", @"Foundation", @"-framework", @"UIKit", @"-F", projectDirectory, @"-F", vendorFrameworks, @"-F", [sdk stringByAppendingPathComponent:@"System/Library/Frameworks"], @"-F", [sdk stringByAppendingPathComponent:@"System/Library/PrivateFrameworks"], @"-L", projectDirectory, @"-L", [sdk stringByAppendingPathComponent:@"usr/lib"], @"-rpath", [packageScheme isEqual:@"rootless"]?@"/var/jb/Library/Frameworks":[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/Frameworks":@"/Library/Frameworks", @"-undefined", @"dynamic_lookup", @"-install_name", [NSString stringWithFormat:[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/%@.dylib":@"@rpath/%@.dylib", tweakName]] mutableCopy];
+        NSMutableArray *link = [@[@"ld64.lld", @"--color-diagnostics=never", @"-dylib", @"-arch", cpu, @"-platform_version", @"ios", minimum, sdkVersion, @"-syslibroot", sdk, @"-lSystem", @"-lobjc", @"-lc++", @"-framework", @"Foundation", @"-framework", @"UIKit", @"-F", projectDirectory, @"-F", vendorFrameworks, @"-F", [sdk stringByAppendingPathComponent:@"System/Library/Frameworks"], @"-F", [sdk stringByAppendingPathComponent:@"System/Library/PrivateFrameworks"], @"-L", projectDirectory, @"-L", [sdk stringByAppendingPathComponent:@"usr/lib"], @"-rpath", [packageScheme isEqual:@"rootless"]?@"/var/jb/Library/Frameworks":[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/Frameworks":@"/Library/Frameworks", @"-undefined", @"dynamic_lookup", @"-install_name", [NSString stringWithFormat:[packageScheme isEqual:@"roothide"]?@"@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/%@.dylib":@"@rpath/%@.dylib", tweakName]] mutableCopy];
         link = [TweakBoxPackageLinkArguments(link, packageScheme, vendorFrameworks, tweakName) mutableCopy];
         NSMutableArray *linkFrameworks = [NSMutableArray arrayWithArray:config[@"frameworks"] ?: @[]];
         for (NSString *framework in config[@"privateFrameworks"] ?: @[])

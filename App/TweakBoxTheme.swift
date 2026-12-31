@@ -764,6 +764,8 @@ public struct TweakBoxSelectionCheck: View {
 }
 
 /// 分组小标题：深灰半粗小字，左对齐，与设置分组一致。
+/// 用在 List 分组头时清掉系统白底，透出页面玻璃渐变；
+/// 用在滚动视图里时列表修饰不生效。
 public struct TweakBoxSectionTitle: View {
     let title: String
     public init(_ title: String) { self.title = title }
@@ -773,6 +775,24 @@ public struct TweakBoxSectionTitle: View {
             .foregroundStyle(TweakBoxTheme.primaryText.opacity(0.72))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 6)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+}
+
+/// List 分组脚注：小字说明，清掉系统白底透出页面玻璃渐变。
+/// 文案由调用方本地化后传入。
+public struct TweakBoxSectionFooter: View {
+    let text: String
+    public init(_ text: String) { self.text = text }
+    public var body: some View {
+        Text(text)
+            .font(TweakBoxTheme.captionFont)
+            .foregroundStyle(TweakBoxTheme.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 6)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
 

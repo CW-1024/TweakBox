@@ -35,7 +35,82 @@ NSDictionary *TweakBoxSDKBuildSettings(NSDictionary *config, NSUserDefaults *def
     }
     return @{@"sdkVersion" : sdk, @"deploymentTarget" : minimum};
 }
+// 内置 SDK 压缩包里的符号链接丢了链接类型：链接文件是只写着
+// 目标相对路径的普通小文件（如 libSystem.tbd 里只有
+// "libSystem.B.tbd"），链接器读到会报 unhandled file type，
+// 头文件链接同理会让编译读到路径文本。解压后把这类文件展开为
+// 目标的真实内容（目录则整树复制），多轮处理链式链接
+// （如 libm -> libSystem -> libSystem.B）。
+static NSString *SDKLinkStubTarget(NSString *path, NSString *root) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSDictionary *attrs = [fm attributesOfItemAtPath:path error:nil];
+    if (![attrs[NSFileType] isEqual:NSFileTypeRegular])
+        return nil;
+    unsigned long long size = [attrs[NSFileSize] unsignedLongLongValue];
+    if (!size || size > 512)
+        return nil;
+    NSString *ext = path.pathExtension.lowercaseString;
+    if (ext.length && ![ext isEqual:@"tbd"] && ![ext isEqual:@"h"] && ![ext isEqual:@"framework"])
+        return nil;
+    NSString *content =
+        [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    NSString *target =
+        [content stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (!target.length)
+        return nil;
+    static NSCharacterSet *allowed;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        allowed = [NSCharacterSet characterSetWithCharactersInString:
+                                      @"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-+/@"];
+    });
+    if ([target rangeOfCharacterFromSet:allowed.invertedSet].location != NSNotFound)
+        return nil;
+    NSString *resolved = [[path.stringByDeletingLastPathComponent
+        stringByAppendingPathComponent:target] stringByStandardizingPath];
+    if (![resolved hasPrefix:[root.stringByStandardizingPath stringByAppendingString:@"/"]] ||
+        [resolved isEqual:path])
+        return nil;
+    // 目标与链接互为祖先会复制出环，不当链接处理。
+    if ([resolved hasPrefix:[path stringByAppendingString:@"/"]] ||
+        [path hasPrefix:[resolved stringByAppendingString:@"/"]])
+        return nil;
+    return [fm fileExistsAtPath:resolved] ? resolved : nil;
+}
+static BOOL RepairSDKLinks(NSString *root) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    for (int pass = 0; pass < 8; pass++) {
+        NSMutableArray<NSString *> *stubs = [NSMutableArray array];
+        for (NSString *relative in [fm enumeratorAtPath:root]) {
+            NSString *path = [root stringByAppendingPathComponent:relative];
+            if (SDKLinkStubTarget(path, root))
+                [stubs addObject:path];
+        }
+        if (!stubs.count)
+            return YES;
+        BOOL progress = NO;
+        for (NSString *stub in stubs) {
+            NSString *target = SDKLinkStubTarget(stub, root);
+            if (!target)
+                continue;
+            BOOL directory = NO;
+            [fm fileExistsAtPath:target isDirectory:&directory];
+            // 目标本身还是链接文件时等下一轮，先展开目标。
+            if (!directory && SDKLinkStubTarget(target, root))
+                continue;
+            if (![fm removeItemAtPath:stub error:nil] ||
+                ![fm copyItemAtPath:target toPath:stub error:nil])
+                return NO;
+            progress = YES;
+        }
+        if (!progress)
+            return NO;
+    }
+    return NO;
+}
 // 缓存完整性：关键头文件/链接描述缺一即视为损坏，重新解压自愈。
+// 链接描述还须是真 tbd 内容、pthread.h 须已展开，
+// 旧缓存里未展开的链接文件会触发重新解压并展开。
 static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *version) {
     NSFileManager *fm = NSFileManager.defaultManager;
     if (![[NSString stringWithContentsOfFile:[destination stringByAppendingPathComponent:@".complete"]
@@ -52,11 +127,24 @@ static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *
              @"System/Library/Frameworks/Foundation.framework/Foundation.tbd",
              @"System/Library/Frameworks/UIKit.framework/UIKit.tbd"
          ]) {
-        NSDictionary *attrs =
-            [fm attributesOfItemAtPath:[destination stringByAppendingPathComponent:relative] error:nil];
+        NSString *path = [destination stringByAppendingPathComponent:relative];
+        NSDictionary *attrs = [fm attributesOfItemAtPath:path error:nil];
         if (![attrs[NSFileType] isEqual:NSFileTypeRegular] || ![attrs[NSFileSize] unsignedLongLongValue])
             return NO;
+        if ([relative.pathExtension isEqual:@"tbd"]) {
+            NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:path];
+            NSData *head = [handle readDataOfLength:64];
+            [handle closeFile];
+            NSString *prefix = [[NSString alloc] initWithData:head encoding:NSUTF8StringEncoding];
+            if (![prefix hasPrefix:@"--- !tapi-tbd"])
+                return NO;
+        }
     }
+    NSDictionary *pthreadAttrs = [fm
+        attributesOfItemAtPath:[destination stringByAppendingPathComponent:@"usr/include/pthread.h"]
+                         error:nil];
+    if ([pthreadAttrs[NSFileSize] unsignedLongLongValue] <= 512)
+        return NO;
     BOOL directory = NO;
     return [fm fileExistsAtPath:[destination stringByAppendingPathComponent:@"System/Library/PrivateFrameworks"]
                     isDirectory:&directory] &&
@@ -109,6 +197,12 @@ NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSSt
         if (!TweakBoxExtractArchive([NSURL fileURLWithPath:archive], [NSURL fileURLWithPath:staging], nil, nil, nil,
                                  error)) {
             [fm removeItemAtPath:staging error:nil];
+            return nil;
+        }
+        if (!RepairSDKLinks(staging)) {
+            [fm removeItemAtPath:staging error:nil];
+            if (error)
+                *error = SDKError(3, NSLocalizedString(@"内置 SDK 缺少必要头文件。", nil));
             return nil;
         }
         BOOL ok = [digest writeToFile:[staging stringByAppendingPathComponent:@".complete"]

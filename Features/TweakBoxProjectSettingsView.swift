@@ -85,10 +85,8 @@ struct TweakBoxProjectSettingsView: View {
                 TweakBoxSectionTitle("目标过滤")
             } footer: {
                 if !ambiguousFilter {
-                    Text(filterName.map { "过滤文件：%@".tweakBoxFormat($0) }
+                    TweakBoxSectionFooter(filterName.map { "过滤文件：%@".tweakBoxFormat($0) }
                             ?? "未找到 .plist 过滤文件，保存时将按产物名称生成。".tweakBoxLocalized)
-                        .font(TweakBoxTheme.captionFont)
-                        .foregroundStyle(TweakBoxTheme.secondaryText)
                 }
             }
             Section {
