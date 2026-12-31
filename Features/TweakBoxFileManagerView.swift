@@ -466,13 +466,13 @@ struct TweakBoxFileManagerView: View {
     @ViewBuilder
     private func row(_ item: TweakBoxFileItem) -> some View {
         let style = iconStyle(item)
-        let label = HStack(spacing: 12) {
+        let label = HStack(spacing: TweakBoxTheme.rowSpacing) {
             if selecting {
                 if selection.contains(item.id) {
                     TweakBoxSelectionCheck()
                 } else {
                     Circle().strokeBorder(Color.secondary, lineWidth: 1.5)
-                        .frame(width: 26, height: 26)
+                        .frame(width: 24, height: 24)
                 }
             }
             TweakBoxGlassFileIcon(icon: style.icon, color: style.color)

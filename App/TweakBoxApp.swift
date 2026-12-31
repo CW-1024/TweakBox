@@ -212,7 +212,7 @@ struct TweakBoxFloatingTabBar: View {
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.icon)
-                            .font(.system(size: 20))
+                            .font(.system(size: 19))
                         Text(tab.title.tweakBoxLocalized)
                             .font(.system(size: 11, weight: .medium))
                     }
@@ -220,7 +220,7 @@ struct TweakBoxFloatingTabBar: View {
                                      ? TweakBoxTheme.primaryText
                                      : Color(.secondaryLabel))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
+                    .padding(.vertical, 8)
                     .background {
                         if selection == tab {
                             Capsule()
@@ -267,7 +267,7 @@ struct TweakBoxSettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 18) {
                 group("插件开发") {
                     NavigationLink(value: TweakBoxSettingsDestination.buildPreferences) {
                         row(icon: "hammer", title: "构建设置",
@@ -308,7 +308,7 @@ struct TweakBoxSettingsView: View {
                             set: { editorFontSize = min(max($0, 10), 24) }), in: 10...24)
                             .labelsHidden()
                     }
-                    .padding(.trailing, 8)
+                    .padding(.trailing, 6)
                 }
                 group("通用") {
                     NavigationLink(value: TweakBoxSettingsDestination.appearance) {
@@ -339,7 +339,7 @@ struct TweakBoxSettingsView: View {
                 }
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
             .frame(maxWidth: .infinity)
         }
@@ -359,12 +359,12 @@ struct TweakBoxSettingsView: View {
                 .labelsHidden()
                 .tweakBoxGlassToggle()
         }
-        .padding(.trailing, 8)
+        .padding(.trailing, 6)
     }
 
     private func group<Content: View>(_ title: String,
                                       @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             TweakBoxSectionTitle(title)
             TweakBoxGlassGroupCard { content() }
         }
@@ -390,10 +390,10 @@ private struct TweakBoxOptionListView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 TweakBoxSectionTitle(groupTitle)
                 TweakBoxGlassGroupCard {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         ForEach(options) { option in
                             Button(action: option.action) {
                                 TweakBoxOptionTile(icon: option.icon, title: option.title,
@@ -405,7 +405,7 @@ private struct TweakBoxOptionListView: View {
                 }
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
             .frame(maxWidth: .infinity)
         }

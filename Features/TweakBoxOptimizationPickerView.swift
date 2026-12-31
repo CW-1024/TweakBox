@@ -47,7 +47,7 @@ struct TweakBoxOptimizationPickerView: View {
 
     var body: some View {
         ScrollView {
-          VStack(alignment: .leading, spacing: 22) {
+          VStack(alignment: .leading, spacing: 18) {
             if project != nil {
                 section("配置来源", footer: "未单独指定时，跟随软件设置中的方案。") {
                     Button {
@@ -105,7 +105,7 @@ struct TweakBoxOptimizationPickerView: View {
             }
           }
           .padding(.horizontal, TweakBoxTheme.pageInset)
-          .padding(.vertical, 12)
+          .padding(.vertical, 10)
           .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
           .frame(maxWidth: .infinity)
         }
@@ -118,9 +118,9 @@ struct TweakBoxOptimizationPickerView: View {
 
     private func section<Content: View>(_ title: String, footer: String,
                                         @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             TweakBoxSectionTitle(title)
-            VStack(spacing: 10) { content() }
+            VStack(spacing: 8) { content() }
             Text(footer.tweakBoxLocalized)
                 .font(TweakBoxTheme.captionFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)

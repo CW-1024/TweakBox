@@ -667,8 +667,8 @@ static NSString *JobRoot(NSString *jobID) {
     UIButtonConfiguration *pickConfiguration = [UIButtonConfiguration filledButtonConfiguration];
     pickConfiguration.baseBackgroundColor = TweakBoxAccentColor();
     pickConfiguration.baseForegroundColor = UIColor.whiteColor;
-    pickConfiguration.background.cornerRadius = 20;
-    pickConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(14, 20, 14, 20);
+    pickConfiguration.background.cornerRadius = 18;
+    pickConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(11, 18, 11, 18);
     pickConfiguration.image = [UIImage systemImageNamed:@"doc.text.magnifyingglass"];
     pickConfiguration.imagePadding = 8;
     pickConfiguration.title = NSLocalizedString(@"选择 IPA / Mach-O / 应用包", nil);

@@ -79,7 +79,7 @@ void TweakBoxGlassStyleCell(UITableViewCell *cell) {
                    : [UIColor.whiteColor colorWithAlphaComponent:0.55];
     }];
     UIView *selected = [UIView new];
-    selected.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.08];
+    selected.backgroundColor = [UIColor.labelColor colorWithAlphaComponent:0.16];
     cell.selectedBackgroundView = selected;
     cell.textLabel.font = [UIFont systemFontOfSize:15];
     cell.textLabel.textColor = UIColor.labelColor;
@@ -224,7 +224,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
 
     UIVisualEffectView *card = [[UIVisualEffectView alloc]
         initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
-    card.layer.cornerRadius = 30;
+    card.layer.cornerRadius = 26;
     card.layer.cornerCurve = kCACornerCurveContinuous;
     card.layer.masksToBounds = YES;
     card.layer.borderWidth = 0.8;
@@ -238,7 +238,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
 
     UIStackView *stack = [UIStackView new];
     stack.axis = UILayoutConstraintAxisVertical;
-    stack.spacing = 10;
+    stack.spacing = 8;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     [card.contentView addSubview:stack];
 
@@ -256,7 +256,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     if (self.dialogTitle.length) {
         UILabel *title = [UILabel new];
         title.text = self.dialogTitle;
-        title.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+        title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
         title.textColor = UIColor.labelColor;
         title.textAlignment = NSTextAlignmentCenter;
         title.numberOfLines = 0;
@@ -283,7 +283,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
         field.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 14, 1)];
         field.leftViewMode = UITextFieldViewModeAlways;
         field.translatesAutoresizingMaskIntoConstraints = NO;
-        [field.heightAnchor constraintEqualToConstant:46].active = YES;
+        [field.heightAnchor constraintEqualToConstant:44].active = YES;
         self.textField = field;
         [stack addArrangedSubview:field];
     }
@@ -304,7 +304,7 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
             [row addTarget:self action:@selector(actionTapped:)
                 forControlEvents:UIControlEventTouchUpInside];
             row.translatesAutoresizingMaskIntoConstraints = NO;
-            [row.heightAnchor constraintEqualToConstant:50].active = YES;
+            [row.heightAnchor constraintEqualToConstant:48].active = YES;
             [stack addArrangedSubview:row];
         }
     } else {
@@ -342,8 +342,8 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
         [card.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [stack.leadingAnchor constraintEqualToAnchor:card.contentView.leadingAnchor constant:20],
         [stack.trailingAnchor constraintEqualToAnchor:card.contentView.trailingAnchor constant:-20],
-        [stack.topAnchor constraintEqualToAnchor:card.contentView.topAnchor constant:12],
-        [stack.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-16],
+        [stack.topAnchor constraintEqualToAnchor:card.contentView.topAnchor constant:10],
+        [stack.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-14],
         [card.heightAnchor constraintLessThanOrEqualToAnchor:safe.heightAnchor multiplier:0.82],
     ]];
     if (bottom) {
@@ -362,11 +362,11 @@ static UINavigationBarAppearance *TweakBoxTransparentBarAppearance(void) {
     [button setTitleColor:color forState:UIControlStateNormal];
     button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     button.backgroundColor = background;
-    button.layer.cornerRadius = 20;
+    button.layer.cornerRadius = 18;
     button.layer.cornerCurve = kCACornerCurveContinuous;
     [button addTarget:self action:selector forControlEvents:UIControlEventTouchUpInside];
     button.translatesAutoresizingMaskIntoConstraints = NO;
-    [button.heightAnchor constraintEqualToConstant:46].active = YES;
+    [button.heightAnchor constraintEqualToConstant:44].active = YES;
     return button;
 }
 

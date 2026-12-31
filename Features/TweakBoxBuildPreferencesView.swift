@@ -48,7 +48,7 @@ struct TweakBoxBuildPreferencesView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 18) {
                 group("SDK 与兼容系统",
                       footer: "SDK 决定可使用的接口；最低系统版本决定产物运行要求。选择后自动保存。新 API 请用 @available 判断。最低支持 iOS 15.0；SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。") {
                     sdkRow(title: "编译 SDK", value: sdkVersion) { showSDKPicker(kind: .sdk) }
@@ -63,13 +63,17 @@ struct TweakBoxBuildPreferencesView: View {
                             .onChange(of: inheritOutput) { _ in applyOutputInheritance() }
                         TweakBoxGlassDivider()
                     }
-                    toggleRow("动态库 (.dylib)", isOn: $exportDylib, selected: exportDylib)
+                    toggleRow("动态库 (.dylib)", isOn: Binding(
+                        get: { exportDylib },
+                        set: { if $0 || exportDeb { exportDylib = $0 } }), selected: exportDylib)
                         .onChange(of: exportDylib) { _ in outputChanged() }
-                        .disabled(inheritOutput || (exportDylib && !exportDeb))
+                        .disabled(inheritOutput)
                     TweakBoxGlassDivider()
-                    toggleRow("Debian 包 (.deb)", isOn: $exportDeb, selected: exportDeb)
+                    toggleRow("Debian 包 (.deb)", isOn: Binding(
+                        get: { exportDeb },
+                        set: { if $0 || exportDylib { exportDeb = $0 } }), selected: exportDeb)
                         .onChange(of: exportDeb) { _ in outputChanged() }
-                        .disabled(inheritOutput || (exportDeb && !exportDylib))
+                        .disabled(inheritOutput)
                 }
                 group("DEB 类型 · 可多选", footer: "开启 deb 后启用包类型，首次开启默认无根。可同时构建多种包。") {
                     if project != nil {
@@ -84,7 +88,7 @@ struct TweakBoxBuildPreferencesView: View {
                             .disabled(!exportDeb)
                         TweakBoxGlassDivider()
                     }
-                    HStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         ForEach(TweakBoxBuildPreferencesView.schemeRows, id: \.id) { row in
                             Button {
                                 if schemes.contains(row.id) {
@@ -101,12 +105,11 @@ struct TweakBoxBuildPreferencesView: View {
                                     selected: schemes.contains(row.id))
                             }
                             .buttonStyle(.plain)
-                            .disabled(!exportDeb || inheritSchemes
-                                      || (schemes.count == 1 && schemes.contains(row.id)))
+                            .disabled(!exportDeb || inheritSchemes)
                             .opacity(!exportDeb || inheritSchemes ? 0.45 : 1)
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 2)
                 }
                 group("自定义产物昵称 / 文件名模板",
                       footer: "留空跟随全局。预览使用本项目元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。") {
@@ -118,7 +121,7 @@ struct TweakBoxBuildPreferencesView: View {
                 }
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
             .frame(maxWidth: .infinity)
         }
@@ -138,10 +141,10 @@ struct TweakBoxBuildPreferencesView: View {
                         TweakBoxSectionTitle(kind == .sdk ? "编译 SDK"
                                              : kind == .deployment ? "最低系统版本" : "C++ 标准")
                         TweakBoxGlassGroupCard {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12),
-                                                GridItem(.flexible(), spacing: 12),
-                                                GridItem(.flexible(), spacing: 12)],
-                                      spacing: 12) {
+                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                                                GridItem(.flexible(), spacing: 10),
+                                                GridItem(.flexible(), spacing: 10)],
+                                      spacing: 10) {
                                 ForEach(pickerChoices(for: kind), id: \.label) { choice in
                                     Button {
                                         pickSDKValue(choice.value, kind: kind)
@@ -201,13 +204,13 @@ struct TweakBoxBuildPreferencesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 8).padding(.vertical, 12)
+        .padding(.horizontal, 6).padding(.vertical, 9)
     }
 
     /// 设置分组：小标题加大圆角玻璃组卡，说明在卡下。
     private func group<Content: View>(_ title: String, footer: String,
                                       @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             TweakBoxSectionTitle(title)
             TweakBoxGlassGroupCard { content() }
             Text(footer.tweakBoxLocalized)
@@ -225,7 +228,7 @@ struct TweakBoxBuildPreferencesView: View {
             Spacer()
             Toggle("", isOn: isOn).labelsHidden().tweakBoxGlassToggle()
         }
-        .padding(.horizontal, 8).padding(.vertical, 12)
+        .padding(.horizontal, 6).padding(.vertical, 9)
     }
 
     static let schemeRows: [(id: String, label: String)] = [
@@ -236,7 +239,7 @@ struct TweakBoxBuildPreferencesView: View {
 
     private func patternRow(kind: PatternKind, title: String, pattern: String) -> some View {
         Button { editingPattern = kind } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(title.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont.weight(.semibold))
                 HStack {
                     Text(pattern.isEmpty ? placeholder(for: kind) : pattern)
@@ -247,7 +250,7 @@ struct TweakBoxBuildPreferencesView: View {
                     Image(systemName: "pencil")
                         .foregroundStyle(TweakBoxTheme.accent)
                 }
-                .padding(12)
+                .padding(10)
                 .background(Color(.tertiarySystemFill))
                 .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius, style: .continuous)
@@ -261,7 +264,7 @@ struct TweakBoxBuildPreferencesView: View {
             }
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 8).padding(.vertical, 12)
+        .padding(.horizontal, 6).padding(.vertical, 9)
     }
 
     private func placeholder(for kind: PatternKind) -> String {

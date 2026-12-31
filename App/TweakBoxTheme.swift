@@ -53,7 +53,7 @@ private struct TweakBoxTabBarInset: ViewModifier {
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: overlay.hidesTabBar ? 0 : 80)
+            Color.clear.frame(height: overlay.hidesTabBar ? 0 : 76)
         }
     }
 }
@@ -108,24 +108,24 @@ public enum TweakBoxTheme {
 
     /// 标准卡片圆角；液态玻璃分组卡片大一号。
     public static let cardRadius: CGFloat = 22
-    public static let glassRadius: CGFloat = 28
+    public static let glassRadius: CGFloat = 24
     /// 选择列表行大圆角（参考液态玻璃选择面板，行与行独立成卡）。
-    public static let rowRadius: CGFloat = 24
+    public static let rowRadius: CGFloat = 20
     /// 小图标块圆角（设置行、文件行统一）。
-    public static let iconRadius: CGFloat = 11
+    public static let iconRadius: CGFloat = 10
     /// 页面左右边距、卡片内边距、行内间距。
     public static let pageInset: CGFloat = 16
-    public static let cardPadding: CGFloat = 16
-    public static let rowSpacing: CGFloat = 14
+    public static let cardPadding: CGFloat = 12
+    public static let rowSpacing: CGFloat = 12
     /// 图标块尺寸：设置行 / 文件行 / 项目行。
-    public static let iconBox: CGFloat = 38
-    public static let fileIconBox: CGFloat = 46
-    public static let projectIconBox: CGFloat = 58
+    public static let iconBox: CGFloat = 34
+    public static let fileIconBox: CGFloat = 40
+    public static let projectIconBox: CGFloat = 48
     /// iPad 上内容最大宽度，避免卡片拉满横屏。
     public static let contentMaxWidth: CGFloat = 760
 
-    // 字号阶梯：17 / 15 / 13，说明文字 12 / 11。
-    public static let titleFont: Font = .system(size: 17, weight: .semibold)
+    // 字号阶梯：16 / 15 / 13，说明文字 12 / 11。
+    public static let titleFont: Font = .system(size: 16, weight: .semibold)
     public static let bodyFont: Font = .system(size: 15)
     public static let secondaryFont: Font = .system(size: 13)
     public static let captionFont: Font = .system(size: 12)
@@ -237,8 +237,8 @@ public extension View {
     /// 叠在 Tab 栏上方不遮挡内容（走 safeAreaInset 调用）。
     func tweakBoxSelectionBar() -> some View {
         self.padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.vertical, 12)
-            .tweakBoxGlassCard(radius: 26)
+            .padding(.vertical, 10)
+            .tweakBoxGlassCard(radius: 24)
             .shadow(color: .black.opacity(0.14), radius: 16, y: 5)
             .padding(.horizontal, 18)
             .padding(.bottom, 8)
@@ -259,8 +259,8 @@ public extension View {
         tweakBoxGlassRow(selected: selected)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                      bottom: 5, trailing: TweakBoxTheme.pageInset))
+            .listRowInsets(EdgeInsets(top: 4, leading: TweakBoxTheme.pageInset,
+                                      bottom: 4, trailing: TweakBoxTheme.pageInset))
     }
     /// 玻璃胶囊底：搜索栏、分段控件、进度条共用，全系统同效果。
     func tweakBoxGlassCapsule() -> some View {
@@ -270,10 +270,10 @@ public extension View {
     func tweakBoxGlassField() -> some View {
         self.listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
             .background {
-                let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
                 shape.fill(.ultraThinMaterial)
                     .overlay(shape.fill(Color.primary.opacity(0.05)))
                     .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
@@ -337,8 +337,8 @@ public struct TweakBoxGlassSearchBar: View {
                 .accessibilityLabel("清除搜索".tweakBoxLocalized)
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 44)
+        .padding(.horizontal, 14)
+        .frame(height: 40)
         .tweakBoxGlassCapsule()
     }
 }
@@ -349,18 +349,20 @@ private struct TweakBoxGlassRow: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         content
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
                                              style: .continuous)
                 shape.fill(.ultraThinMaterial)
                     .overlay(shape.fill(Color.primary.opacity(
-                        selected ? (scheme == .dark ? 0.22 : 0.13)
+                        selected ? (scheme == .dark ? 0.26 : 0.17)
                                  : (scheme == .dark ? 0.10 : 0.055))))
                     .overlay(shape.strokeBorder(
-                        Color.white.opacity(scheme == .dark ? 0.16 : 0.50), lineWidth: 0.8))
+                        selected ? TweakBoxTheme.accent
+                                 : Color.white.opacity(scheme == .dark ? 0.16 : 0.50),
+                        lineWidth: selected ? 1.6 : 0.8))
             }
             .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
                                            style: .continuous))
@@ -377,10 +379,10 @@ public struct TweakBoxGlassGroupCard<Content: View>: View {
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
     public var body: some View {
         VStack(spacing: 0) { content }
-            .padding(12)
+            .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
                 shape.fill(.ultraThinMaterial)
                     .overlay(shape.fill(Color.primary.opacity(0.045)))
                     .overlay(shape.strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
@@ -392,11 +394,13 @@ public struct TweakBoxGlassGroupCard<Content: View>: View {
 public struct TweakBoxGlassDivider: View {
     public init() {}
     public var body: some View {
-        Divider().padding(.leading, 52).padding(.vertical, 2)
+        Divider().padding(.leading, 46).padding(.vertical, 1)
     }
 }
 
-/// 横向选项瓷砖：图标在上、文字在下，选中灰底加描边。
+/// 横向选项瓷砖：图标在上、文字在下。单选（外观/语言/SDK 等）与
+/// 多选（DEB 类型）共用同一套选中反馈：加深底色、蓝色描边、
+/// 右上角蓝色对勾，选中标题加粗，不因只剩一项而变淡。
 public struct TweakBoxOptionTile: View {
     let icon: String
     let title: String
@@ -407,45 +411,54 @@ public struct TweakBoxOptionTile: View {
         self.icon = icon; self.title = title; self.subtitle = subtitle; self.selected = selected
     }
     public var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 5) {
             Image(systemName: icon)
-                .font(.system(size: 24))
+                .font(.system(size: 21))
                 .foregroundStyle(TweakBoxTheme.primaryText)
             Text(title)
-                .font(TweakBoxTheme.bodyFont)
+                .font(selected ? TweakBoxTheme.bodyFont.weight(.semibold)
+                               : TweakBoxTheme.bodyFont)
                 .foregroundStyle(TweakBoxTheme.primaryText)
                 .lineLimit(1).minimumScaleFactor(0.8)
             if !subtitle.isEmpty {
                 Text(subtitle)
                     .font(TweakBoxTheme.footnoteFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                    .foregroundStyle(selected ? TweakBoxTheme.primaryText.opacity(0.75)
+                                              : TweakBoxTheme.secondaryText)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 18).padding(.horizontal, 6)
+        .padding(.vertical, 12).padding(.horizontal, 6)
         .background {
-            let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-            shape.fill(Color.primary.opacity(selected ? (scheme == .dark ? 0.24 : 0.14)
+            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+            shape.fill(Color.primary.opacity(selected ? (scheme == .dark ? 0.26 : 0.17)
                                                       : (scheme == .dark ? 0.08 : 0.045)))
                 .overlay(shape.strokeBorder(
-                    selected ? TweakBoxTheme.accent.opacity(0.75)
+                    selected ? TweakBoxTheme.accent
                              : Color.primary.opacity(0.10),
-                    lineWidth: selected ? 1.4 : 0.8))
+                    lineWidth: selected ? 1.6 : 0.8))
         }
-        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            if selected {
+                TweakBoxSelectionCheck(size: 20).padding(6)
+            }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
-/// 选中标记：深色圆底白对勾（深色模式反转），与参考图一致。
+/// 选中标记：蓝色圆底白对勾。单选行、多选行、选项瓷砖、菜单共用，
+/// 与选中描边、开关同一强调色，反馈强度一致。
 public struct TweakBoxSelectionCheck: View {
-    public init() {}
+    var size: CGFloat = 24
+    public init(size: CGFloat = 24) { self.size = size }
     public var body: some View {
         Image(systemName: "checkmark")
-            .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(Color(UIColor.systemBackground))
-            .frame(width: 26, height: 26)
-            .background(Circle().fill(Color.primary))
+            .font(.system(size: size * 0.5, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Circle().fill(TweakBoxTheme.accent))
     }
 }
 
@@ -473,7 +486,7 @@ public struct TweakBoxEmptyState: View {
     public var body: some View {
         VStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 34))
+                .font(.system(size: 30))
                 .foregroundStyle(TweakBoxTheme.secondaryText.opacity(0.75))
             Text(title.tweakBoxLocalized)
                 .font(TweakBoxTheme.bodyFont)
@@ -487,11 +500,11 @@ public struct TweakBoxEmptyState: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
+        .padding(.vertical, 20)
         .padding(.horizontal, TweakBoxTheme.pageInset)
-        .tweakBoxGlassCard(radius: 28)
+        .tweakBoxGlassCard(radius: 24)
         .padding(.horizontal, TweakBoxTheme.pageInset)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
     }
@@ -536,8 +549,8 @@ public struct TweakBoxGlassActionRow: View {
             .tweakBoxGlassRow()
         }
         .buttonStyle(.plain)
-        .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
-                                             bottom: 5, trailing: TweakBoxTheme.pageInset))
+        .tweakBoxListRow(insets: EdgeInsets(top: 4, leading: TweakBoxTheme.pageInset,
+                                             bottom: 4, trailing: TweakBoxTheme.pageInset))
     }
 }
 
@@ -547,9 +560,9 @@ public struct TweakBoxIconBadge: View {
     public init(_ icon: String) { self.icon = icon }
     public var body: some View {
         Image(systemName: icon)
-            .font(.system(size: 20))
+            .font(.system(size: 18))
             .foregroundStyle(TweakBoxTheme.primaryText)
-            .frame(width: 30)
+            .frame(width: 28)
     }
 }
 
@@ -607,7 +620,7 @@ public struct TweakBoxSettingsRow: View {
             TweakBoxIconBadge(icon)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.tweakBoxLocalized)
-                    .font(TweakBoxTheme.titleFont)
+                    .font(TweakBoxTheme.bodyFont.weight(.semibold))
                     .foregroundStyle(TweakBoxTheme.primaryText)
                 Text(subtitle.tweakBoxLocalized)
                     .font(TweakBoxTheme.secondaryFont)
@@ -616,7 +629,7 @@ public struct TweakBoxSettingsRow: View {
             Spacer()
             if chevron { TweakBoxChevron() }
         }
-        .padding(.horizontal, 8).padding(.vertical, 12)
+        .padding(.horizontal, 6).padding(.vertical, 9)
         .contentShape(Rectangle())
     }
 }
@@ -713,7 +726,7 @@ public struct TweakBoxTaskHUD: View {
                 Image(systemName: result ? "checkmark" : "exclamationmark")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 40)
                     .background(Circle().fill(result ? Color.primary : Color(.darkGray)))
             } else if let progress = state.progress {
                 ProgressView(value: min(max(progress, 0), 1))
@@ -741,9 +754,9 @@ public struct TweakBoxTaskHUD: View {
                     .foregroundStyle(TweakBoxTheme.accent)
             }
         }
-        .padding(24)
+        .padding(20)
         .frame(maxWidth: 300)
-        .tweakBoxGlassCard(radius: 30)
+        .tweakBoxGlassCard(radius: 26)
         .shadow(color: .black.opacity(0.16), radius: 24, y: 8)
         .onTapGesture { if state.result != nil { onDismiss?() } }
     }
@@ -794,7 +807,7 @@ public struct TweakBoxDialogCard: View {
     }
 
     public var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             Text(title.tweakBoxLocalized)
                 .font(TweakBoxTheme.titleFont)
                 .foregroundStyle(TweakBoxTheme.primaryText)
@@ -827,21 +840,21 @@ public struct TweakBoxDialogCard: View {
                     Button("取消", action: onCancel)
                         .font(TweakBoxTheme.bodyFont.weight(.medium))
                         .foregroundStyle(TweakBoxTheme.primaryText)
-                        .frame(maxWidth: .infinity).frame(height: 46)
+                        .frame(maxWidth: .infinity).frame(height: 44)
                         .background(Color.primary.opacity(0.08))
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 Button(confirmTitle.tweakBoxLocalized, action: onConfirm)
                     .font(TweakBoxTheme.bodyFont.weight(.semibold))
                     .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 46)
+                    .frame(maxWidth: .infinity).frame(height: 44)
                     .background(destructive ? Color.red : TweakBoxTheme.accent)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
         }
-        .padding(22)
+        .padding(20)
         .frame(maxWidth: 340)
-        .tweakBoxGlassCard(radius: 30)
+        .tweakBoxGlassCard(radius: 26)
         .shadow(color: .black.opacity(0.18), radius: 28, y: 10)
         .padding(.horizontal, 28)
         .onAppear { if text != nil { focused = true } }
@@ -967,22 +980,22 @@ public struct TweakBoxGlassMenuCard: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 20).padding(.vertical, 8)
+                .padding(.horizontal, 18).padding(.vertical, 6)
             }
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(items) { item in
                         if item.separatorBefore {
-                            Divider().padding(.leading, 56).padding(.vertical, 4)
+                            Divider().padding(.leading, 50).padding(.vertical, 3)
                         }
                         Button {
                             onDismiss()
                             DispatchQueue.main.async { item.action() }
                         } label: {
-                            HStack(spacing: 14) {
+                            HStack(spacing: 12) {
                                 Image(systemName: item.icon)
-                                    .font(.system(size: 18))
-                                    .frame(width: 28)
+                                    .font(.system(size: 17))
+                                    .frame(width: 26)
                                 Text(item.title.tweakBoxLocalized)
                                     .font(TweakBoxTheme.bodyFont)
                                     .lineLimit(1)
@@ -991,8 +1004,8 @@ public struct TweakBoxGlassMenuCard: View {
                             }
                             .foregroundStyle(item.destructive ? Color.red
                                              : TweakBoxTheme.primaryText)
-                            .padding(.horizontal, 20)
-                            .frame(height: 52)
+                            .padding(.horizontal, 18)
+                            .frame(height: 48)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(TweakBoxGlassMenuRowStyle())
@@ -1002,11 +1015,11 @@ public struct TweakBoxGlassMenuCard: View {
                 }
                 .padding(.vertical, 6)
             }
-            .frame(maxHeight: 420)
+            .frame(maxHeight: 400)
         }
         .frame(maxWidth: 430)
         .background {
-            let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
             shape.fill(.ultraThinMaterial)
                 .overlay(shape.fill(Color.primary.opacity(scheme == .dark ? 0.12 : 0.06)))
                 .overlay(shape.strokeBorder(
@@ -1119,7 +1132,7 @@ public struct TweakBoxGlassChromeBar: View {
             }
         }
         .padding(.horizontal, TweakBoxTheme.pageInset)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .background(.ultraThinMaterial)
     }
 }

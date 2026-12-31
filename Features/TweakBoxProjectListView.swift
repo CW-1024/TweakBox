@@ -238,12 +238,12 @@ struct TweakBoxProjectRow: View {
     var body: some View {
         HStack(spacing: TweakBoxTheme.rowSpacing) {
             Image(systemName: "shippingbox.fill")
-                .font(.system(size: 26))
+                .font(.system(size: 22))
                 .foregroundStyle(.white)
                 .frame(width: TweakBoxTheme.projectIconBox, height: TweakBoxTheme.projectIconBox)
                 .background(TweakBoxTheme.accent)
                 .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius + 3, style: .continuous))
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(project.name)
                     .font(TweakBoxTheme.titleFont)
                     .foregroundStyle(TweakBoxTheme.primaryText)

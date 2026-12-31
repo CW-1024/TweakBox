@@ -569,7 +569,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 84, 0);
     self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 84, 0);
     self.tableView.rowHeight = UITableViewAutomaticDimension;
-    self.tableView.estimatedRowHeight = 68;
+    self.tableView.estimatedRowHeight = 60;
     self.navigationItem.rightBarButtonItem =
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh
                                                       target:self
@@ -577,9 +577,9 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.cleanButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.cleanButton.translatesAutoresizingMaskIntoConstraints = NO;
     UIButtonConfiguration *configuration = [UIButtonConfiguration filledButtonConfiguration];
-    configuration.background.cornerRadius = 24;
+    configuration.background.cornerRadius = 22;
     configuration.baseBackgroundColor = UIColor.systemRedColor;
-    configuration.contentInsets = NSDirectionalEdgeInsetsMake(14, 20, 14, 20);
+    configuration.contentInsets = NSDirectionalEdgeInsetsMake(11, 18, 11, 18);
     self.cleanButton.configuration = configuration;
     self.cleanButton.layer.shadowColor = UIColor.blackColor.CGColor;
     self.cleanButton.layer.shadowOpacity = .14;
@@ -593,7 +593,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         [self.cleanButton.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
                                                         constant:-24],
         [self.cleanButton.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-96],
-        [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:50]
+        [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:46]
     ]];
     NSDictionary *cached = [NSUserDefaults.standardUserDefaults dictionaryForKey:@"TweakBoxStorageSummary"];
     if ([cached[@"groups"] isKindOfClass:NSArray.class])
@@ -712,7 +712,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                            free = [self.snapshot[@"deviceFree"] unsignedLongLongValue];
         cell.textLabel.text =
             i.row == 0 ? NSLocalizedString(@"本机存储空间", nil) : NSLocalizedString(@"TweakBox 占用", nil);
-        cell.textLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+        cell.textLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
         cell.imageView.image = [UIImage systemImageNamed:i.row == 0 ? @"internaldrive" : @"app.fill"];
         cell.imageView.tintColor = UIColor.labelColor;
         cell.detailTextLabel.text =
@@ -813,7 +813,10 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                                                                                              : @"circle")
                                                                                 : @"lock.fill"]];
     choice.tintColor =
-        selectable ? ([g[@"bytes"] unsignedLongLongValue] > 0 ? UIColor.labelColor : UIColor.tertiaryLabelColor)
+        selectable ? ((checked || partial)
+                          ? [UIColor colorWithRed:0.00 green:0.48 blue:1.00 alpha:1]
+                          : ([g[@"bytes"] unsignedLongLongValue] > 0 ? UIColor.secondaryLabelColor
+                                                                     : UIColor.tertiaryLabelColor))
                    : UIColor.tertiaryLabelColor;
     choice.contentMode = UIViewContentModeScaleAspectFit;
     UIButton *toggle = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -837,8 +840,8 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         [icon.widthAnchor constraintEqualToConstant:22], [icon.heightAnchor constraintEqualToConstant:22],
         [icon.centerYAnchor constraintEqualToAnchor:cell.contentView.centerYAnchor],
         [text.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:12],
-        [text.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor constant:10],
-        [text.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor constant:-10],
+        [text.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor constant:8],
+        [text.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor constant:-8],
         [text.trailingAnchor constraintEqualToAnchor:size.leadingAnchor constant:-10],
         [size.centerYAnchor constraintEqualToAnchor:cell.contentView.centerYAnchor],
         [size.trailingAnchor constraintEqualToAnchor:cell.contentView.trailingAnchor constant:selectable ? -8 : -40],
@@ -1016,8 +1019,8 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.tableView.contentInset = UIEdgeInsetsMake(0, 0, 92, 0);
     self.tableView.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 92, 0);
-    self.tableView.rowHeight = 62;
-    self.tableView.estimatedRowHeight = 62;
+    self.tableView.rowHeight = 54;
+    self.tableView.estimatedRowHeight = 54;
     if ([self canSelectItems])
         self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"全选", nil)
                                                                                   style:UIBarButtonItemStylePlain
