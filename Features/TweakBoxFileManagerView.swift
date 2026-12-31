@@ -251,21 +251,21 @@ struct TweakBoxFileManagerView: View {
                 }
             }
         }
-        .sheet(item: $propertiesItem) { TweakBoxFilePropertiesView(item: $0) }
+        .sheet(item: $propertiesItem) { TweakBoxFilePropertiesView(item: $0).tweakBoxGlassSheet() }
         .sheet(item: $editingItem) { item in
-            TweakBoxTextFileEditorView(item: item) { reload() }
+            TweakBoxTextFileEditorView(item: item) { reload() }.tweakBoxGlassSheet()
         }
         .sheet(item: $hexItem) { item in
-            TweakBoxHexEditorView(item: item) { reload() }
+            TweakBoxHexEditorView(item: item) { reload() }.tweakBoxGlassSheet()
         }
         .sheet(item: $machOItem) { item in
-            TweakBoxMachOEditorView(item: item) { reload() }
+            TweakBoxMachOEditorView(item: item) { reload() }.tweakBoxGlassSheet()
         }
         .sheet(item: $plistItem) { item in
-            TweakBoxPlistEditorView(item: item) { reload() }
+            TweakBoxPlistEditorView(item: item) { reload() }.tweakBoxGlassSheet()
         }
         .sheet(item: $mediaSelection) { selection in
-            TweakBoxMediaPlayerView(selection: selection)
+            TweakBoxMediaPlayerView(selection: selection).tweakBoxGlassSheet()
         }
         .sheet(isPresented: $showImporter) {
             TweakBoxDocumentImportPicker(contentTypes: [.item], allowsMultipleSelection: true) { urls in
@@ -424,9 +424,12 @@ struct TweakBoxFileManagerView: View {
         let style = iconStyle(item)
         let label = HStack(spacing: 12) {
             if selecting {
-                Image(systemName: selection.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22))
-                    .foregroundStyle(selection.contains(item.id) ? TweakBoxTheme.accent : Color.secondary)
+                if selection.contains(item.id) {
+                    TweakBoxSelectionCheck()
+                } else {
+                    Circle().strokeBorder(Color.secondary, lineWidth: 1.5)
+                        .frame(width: 26, height: 26)
+                }
             }
             Image(systemName: style.icon)
                 .font(.system(size: 19))
@@ -443,7 +446,7 @@ struct TweakBoxFileManagerView: View {
                 TweakBoxChevron()
             }
         }
-        .contentShape(Rectangle())
+        .tweakBoxGlassRow(selected: selecting && selection.contains(item.id))
         if item.isDirectory && !selecting {
             NavigationLink { TweakBoxFileManagerView(directory: item.url, onPick: onPick) } label: { label }
         } else {
@@ -806,14 +809,31 @@ struct TweakBoxFolderPickerView: View {
     var body: some View {
         List {
             Button { onSelect(directory) } label: {
-                Label("选择此文件夹", systemImage: "checkmark.circle.fill")
+                HStack(spacing: TweakBoxTheme.rowSpacing) {
+                    TweakBoxIconBadge("folder.fill")
+                    Text("选择此文件夹").font(TweakBoxTheme.titleFont)
+                        .foregroundStyle(TweakBoxTheme.primaryText)
+                    Spacer()
+                    TweakBoxSelectionCheck()
+                }
+                .tweakBoxGlassRow(selected: true)
             }
+            .buttonStyle(.plain)
+            .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
             ForEach(folders, id: \.path) { folder in
                 NavigationLink {
                     TweakBoxFolderPickerView(directory: folder, onSelect: onSelect)
                 } label: {
-                    Label(folder.lastPathComponent, systemImage: "folder.fill")
+                    HStack(spacing: TweakBoxTheme.rowSpacing) {
+                        TweakBoxIconBadge("folder.fill")
+                        Text(folder.lastPathComponent).font(TweakBoxTheme.titleFont)
+                            .foregroundStyle(TweakBoxTheme.primaryText)
+                        Spacer()
+                        TweakBoxChevron()
+                    }
+                    .tweakBoxGlassRow()
                 }
+                .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
             }
         }
         .scrollContentBackground(.hidden)
@@ -847,24 +867,26 @@ struct TweakBoxFilePropertiesView: View {
     var body: some View {
         NavigationStack {
             Form {
-                LabeledContent("名称".tweakBoxLocalized, value: item.name)
+                LabeledContent("名称".tweakBoxLocalized, value: item.name).tweakBoxGlassListRow()
                 LabeledContent("类型".tweakBoxLocalized, value: item.isDirectory ? "文件夹".tweakBoxLocalized
                     : (UTType(filenameExtension: item.url.pathExtension)?.localizedDescription ?? "文件".tweakBoxLocalized))
+                    .tweakBoxGlassListRow()
                 if item.isDirectory {
                     LabeledContent("大小".tweakBoxLocalized, value: folderSize.map {
                         ByteCountFormatter.string(fromByteCount: $0, countStyle: .file)
-                    } ?? "计算中…".tweakBoxLocalized)
-                    LabeledContent("包含".tweakBoxLocalized, value: fileCount.map { "%@ 个文件".tweakBoxFormat("\($0)") } ?? "计算中…".tweakBoxLocalized)
+                    } ?? "计算中…".tweakBoxLocalized).tweakBoxGlassListRow()
+                    LabeledContent("包含".tweakBoxLocalized, value: fileCount.map { "%@ 个文件".tweakBoxFormat("\($0)") } ?? "计算中…".tweakBoxLocalized).tweakBoxGlassListRow()
                 } else {
                     LabeledContent("大小".tweakBoxLocalized,
-                        value: ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))
+                        value: ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)).tweakBoxGlassListRow()
                 }
                 LabeledContent("修改日期".tweakBoxLocalized,
-                    value: item.modified.formatted(date: .long, time: .shortened))
+                    value: item.modified.formatted(date: .long, time: .shortened)).tweakBoxGlassListRow()
                 VStack(alignment: .leading, spacing: 4) {
                     Text("路径").foregroundStyle(TweakBoxTheme.secondaryText)
                     Text(item.url.path).font(TweakBoxTheme.captionFont).textSelection(.enabled)
                 }
+                .tweakBoxGlassListRow()
             }
             .scrollContentBackground(.hidden)
             .background(TweakBoxGlassBackground())

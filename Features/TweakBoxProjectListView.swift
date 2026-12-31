@@ -192,10 +192,7 @@ struct TweakBoxProjectRow: View {
             Spacer()
             TweakBoxChevron()
         }
-        .padding(.horizontal, TweakBoxTheme.cardPadding)
-        .padding(.vertical, TweakBoxTheme.cardPadding)
-        .background(TweakBoxTheme.cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.cardRadius, style: .continuous))
+        .tweakBoxGlassRow()
     }
 
     static func subtitle(for project: TweakBoxProject) -> String {

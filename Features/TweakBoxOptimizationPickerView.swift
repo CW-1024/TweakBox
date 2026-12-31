@@ -46,28 +46,25 @@ struct TweakBoxOptimizationPickerView: View {
     }
 
     var body: some View {
-        Form {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 22) {
             if project != nil {
-                Section {
+                section("配置来源", footer: "未单独指定时，跟随软件设置中的方案。") {
                     Button {
                         clearProjectOverride()
                     } label: {
                         HStack {
-                            Text("跟随全局")
+                            Text("跟随全局").font(TweakBoxTheme.titleFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer()
-                            if selected.isEmpty {
-                                Image(systemName: "checkmark").foregroundStyle(TweakBoxTheme.accent)
-                            }
+                            if selected.isEmpty { TweakBoxSelectionCheck() }
                         }
+                        .tweakBoxGlassRow(selected: selected.isEmpty)
                     }
                     .buttonStyle(.plain)
-                } header: {
-                    Text("配置来源")
-                } footer: {
-                    Text("未单独指定时，跟随软件设置中的方案。")
                 }
             }
-            Section {
+            section("常用方案", footer: project == nil ? "默认使用 -O2；项目单独指定的方案优先。" : "选择后自动保存到当前项目。") {
                 ForEach(Self.presets, id: \.value) { row in
                     optionRow(value: row.value, detail: row.detail, icon: row.icon)
                 }
@@ -78,12 +75,15 @@ struct TweakBoxOptimizationPickerView: View {
                         Image(systemName: advancedExpanded ? "chevron.up" : "chevron.down")
                             .foregroundStyle(TweakBoxTheme.accent)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("高级选项").font(TweakBoxTheme.bodyFont)
+                            Text("高级选项").font(TweakBoxTheme.titleFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
                             Text(advancedExpanded ? "收起其他编译参数" : "-O1、-O3、-Oz")
                                 .font(TweakBoxTheme.secondaryFont)
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                         }
+                        Spacer()
                     }
+                    .tweakBoxGlassRow()
                 }
                 .buttonStyle(.plain)
                 if advancedExpanded {
@@ -91,12 +91,8 @@ struct TweakBoxOptimizationPickerView: View {
                         optionRow(value: row.value, detail: row.detail, icon: row.icon)
                     }
                 }
-            } header: {
-                Text("常用方案")
-            } footer: {
-                Text(project == nil ? "默认使用 -O2；项目单独指定的方案优先。" : "选择后自动保存到当前项目。")
             }
-            Section {
+            section("符号处理", footer: "自动模式下，调试排错（-O0）保留完整符号；其他方案裁剪发布副本，同时保存完整调试副本与离线符号索引。") {
                 if project != nil {
                     symbolRow(value: "", title: "跟随全局",
                               detail: (UserDefaults.standard.string(forKey: "TweakBoxSymbolPolicy") == "keep") ? "当前全局：保留完整符号" : "当前全局：自动裁剪",
@@ -106,16 +102,30 @@ struct TweakBoxOptimizationPickerView: View {
                           detail: "发布产物更小，完整副本另存本机。", icon: "scissors")
                 symbolRow(value: "keep", title: "保留完整符号",
                           detail: "导出的 dylib 与 deb 使用未裁剪产物。", icon: "doc.text.magnifyingglass")
-            } header: {
-                Text("符号处理")
-            } footer: {
-                Text("自动模式下，调试排错（-O0）保留完整符号；其他方案裁剪发布副本，同时保存完整调试副本与离线符号索引。")
             }
+          }
+          .padding(.horizontal, TweakBoxTheme.pageInset)
+          .padding(.vertical, 12)
+          .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
+          .frame(maxWidth: .infinity)
         }
-        .tweakBoxPageStyle()
+        .background(TweakBoxGlassBackground())
+        .tweakBoxGlassNavigationBar()
         .navigationTitle("优化方案")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
+    }
+
+    private func section<Content: View>(_ title: String, footer: String,
+                                        @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TweakBoxSectionTitle(title)
+            VStack(spacing: 10) { content() }
+            Text(footer.tweakBoxLocalized)
+                .font(TweakBoxTheme.captionFont)
+                .foregroundStyle(TweakBoxTheme.secondaryText)
+                .padding(.leading, 6)
+        }
     }
 
     private func load() {
@@ -150,18 +160,18 @@ struct TweakBoxOptimizationPickerView: View {
 
     private func checkRow(icon: String, title: String, detail: String,
                           checked: Bool) -> some View {
-        HStack {
-            Image(systemName: icon).foregroundStyle(TweakBoxTheme.accent)
+        HStack(spacing: TweakBoxTheme.rowSpacing) {
+            TweakBoxIconBadge(icon)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title.tweakBoxLocalized).font(TweakBoxTheme.bodyFont)
+                Text(title.tweakBoxLocalized).font(TweakBoxTheme.titleFont)
+                    .foregroundStyle(TweakBoxTheme.primaryText)
                 Text(detail.tweakBoxLocalized).font(TweakBoxTheme.secondaryFont)
                     .foregroundStyle(TweakBoxTheme.secondaryText)
             }
             Spacer()
-            if checked {
-                Image(systemName: "checkmark").foregroundStyle(TweakBoxTheme.accent)
-            }
+            if checked { TweakBoxSelectionCheck() }
         }
+        .tweakBoxGlassRow(selected: checked)
     }
 
     private func symbolRow(value: String, title: String, detail: String, icon: String) -> some View {

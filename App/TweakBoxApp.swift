@@ -122,7 +122,7 @@ struct TweakBoxFloatingTabBar: View {
                     .background {
                         if selection == tab {
                             Capsule()
-                                .fill(TweakBoxTheme.accent.opacity(scheme == .dark ? 0.28 : 0.16))
+                                .fill(Color.primary.opacity(scheme == .dark ? 0.22 : 0.13))
                                 .matchedGeometryEffect(id: "tabHighlight", in: highlight)
                         }
                     }
@@ -149,7 +149,7 @@ struct TweakBoxFloatingTabBar: View {
     }
 }
 
-/// 设置页：液态玻璃分组大卡片，构建设置在头文件导出之上。
+/// 设置页：液态玻璃选择行分组，构建设置在头文件导出之上。
 struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
@@ -164,7 +164,6 @@ struct TweakBoxSettingsView: View {
                         row(icon: "hammer", title: "构建设置",
                             subtitle: "SDK、优化等级与打包方式", chevron: true)
                     }
-                    divider
                     NavigationLink {
                         TweakBoxClassDumpHostView()
                             .navigationTitle("头文件导出")
@@ -173,7 +172,6 @@ struct TweakBoxSettingsView: View {
                         row(icon: "doc.text.magnifyingglass", title: "头文件导出",
                             subtitle: "从 IPA / Mach-O 导出 class-dump 头文件", chevron: true)
                     }
-                    divider
                     NavigationLink {
                         TweakBoxStorageHostView()
                             .navigationTitle("存储空间")
@@ -189,21 +187,17 @@ struct TweakBoxSettingsView: View {
                             subtitle: TweakBoxAppearance(rawValue: appearanceRaw)?.title ?? "跟随系统",
                             chevron: true)
                     }
-                    divider
                     NavigationLink { TweakBoxLanguageSettingsView() } label: {
                         row(icon: "globe", title: "语言",
                             subtitle: TweakBoxLanguageOption(rawValue: languageRaw)?.title ?? "中文",
                             chevron: true)
                     }
-                    divider
                     toggleRow(icon: "bolt", title: "后台运行",
                               subtitle: "编译、解压、压缩、导出切后台继续", isOn: $backgroundRun)
-                    divider
                     toggleRow(icon: "bell", title: "任务通知",
                               subtitle: taskNotifications && !backgroundRun
                                   ? "后台运行已关闭，切后台后任务暂停，通知会延迟"
                                   : "长任务完成或失败时通知", isOn: $taskNotifications)
-                    divider
                     row(icon: "shippingbox", title: "SDK",
                         subtitle: "iOS 26.0（已预置，离线可用）", chevron: false)
                 }
@@ -243,24 +237,14 @@ struct TweakBoxSettingsView: View {
                 .labelsHidden()
                 .tint(TweakBoxTheme.accent)
         }
-        .padding(.horizontal, TweakBoxTheme.cardPadding)
-        .padding(.vertical, 12)
-    }
-
-    private var divider: some View {
-        Divider().padding(.leading, 68)
+        .tweakBoxGlassRow()
     }
 
     private func group<Content: View>(_ title: String,
                                       @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title.tweakBoxLocalized)
-                .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                .foregroundStyle(TweakBoxTheme.secondaryText)
-                .padding(.leading, 6)
-            VStack(spacing: 0) { content() }
-                .padding(.vertical, 6)
-                .tweakBoxGlassCard()
+            TweakBoxSectionTitle(title)
+            VStack(spacing: 10) { content() }
         }
     }
 
@@ -269,13 +253,11 @@ struct TweakBoxSettingsView: View {
             rowLabel(icon: icon, title: title, subtitle: subtitle)
             if chevron { TweakBoxChevron() }
         }
-        .padding(.horizontal, TweakBoxTheme.cardPadding)
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
+        .tweakBoxGlassRow()
     }
 }
 
-/// 单选子页：分组大卡片内竖着排列选项，选中打勾。
+/// 单选子页：液态玻璃选择行竖着排列，选中深色对勾圆。
 private struct TweakBoxOptionListView: View {
     struct Option: Identifiable {
         let id: String
@@ -288,9 +270,8 @@ private struct TweakBoxOptionListView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
-                    if index > 0 { Divider().padding(.leading, 68) }
+            VStack(spacing: 10) {
+                ForEach(options) { option in
                     Button(action: option.action) {
                         HStack(spacing: TweakBoxTheme.rowSpacing) {
                             TweakBoxIconBadge(option.icon)
@@ -298,21 +279,13 @@ private struct TweakBoxOptionListView: View {
                                 .font(TweakBoxTheme.titleFont)
                                 .foregroundStyle(TweakBoxTheme.primaryText)
                             Spacer()
-                            if option.selected {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(TweakBoxTheme.accent)
-                            }
+                            if option.selected { TweakBoxSelectionCheck() }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .contentShape(Rectangle())
+                        .tweakBoxGlassRow(selected: option.selected)
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.vertical, 6)
-            .tweakBoxGlassCard()
             .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.vertical, 12)
             .frame(maxWidth: TweakBoxTheme.contentMaxWidth)

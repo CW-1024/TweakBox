@@ -45,6 +45,8 @@ public enum TweakBoxTheme {
     /// 标准卡片圆角；液态玻璃分组卡片大一号。
     public static let cardRadius: CGFloat = 22
     public static let glassRadius: CGFloat = 28
+    /// 选择列表行大圆角（参考液态玻璃选择面板，行与行独立成卡）。
+    public static let rowRadius: CGFloat = 24
     /// 小图标块圆角（设置行、文件行统一）。
     public static let iconRadius: CGFloat = 11
     /// 页面左右边距、卡片内边距、行内间距。
@@ -149,6 +151,17 @@ public extension View {
             .background(TweakBoxGlassBackground())
             .tweakBoxGlassNavigationBar()
     }
+    /// 弹窗/预览容器统一玻璃底：毛玻璃背景加大圆角，
+    /// 旧系统（16.4 以下）保持系统 sheet 外观，内容仍是玻璃卡。
+    @ViewBuilder
+    func tweakBoxGlassSheet() -> some View {
+        if #available(iOS 16.4, *) {
+            self.presentationBackground(.ultraThinMaterial)
+                .presentationCornerRadius(28)
+        } else {
+            self
+        }
+    }
     /// 多选底栏统一悬浮胶囊：和悬浮 Tab 栏同材质同边距，
     /// 叠在 Tab 栏上方不遮挡内容（走 safeAreaInset 调用）。
     func tweakBoxSelectionBar() -> some View {
@@ -164,6 +177,68 @@ public extension View {
     func tweakBoxListRow(insets: EdgeInsets? = EdgeInsets()) -> some View {
         let row = listRowBackground(Color.clear).listRowSeparator(.hidden)
         if let insets { row.listRowInsets(insets) } else { row }
+    }
+    /// 液态玻璃选择行：每行独立大圆角毛玻璃卡，选中行底色加深。
+    /// 旧系统 ultraThinMaterial 叠灰透色实现同外观，不依赖 iOS 26。
+    func tweakBoxGlassRow(selected: Bool = false) -> some View {
+        modifier(TweakBoxGlassRow(selected: selected))
+    }
+    /// Form/List 内的玻璃选择行：行卡加透明行底与行间距。
+    func tweakBoxGlassListRow(selected: Bool = false) -> some View {
+        tweakBoxGlassRow(selected: selected)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset,
+                                      bottom: 5, trailing: TweakBoxTheme.pageInset))
+    }
+}
+
+/// 液态玻璃选择行底：毛玻璃加灰透色，选中更深，细白描边。
+private struct TweakBoxGlassRow: ViewModifier {
+    let selected: Bool
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
+                                             style: .continuous)
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(Color.primary.opacity(
+                        selected ? (scheme == .dark ? 0.22 : 0.13)
+                                 : (scheme == .dark ? 0.10 : 0.055))))
+                    .overlay(shape.strokeBorder(
+                        Color.white.opacity(scheme == .dark ? 0.16 : 0.50), lineWidth: 0.8))
+            }
+            .contentShape(RoundedRectangle(cornerRadius: TweakBoxTheme.rowRadius,
+                                           style: .continuous))
+    }
+}
+
+/// 选中标记：深色圆底白对勾（深色模式反转），与参考图一致。
+public struct TweakBoxSelectionCheck: View {
+    public init() {}
+    public var body: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(Color(UIColor.systemBackground))
+            .frame(width: 26, height: 26)
+            .background(Circle().fill(Color.primary))
+    }
+}
+
+/// 分组小标题：灰色小字，左对齐，与选择面板分组一致。
+public struct TweakBoxSectionTitle: View {
+    let title: String
+    public init(_ title: String) { self.title = title }
+    public var body: some View {
+        Text(title.tweakBoxLocalized)
+            .font(TweakBoxTheme.secondaryFont)
+            .foregroundStyle(TweakBoxTheme.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 6)
     }
 }
 
@@ -197,17 +272,15 @@ public struct TweakBoxEmptyState: View {
     }
 }
 
-/// 设置行统一图标块：描边小方块，设置页与界面设置共用。
+/// 行首统一图标：裸图标无底框，与液态玻璃选择面板一致。
 public struct TweakBoxIconBadge: View {
     let icon: String
     public init(_ icon: String) { self.icon = icon }
     public var body: some View {
         Image(systemName: icon)
-            .font(.system(size: 17))
+            .font(.system(size: 20))
             .foregroundStyle(TweakBoxTheme.primaryText)
-            .frame(width: TweakBoxTheme.iconBox, height: TweakBoxTheme.iconBox)
-            .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.iconRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.16), lineWidth: 0.8))
+            .frame(width: 30)
     }
 }
 
@@ -242,15 +315,15 @@ private struct TweakBoxGlassCard: ViewModifier {
 public extension TweakBoxTheme {
     /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（头文件导出、
     /// 存储空间、编辑器），返回按钮和标题样式统一。毛玻璃模糊加
-    /// 深绿淡透色，底部细分隔线，深浅模式随系统材质自适应。
+    /// 中性淡透色，底部细分隔线，深浅模式随系统材质自适应，旧系统同效果。
     static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
         appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
         appearance.backgroundColor = UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.37, green: 0.72, blue: 0.64, alpha: 0.10)
-                : UIColor(red: 0.09, green: 0.36, blue: 0.30, alpha: 0.07)
+                ? UIColor.white.withAlphaComponent(0.08)
+                : UIColor.white.withAlphaComponent(0.35)
         }
         appearance.shadowColor = UIColor.separator.withAlphaComponent(0.35)
         appearance.titleTextAttributes = [.foregroundColor: UIColor.label]
@@ -285,9 +358,11 @@ public struct TweakBoxTaskHUD: View {
     public var body: some View {
         VStack(spacing: 12) {
             if let result = state.result {
-                Image(systemName: result ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .font(.system(size: 34))
-                    .foregroundStyle(result ? TweakBoxTheme.accent : Color.orange)
+                Image(systemName: result ? "checkmark" : "exclamationmark")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(result ? Color.primary : Color.orange))
             } else if let progress = state.progress {
                 ProgressView(value: min(max(progress, 0), 1))
                     .progressViewStyle(.linear)
@@ -404,15 +479,15 @@ public struct TweakBoxDialogCard: View {
                         .font(TweakBoxTheme.bodyFont.weight(.medium))
                         .foregroundStyle(TweakBoxTheme.primaryText)
                         .frame(maxWidth: .infinity).frame(height: 46)
-                        .background(Color.primary.opacity(0.06))
-                        .clipShape(Capsule())
+                        .background(Color.primary.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 Button(confirmTitle.tweakBoxLocalized, action: onConfirm)
                     .font(TweakBoxTheme.bodyFont.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .background(destructive ? Color.red : TweakBoxTheme.accent)
-                    .clipShape(Capsule())
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
         }
         .padding(22)

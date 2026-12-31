@@ -573,11 +573,8 @@ struct TweakBoxMediaPlayerView: View {
 
     /// 同目录播放列表，当前项高亮，点按切换。
     private var playlist: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            Text("播放列表")
-                .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                .foregroundStyle(TweakBoxTheme.primaryText)
-                .padding(.bottom, 8)
+        LazyVStack(alignment: .leading, spacing: 10) {
+            TweakBoxSectionTitle("播放列表")
             ForEach(Array(controller.urls.enumerated()), id: \.offset) { offset, url in
                 Button { controller.select(index: offset) } label: {
                     HStack(spacing: 12) {
@@ -594,22 +591,13 @@ struct TweakBoxMediaPlayerView: View {
                                 ? TweakBoxTheme.accent : TweakBoxTheme.primaryText)
                             .lineLimit(1)
                         Spacer()
-                        if offset == controller.index {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(TweakBoxTheme.accent)
-                        }
+                        if offset == controller.index { TweakBoxSelectionCheck() }
                     }
-                    .padding(.vertical, 10)
-                    .contentShape(Rectangle())
+                    .tweakBoxGlassRow(selected: offset == controller.index)
                 }
-                if offset < controller.urls.count - 1 {
-                    Divider().padding(.leading, 40)
-                }
+                .buttonStyle(.plain)
             }
         }
-        .padding(TweakBoxTheme.cardPadding)
-        .tweakBoxGlassCard()
     }
 
     private static func timeText(_ seconds: Double) -> String {

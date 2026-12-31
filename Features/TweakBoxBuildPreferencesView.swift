@@ -68,13 +68,16 @@ struct TweakBoxBuildPreferencesView: View {
                 if project != nil {
                     Toggle("输出跟随全局", isOn: $inheritOutput)
                         .onChange(of: inheritOutput) { _ in applyOutputInheritance() }
+                        .tweakBoxGlassListRow(selected: inheritOutput)
                 }
                 Toggle("动态库 (.dylib)", isOn: $exportDylib)
                     .onChange(of: exportDylib) { _ in outputChanged() }
                     .disabled(inheritOutput || (exportDylib && !exportDeb))
+                    .tweakBoxGlassListRow(selected: exportDylib)
                 Toggle("Debian 包 (.deb)", isOn: $exportDeb)
                     .onChange(of: exportDeb) { _ in outputChanged() }
                     .disabled(inheritOutput || (exportDeb && !exportDylib))
+                    .tweakBoxGlassListRow(selected: exportDeb)
             } header: {
                 Text("构建产物")
             } footer: {
@@ -92,6 +95,7 @@ struct TweakBoxBuildPreferencesView: View {
                             save()
                         }
                         .disabled(!exportDeb)
+                        .tweakBoxGlassListRow(selected: inheritSchemes)
                 }
                 ForEach(TweakBoxBuildPreferencesView.schemeRows, id: \.id) { row in
                     Toggle(row.label.tweakBoxLocalized, isOn: Binding(
@@ -104,6 +108,7 @@ struct TweakBoxBuildPreferencesView: View {
                         }
                     ))
                     .disabled(!exportDeb || inheritSchemes || (schemes.count == 1 && schemes.contains(row.id)))
+                    .tweakBoxGlassListRow(selected: schemes.contains(row.id))
                 }
             } header: {
                 Text("DEB 类型 · 可多选")
@@ -113,9 +118,11 @@ struct TweakBoxBuildPreferencesView: View {
 
             Section {
                 patternRow(kind: .deb, title: "Debian 包 (.deb)", pattern: debPattern)
+                    .tweakBoxGlassListRow()
                     .disabled(!exportDeb)
                     .opacity(exportDeb ? 1 : 0.45)
                 patternRow(kind: .dylib, title: "动态库 (.dylib)", pattern: dylibPattern)
+                    .tweakBoxGlassListRow()
                     .disabled(!exportDylib)
                     .opacity(exportDylib ? 1 : 0.45)
             } header: {
@@ -143,14 +150,34 @@ struct TweakBoxBuildPreferencesView: View {
                                         .navigationTitle("iOS 编译 SDK")
                                         .navigationBarTitleDisplayMode(.inline)
                                 } label: {
-                                    Label("iOS 26.0 SDK 已预置", systemImage: "checkmark.circle")
+                                    HStack {
+                                        Text("iOS 26.0 SDK 已预置")
+                                            .foregroundStyle(TweakBoxTheme.primaryText)
+                                        Spacer()
+                                        TweakBoxSelectionCheck()
+                                    }
+                                    .tweakBoxGlassRow(selected: true)
                                 }
                                 .accessibilityIdentifier("build.sdk26.download")
+                                .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
                             } else {
-                                Button(choice.label.tweakBoxLocalized) {
+                                Button {
                                     pickSDKValue(choice.value, kind: kind)
                                     pendingPicker = nil
+                                } label: {
+                                    HStack {
+                                        Text(choice.label.tweakBoxLocalized)
+                                            .font(TweakBoxTheme.titleFont)
+                                            .foregroundStyle(TweakBoxTheme.primaryText)
+                                        Spacer()
+                                        if isPickerChoiceSelected(choice.value, kind: kind) {
+                                            TweakBoxSelectionCheck()
+                                        }
+                                    }
+                                    .tweakBoxGlassRow(
+                                        selected: isPickerChoiceSelected(choice.value, kind: kind))
                                 }
+                                .buttonStyle(.plain)
                             }
                         }
                     } header: {
@@ -163,6 +190,7 @@ struct TweakBoxBuildPreferencesView: View {
                         }
                     }
                 }
+                .tweakBoxPageStyle()
                 .navigationTitle((kind == .sdk ? "编译 SDK" : kind == .deployment ? "最低系统版本" : "C++ 标准").tweakBoxLocalized)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -195,8 +223,7 @@ struct TweakBoxBuildPreferencesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
+        .tweakBoxGlassListRow()
     }
 
     static let schemeRows: [(id: String, label: String)] = [
@@ -268,6 +295,15 @@ struct TweakBoxBuildPreferencesView: View {
             }
         }
         return rows
+    }
+
+    private func isPickerChoiceSelected(_ value: String?, kind: PickerKind) -> Bool {
+        guard let value else { return false }
+        switch kind {
+        case .sdk: return value == sdkVersion
+        case .deployment: return value == deploymentTarget
+        case .cxx: return value == cxxStandard
+        }
     }
 
     private func pickSDKValue(_ value: String?, kind: PickerKind) {

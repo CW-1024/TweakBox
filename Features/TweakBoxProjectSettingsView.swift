@@ -64,6 +64,7 @@ struct TweakBoxProjectSettingsView: View {
                 NavigationLink { TweakBoxBuildPreferencesView(project: project) } label: {
                     buildRow(title: "构建设置", detail: "SDK、最低系统与产物".tweakBoxLocalized)
                 }
+                .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
                 NavigationLink { TweakBoxOptimizationPickerView(project: project) } label: {
                     buildRow(title: "优化方案",
                              detail: optimization.isEmpty
@@ -71,6 +72,7 @@ struct TweakBoxProjectSettingsView: View {
                                      TweakBoxOptimizationPickerView.globalName())
                                  : TweakBoxOptimizationPickerView.name(for: optimization))
                 }
+                .tweakBoxListRow(insets: EdgeInsets(top: 5, leading: TweakBoxTheme.pageInset, bottom: 5, trailing: TweakBoxTheme.pageInset))
             }
         }
         .tweakBoxPageStyle()
@@ -96,7 +98,9 @@ struct TweakBoxProjectSettingsView: View {
             Text(detail)
                 .font(TweakBoxTheme.secondaryFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
+            TweakBoxChevron()
         }
+        .tweakBoxGlassRow()
     }
 
     // MARK: - 读取与保存

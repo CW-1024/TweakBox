@@ -304,6 +304,9 @@ struct TweakBoxBuildResultsView: View {
                         .font(TweakBoxTheme.codeFont)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(TweakBoxTheme.pageInset)
+                        .tweakBoxGlassRow()
+                        .padding(.horizontal, TweakBoxTheme.pageInset)
+                        .padding(.vertical, 12)
                         .textSelection(.enabled)
                 }
                 .background(TweakBoxGlassBackground())
@@ -316,6 +319,7 @@ struct TweakBoxBuildResultsView: View {
                     }
                 }
             }
+            .tweakBoxGlassSheet()
         }
         .onAppear(perform: reload)
     }
