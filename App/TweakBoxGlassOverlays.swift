@@ -4,17 +4,39 @@ import SwiftUI
 // MARK: - 限高滚动区
 
 /// 内容按实际高度显示，超过上限才在限高内滚动。
-/// 浮层父容器会提出整屏高度，只加 maxHeight 时滚动区
-/// 会撑满上限，短消息、少项菜单上下留一大片空白；
-/// fixedSize 让它先按内容理想高度收紧，再由上限截断滚动。
+/// ScrollView 本身没有固有高度，只加 maxHeight 时会撑满
+/// 上限，短消息、少项菜单上下留一大片空白；先量内容
+/// 实际高度，滚动区高度取实际值与上限的较小者，卡片
+/// 因此与重命名等紧凑弹窗同高，长内容仍限高滚动。
 private struct TweakBoxCappedScroll<Content: View>: View {
     let maxHeight: CGFloat
     @ViewBuilder let content: () -> Content
+    @State private var contentHeight: CGFloat = 0
     var body: some View {
-        ScrollView { content() }
-            .scrollIndicators(.visible)
-            .frame(maxHeight: maxHeight)
-            .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            content()
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: TweakBoxContentHeightKey.self,
+                            value: proxy.size.height)
+                    }
+                }
+        }
+        .scrollIndicators(.visible)
+        .frame(height: contentHeight > 0
+               ? min(contentHeight, maxHeight) : nil)
+        .onPreferenceChange(TweakBoxContentHeightKey.self) {
+            contentHeight = $0
+        }
+    }
+}
+
+/// 内容实际高度回传键，供限高滚动区收紧卡片。
+private struct TweakBoxContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 
