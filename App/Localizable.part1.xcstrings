@@ -129,22 +129,6 @@
         }
       }
     },
-    "%@ · %@\n修改于 %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · %@\nModified %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · %@\n修改于 %@"
-          }
-        }
-      }
-    },
     "%@ · %@ 个源码": {
       "localizations": {
         "en": {

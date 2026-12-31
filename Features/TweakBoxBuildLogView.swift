@@ -311,7 +311,7 @@ struct TweakBoxBuildResultsView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(file.name).font(TweakBoxTheme.titleFont)
                                         .foregroundStyle(TweakBoxTheme.primaryText).lineLimit(2)
-                                    Text("%@ · %@\n修改于 %@".tweakBoxFormat(file.name.pathExtension.uppercased(), ByteCountFormatter.string(fromByteCount: file.bytes, countStyle: .file), Self.dateString(file.date)))
+                                    Text("\(Self.dateString(file.date)) · \(ByteCountFormatter.string(fromByteCount: file.bytes, countStyle: .file))")
                                         .font(TweakBoxTheme.secondaryFont)
                                         .foregroundStyle(TweakBoxTheme.secondaryText)
                                 }

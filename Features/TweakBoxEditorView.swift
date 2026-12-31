@@ -376,11 +376,12 @@ struct TweakBoxEditorView: View {
         (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     }
 
+    /// 项目文件副标题：日期 · 大小，与文件页一致。
     static func fileDetail(_ file: URL) -> String {
         let values = try? file.resourceValues(forKeys: [.fileSizeKey])
         let size = ByteCountFormatter.string(fromByteCount: Int64(values?.fileSize ?? 0),
                                              countStyle: .file)
-        return "\(size) · \(TweakBoxProjectRow.savedLabel(file.tweakBoxDisplayDate))"
+        return "\(TweakBoxProjectRow.savedLabel(file.tweakBoxDisplayDate)) · \(size)"
     }
 
     /// 把文件载入编辑区；二进制拦截：扩展名、NUL 字节、可打印比例任一命中
