@@ -42,14 +42,24 @@ struct TweakBoxFindReplaceView: View {
                 Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
             }
         }
+        .onChange(of: query) { _ in
+            // 换关键词从头找，不停在旧位置漏掉前面的匹配。
+            searchOffset = 0
+            message = nil
+        }
     }
 
-    /// 从当前位置向后找下一个匹配；找不到时重置位置并提示。
+    /// 从当前位置向后找下一个匹配；到末尾绕回开头继续找。
     private func nextMatch() -> NSRange? {
         let ns = text as NSString
         let start = min(searchOffset, ns.length)
         let range = ns.range(of: query, options: [],
                              range: NSRange(location: start, length: ns.length - start))
+        if range.location == NSNotFound, start > 0 {
+            let wrapped = ns.range(of: query, options: [],
+                                   range: NSRange(location: 0, length: start))
+            if wrapped.location != NSNotFound { return wrapped }
+        }
         guard range.location != NSNotFound else {
             searchOffset = 0
             message = "没有匹配内容。"
@@ -59,13 +69,21 @@ struct TweakBoxFindReplaceView: View {
     }
 
     private func findNext() {
-        guard !query.isEmpty, let range = nextMatch() else { return }
+        guard !query.isEmpty else {
+            message = "请输入查找内容。"
+            return
+        }
+        guard let range = nextMatch() else { return }
         searchOffset = range.location + range.length
         message = "找到第 %@ 个字符处。".tweakBoxFormat("\(range.location + 1)")
     }
 
     private func replaceAndFindNext() {
-        guard !query.isEmpty, let range = nextMatch() else { return }
+        guard !query.isEmpty else {
+            message = "请输入查找内容。"
+            return
+        }
+        guard let range = nextMatch() else { return }
         text = (text as NSString).replacingCharacters(in: range, with: replacement)
         onChanged()
         searchOffset = range.location + (replacement as NSString).length
@@ -73,12 +91,15 @@ struct TweakBoxFindReplaceView: View {
     }
 
     private func replaceAll() {
-        guard !query.isEmpty else { return }
+        guard !query.isEmpty else {
+            message = "请输入查找内容。"
+            return
+        }
         let count = text.components(separatedBy: query).count - 1
         guard count > 0 else { message = "没有匹配内容。"; return }
         text = text.replacingOccurrences(of: query, with: replacement)
         onChanged()
-        message = "已替换 %@ 处，可在编辑工具中撤销。".tweakBoxFormat("\(count)")
+        message = "已替换 %@ 处。".tweakBoxFormat("\(count)")
     }
 }
 
@@ -199,6 +220,7 @@ struct TweakBoxTextFileEditorView: View {
     @State private var showFindReplace = false
     @State private var errorMessage: String?
     @State private var showDiscardConfirm = false
+    @State private var pendingConflictAction: (() -> Void)?
     /// 磁盘上已加载/已保存的内容，作草稿基准校验。
     @State private var loadedContent = ""
 
@@ -290,7 +312,11 @@ struct TweakBoxTextFileEditorView: View {
             .tweakBoxConfirmDialog(title: "文件已被外部修改",
                                    message: "保存将覆盖外部修改，确定继续？",
                                    confirmTitle: "覆盖保存", destructive: true,
-                                   isPresented: $showConflict) { save(force: true) }
+                                   isPresented: $showConflict,
+                               onCancel: { pendingConflictAction = nil }) {
+                if save(force: true) { pendingConflictAction?() }
+                pendingConflictAction = nil
+            }
             .onAppear { load() }
         }
     }
@@ -335,8 +361,16 @@ struct TweakBoxTextFileEditorView: View {
 
     private func switchEncoding(to option: TweakBoxTextEncoding) {
         guard option.kind != encoding.kind else { return }
-        if isDirty { save() }
-        guard !isDirty, let data = try? Data(contentsOf: item.url) else {
+        if isDirty {
+            // 保存冲突确认覆盖后自动续跑切编码。
+            if save() {
+                switchEncoding(to: option)
+            } else if showConflict {
+                pendingConflictAction = { switchEncoding(to: option) }
+            }
+            return
+        }
+        guard let data = try? Data(contentsOf: item.url) else {
             errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(item.name)
             return
         }
@@ -354,18 +388,19 @@ struct TweakBoxTextFileEditorView: View {
             .contentModificationDate) ?? nil
     }
 
-    private func save(force: Bool = false) {
-        guard loaded else { return }
+    @discardableResult
+    private func save(force: Bool = false) -> Bool {
+        guard loaded else { return false }
         let mtime = (try? item.url.resourceValues(forKeys: [.contentModificationDateKey])
             .contentModificationDate) ?? nil
         if !force, let loaded = loadedMTime, let mtime,
            mtime > loaded.addingTimeInterval(1) {
             showConflict = true
-            return
+            return false
         }
         guard let data = encoding.encode(text) else {
             errorMessage = "保存失败：%@".tweakBoxFormat(encoding.rawValue)
-            return
+            return false
         }
         do {
             if editorBackup { TweakBoxEditorStore.backup(item.url) }
@@ -379,8 +414,10 @@ struct TweakBoxTextFileEditorView: View {
             draftWork = nil
             TweakBoxEditorStore.clearDraft(for: item.url)
             onSaved()
+            return true
         } catch {
             errorMessage = "保存失败：%@".tweakBoxFormat(error.localizedDescription)
+            return false
         }
     }
 }

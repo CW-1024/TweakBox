@@ -22,6 +22,11 @@ struct TweakBoxHexEditorView: View {
     @State private var jumpText = ""
     @State private var showJump = false
     @State private var searching = false
+    @State private var searchProgress: Progress?
+    @State private var saving = false
+    /// 窗口加载代次与目标页：快速翻页以目标为准，旧结果不覆盖新页。
+    @State private var loadGeneration = 0
+    @State private var targetStart: Int64 = 0
     @State private var message: String?
     @State private var confirmClose = false
 
@@ -32,13 +37,25 @@ struct TweakBoxHexEditorView: View {
                     TweakBoxEmptyState(icon: "doc", title: "文件为空")
                     Spacer()
                 } else {
-                    ScrollView([.vertical, .horizontal]) {
-                        LazyVStack(alignment: .leading, spacing: 2) {
-                            ForEach(rows, id: \.self) { rowStart in
-                                row(rowStart)
+                    ScrollViewReader { proxy in
+                        ScrollView([.vertical, .horizontal]) {
+                            LazyVStack(alignment: .leading, spacing: 2) {
+                                ForEach(rows, id: \.self) { rowStart in
+                                    row(rowStart).id(rowStart)
+                                }
                             }
+                            .padding(12)
                         }
-                        .padding(12)
+                        .onChange(of: windowStart) { start in
+                            // 翻页/跳转/搜索命中后滚到选中行所在行，
+                            // 不停留在上一页的滚动位置。
+                            let selectedRow = selected.map { $0 - $0 % 16 }
+                            let target = selectedRow.flatMap {
+                                ($0 >= start && $0 < start + Int64(bytes.count))
+                                    ? $0 : nil
+                            } ?? start
+                            proxy.scrollTo(target, anchor: .top)
+                        }
                     }
                 }
                 bottomBar
@@ -53,6 +70,7 @@ struct TweakBoxHexEditorView: View {
                         if edits.isEmpty { dismiss() } else { confirmClose = true }
                     }
                     .tweakBoxGlassBarTextButton()
+                    .disabled(saving)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { jumpText = ""; showJump = true } label: {
@@ -62,7 +80,7 @@ struct TweakBoxHexEditorView: View {
                         Image(systemName: "magnifyingglass").tweakBoxGlassBarButton()
                     }
                     Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
-                        .disabled(edits.isEmpty)
+                        .disabled(edits.isEmpty || saving)
                         .fontWeight(.semibold)
                 }
             }
@@ -78,14 +96,9 @@ struct TweakBoxHexEditorView: View {
             .tweakBoxConfirmDialog(title: "放弃未保存的修改？", confirmTitle: "放弃",
                                 destructive: true, isPresented: $confirmClose) { dismiss() }
             .tweakBoxMessageDialog(title: "提示", message: $message)
-            .overlay {
-                if searching {
-                    ZStack {
-                        Color.black.opacity(0.18).ignoresSafeArea()
-                        TweakBoxTaskHUD(state: TweakBoxTaskState(title: "正在搜索…"))
-                    }
-                }
-            }
+            .tweakBoxTaskOverlay(
+                searching ? TweakBoxTaskState(title: "正在搜索…") : nil,
+                onCancel: { searchProgress?.cancel() })
         }
     }
 
@@ -141,10 +154,10 @@ struct TweakBoxHexEditorView: View {
 
     private var bottomBar: some View {
         HStack(spacing: 12) {
-            Button { loadWindow(start: max(0, windowStart - pageSize)) } label: {
+            Button { loadWindow(start: max(0, targetStart - pageSize)) } label: {
                 Label("上一页", systemImage: "chevron.left").tweakBoxGlassBarTextButton()
             }
-            .disabled(windowStart <= 0)
+            .disabled(targetStart <= 0)
             Spacer()
             Text(String(format: "0x%llX / 0x%llX", windowStart, fileSize))
                 .font(TweakBoxTheme.logFont)
@@ -155,10 +168,10 @@ struct TweakBoxHexEditorView: View {
                     .foregroundStyle(TweakBoxTheme.secondaryText)
             }
             Spacer()
-            Button { loadWindow(start: windowStart + pageSize) } label: {
+            Button { loadWindow(start: targetStart + pageSize) } label: {
                 Label("下一页", systemImage: "chevron.right").tweakBoxGlassBarTextButton()
             }
-            .disabled(windowStart + pageSize >= fileSize)
+            .disabled(targetStart + pageSize >= fileSize)
         }
         .font(TweakBoxTheme.secondaryFont.weight(.medium))
         .foregroundStyle(TweakBoxTheme.accent)
@@ -168,6 +181,9 @@ struct TweakBoxHexEditorView: View {
 
     /// 窗口加载：只读当前页字节，大文件不全读。
     private func loadWindow(start: Int64) {
+        targetStart = max(0, start - start % pageSize)
+        loadGeneration += 1
+        let generation = loadGeneration
         let url = item.url
         DispatchQueue.global(qos: .userInitiated).async {
             do {
@@ -179,12 +195,15 @@ struct TweakBoxHexEditorView: View {
                 try handle.seek(toOffset: UInt64(aligned))
                 let data = try handle.read(upToCount: Int(pageSize)) ?? Data()
                 DispatchQueue.main.async {
+                    guard generation == loadGeneration else { return }
                     fileSize = size
                     windowStart = aligned
+                    targetStart = aligned
                     bytes = [UInt8](data)
                 }
             } catch {
                 DispatchQueue.main.async {
+                    guard generation == loadGeneration else { return }
                     message = "读取失败：%@".tweakBoxFormat(error.localizedDescription)
                 }
             }
@@ -232,14 +251,22 @@ struct TweakBoxHexEditorView: View {
             index = next
         }
         searching = true
+        let progress = Progress(totalUnitCount: 1)
+        searchProgress = progress
         let url = item.url
         let from = (selected ?? windowStart) + 1
         DispatchQueue.global(qos: .userInitiated).async {
-            let found = Self.scan(url: url, pattern: pattern, from: from)
-                ?? Self.scan(url: url, pattern: pattern, from: 0, limit: from)
+            let found = Self.scan(url: url, pattern: pattern, from: from,
+                                  cancellation: progress)
+                ?? (progress.isCancelled ? nil
+                    : Self.scan(url: url, pattern: pattern, from: 0, limit: from,
+                                cancellation: progress))
             DispatchQueue.main.async {
                 searching = false
-                if let found {
+                searchProgress = nil
+                if progress.isCancelled {
+                    return
+                } else if let found {
                     selected = found
                     loadWindow(start: found)
                 } else {
@@ -250,13 +277,15 @@ struct TweakBoxHexEditorView: View {
     }
 
     private static func scan(url: URL, pattern: [UInt8], from: Int64,
-                             limit: Int64? = nil) -> Int64? {
+                             limit: Int64? = nil,
+                             cancellation: Progress? = nil) -> Int64? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         let chunkSize = 1 << 20
         var position = from
         var carry: [UInt8] = []
         while true {
+            if cancellation?.isCancelled == true { return nil }
             try? handle.seek(toOffset: UInt64(position))
             guard let data = try? handle.read(upToCount: chunkSize), !data.isEmpty else {
                 return nil
@@ -281,6 +310,8 @@ struct TweakBoxHexEditorView: View {
     }
 
     private func save() {
+        guard !saving else { return }
+        saving = true
         // 快照本次要写的修改；异步写盘期间的新编辑不在快照内，
         // 完成时逐项比对，只清掉已落盘且未再改的条目。
         let pending = edits
@@ -294,6 +325,7 @@ struct TweakBoxHexEditorView: View {
                     try handle.write(contentsOf: Data([value]))
                 }
                 DispatchQueue.main.async {
+                    saving = false
                     for (offset, value) in pending where edits[offset] == value {
                         edits[offset] = nil
                     }
@@ -305,6 +337,7 @@ struct TweakBoxHexEditorView: View {
                 }
             } catch {
                 DispatchQueue.main.async {
+                    saving = false
                     message = "保存失败：%@".tweakBoxFormat(error.localizedDescription)
                 }
             }
@@ -468,6 +501,7 @@ struct TweakBoxMachOEditorView: View {
     @State private var message: String?
     @State private var confirmSave = false
     @State private var confirmClose = false
+    @State private var saving = false
 
     private var anySigned: Bool { slices.contains { $0.signed } }
 
@@ -533,13 +567,14 @@ struct TweakBoxMachOEditorView: View {
                         if edits.isEmpty { dismiss() } else { confirmClose = true }
                     }
                     .tweakBoxGlassBarTextButton()
+                    .disabled(saving)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("保存") {
                         if anySigned { confirmSave = true } else { save() }
                     }
                     .tweakBoxGlassBarTextButton(prominent: true)
-                    .disabled(edits.isEmpty)
+                    .disabled(edits.isEmpty || saving)
                     .fontWeight(.semibold)
                 }
             }
@@ -586,6 +621,8 @@ struct TweakBoxMachOEditorView: View {
     /// 原地写入：新路径加 NUL，剩余预留空间清零，不改变文件结构。
     /// 快照本次修改，异步写盘期间的新编辑完成时逐项比对保留。
     private func save() {
+        guard !saving else { return }
+        saving = true
         let pending = edits
         let allEntries = slices.flatMap(\.entries)
         let url = item.url
@@ -603,6 +640,7 @@ struct TweakBoxMachOEditorView: View {
                     try handle.write(contentsOf: Data(bytes))
                 }
                 DispatchQueue.main.async {
+                    saving = false
                     for (id, value) in pending where edits[id] == value {
                         edits[id] = nil
                     }
@@ -614,6 +652,7 @@ struct TweakBoxMachOEditorView: View {
                 }
             } catch {
                 DispatchQueue.main.async {
+                    saving = false
                     message = "保存失败：%@".tweakBoxFormat(error.localizedDescription)
                 }
             }

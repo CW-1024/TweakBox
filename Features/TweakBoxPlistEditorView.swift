@@ -159,6 +159,7 @@ struct TweakBoxPlistEditorView: View {
     @State private var isDirty = false
     @State private var message: String?
     @State private var confirmClose = false
+    @State private var saving = false
     /// 编辑修订号：异步保存完成时与保存快照比对，
     /// 保存期间的新修改不被误清为已保存。
     @State private var editRevision = 0
@@ -204,12 +205,13 @@ struct TweakBoxPlistEditorView: View {
                         if isDirty { confirmClose = true } else { dismiss() }
                     }
                     .tweakBoxGlassBarTextButton()
+                    .disabled(saving)
                 }
                 if !readOnly {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
                             .font(TweakBoxTheme.bodyFont.weight(.semibold))
-                            .disabled(root == nil || !isDirty)
+                            .disabled(root == nil || !isDirty || saving)
                     }
                 }
             }
@@ -256,7 +258,8 @@ struct TweakBoxPlistEditorView: View {
     /// 快照对象与修订号一起捕获；完成时修订号已变说明保存期间
     /// 又有新修改，只通知已落盘部分，不清未保存标记。
     private func save() {
-        guard let root else { return }
+        guard let root, !saving else { return }
+        saving = true
         let object = root.object
         let snapshotRevision = editRevision
         let format = format
@@ -267,6 +270,7 @@ struct TweakBoxPlistEditorView: View {
                     fromPropertyList: object, format: format, options: 0)
                 try data.write(to: url, options: .atomic)
                 DispatchQueue.main.async {
+                    saving = false
                     if editRevision == snapshotRevision {
                         isDirty = false
                     }
@@ -274,6 +278,7 @@ struct TweakBoxPlistEditorView: View {
                 }
             } catch {
                 DispatchQueue.main.async {
+                    saving = false
                     message = "保存失败：%@".tweakBoxFormat(error.localizedDescription)
                 }
             }
@@ -336,7 +341,6 @@ struct TweakBoxPlistRow: View {
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
-        .tweakBoxLongPress(enabled: !readOnly) { showMenu = true }
         .tweakBoxGlassMenu(isPresented: $showMenu, title: label,
                            subtitle: node.preview, items: menuItems)
         .fullScreenCover(isPresented: $editing) {
@@ -410,10 +414,18 @@ struct TweakBoxPlistRow: View {
                 .clipShape(Capsule())
         }
         .contentShape(Rectangle())
+        // 长按只挂行标签本身：挂在含子树的 Group 上会让
+        // 祖先行与子行同时弹出多层菜单。
+        .tweakBoxLongPress(enabled: !readOnly) { showMenu = true }
         .onTapGesture {
-            // 长按菜单刚弹出时抑制松手点按误进编辑；只读不进编辑。
-            guard !readOnly, !showMenu, !TweakBoxLongPressSuppressor.consume() else { return }
-            editing = true
+            // 长按菜单刚弹出时抑制松手点按误触；只读不进编辑。
+            guard !showMenu, !TweakBoxLongPressSuppressor.consume() else { return }
+            if node.kind.isContainer {
+                // 容器行点按展开/收起，编辑走长按菜单。
+                withAnimation(TweakBoxTheme.glassSpring) { expanded.toggle() }
+            } else if !readOnly {
+                editing = true
+            }
         }
     }
 }

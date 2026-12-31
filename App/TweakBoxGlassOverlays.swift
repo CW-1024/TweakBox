@@ -86,7 +86,8 @@ public extension View {
                     Color.black.opacity(0.18).ignoresSafeArea()
                     TweakBoxTaskHUD(state: state, onDismiss: onDismiss, onCancel: onCancel)
                 }
-                .tweakBoxTrackOverlay()
+                .tweakBoxTrackOverlay(resignKeyboard: true)
+                .zIndex(30)
                 .transition(.opacity)
             }
         }
@@ -128,10 +129,15 @@ public struct TweakBoxDialogCard: View {
                 .foregroundStyle(TweakBoxTheme.primaryText)
                 .multilineTextAlignment(.center)
             if !message.isEmpty {
-                Text(message.tweakBoxLocalized)
-                    .font(TweakBoxTheme.secondaryFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                    .multilineTextAlignment(.center)
+                // 长错误信息限高滚动，按钮不被顶出屏幕。
+                ScrollView {
+                    Text(message.tweakBoxLocalized)
+                        .font(TweakBoxTheme.secondaryFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
+                .frame(maxHeight: 220)
             }
             if let text {
                 Group {
@@ -197,6 +203,7 @@ public extension View {
                     content()
                 }
                 .tweakBoxTrackOverlay()
+                .zIndex(20)
                 .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
@@ -380,8 +387,10 @@ public extension View {
                     .padding(.bottom, 18)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                .tweakBoxTrackOverlay()
+                .tweakBoxTrackOverlay(resignKeyboard: true)
+                .zIndex(10)
                 .ignoresSafeArea(.container, edges: .bottom)
+                .onDisappear { TweakBoxLongPressSuppressor.clear() }
             }
         }
         .animation(TweakBoxTheme.glassSpring, value: isPresented.wrappedValue)
@@ -397,6 +406,9 @@ public extension View {
             LongPressGesture(minimumDuration: 0.45)
                 .onEnded { _ in
                     guard enabled else { return }
+                    // 长按开菜单前收起已展开的左滑，不与菜单同时存在。
+                    NotificationCenter.default.post(
+                        name: .tweakBoxSwipeOpened, object: "")
                     TweakBoxLongPressSuppressor.begin()
                     TweakBoxHaptics.light()
                     action()
@@ -470,6 +482,11 @@ public enum TweakBoxLongPressSuppressor {
         suppressUntil = Date().addingTimeInterval(0.8)
     }
 
+    /// 菜单关闭后清标记，之后的第一下正常点按不被吞。
+    public static func clear() {
+        suppressUntil = .distantPast
+    }
+
     public static func consume() -> Bool {
         guard Date() < suppressUntil else { return false }
         suppressUntil = .distantPast
@@ -518,6 +535,7 @@ private struct TweakBoxSwipeActions: ViewModifier {
     @State private var dragBase: CGFloat?
     @State private var horizontal: Bool?
     @Environment(\.colorScheme) private var scheme
+    @EnvironmentObject private var overlay: TweakBoxOverlayState
 
     private static let tileSize: CGFloat = 60
     private static let tileSpacing: CGFloat = 8
@@ -537,7 +555,7 @@ private struct TweakBoxSwipeActions: ViewModifier {
             content
                 // 展开后点行卡先收起，不误开文件/项目。
                 .overlay {
-                    if offset <= -totalWidth + 2 {
+                    if offset < -4 {
                         Color.clear.contentShape(Rectangle())
                             .onTapGesture { close() }
                     }
@@ -563,7 +581,12 @@ private struct TweakBoxSwipeActions: ViewModifier {
     private var drag: some Gesture {
         DragGesture(minimumDistance: 14)
             .onChanged { value in
-                guard enabled, !actions.isEmpty else { return }
+                // 菜单/弹窗/HUD 打开后手指继续拖动不再滑行。
+                guard enabled, !actions.isEmpty,
+                      overlay.presentedCount == 0 else {
+                    if offset != 0 { close() }
+                    return
+                }
                 if dragBase == nil {
                     // 首个位移定方向：竖向是列表滚动，不抢手势；
                     // 在已展开行上竖滑滚动时顺手收起。

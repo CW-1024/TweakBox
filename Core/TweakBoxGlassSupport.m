@@ -219,7 +219,11 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 
 /// 自绘玻璃弹窗控制器：淡遮罩点外关闭，居中大圆角毛玻璃卡，
 /// 确认弹窗按钮并排，危险操作红色。
-@interface TweakBoxGlassDialogController : UIViewController
+@interface TweakBoxGlassPresenter (Queue)
++ (void)dialogDismissed;
+@end
+
+@interface TweakBoxGlassDialogController : UIViewController <UIGestureRecognizerDelegate>
 @property (nonatomic, copy) NSString *dialogTitle;
 @property (nonatomic, copy) NSString *dialogMessage;
 @property (nonatomic, copy) NSString *placeholder;
@@ -231,6 +235,8 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 @property (nonatomic, copy) void (^confirmHandler)(NSString *text);
 @property (nonatomic, strong) UITextField *textField;
 @property (nonatomic, strong) UIView *card;
+@property (nonatomic, strong) NSLayoutConstraint *centerY;
+@property (nonatomic, strong) id keyboardObserver;
 @end
 
 @implementation TweakBoxGlassDialogController
@@ -240,6 +246,7 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     self.view.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.24];
     UITapGestureRecognizer *tap =
         [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(cancelTapped)];
+    tap.delegate = self;
     [self.view addGestureRecognizer:tap];
 
     UIVisualEffectView *card = [[UIVisualEffectView alloc]
@@ -252,9 +259,7 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     card.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:card];
     self.card = card;
-    // 点卡内不关闭。
-    [card addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self
-                                                                       action:@selector(ignoreTap)]];
+    // 点卡内不关闭由根手势的 delegate 按触摸视图过滤，不再叠手势仲裁。
 
     UIStackView *stack = [UIStackView new];
     stack.axis = UILayoutConstraintAxisVertical;
@@ -344,7 +349,22 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
         [stack.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-14],
         [card.heightAnchor constraintLessThanOrEqualToAnchor:safe.heightAnchor multiplier:0.82],
     ]];
-    [card.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor].active = YES;
+    self.centerY = [card.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor];
+    self.centerY.active = YES;
+    // 键盘弹起时卡片上移避让，确认按钮不被键盘盖住。
+    __weak typeof(self) weakSelf = self;
+    self.keyboardObserver = [NSNotificationCenter.defaultCenter
+        addObserverForName:UIKeyboardWillChangeFrameNotification
+                    object:nil
+                     queue:NSOperationQueue.mainQueue
+                usingBlock:^(NSNotification *note) {
+                    CGRect frame = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+                    CGFloat overlap = MAX(0, weakSelf.view.bounds.size.height - frame.origin.y);
+                    weakSelf.centerY.constant = -overlap / 2;
+                    [UIView animateWithDuration:0.25 animations:^{
+                        [weakSelf.view layoutIfNeeded];
+                    }];
+                }];
     // 入场初态与 SwiftUI 弹窗一致：微缩放；
     // 减弱动态效果开启时不做位移，只保留系统淡入淡出。
     if (!UIAccessibilityIsReduceMotionEnabled())
@@ -388,15 +408,27 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
         [self.textField becomeFirstResponder];
 }
 
-- (void)ignoreTap {}
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer
+       shouldReceiveTouch:(UITouch *)touch {
+    return touch.view == self.view;
+}
+- (void)dealloc {
+    if (self.keyboardObserver)
+        [NSNotificationCenter.defaultCenter removeObserver:self.keyboardObserver];
+}
 - (void)cancelTapped {
     void (^cancel)(void) = self.cancelHandler;
-    [self dismissViewControllerAnimated:YES completion:cancel];
+    [self dismissViewControllerAnimated:YES completion:^{
+        [TweakBoxGlassPresenter dialogDismissed];
+        if (cancel)
+            cancel();
+    }];
 }
 - (void)confirmTapped {
     void (^confirm)(NSString *) = self.confirmHandler;
     NSString *text = self.textField.text ?: @"";
     [self dismissViewControllerAnimated:YES completion:^{
+        [TweakBoxGlassPresenter dialogDismissed];
         if (confirm)
             confirm(text);
     }];
@@ -407,14 +439,63 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
 
 @implementation TweakBoxGlassPresenter
 
-+ (void)present:(TweakBoxGlassDialogController *)dialog from:(UIViewController *)host {
-    if (!host)
+/// 同一时刻只呈现一个玻璃弹窗：连点或异步回调叠加时排队，
+/// 不叠多层、不重复执行确认动作。
+static BOOL TweakBoxGlassPresenting;
+static NSMutableArray<void (^)(void)> *TweakBoxGlassQueue;
+
++ (void)dialogDismissed {
+    TweakBoxGlassPresenting = NO;
+    if (!TweakBoxGlassQueue.count)
         return;
+    void (^next)(void) = TweakBoxGlassQueue.firstObject;
+    [TweakBoxGlassQueue removeObjectAtIndex:0];
+    next();
+}
+
++ (void)present:(TweakBoxGlassDialogController *)dialog from:(UIViewController *)host {
+    [self present:dialog from:host attempts:0];
+}
+
++ (void)present:(TweakBoxGlassDialogController *)dialog
+           from:(UIViewController *)host
+       attempts:(NSInteger)attempts {
+    if (!host) {
+        if (dialog.cancelHandler)
+            dialog.cancelHandler();
+        return;
+    }
+    if (TweakBoxGlassPresenting) {
+        if (!TweakBoxGlassQueue)
+            TweakBoxGlassQueue = [NSMutableArray new];
+        __weak UIViewController *weakHost = host;
+        [TweakBoxGlassQueue addObject:^{
+            [self present:dialog from:weakHost attempts:0];
+        }];
+        return;
+    }
     dialog.modalPresentationStyle = UIModalPresentationOverFullScreen;
     dialog.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
     UIViewController *presenter = host;
     while (presenter.presentedViewController)
         presenter = presenter.presentedViewController;
+    // 宿主转场中或不在窗口层级时直接 present 会被系统静默丢弃，
+    // 稍后重试；多次仍不行则走取消回调，不让调用方逻辑悬空。
+    if (!presenter.view.window || presenter.isBeingPresented ||
+        presenter.isBeingDismissed || presenter.transitionCoordinator) {
+        if (attempts >= 8) {
+            if (dialog.cancelHandler)
+                dialog.cancelHandler();
+            return;
+        }
+        __weak UIViewController *weakHost = host;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+                           [self present:dialog from:weakHost attempts:attempts + 1];
+                       });
+        return;
+    }
+    TweakBoxGlassPresenting = YES;
     [presenter presentViewController:dialog animated:YES completion:nil];
 }
 

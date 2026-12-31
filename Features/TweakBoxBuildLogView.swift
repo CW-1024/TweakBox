@@ -200,7 +200,7 @@ struct TweakBoxDiagnosticsView: View {
                                 detail: "构建后，错误与警告会列在这里。")
                     .tweakBoxListRow()
             } else {
-                ForEach(diagnostics, id: \.self) { diagnostic in
+                ForEach(Array(diagnostics.enumerated()), id: \.offset) { _, diagnostic in
                     Button {
                         dismiss()
                         onJump(diagnostic)
@@ -284,6 +284,9 @@ struct TweakBoxBuildResultsView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .tweakBoxLongPress {
+                            shareItems = TweakBoxShareItems(items: [file.url])
+                        }
                         .tweakBoxListRow(vertical: 5)
                     }
                 }
@@ -411,6 +414,8 @@ struct TweakBoxBuildResultsView: View {
     }
 
     private func openFile(_ file: (name: String, url: URL, bytes: Int64, date: Date)) {
+        // 长按分享松手时抑制随后的点按打开。
+        guard !TweakBoxLongPressSuppressor.consume() else { return }
         let textTypes: Set<String> = ["log", "json", "m", "mm", "xm", "h", "c", "cc", "cpp", "cxx", "plist", "txt"]
         let isText = textTypes.contains(file.name.pathExtension.lowercased())
             || (file.name as NSString).lastPathComponent == "control"

@@ -18,6 +18,7 @@ struct TweakBoxProjectSettingsView: View {
     @State private var optimization = ""
     @State private var validationError: String?
     @State private var errorMessage: String?
+    @State private var loaded = false
 
     private var canSave: Bool { validationError == nil }
 
@@ -104,6 +105,14 @@ struct TweakBoxProjectSettingsView: View {
     // MARK: - 读取与保存
 
     private func load() {
+        // 只首次全量读取：进出构建设置/优化方案子页返回时
+        // 不冲掉未保存的元数据修改，只刷新优化方案摘要。
+        if loaded {
+            let manifest = TweakBoxProjectStore.manifest(at: project.root)
+            optimization = manifest["optimization"] as? String ?? ""
+            return
+        }
+        loaded = true
         let manifest = TweakBoxProjectStore.manifest(at: project.root)
         validationError = TweakBoxProjectSettingsView.validate(manifest: manifest)
         name = manifest["name"] as? String ?? TweakBoxProjectStore.displayName(at: project.root)

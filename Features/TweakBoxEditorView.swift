@@ -51,6 +51,10 @@ struct TweakBoxEditorView: View {
     @State private var loadedContent = ""
     /// 关闭标签后下一个文件加载失败：禁止保存，避免空内容覆盖原文件。
     @State private var loadFailed = false
+    /// 打开文件后切回文件列表（保留已打开标签）。
+    @State private var showFileList = false
+    /// 保存冲突确认后要续跑的原动作（构建/切换/关闭/分享等）。
+    @State private var pendingConflictAction: (() -> Void)?
 
     private var visibleFiles: [URL] {
         var list = files
@@ -84,13 +88,15 @@ struct TweakBoxEditorView: View {
                 }
                 .frame(height: 40)
             }
-            if let current = currentFile {
+            if let current = currentFile, !showFileList {
                 TweakBoxCodeTextView(text: $text, onChange: {
                                       guard !loadFailed else { return }
                                       isDirty = true; scheduleDraft()
                                   },
                                   fontSize: tweakBoxCodeFontSize(editorFontSize),
                                   pendingJump: pendingJump,
+                                  onJumpDone: { pendingJump = nil },
+                                  isEditable: !loadFailed,
                                   highlight: editorHighlight,
                                   autoIndent: editorAutoIndent,
                                   showLineNumbers: editorLineNumbers)
@@ -111,7 +117,7 @@ struct TweakBoxEditorView: View {
                 }
                 .accessibilityLabel("构建日志")
                 Button {
-                    if save() { showBuild = true }
+                    saveThen { showBuild = true }
                 } label: {
                     Image(systemName: "hammer").tweakBoxGlassBarButton()
                 }
@@ -173,7 +179,11 @@ struct TweakBoxEditorView: View {
         .tweakBoxConfirmDialog(title: "文件已被外部修改",
                                message: "保存将覆盖外部修改，确定继续？",
                                confirmTitle: "覆盖保存", destructive: true,
-                               isPresented: $showConflict) { _ = save(force: true) }
+                               isPresented: $showConflict,
+                               onCancel: { pendingConflictAction = nil }) {
+            if save(force: true) { pendingConflictAction?() }
+            pendingConflictAction = nil
+        }
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
             title: menuFile?.lastPathComponent ?? "",
@@ -181,12 +191,19 @@ struct TweakBoxEditorView: View {
                 [
                     TweakBoxGlassMenuItem("打开", icon: "doc.text") { open(file) },
                     TweakBoxGlassMenuItem("分享当前源码", icon: "square.and.arrow.up") {
-                        if file == currentFile, isDirty, !save() { return }
-                        shareItems = TweakBoxShareItems(items: [file])
+                        if file == currentFile, isDirty {
+                            saveThen { shareItems = TweakBoxShareItems(items: [file]) }
+                        } else {
+                            shareItems = TweakBoxShareItems(items: [file])
+                        }
                     },
                 ]
             } ?? [])
         .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "工程操作", items: [
+            TweakBoxGlassMenuItem("文件列表", icon: "folder") {
+                showFileList = true
+                reloadFiles()
+            },
             TweakBoxGlassMenuItem("新建文件", icon: "doc.badge.plus") {
                 newFileName = ""; showNewFile = true
             },
@@ -207,7 +224,7 @@ struct TweakBoxEditorView: View {
             TweakBoxShareSheet(items: items.items)
         }
         .onAppear { reloadFiles() }
-        .onDisappear { _ = save() }
+        .onDisappear { saveForExit() }
     }
 
     // MARK: - 文件列表
@@ -257,6 +274,7 @@ struct TweakBoxEditorView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.immediately)
         }
     }
 
@@ -329,8 +347,13 @@ struct TweakBoxEditorView: View {
     }
 
     private func open(_ file: URL) {
-        if !save() { return }
+        saveThen { _ = performOpen(file) }
+    }
+
+    @discardableResult
+    private func performOpen(_ file: URL) -> Bool {
         if let content = loadCurrent(file) {
+            showFileList = false
             if !opened.contains(file) { opened.append(file) }
             TweakBoxProjectStore.recordRecent(project.root)
             if editorAutoDraft,
@@ -339,9 +362,37 @@ struct TweakBoxEditorView: View {
                 pendingDraft = draft
                 showRestoreDraft = true
             }
-        } else {
-            errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
+            return true
         }
+        errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
+        return false
+    }
+
+    /// 先保存再执行动作；保存冲突时挂起动作，
+    /// 用户确认覆盖后自动续跑，不用再点一次。
+    private func saveThen(_ action: @escaping () -> Void) {
+        if save() {
+            action()
+        } else if showConflict {
+            pendingConflictAction = action
+        }
+    }
+
+    /// 离开工作区时保存；有外部修改冲突时不弹无人看的弹窗，
+    /// 改存草稿保留未保存内容，下次打开提示恢复。
+    private func saveForExit() {
+        guard let file = currentFile, isDirty, !loadFailed else { return }
+        if hasConflict {
+            draftWork?.cancel()
+            TweakBoxEditorStore.saveDraft(text, for: file, baseline: loadedContent)
+        } else {
+            _ = save()
+        }
+    }
+
+    private var hasConflict: Bool {
+        guard let file = currentFile, let loaded = loadedMTime else { return false }
+        return modificationDate(of: file) > loaded.addingTimeInterval(1)
     }
 
     /// 草稿自动保存：停顿 2 秒后写入沙盒，不动原文件；
@@ -362,7 +413,10 @@ struct TweakBoxEditorView: View {
     /// BOM 与字节序按文件实际字节保留，保存往返不翻转。
     private func switchEncoding(to option: TweakBoxTextEncoding) {
         guard let file = currentFile, option.kind != encoding.kind else { return }
-        if isDirty, !save() { return }
+        if isDirty {
+            saveThen { switchEncoding(to: option) }
+            return
+        }
         guard let data = try? Data(contentsOf: file) else {
             errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(file.lastPathComponent)
             return
@@ -381,18 +435,27 @@ struct TweakBoxEditorView: View {
     }
 
     private func close(_ file: URL) {
-        if file == currentFile, !save() { return }
+        if file == currentFile {
+            saveThen { performClose(file) }
+        } else {
+            performClose(file)
+        }
+    }
+
+    private func performClose(_ file: URL) {
         opened.removeAll { $0 == file }
         if currentFile == file {
             currentFile = opened.last
             if let next = currentFile, loadCurrent(next) != nil {
+                showFileList = false
             } else if currentFile != nil {
-                // 下一个标签加载失败：内容清空但禁止保存，
-                // 防止编辑后把空内容写回覆盖原文件。
+                // 下一个标签加载失败：内容清空但禁止编辑与保存，
+                // 防止输入被静默丢弃或空内容写回覆盖原文件。
                 text = ""
                 loadedContent = ""
                 loadFailed = true
                 isDirty = false
+                showFileList = false
                 errorMessage = "无法以文本打开“%@”。".tweakBoxFormat(
                     currentFile?.lastPathComponent ?? "")
             } else {
@@ -400,6 +463,7 @@ struct TweakBoxEditorView: View {
                 loadedContent = ""
                 loadFailed = false
                 isDirty = false
+                showFileList = false
             }
         }
     }
@@ -412,8 +476,7 @@ struct TweakBoxEditorView: View {
         if loadFailed { return true }
         guard let file = currentFile, isDirty else { return true }
         // 冲突检测：打开后文件被外部改过，先确认再覆盖。
-        if !force, let loaded = loadedMTime,
-           modificationDate(of: file) > loaded.addingTimeInterval(1) {
+        if !force, hasConflict {
             showConflict = true
             return false
         }
@@ -534,9 +597,8 @@ struct TweakBoxEditorView: View {
 
     private func shareCurrentSource() {
         guard let file = currentFile, !loadFailed else { return }
-        // 保存失败不分享旧版本冒充当前内容。
-        guard save() else { return }
-        shareItems = TweakBoxShareItems(items: [file])
+        // 保存失败不分享旧版本冒充当前内容；冲突确认后自动分享。
+        saveThen { shareItems = TweakBoxShareItems(items: [file]) }
     }
 
     /// 跳到诊断处：打开项目内文件，光标定位到行/列（UTF-8 字节转 UTF-16 偏移）。
@@ -544,9 +606,14 @@ struct TweakBoxEditorView: View {
         guard !diagnostic.file.isEmpty else { return }
         let url = project.root.appendingPathComponent(diagnostic.file)
         guard FileManager.default.fileExists(atPath: url.path) else { return }
-        open(url)
-        // 偏移换算在代码文本视图里按待跳转诊断处理。
-        pendingJump = diagnostic
+        if url == currentFile, !showFileList {
+            pendingJump = diagnostic
+        } else {
+            // 打开成功才挂跳转，失败不把光标跳到错误文件。
+            saveThen {
+                if performOpen(url) { pendingJump = diagnostic }
+            }
+        }
     }
 }
 
@@ -572,8 +639,11 @@ struct TweakBoxEditorTab: View {
             }
             Button(action: onClose) {
                 Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("关闭".tweakBoxLocalized)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
@@ -596,6 +666,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
     var fontSize: CGFloat
     /// 待跳转的诊断，下次布局后定位光标。
     var pendingJump: TweakBoxDiagnostic? = nil
+    var onJumpDone: (() -> Void)? = nil
+    var isEditable = true
     /// 语法高亮、自动缩进、行号开关（设置里控制）。
     var highlight: Bool = true
     var autoIndent: Bool = true
@@ -647,6 +719,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         context.coordinator.gutterWidth = gutterWidth
         context.coordinator.gutter = gutter
         context.coordinator.textView = textView
+        context.coordinator.scrollView = scroll
         return scroll
     }
 
@@ -664,21 +737,22 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 coordinator.updateGutter()
                 coordinator.scheduleHighlight()
             }
+            textView.isEditable = isEditable
             coordinator.gutter?.isHidden = !showLineNumbers
             coordinator.gutterWidth?.constant = showLineNumbers ? 44 : 0
         }
-        // 同一诊断只跳一次（updateUIView 会频繁重跑）。
-        if let jump = pendingJump, coordinator.lastJumped != jump {
-            coordinator.lastJumped = jump
+        // 跳转后清空待跳转状态，同一诊断可重复点击跳转。
+        if let jump = pendingJump {
             coordinator.jump(to: jump)
+            DispatchQueue.main.async { onJumpDone?() }
         }
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: TweakBoxCodeTextView
-        var lastJumped: TweakBoxDiagnostic?
         weak var gutter: UILabel?
         weak var textView: UITextView?
+        weak var scrollView: UIScrollView?
         var gutterWidth: NSLayoutConstraint?
         private var lastLineCount = -1
         private var highlightWork: DispatchWorkItem?
@@ -803,17 +877,26 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
 
         private func applyHighlight() {
             guard let textView, parent.highlight else { return }
+            // 中文输入法组字期间不碰文本，防抖后重试，
+            // 避免打断拼音组字或清掉撤销栈。
+            if textView.markedTextRange != nil {
+                scheduleHighlight()
+                return
+            }
             let text = textView.text ?? ""
             guard text.utf8.count <= 512 * 1024 else { return }
-            let selected = textView.selectedRange
             let font = UIFont.monospacedSystemFont(ofSize: parent.fontSize, weight: .regular)
-            let attributed = NSMutableAttributedString(
-                string: text, attributes: [.font: font, .foregroundColor: UIColor.label])
-            let full = NSRange(location: 0, length: attributed.length)
+            let storage = textView.textStorage
+            let full = NSRange(location: 0, length: storage.length)
+            // 只改属性不替换整篇 attributedText：光标、选区、
+            // 撤销栈与括号底色都不受影响。
+            storage.beginEditing()
+            storage.addAttributes([.font: font, .foregroundColor: UIColor.label],
+                                  range: full)
             func paint(_ pattern: String, _ color: UIColor) {
                 guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
                 for match in regex.matches(in: text, range: full) {
-                    attributed.addAttribute(.foregroundColor, value: color, range: match.range)
+                    storage.addAttribute(.foregroundColor, value: color, range: match.range)
                 }
             }
             // 顺序：数字、关键字、Logos 指令、预处理、字符串、注释（后者覆盖前者）。
@@ -824,9 +907,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             paint("\"(?:\\\\.|[^\"\\\\])*\"", .systemRed)
             paint("//[^\n]*", .secondaryLabel)
             paint("/\\*[\\s\\S]*?\\*/", .secondaryLabel)
-            textView.attributedText = attributed
-            textView.selectedRange = selected
-            bracketRanges = []
+            storage.endEditing()
         }
 
         /// 增量行号：行数没变不重建，大文件按键不卡。
@@ -846,7 +927,17 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             let offset = TweakBoxEditorView.utf16Offset(in: text, line: diagnostic.line, column: diagnostic.column)
             let range = NSRange(location: min(offset, (text as NSString).length), length: 0)
             textView.selectedRange = range
-            textView.scrollRangeToVisible(range)
+            // 内层文本视图不滚动，滚外层到光标矩形处。
+            if let scrollView,
+               let position = textView.position(from: textView.beginningOfDocument,
+                                                offset: range.location) {
+                let caret = textView.caretRect(for: position)
+                let target = textView.convert(caret, to: scrollView)
+                let y = min(max(0, target.minY - 80),
+                            max(0, scrollView.contentSize.height
+                                - scrollView.bounds.height))
+                scrollView.setContentOffset(CGPoint(x: 0, y: y), animated: true)
+            }
         }
     }
 }

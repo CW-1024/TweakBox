@@ -1665,6 +1665,22 @@
         }
       }
     },
+    "不能移动到源文件夹内": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot move into the source folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不能移动到源文件夹内"
+          }
+        }
+      }
+    },
     "二进制 plist": {
       "localizations": {
         "en": {
@@ -2817,6 +2833,38 @@
         }
       }
     },
+    "创建压缩包失败，请检查剩余存储空间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to create archive; check remaining storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建压缩包失败，请检查剩余存储空间"
+          }
+        }
+      }
+    },
+    "创建压缩包失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to create archive: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建压缩包失败：%@"
+          }
+        }
+      }
+    },
     "创建失败": {
       "localizations": {
         "en": {
@@ -3133,6 +3181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "前进 10 秒"
+          }
+        }
+      }
+    },
+    "剪切": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪切"
           }
         }
       }
@@ -3537,6 +3601,38 @@
         }
       }
     },
+    "包含特殊文件，无法压缩：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contains a special file that cannot be compressed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含特殊文件，无法压缩：%@"
+          }
+        }
+      }
+    },
+    "包含链接指向不存在的文件：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contains a link to a missing file: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含链接指向不存在的文件：%@"
+          }
+        }
+      }
+    },
     "包标识": {
       "localizations": {
         "en": {
@@ -3665,6 +3761,22 @@
         }
       }
     },
+    "压缩包不完整，可能缺少分卷或下载未完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive is incomplete; a volume may be missing or the download unfinished"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包不完整，可能缺少分卷或下载未完成"
+          }
+        }
+      }
+    },
     "压缩包中发现多个工程，选择一个导入": {
       "localizations": {
         "en": {
@@ -3693,6 +3805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "压缩包中没有识别到 Objective-C、C/C++ 或 Logos 源码工程"
+          }
+        }
+      }
+    },
+    "压缩包使用了尚未支持的压缩或加密方式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive uses a compression or encryption method that is not supported yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包使用了尚未支持的压缩或加密方式"
           }
         }
       }
@@ -3776,7 +3904,278 @@
           }
         }
       }
+    },
+    "压缩包有重名文件：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive contains duplicate file names: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包有重名文件：%@"
+          }
+        }
+      }
+    },
+    "压缩包条目超过 300000 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive contains more than 300,000 entries"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包条目超过 300000 个"
+          }
+        }
+      }
+    },
+    "压缩包校验失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive verification failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包校验失败"
+          }
+        }
+      }
+    },
+    "压缩包校验失败，文件可能已损坏": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive checksum verification failed; the file may be damaged"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包校验失败，文件可能已损坏"
+          }
+        }
+      }
+    },
+    "压缩包根目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive Root Folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包根目录"
+          }
+        }
+      }
+    },
+    "压缩包识别失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to recognize archive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包识别失败"
+          }
+        }
+      }
+    },
+    "压缩包读取失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to read archive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包读取失败"
+          }
+        }
+      }
+    },
+    "压缩包读取失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to read archive: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包读取失败：%@"
+          }
+        }
+      }
+    },
+    "压缩包需要密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive requires a password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包需要密码"
+          }
+        }
+      }
+    },
+    "压缩失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compression failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩失败"
+          }
+        }
+      }
+    },
+    "压缩完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compression complete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩完成"
+          }
+        }
+      }
+    },
+    "压缩文件没有有效的文件名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressed file has no valid file name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩文件没有有效的文件名"
+          }
+        }
+      }
+    },
+    "压缩源文件不存在：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source file to compress does not exist: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩源文件不存在：%@"
+          }
+        }
+      }
+    },
+    "发布产物更小，完整副本另存本机。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The release product is smaller; a full copy is saved separately on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布产物更小，完整副本另存本机。"
+          }
+        }
+      }
+    },
+    "发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to publish to “Header Exports”: %@ (headers can still be shared from the top right)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布到「头文件导出」失败：%@（头文件仍可通过右上角分享）"
+          }
+        }
+      }
+    },
+    "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code, runtime data, or exception unwinding sections after release stripping do not match the full copy; export and packaging have been stopped."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布裁剪后的代码、运行数据或异常展开段与完整副本不一致，已停止导出和打包。"
+          }
+        }
+      }
+    },
+    "发布裁剪失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release stripping failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布裁剪失败"
+          }
+        }
+      }
     }
-  },
-  "version": "1.0"
+  }
 }

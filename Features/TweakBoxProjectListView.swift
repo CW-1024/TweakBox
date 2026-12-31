@@ -32,9 +32,12 @@ struct TweakBoxProjectListView: View {
 
     var body: some View {
         List {
-            if projects.isEmpty {
-                TweakBoxEmptyState(icon: "shippingbox", title: "还没有项目",
-                                detail: "点右上角 + 创建或导入第一个插件。")
+            if visibleProjects.isEmpty {
+                TweakBoxEmptyState(
+                    icon: searchText.isEmpty ? "shippingbox" : "magnifyingglass",
+                    title: searchText.isEmpty ? "还没有项目" : "没有匹配的项目",
+                    detail: searchText.isEmpty
+                        ? "点右上角 + 创建或导入第一个插件。" : "")
                     .tweakBoxListRow()
             } else {
                 ForEach(visibleProjects) { project in
@@ -44,6 +47,8 @@ struct TweakBoxProjectListView: View {
                             // 长按菜单刚弹出时抑制松手点按误开项目。
                             guard menuProject == nil,
                                   !TweakBoxLongPressSuppressor.consume() else { return }
+                            NotificationCenter.default.post(
+                                name: .tweakBoxSwipeOpened, object: "")
                             path.append(TweakBoxProjectDestination.workspace(project))
                         }
                         .tweakBoxLongPress { menuProject = project }
@@ -142,6 +147,7 @@ struct TweakBoxProjectListView: View {
             if let url = pendingArchiveImport { importer.importArchiveURL(url) }
             pendingArchiveImport = nil
         }
+        .scrollDismissesKeyboard(.immediately)
         .onAppear(perform: reload)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in reload() }
         .tweakBoxGlassMenu(isPresented: Binding(
@@ -331,6 +337,8 @@ struct TweakBoxAllProjectsView: View {
                         .onTapGesture {
                             guard menuProject == nil,
                                   !TweakBoxLongPressSuppressor.consume() else { return }
+                            NotificationCenter.default.post(
+                                name: .tweakBoxSwipeOpened, object: "")
                             if selectionMode {
                                 TweakBoxHaptics.selection()
                                 if selection.contains(project.id) { selection.remove(project.id) }
@@ -396,6 +404,11 @@ struct TweakBoxAllProjectsView: View {
                 }
                 .tweakBoxSelectionBar()
             }
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .onChange(of: searchText) { _ in
+            // 被搜索过滤掉的已选项目同步取消，不连隐藏的一起删。
+            selection.formIntersection(Set(visible.map(\.id)))
         }
         .tweakBoxConfirmDialog(title: "确认删除所选项目？",
                             message: "将删除所选的 %@ 个项目。".tweakBoxFormat("\(selection.count)"),

@@ -23,8 +23,41 @@ public final class TweakBoxOverlayState: ObservableObject {
         }
     }
 
-    func begin() { presentedCount += 1 }
-    func end() { presentedCount = max(0, presentedCount - 1) }
+    func begin() {
+        presentedCount += 1
+        applyNavigationLock()
+    }
+    func end() {
+        presentedCount = max(0, presentedCount - 1)
+        applyNavigationLock()
+    }
+
+    /// 自绘浮层只盖页面内容，系统导航栏在它之上仍可点：
+    /// 浮层期间锁住所有导航栏与侧滑返回，避免返回/工具栏
+    /// 在浮层下再开一层或把浮层留在旧页。底栏由 hidesTabBar 处理。
+    private func applyNavigationLock() {
+        let locked = presentedCount > 0
+        DispatchQueue.main.async {
+            for scene in UIApplication.shared.connectedScenes {
+                guard let windowScene = scene as? UIWindowScene else { continue }
+                for window in windowScene.windows {
+                    Self.lockNavigation(in: window.rootViewController, locked: locked)
+                }
+            }
+        }
+    }
+
+    private static func lockNavigation(in controller: UIViewController?, locked: Bool) {
+        guard let controller else { return }
+        if let navigation = controller as? UINavigationController {
+            navigation.navigationBar.isUserInteractionEnabled = !locked
+            navigation.interactivePopGestureRecognizer?.isEnabled = !locked
+        }
+        for child in controller.children {
+            lockNavigation(in: child, locked: locked)
+        }
+        lockNavigation(in: controller.presentedViewController, locked: locked)
+    }
 }
 
 /// 触感反馈：设置「通用」开关控制，默认开启。
@@ -52,6 +85,7 @@ public enum TweakBoxHaptics {
 /// 浮层登记：出现时计数加一、消失时减一，底栏据此隐藏/恢复。
 private struct TweakBoxOverlayTracker: ViewModifier {
     @EnvironmentObject private var overlay: TweakBoxOverlayState
+    var resignKeyboard = false
     @State private var tracked = false
 
     func body(content: Content) -> some View {
@@ -60,6 +94,13 @@ private struct TweakBoxOverlayTracker: ViewModifier {
                 guard !tracked else { return }
                 tracked = true
                 overlay.begin()
+                // 菜单/HUD 贴底或居中，搜索键盘不收会把它们挤变形；
+                // 输入弹窗不收，它的输入框要弹键盘。
+                if resignKeyboard {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder),
+                        to: nil, from: nil, for: nil)
+                }
             }
             .onDisappear {
                 guard tracked else { return }
@@ -76,13 +117,17 @@ private struct TweakBoxTabBarInset: ViewModifier {
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: overlay.hidesTabBar ? 0 : 76)
+            // 只在键盘弹起时收留白；菜单/弹窗期间保持高度，
+            // 列表与多选栏不因底栏隐藏上下跳位。
+            Color.clear.frame(height: overlay.keyboardVisible ? 0 : 76)
         }
     }
 }
 
 public extension View {
-    func tweakBoxTrackOverlay() -> some View { modifier(TweakBoxOverlayTracker()) }
+    func tweakBoxTrackOverlay(resignKeyboard: Bool = false) -> some View {
+        modifier(TweakBoxOverlayTracker(resignKeyboard: resignKeyboard))
+    }
     func tweakBoxTabBarInset() -> some View { modifier(TweakBoxTabBarInset()) }
 }
 
@@ -419,12 +464,21 @@ public struct TweakBoxGlassSearchBar: View {
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .focused($focused)
+                .onSubmit { focused = false }
             if !text.isEmpty {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(Color(.tertiaryLabel))
                 }
                 .accessibilityLabel("清除搜索".tweakBoxLocalized)
+            }
+            if focused {
+                Button("取消") {
+                    text = ""
+                    focused = false
+                }
+                .font(TweakBoxTheme.secondaryFont.weight(.medium))
+                .foregroundStyle(TweakBoxTheme.accent)
             }
         }
         .padding(.horizontal, 14)

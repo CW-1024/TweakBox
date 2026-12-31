@@ -61,15 +61,30 @@ private struct TweakBoxQuickLookContent: UIViewControllerRepresentable {
 
 struct TweakBoxFolderPickerView: View {
     let directory: URL
+    /// 移动时禁选的源文件夹（自身与子目录不能作目标）。
+    var excluded: [URL] = []
+    var onCancel: (() -> Void)?
     let onSelect: (URL) -> Void
+    @AppStorage("TweakBoxShowHiddenFiles") private var showHidden = false
     @State private var folders: [URL] = []
     /// 各子文件夹直属内容个数（不含隐藏项，与选择器可见口径一致）。
     @State private var itemCounts: [String: Int] = [:]
 
     init(directory: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0],
+         excluded: [URL] = [], onCancel: (() -> Void)? = nil,
          onSelect: @escaping (URL) -> Void) {
         self.directory = directory
+        self.excluded = excluded
+        self.onCancel = onCancel
         self.onSelect = onSelect
+    }
+
+    private var isExcluded: Bool {
+        let path = directory.standardizedFileURL.path
+        return excluded.contains {
+            let source = $0.standardizedFileURL.path
+            return path == source || path.hasPrefix(source + "/")
+        }
     }
 
     var body: some View {
@@ -77,7 +92,8 @@ struct TweakBoxFolderPickerView: View {
             Button { onSelect(directory) } label: {
                 HStack(spacing: TweakBoxTheme.rowSpacing) {
                     TweakBoxGlassFileIcon(path: "", isDirectory: true)
-                    Text("选择此文件夹").font(TweakBoxTheme.titleFont)
+                    Text(isExcluded ? "不能移动到源文件夹内" : "选择此文件夹")
+                        .font(TweakBoxTheme.titleFont)
                         .foregroundStyle(TweakBoxTheme.primaryText)
                     Spacer()
                     TweakBoxSelectionCheck()
@@ -85,10 +101,13 @@ struct TweakBoxFolderPickerView: View {
                 .tweakBoxGlassRow(selected: true)
             }
             .buttonStyle(.plain)
+            .disabled(isExcluded)
+            .opacity(isExcluded ? 0.45 : 1)
             .tweakBoxListRow(vertical: 5)
             ForEach(folders, id: \.path) { folder in
                 NavigationLink {
-                    TweakBoxFolderPickerView(directory: folder, onSelect: onSelect)
+                    TweakBoxFolderPickerView(directory: folder, excluded: excluded,
+                                             onCancel: onCancel, onSelect: onSelect)
                 } label: {
                     HStack(spacing: TweakBoxTheme.rowSpacing) {
                         TweakBoxGlassFileIcon(path: "", isDirectory: true)
@@ -115,19 +134,28 @@ struct TweakBoxFolderPickerView: View {
         .tweakBoxGlassNavigationBar()
         .navigationTitle(directory.lastPathComponent == "Documents" ? "文件" : directory.lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let onCancel {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消", action: onCancel).tweakBoxGlassBarTextButton()
+                }
+            }
+        }
         .onAppear {
             let folder = directory
+            let hidden = showHidden
             DispatchQueue.global(qos: .userInitiated).async {
                 let urls = (try? FileManager.default.contentsOfDirectory(
                     at: folder, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
                 let loaded = urls.filter {
-                    !$0.lastPathComponent.hasPrefix(".")
+                    (hidden || !$0.lastPathComponent.hasPrefix("."))
                         && ((try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false)
                 }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
                 var counts: [String: Int] = [:]
                 for folder in loaded {
                     let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-                    counts[folder.path] = names.filter { !$0.hasPrefix(".") }.count
+                    counts[folder.path] = hidden ? names.count
+                        : names.filter { !$0.hasPrefix(".") }.count
                 }
                 DispatchQueue.main.async { folders = loaded; itemCounts = counts }
             }
@@ -142,6 +170,9 @@ struct TweakBoxFilePropertiesView: View {
     let item: TweakBoxFileItem
     @State private var folderSize: Int64?
     @State private var fileCount: Int?
+    /// 打开时现读大小/日期，不用列表未补齐的快照（0 字节/远古日期）。
+    @State private var freshSize: Int64?
+    @State private var freshModified: Date?
 
     var body: some View {
         NavigationStack {
@@ -157,10 +188,13 @@ struct TweakBoxFilePropertiesView: View {
                     LabeledContent("包含".tweakBoxLocalized, value: fileCount.map { "%@ 个文件".tweakBoxFormat("\($0)") } ?? "计算中…".tweakBoxLocalized).tweakBoxGlassListRow()
                 } else {
                     LabeledContent("大小".tweakBoxLocalized,
-                        value: ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)).tweakBoxGlassListRow()
+                        value: ByteCountFormatter.string(
+                            fromByteCount: freshSize ?? item.size, countStyle: .file))
+                        .tweakBoxGlassListRow()
                 }
                 LabeledContent("修改日期".tweakBoxLocalized,
-                    value: item.modified.formatted(date: .long, time: .shortened)).tweakBoxGlassListRow()
+                    value: (freshModified ?? item.modified)
+                        .formatted(date: .long, time: .shortened)).tweakBoxGlassListRow()
                 VStack(alignment: .leading, spacing: 4) {
                     Text("路径").foregroundStyle(TweakBoxTheme.secondaryText)
                     Text(item.url.path).font(TweakBoxTheme.captionFont).textSelection(.enabled)
@@ -182,6 +216,10 @@ struct TweakBoxFilePropertiesView: View {
     }
 
     private func computeFolderSize() {
+        let values = try? item.url.resourceValues(
+            forKeys: [.fileSizeKey, .contentModificationDateKey])
+        freshSize = Int64(values?.fileSize ?? 0)
+        freshModified = values?.contentModificationDate
         guard item.isDirectory else { return }
         let root = item.url
         DispatchQueue.global(qos: .utility).async {

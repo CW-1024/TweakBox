@@ -66,6 +66,8 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     /// 用户意图播放状态：缓冲时 timeControlStatus 不是 playing，
     /// 不能据此误判为已暂停。
     private var wantsPlayback = false
+    /// 当前曲目已加载失败：再点播放重新加载，不对失败 item 空转。
+    private var failed = false
     /// 中断开始前的播放意图，中断结束只恢复原本在播的。
     private var wasPlayingBeforeInterruption = false
 
@@ -122,6 +124,10 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     func togglePlay() { wantsPlayback ? pause() : play() }
 
     func play() {
+        if failed {
+            load(index: index, autoplay: true)
+            return
+        }
         guard player.currentItem != nil else { return }
         // 播完停在结尾时再点播放，从头开始。
         if duration > 0, currentTime >= duration - 0.3 {
@@ -168,9 +174,9 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     func next(manual: Bool = true) {
         guard !urls.isEmpty else { return }
         if index + 1 < urls.count {
-            load(index: index + 1, autoplay: true)
+            load(index: index + 1, autoplay: wantsPlayback)
         } else if manual || loopMode == .all {
-            load(index: 0, autoplay: true)
+            load(index: 0, autoplay: wantsPlayback)
         } else {
             pause()
             seek(to: duration)
@@ -183,7 +189,8 @@ final class TweakBoxMediaPlayerController: ObservableObject {
         if currentTime > 3 {
             seek(to: 0)
         } else {
-            load(index: index > 0 ? index - 1 : urls.count - 1, autoplay: true)
+            load(index: index > 0 ? index - 1 : urls.count - 1,
+                 autoplay: wantsPlayback)
         }
     }
 
@@ -192,7 +199,7 @@ final class TweakBoxMediaPlayerController: ObservableObject {
             if newIndex == index { togglePlay() }
             return
         }
-        load(index: newIndex, autoplay: true)
+        load(index: newIndex, autoplay: wantsPlayback)
     }
 
     // MARK: - 加载曲目
@@ -208,6 +215,7 @@ final class TweakBoxMediaPlayerController: ObservableObject {
         artwork = nil
         isVideo = TweakBoxMediaKind.isVideo(url)
         errorMessage = nil
+        failed = false
         lastNowPlayingSecond = -1
 
         let item = AVPlayerItem(url: url)
@@ -285,6 +293,7 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     }
 
     private func playbackFailed(_ error: Error?) {
+        failed = true
         wantsPlayback = false
         isPlaying = false
         isBuffering = false
@@ -472,6 +481,7 @@ struct TweakBoxMediaPlayerView: View {
                 }
             }
         }
+        .onChange(of: controller.index) { _ in scrubValue = nil }
         .onAppear { controller.start(selection: selection) }
         .onDisappear { controller.stop() }
         .tweakBoxMessageDialog(title: "提示", message: Binding(

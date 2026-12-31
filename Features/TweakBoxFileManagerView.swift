@@ -139,6 +139,21 @@ final class TweakBoxFileClipboard: ObservableObject {
         isCut = false
     }
 
+    /// 源文件或其父文件夹改名：待粘贴路径同步重映射，
+    /// 不指向已不存在的旧路径。
+    func rename(from old: URL, to new: URL) {
+        let oldPath = old.standardizedFileURL.path
+        urls = urls.map { url in
+            let path = url.standardizedFileURL.path
+            if path == oldPath { return new }
+            if path.hasPrefix(oldPath + "/") {
+                return URL(fileURLWithPath: new.standardizedFileURL.path
+                           + String(path.dropFirst(oldPath.count)))
+            }
+            return url
+        }
+    }
+
     /// 源文件已删除或已移走：剔除对应条目（含被删文件夹内的子项），
     /// 避免粘贴时才报一串失败。
     func remove(_ removed: [URL]) {
@@ -202,6 +217,8 @@ struct TweakBoxFileManagerView: View {
     @State private var showCreateMenu = false
     /// 复制/剪切待粘贴内容（跨文件夹共享，粘贴按钮据此显隐）。
     @ObservedObject private var clipboard = TweakBoxFileClipboard.shared
+    /// 多选分享面板关闭后才清选择，取消分享不丢勾选。
+    @State private var shareClearsSelection = false
 
     enum Sort: String, CaseIterable {
         case name = "名称", date = "日期", size = "大小"
@@ -294,12 +311,18 @@ struct TweakBoxFileManagerView: View {
                 .padding(.horizontal, TweakBoxTheme.pageInset)
                 .padding(.vertical, 8)
         }
+        .scrollDismissesKeyboard(.immediately)
         .refreshable { reload() }
         .onAppear { reload() }
         .onReceive(NotificationCenter.default.publisher(for: .tweakBoxIncomingFile)) { _ in
             reload()
         }
-        .onChange(of: searchText) { _ in displayLimit = 200; refreshVisible() }
+        .onChange(of: searchText) { _ in
+            displayLimit = 200
+            refreshVisible()
+            // 被搜索过滤掉的已选项同步取消，不批量操作看不见的文件。
+            selection.formIntersection(Set(visibleItems.map(\.id)))
+        }
         .onChange(of: sort) { _ in displayLimit = 200; refreshVisible() }
         .onChange(of: showHidden) { _ in reload() }
         .toolbar { toolbar }
@@ -314,20 +337,22 @@ struct TweakBoxFileManagerView: View {
         .tweakBoxTaskOverlay(taskState, onDismiss: { taskState = nil },
                                  onCancel: taskProgress.map { progress in { progress.cancel() } })
         .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
+        .onChange(of: share?.id) { id in
+            if id == nil, shareClearsSelection {
+                shareClearsSelection = false
+                selecting = false
+                selection.removeAll()
+            }
+        }
         .fullScreenCover(item: $transfer) { transfer in
             NavigationStack {
-                TweakBoxFolderPickerView { destination in
+                TweakBoxFolderPickerView(
+                    excluded: transfer.isMove ? transfer.items.map(\.url) : [],
+                    onCancel: { self.transfer = nil }) { destination in
                     performTransfer(transfer, to: destination)
                     self.transfer = nil
                 }
-                .tweakBoxGlassNavigationBar()
                 .navigationTitle(transfer.isMove ? "移动到" : "复制到")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { self.transfer = nil }.tweakBoxGlassBarTextButton()
-                    }
-                }
             }
         }
         .fullScreenCover(item: $propertiesItem) { TweakBoxFilePropertiesView(item: $0).tweakBoxGlassFullScreen() }
@@ -379,7 +404,11 @@ struct TweakBoxFileManagerView: View {
                          confirmTitle: "解压", isPresented: Binding(
                             get: { passwordItem != nil },
                             set: { if !$0 { passwordItem = nil } }), secure: true) {
-            if let item = passwordItem { unzip(item, password: passwordText) }
+            if passwordText.isEmpty {
+                message = "请输入解压密码"
+            } else if let item = passwordItem {
+                unzip(item, password: passwordText)
+            }
             passwordText = ""
         }
         .tweakBoxGlassMenu(isPresented: Binding(
@@ -461,10 +490,8 @@ struct TweakBoxFileManagerView: View {
                         deleteItems = selectedItems
                     }
                     barButton("分享", icon: "square.and.arrow.up") {
-                        let urls = selectedItems.map(\.url)
-                        selecting = false
-                        selection.removeAll()
-                        shareURLs(urls)
+                        shareClearsSelection = true
+                        shareURLs(selectedItems.map(\.url))
                     }
                 }
             }
@@ -549,25 +576,59 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    /// 粘贴到当前文件夹：剪切成功后清除待粘贴，复制保留可多处粘贴；
-    /// 部分失败时剪切只保留失败项，方便换个地方重试。
+    /// 粘贴到当前文件夹：后台执行带 HUD，大文件不卡界面；
+    /// 剪切成功后清除待粘贴，复制保留可多处粘贴；
+    /// 部分失败只保留失败项，方便换个地方重试，不重复复制已成功项。
     private func pasteClipboard() {
         let urls = clipboard.urls
         let isCut = clipboard.isCut
+        let destination = directory
         guard !urls.isEmpty else { return }
         TweakBoxHaptics.light()
-        let result = transferURLs(urls, isMove: isCut, to: directory,
-                                  allowSameFolderCopy: true)
-        reload()
-        if result.failures > 0 {
-            if isCut { clipboard.stage(result.failedURLs + result.skippedURLs, isCut: true) }
-            message = "%@ 项%@失败".tweakBoxFormat(
-                "\(result.failures)", (isCut ? "移动" : "复制").tweakBoxLocalized)
-        } else if result.skipped == urls.count {
-            message = "已在目标文件夹中，无需%@".tweakBoxFormat(
-                (isCut ? "移动" : "复制").tweakBoxLocalized)
-        } else if isCut {
-            withAnimation(TweakBoxTheme.glassSpring) { clipboard.clear() }
+        runFileTask(isCut ? "正在移动…" : "正在复制…") {
+            Self.transferURLs(urls, isMove: isCut, to: destination,
+                              allowSameFolderCopy: true)
+        } completion: { result in
+            reload()
+            if result.failures > 0 {
+                clipboard.stage(result.failedURLs + result.skippedURLs, isCut: isCut)
+                message = "%@ 项%@失败".tweakBoxFormat(
+                    "\(result.failures)", (isCut ? "移动" : "复制").tweakBoxLocalized)
+            } else if result.skipped == urls.count {
+                message = "已在目标文件夹中，无需%@".tweakBoxFormat(
+                    (isCut ? "移动" : "复制").tweakBoxLocalized)
+            } else {
+                if isCut {
+                    withAnimation(TweakBoxTheme.glassSpring) { clipboard.clear() }
+                }
+                reveal(urls.map(\.lastPathComponent))
+                taskState = TweakBoxTaskState(
+                    title: isCut ? "移动完成" : "复制完成", result: true)
+                dismissTaskSoon()
+            }
+        }
+    }
+
+    /// 后台文件任务统一入口：HUD 模态呈现，完成后回主线程收尾。
+    private func runFileTask<T>(_ title: String, work: @escaping () -> T,
+                                completion: @escaping (T) -> Void) {
+        taskState = TweakBoxTaskState(title: title)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = work()
+            DispatchQueue.main.async {
+                taskState = nil
+                completion(result)
+            }
+        }
+    }
+
+    /// 操作结果被当前搜索词过滤看不见时清搜索词，
+    /// 避免以为没生效而重复操作堆副本。
+    private func reveal(_ names: [String]) {
+        guard !searchText.isEmpty else { return }
+        let query = searchText.lowercased()
+        if !names.contains(where: { $0.lowercased().contains(query) }) {
+            searchText = ""
         }
     }
 
@@ -598,6 +659,7 @@ struct TweakBoxFileManagerView: View {
         // 避免松手同时导航进文件夹。
         label.onTapGesture {
             guard menuItem == nil, !TweakBoxLongPressSuppressor.consume() else { return }
+            NotificationCenter.default.post(name: .tweakBoxSwipeOpened, object: "")
             if selecting {
                 TweakBoxHaptics.selection()
                 if selection.contains(item.id) { selection.remove(item.id) }
@@ -783,14 +845,15 @@ struct TweakBoxFileManagerView: View {
 
     /// 打开证书/描述文件只读属性：后台解析，失败给提示不假装成功。
     private func openCertificate(_ item: TweakBoxFileItem) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            let object = TweakBoxCertificateInfo.parse(url: item.url)
-            DispatchQueue.main.async {
-                if let object {
-                    certificateTarget = TweakBoxCertificateTarget(item: item, object: object)
-                } else {
-                    message = "无法解析证书或描述文件"
-                }
+        // 解析期间 HUD 模态拦截，避免与菜单/其他 cover 同时呈现
+        // 导致证书页被丢弃或叠在菜单上。
+        runFileTask("正在解析 %@".tweakBoxFormat(item.name)) {
+            TweakBoxCertificateInfo.parse(url: item.url)
+        } completion: { object in
+            if let object {
+                certificateTarget = TweakBoxCertificateTarget(item: item, object: object)
+            } else {
+                message = "无法解析证书或描述文件"
             }
         }
     }
@@ -879,45 +942,70 @@ struct TweakBoxFileManagerView: View {
 
     private func createFolder() {
         let name = newFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, !name.contains("/") else { return }
+        guard !name.isEmpty, !name.contains("/") else {
+            message = "请输入有效文件名。"
+            return
+        }
         do {
             try FileManager.default.createDirectory(
                 at: uniqueURL(in: directory, name: name), withIntermediateDirectories: false)
+            reveal([name])
             reload()
         } catch { message = "创建失败：%@".tweakBoxFormat(error.localizedDescription) }
     }
 
     private func createFile() {
         let name = newFileName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, !name.contains("/") else { return }
+        guard !name.isEmpty, !name.contains("/") else {
+            message = "请输入有效文件名。"
+            return
+        }
         if FileManager.default.createFile(
             atPath: uniqueURL(in: directory, name: name).path, contents: nil) {
+            reveal([name])
             reload()
         } else {
             message = "创建失败"
         }
     }
 
-    /// 从系统文件导入到当前文件夹，同名自动改名。
+    /// 从系统文件导入到当前文件夹，同名自动改名；后台执行带 HUD。
     private func importFiles(_ urls: [URL]) {
-        var failures = 0
-        for url in urls {
-            do {
-                try FileManager.default.copyItem(
-                    at: url, to: uniqueURL(in: directory, name: url.lastPathComponent))
-            } catch { failures += 1 }
+        let destination = directory
+        runFileTask("正在导入…") {
+            var failures = 0
+            for url in urls {
+                do {
+                    try FileManager.default.copyItem(
+                        at: url,
+                        to: TweakBoxUniqueURL.make(in: destination,
+                                                   name: url.lastPathComponent))
+                } catch { failures += 1 }
+            }
+            return failures
+        } completion: { failures in
+            reveal(urls.map(\.lastPathComponent))
+            reload()
+            if failures > 0 {
+                message = "%@ 个文件导入失败".tweakBoxFormat(failures)
+            }
         }
-        reload()
-        if failures > 0 { message = "%@ 个文件导入失败".tweakBoxFormat(failures) }
     }
 
     private func rename() {
         guard let item = renameItem else { return }
         let name = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
         renameItem = nil
-        guard !name.isEmpty, !name.contains("/"), name != item.name else { return }
+        guard !name.isEmpty, !name.contains("/") else {
+            message = "请输入有效文件名。"
+            return
+        }
+        guard name != item.name else { return }
         do {
             let fm = FileManager.default
+            let destination = name.lowercased() == item.name.lowercased()
+                ? directory.appendingPathComponent(name)
+                : uniqueURL(in: directory, name: name)
             if name.lowercased() == item.name.lowercased() {
                 // 只改大小写：大小写不敏感文件系统上目标即自身，
                 // 先移到临时名再移回，改名才真正生效。
@@ -932,8 +1020,11 @@ struct TweakBoxFileManagerView: View {
                     throw error
                 }
             } else {
-                try fm.moveItem(at: item.url, to: uniqueURL(in: directory, name: name))
+                try fm.moveItem(at: item.url, to: destination)
             }
+            // 待粘贴源路径随改名重映射；新名被搜索过滤时清搜索词。
+            clipboard.rename(from: item.url, to: destination)
+            reveal([destination.lastPathComponent])
             reload()
         } catch { message = "重命名失败：%@".tweakBoxFormat(error.localizedDescription) }
     }
@@ -942,32 +1033,56 @@ struct TweakBoxFileManagerView: View {
         let base = item.url.deletingPathExtension().lastPathComponent
         let ext = item.url.pathExtension
         let name = ext.isEmpty ? "%@ 副本".tweakBoxFormat(base) : "%@ 副本.%@".tweakBoxFormat(base, ext)
-        do {
-            try FileManager.default.copyItem(at: item.url, to: uniqueURL(in: directory, name: name))
-            reload()
-        } catch { message = "复制失败：%@".tweakBoxFormat(error.localizedDescription) }
+        let source = item.url
+        let destination = directory
+        runFileTask("正在复制…") { () -> String? in
+            do {
+                try FileManager.default.copyItem(
+                    at: source,
+                    to: TweakBoxUniqueURL.make(in: destination, name: name))
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
+        } completion: { failure in
+            if let failure {
+                message = "复制失败：%@".tweakBoxFormat(failure)
+            } else {
+                reveal([name])
+                reload()
+            }
+        }
     }
 
     private func performTransfer(_ transfer: TweakBoxTransfer, to destination: URL) {
-        let result = transferURLs(transfer.items.map(\.url), isMove: transfer.isMove,
-                                  to: destination, allowSameFolderCopy: false)
-        // 已移走的源文件不再是待粘贴内容，同步剔除。
-        if transfer.isMove { clipboard.remove(transfer.items.map(\.url)) }
-        selecting = false
-        selection.removeAll()
-        reload()
-        if result.failures > 0 {
-            message = "%@ 项%@失败".tweakBoxFormat("\(result.failures)", (transfer.isMove ? "移动" : "复制").tweakBoxLocalized)
-        } else if result.skipped > 0, result.skipped == transfer.items.count {
-            message = "已在目标文件夹中，无需%@".tweakBoxFormat(
-                (transfer.isMove ? "移动" : "复制").tweakBoxLocalized)
+        let urls = transfer.items.map(\.url)
+        let isMove = transfer.isMove
+        runFileTask(isMove ? "正在移动…" : "正在复制…") {
+            Self.transferURLs(urls, isMove: isMove, to: destination,
+                              allowSameFolderCopy: false)
+        } completion: { result in
+            // 已移走的源文件不再是待粘贴内容，同步剔除。
+            if isMove { clipboard.remove(urls) }
+            reload()
+            if result.failures > 0 {
+                // 失败保留多选勾选（已成功项随 reload 自动剔除），可重试。
+                message = "%@ 项%@失败".tweakBoxFormat(
+                    "\(result.failures)", (isMove ? "移动" : "复制").tweakBoxLocalized)
+            } else {
+                selecting = false
+                selection.removeAll()
+                if result.skipped > 0, result.skipped == urls.count {
+                    message = "已在目标文件夹中，无需%@".tweakBoxFormat(
+                        (isMove ? "移动" : "复制").tweakBoxLocalized)
+                }
+            }
         }
     }
 
     /// 移动/复制一批文件到目标文件夹，移到选择器与粘贴共用。
     /// allowSameFolderCopy 为真时（粘贴复制）同文件夹生成带后缀副本，
     /// 为假时（选择器复制）同文件夹跳过不生成副本。
-    private func transferURLs(_ urls: [URL], isMove: Bool, to destination: URL,
+    private static func transferURLs(_ urls: [URL], isMove: Bool, to destination: URL,
                               allowSameFolderCopy: Bool)
         -> (failures: Int, skipped: Int, failedURLs: [URL], skippedURLs: [URL]) {
         var failures = 0
@@ -1001,7 +1116,7 @@ struct TweakBoxFileManagerView: View {
                 skippedURLs.append(url)
                 continue
             }
-            let target = uniqueURL(in: destination, name: url.lastPathComponent)
+            let target = TweakBoxUniqueURL.make(in: destination, name: url.lastPathComponent)
             do {
                 if isMove {
                     try FileManager.default.moveItem(at: url, to: target)
@@ -1017,22 +1132,29 @@ struct TweakBoxFileManagerView: View {
     }
 
     private func delete(_ targets: [TweakBoxFileItem]) {
-        var failures = 0
-        var deleted: [URL] = []
-        for item in targets {
-            do {
-                try FileManager.default.removeItem(at: item.url)
-                deleted.append(item.url)
-            } catch { failures += 1 }
-        }
-        // 已删文件若在待粘贴内容里，同步剔除。
-        clipboard.remove(deleted)
+        let urls = targets.map(\.url)
         deleteItems = []
-        selecting = false
-        selection.removeAll()
-        reload()
-        if failures > 0 {
-            message = "%@ 项删除失败".tweakBoxFormat("\(failures)")
+        runFileTask("正在删除…") {
+            var failures = 0
+            var deleted: [URL] = []
+            for url in urls {
+                do {
+                    try FileManager.default.removeItem(at: url)
+                    deleted.append(url)
+                } catch { failures += 1 }
+            }
+            return (failures, deleted)
+        } completion: { result in
+            // 已删文件若在待粘贴内容里，同步剔除。
+            clipboard.remove(result.1)
+            reload()
+            if result.0 > 0 {
+                // 部分失败保留多选与未删项勾选，可重试。
+                message = "%@ 项删除失败".tweakBoxFormat("\(result.0)")
+            } else {
+                selecting = false
+                selection.removeAll()
+            }
         }
     }
 
@@ -1067,8 +1189,11 @@ struct TweakBoxFileManagerView: View {
             let failure = TweakBoxFileZip.makeZip(urls: targets.map(\.url), to: destination,
                                                   cancellation: progress, progress: report)
             DispatchQueue.main.async {
-                selecting = false
-                selection.removeAll()
+                // 取消/失败保留多选勾选，可直接重试；成功才清。
+                if failure == nil {
+                    selecting = false
+                    selection.removeAll()
+                }
                 taskProgress = nil
                 if let failure {
                     finishTask(token: token, ok: false,
@@ -1195,6 +1320,7 @@ struct TweakBoxFileManagerView: View {
             DispatchQueue.main.async {
                 taskProgress = nil
                 if let failure {
+                    shareClearsSelection = false
                     finishTask(token: token, ok: false,
                                title: progress.isCancelled ? "已取消" : "压缩失败", text: failure)
                 } else {

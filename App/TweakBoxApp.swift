@@ -1,5 +1,6 @@
 // TweakBox 入口：文件、项目、设置三个 Tab，离线插件开发。
 import SwiftUI
+import UIKit
 
 // MARK: - 外观与语言选项
 
@@ -106,7 +107,10 @@ struct TweakBoxApp: App {
     @State private var settingsPath = NavigationPath()
     @StateObject private var overlayState = TweakBoxOverlayState()
     /// 外部打开文件的导入结果提示（成功/失败都反馈，不静默）。
+    /// 正在编辑/有弹窗或 modal 时先排队，空闲后再切到文件 Tab 提示，
+    /// 不抢占当前界面；连续导入逐条提示不互相覆盖。
     @State private var incomingMessage: String?
+    @State private var incomingQueue: [String] = []
 
     init() { TweakBoxTheme.configureNavigationBarAppearance() }
 
@@ -157,39 +161,71 @@ struct TweakBoxApp: App {
             // 自绘菜单/弹窗/HUD 呈现或键盘弹起时隐藏，
             // 不盖菜单底部、不浮在键盘上方。
             .overlay(alignment: .bottom) {
-                if !overlayState.hidesTabBar {
-                    TweakBoxFloatingTabBar(selection: $selection) { tab in
-                        // 点当前 Tab 回该 Tab 主界面。
-                        switch tab {
-                        case .files: filesPath = NavigationPath()
-                        case .projects: projectsPath = NavigationPath()
-                        case .settings: settingsPath = NavigationPath()
-                        }
+                // 底栏常驻层级只做显隐：退场动画期间关掉点按，
+                // 不让贴底菜单的点按穿到底栏切 Tab。
+                TweakBoxFloatingTabBar(selection: $selection) { tab in
+                    // 点当前 Tab 回该 Tab 主界面。
+                    switch tab {
+                    case .files: filesPath = NavigationPath()
+                    case .projects: projectsPath = NavigationPath()
+                    case .settings: settingsPath = NavigationPath()
                     }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                .opacity(overlayState.hidesTabBar ? 0 : 1)
+                .offset(y: overlayState.hidesTabBar ? 90 : 0)
+                .allowsHitTesting(!overlayState.hidesTabBar)
             }
             .animation(TweakBoxTheme.glassFade, value: overlayState.hidesTabBar)
+            .onOpenURL { url in
+                guard url.isFileURL else { return }
+                // 先接收文件（receive 内发通知刷新列表），
+                // 提示排队呈现，失败不假装已导入。
+                if let received = TweakBoxIncomingFile.receive(url) {
+                    incomingQueue.append("已导入“%@”，在文件 Tab 查看"
+                        .tweakBoxFormat(received.lastPathComponent))
+                } else {
+                    incomingQueue.append("导入“%@”失败"
+                        .tweakBoxFormat(url.lastPathComponent))
+                }
+                presentIncomingWhenFree()
+            }
+            .tweakBoxMessageDialog(title: "提示", message: $incomingMessage)
+            .onChange(of: incomingMessage) { message in
+                if message == nil { presentIncomingWhenFree() }
+            }
+            // 环境值放最外层：根层弹窗的浮层登记也要拿到
+            // overlayState 与语言，挂在内层会因取不到而崩溃。
             .environmentObject(overlayState)
             .tint(TweakBoxTheme.accent)
             .preferredColorScheme(TweakBoxAppearance(rawValue: appearanceRaw)?.colorScheme)
             .environment(\.locale, Locale(identifier: (TweakBoxLanguageOption(rawValue: languageRaw) ?? .system).effectiveLocaleIdentifier))
-            .onOpenURL { url in
-                guard url.isFileURL else { return }
-                // 切到文件 Tab 并刷新列表（receive 内发通知），
-                // 结果明确提示，失败不假装已导入。
-                selection = .files
-                filesPath = NavigationPath()
-                if let received = TweakBoxIncomingFile.receive(url) {
-                    incomingMessage = "已导入“%@”，在文件 Tab 查看"
-                        .tweakBoxFormat(received.lastPathComponent)
-                } else {
-                    incomingMessage = "导入“%@”失败"
-                        .tweakBoxFormat(url.lastPathComponent)
+        }
+    }
+    /// 界面空闲（无自绘浮层、无 modal 呈现）时才切到文件 Tab
+    /// 呈现下一条导入提示；忙碌时稍后重试，不覆盖当前操作。
+    private func presentIncomingWhenFree() {
+        guard incomingMessage == nil, !incomingQueue.isEmpty else { return }
+        guard overlayState.presentedCount == 0, !Self.hasModalPresentation else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                presentIncomingWhenFree()
+            }
+            return
+        }
+        selection = .files
+        filesPath = NavigationPath()
+        incomingMessage = incomingQueue.removeFirst()
+    }
+
+    private static var hasModalPresentation: Bool {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows where window.isKeyWindow {
+                if window.rootViewController?.presentedViewController != nil {
+                    return true
                 }
             }
-            .tweakBoxMessageDialog(title: "提示", message: $incomingMessage)
         }
+        return false
     }
 }
 
