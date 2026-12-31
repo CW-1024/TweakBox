@@ -1649,22 +1649,6 @@
         }
       }
     },
-    "已选 %@ 个可导入项，将只导入第一个“%@”，其余请逐个导入。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ importable items selected. Only the first, “%@”, will be imported; import the rest one by one."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已选 %@ 个可导入项，将只导入第一个“%@”，其余请逐个导入。"
-          }
-        }
-      }
-    },
     "已选 %@ 个文件，将只导入压缩包“%@”，其余请逐个导入。": {
       "localizations": {
         "en": {
@@ -2221,22 +2205,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "所选文件已变化，请重新选择"
-          }
-        }
-      }
-    },
-    "所选没有可导入为项目的压缩包或文件夹": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No importable archive or folder in the selection"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "所选没有可导入为项目的压缩包或文件夹"
           }
         }
       }
@@ -4173,6 +4141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建失败，请查看构建日志。"
+          }
+        }
+      }
+    },
+    "构建已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Canceled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建已取消"
           }
         }
       }

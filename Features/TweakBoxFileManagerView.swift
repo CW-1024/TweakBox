@@ -78,6 +78,29 @@ struct TweakBoxFileItem: Identifiable {
         "makefile", "control", "license", "readme", "changelog",
         "dockerfile", "gemfile", "podfile", "cartfile", "cmakelists",
     ]
+    /// 按 URL 现读条目（项目内长按菜单用）：大小/日期/Mach-O 一并判定。
+    init(url: URL) {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+        let directory = values?.isDirectory ?? false
+        self.init(url: url, isDirectory: directory,
+                  size: Int64(values?.fileSize ?? 0),
+                  modified: url.tweakBoxDisplayDate,
+                  isMachO: !directory && Self.isMachOFile(url))
+    }
+
+    /// 读文件头魔数判定 Mach-O（无扩展名主程序、dylib、.o 等）；
+    /// 已知文本/媒体/压缩包扩展名不读，省大目录开销。
+    static func isMachOFile(_ url: URL) -> Bool {
+        let ext = url.pathExtension.lowercased()
+        guard ["", "dylib", "o", "a", "so"].contains(ext),
+              let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        let magic = [UInt8](handle.readData(ofLength: 4))
+        return magic == [0xCF, 0xFA, 0xED, 0xFE] || magic == [0xCE, 0xFA, 0xED, 0xFE]
+            || magic == [0xFE, 0xED, 0xFA, 0xCF] || magic == [0xFE, 0xED, 0xFA, 0xCE]
+            || magic == [0xCA, 0xFE, 0xBA, 0xBE] || magic == [0xCA, 0xFE, 0xBA, 0xBF]
+    }
+
     static let textFileExtensions: Set<String> = [
         "txt", "md", "log", "srt", "csv", "tsv", "m", "mm", "h", "hpp", "swift",
         "xm", "x", "c", "cpp", "cc", "cxx", "java", "kt", "kts", "py", "rb", "php",
@@ -173,6 +196,608 @@ final class TweakBoxFileClipboard: ObservableObject {
     }
 }
 
+// MARK: - 文件长按菜单与操作（文件页与项目内共用）
+
+/// 文件长按菜单的共用实现：菜单项构建、类型专属打开方式、
+/// 分享/复制副本/复制到/压缩/解压/导出头文件/属性等操作
+/// 与其弹窗、HUD 呈现，文件页与项目内文件列表走同一套，
+/// 只有文本打开、重命名、删除、移动、导入为项目等
+/// 带页面语义的动作由宿主页面注入。
+final class TweakBoxFileActionCenter: ObservableObject {
+    @Published var share: TweakBoxShareItems?
+    @Published var previewURL: URL?
+    @Published var hexItem: TweakBoxFileItem?
+    @Published var machOItem: TweakBoxFileItem?
+    @Published var plistItem: TweakBoxFileItem?
+    @Published var headerExportResult: TweakBoxHeaderExportResult?
+    @Published var certificateTarget: TweakBoxCertificateTarget?
+    @Published var mediaSelection: TweakBoxMediaSelection?
+    @Published var propertiesItem: TweakBoxFileItem?
+    @Published var message: String?
+    @Published var taskState: TweakBoxTaskState?
+    @Published var transfer: TweakBoxTransfer?
+    @Published var passwordItem: TweakBoxFileItem?
+    @Published var passwordText = ""
+    /// 解压目标文件夹（密码重试时仍落回原文件夹）。
+    private var passwordFolder: URL?
+    private var passwordChanged: (() -> Void)?
+    /// 正在压缩/解压的取消句柄，HUD 取消按钮用；无任务时为 nil。
+    var taskProgress: Progress?
+    private var transferCompletion: ((Bool, [URL],
+        (failures: Int, skipped: Int, failedURLs: [URL], skippedURLs: [URL])) -> Void)?
+
+    /// 按文件类型组装长按菜单：类型专属操作在前，通用操作在后，
+    /// 与文件页同一顺序。onMoveTo/onImportProject 为空时不显示
+    /// 对应项（项目内移动/导入为项目会破坏项目结构，不给）。
+    /// mediaSiblings 是播放列表的同目录音视频，空时只播当前文件。
+    func menuItems(for item: TweakBoxFileItem, in folder: URL,
+                   mediaSiblings: [URL] = [],
+                   onOpenText: @escaping (TweakBoxFileItem) -> Void,
+                   onRename: @escaping (TweakBoxFileItem) -> Void,
+                   onDelete: @escaping (TweakBoxFileItem) -> Void,
+                   onShare: ((TweakBoxFileItem) -> Void)? = nil,
+                   onMoveTo: ((TweakBoxFileItem) -> Void)? = nil,
+                   onImportProject: ((TweakBoxFileItem) -> Void)? = nil,
+                   onChanged: @escaping () -> Void) -> [TweakBoxGlassMenuItem] {
+        var items: [TweakBoxGlassMenuItem] = []
+        if item.isPlist {
+            items.append(TweakBoxGlassMenuItem("属性编辑", icon: "slider.horizontal.3") {
+                self.plistItem = item
+            })
+            if item.canTextEdit {
+                items.append(TweakBoxGlassMenuItem("文本编辑", icon: "doc.text") {
+                    onOpenText(item)
+                })
+            }
+        } else if item.isCertificate {
+            items.append(TweakBoxGlassMenuItem("属性查看", icon: "lock.shield") {
+                self.openCertificate(item)
+            })
+        } else if item.isTextFile {
+            items.append(TweakBoxGlassMenuItem("编辑", icon: "doc.text") {
+                onOpenText(item)
+            })
+        }
+        if item.isMedia {
+            items.append(TweakBoxGlassMenuItem("播放", icon: "play.fill") {
+                self.openPlayer(item, siblings: mediaSiblings)
+            })
+        }
+        if item.canExportHeaders {
+            items.append(TweakBoxGlassMenuItem("导出头文件", icon: "doc.text.magnifyingglass") {
+                self.exportHeaders(item, onChanged: onChanged)
+            })
+        }
+        if !item.isDirectory {
+            // 安装包/压缩包 QuickLook 基本空白，不给预览；其余保留。
+            if !item.isArchive && !item.isCertificate {
+                items.append(TweakBoxGlassMenuItem("预览", icon: "eye") {
+                    self.previewURL = item.url
+                })
+            }
+            items.append(TweakBoxGlassMenuItem("Hex 查看", icon: "number") {
+                self.hexItem = item
+            })
+            if item.isMachO {
+                items.append(TweakBoxGlassMenuItem("Mach-O 依赖", icon: "link") {
+                    self.machOItem = item
+                })
+            }
+        }
+        items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
+                                           separatorBefore: !items.isEmpty) {
+            if let onShare { onShare(item) } else { self.shareURLs([item.url]) }
+        })
+        items.append(TweakBoxGlassMenuItem("重命名", icon: "pencil") { onRename(item) })
+        items.append(TweakBoxGlassMenuItem("复制副本", icon: "plus.square.on.square") {
+            self.duplicate(item, in: folder, onChanged: onChanged)
+        })
+        items.append(TweakBoxGlassMenuItem("复制到…", icon: "doc.on.doc") {
+            self.presentTransfer(TweakBoxTransfer(items: [item], isMove: false)) { _, _, result in
+                onChanged()
+                if result.failures > 0 {
+                    self.message = "%@ 项%@失败".tweakBoxFormat(
+                        "\(result.failures)", "复制".tweakBoxLocalized)
+                } else if result.skipped > 0 {
+                    self.message = "已在目标文件夹中，无需%@".tweakBoxFormat(
+                        "复制".tweakBoxLocalized)
+                }
+            }
+        })
+        if let onMoveTo {
+            items.append(TweakBoxGlassMenuItem("移动到…", icon: "folder") { onMoveTo(item) })
+        }
+        // 已是压缩包/安装包再压 zip 无意义，不给。
+        if !item.isArchive {
+            items.append(TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") {
+                self.zip([item], in: folder, onChanged: onChanged)
+            })
+        }
+        if item.isArchive {
+            items.append(TweakBoxGlassMenuItem("解压", icon: "archivebox.fill") {
+                self.unzip(item, in: folder, onChanged: onChanged)
+            })
+        }
+        if let onImportProject, item.canImportProject {
+            items.append(TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
+                onImportProject(item)
+            })
+        }
+        items.append(TweakBoxGlassMenuItem("属性", icon: "info.circle") {
+            self.propertiesItem = item
+        })
+        items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                           separatorBefore: true) { onDelete(item) })
+        return items
+    }
+
+    /// 打开证书/描述文件只读属性：后台解析，失败给提示不假装成功。
+    func openCertificate(_ item: TweakBoxFileItem) {
+        // 解析期间 HUD 模态拦截，避免与菜单/其他 cover 同时呈现
+        // 导致证书页被丢弃或叠在菜单上。
+        runFileTask("正在解析 %@".tweakBoxFormat(item.name)) {
+            TweakBoxCertificateInfo.parse(url: item.url)
+        } completion: { object in
+            if let object {
+                self.certificateTarget = TweakBoxCertificateTarget(item: item, object: object)
+            } else {
+                self.message = "无法解析证书或描述文件"
+            }
+        }
+    }
+
+    /// 打开播放器：同目录全部音视频按名称排序成播放列表。
+    func openPlayer(_ item: TweakBoxFileItem, siblings: [URL]) {
+        let urls = siblings.isEmpty ? [item.url] : siblings
+        let start = urls.firstIndex { $0.path == item.url.path } ?? 0
+        mediaSelection = TweakBoxMediaSelection(urls: urls, startIndex: start)
+    }
+
+    /// 后台文件任务统一入口：HUD 模态呈现，完成后回主线程收尾。
+    func runFileTask<T>(_ title: String, work: @escaping () -> T,
+                        completion: @escaping (T) -> Void) {
+        taskState = TweakBoxTaskState(title: title)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = work()
+            DispatchQueue.main.async { [weak self] in
+                self?.taskState = nil
+                completion(result)
+            }
+        }
+    }
+
+    /// 成功结果 HUD：短暂停留后自动消失。
+    func showSuccess(_ title: String) {
+        taskState = TweakBoxTaskState(title: title, result: true)
+        dismissTaskSoon()
+    }
+
+    /// 复制副本到同一文件夹，同名自动改名；后台执行带 HUD。
+    func duplicate(_ item: TweakBoxFileItem, in folder: URL,
+                   onChanged: @escaping () -> Void) {
+        let base = item.url.deletingPathExtension().lastPathComponent
+        let ext = item.url.pathExtension
+        let name = ext.isEmpty ? "%@ 副本".tweakBoxFormat(base)
+            : "%@ 副本.%@".tweakBoxFormat(base, ext)
+        let source = item.url
+        runFileTask("正在复制…") { () -> String? in
+            do {
+                try FileManager.default.copyItem(
+                    at: source,
+                    to: TweakBoxUniqueURL.make(in: folder, name: name))
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
+        } completion: { failure in
+            if let failure {
+                self.message = "复制失败：%@".tweakBoxFormat(failure)
+            } else {
+                onChanged()
+            }
+        }
+    }
+
+    /// 呈现目标文件夹选择器（复制到/移动到），完成后回调结果。
+    func presentTransfer(
+        _ transfer: TweakBoxTransfer,
+        completion: @escaping (Bool, [URL],
+            (failures: Int, skipped: Int, failedURLs: [URL], skippedURLs: [URL])) -> Void) {
+        transferCompletion = completion
+        self.transfer = transfer
+    }
+
+    func performTransfer(_ transfer: TweakBoxTransfer, to destination: URL) {
+        let urls = transfer.items.map(\.url)
+        let isMove = transfer.isMove
+        let completion = transferCompletion
+        transferCompletion = nil
+        runFileTask(isMove ? "正在移动…" : "正在复制…") {
+            Self.transferURLs(urls, isMove: isMove, to: destination,
+                              allowSameFolderCopy: false)
+        } completion: { result in
+            completion?(isMove, urls, result)
+        }
+    }
+
+    /// 移动/复制一批文件到目标文件夹，移到选择器与粘贴共用。
+    /// allowSameFolderCopy 为真时（粘贴复制）同文件夹生成带后缀副本，
+    /// 为假时（选择器复制）同文件夹跳过不生成副本。
+    static func transferURLs(_ urls: [URL], isMove: Bool, to destination: URL,
+                             allowSameFolderCopy: Bool)
+        -> (failures: Int, skipped: Int, failedURLs: [URL], skippedURLs: [URL]) {
+        var failures = 0
+        var skipped = 0
+        var failedURLs: [URL] = []
+        var skippedURLs: [URL] = []
+        let destinationPath = destination.standardizedFileURL.path
+        let isDirectory = { (url: URL) in
+            (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        }
+        let selectedDirectories = urls.filter(isDirectory)
+            .map { $0.standardizedFileURL.path }
+        for url in urls {
+            let itemPath = url.standardizedFileURL.path
+            // 父文件夹已在所选中时，子项随父项一起走，不重复处理。
+            if selectedDirectories.contains(where: {
+                $0 != itemPath && itemPath.hasPrefix($0 + "/")
+            }) { continue }
+            // 不能把文件夹移动/复制进它自己或其子目录里面。
+            if isDirectory(url)
+                && (destinationPath == itemPath
+                    || destinationPath.hasPrefix(itemPath + "/")) {
+                failures += 1
+                failedURLs.append(url)
+                continue
+            }
+            // 已在目标文件夹中：移动无操作；复制按调用方口径跳过或生成副本。
+            if url.deletingLastPathComponent().standardizedFileURL.path == destinationPath,
+               isMove || !allowSameFolderCopy {
+                skipped += 1
+                skippedURLs.append(url)
+                continue
+            }
+            let target = TweakBoxUniqueURL.make(in: destination, name: url.lastPathComponent)
+            do {
+                if isMove {
+                    try FileManager.default.moveItem(at: url, to: target)
+                } else {
+                    try FileManager.default.copyItem(at: url, to: target)
+                }
+            } catch {
+                failures += 1
+                failedURLs.append(url)
+            }
+        }
+        return (failures, skipped, failedURLs, skippedURLs)
+    }
+
+    /// 压缩/解压进度回调：节流后更新 HUD 明细（条目数与已处理大小）。
+    private func taskProgressReporter(name: String, title: String) -> (Int, UInt64) -> Void {
+        var updated = Date.distantPast
+        return { [weak self] files, bytes in
+            let now = Date()
+            guard now.timeIntervalSince(updated) > 0.15 else { return }
+            updated = now
+            let detail = name + " · " + "%lu 个条目 · %@".tweakBoxFormat(
+                files, Int64(bytes).tweakBoxFileSize)
+            DispatchQueue.main.async {
+                if self?.taskState?.result == nil {
+                    self?.taskState = TweakBoxTaskState(title: title, detail: detail)
+                }
+            }
+        }
+    }
+
+    /// 导出头文件：HUD 显示进度（可取消），完成后弹窗展示
+    /// 汇总并可直接分享 ZIP，副本同时发布到「头文件导出」文件夹。
+    func exportHeaders(_ item: TweakBoxFileItem, onChanged: @escaping () -> Void) {
+        taskState = TweakBoxTaskState(title: "正在导出头文件…", detail: item.name)
+        let token = TweakBoxTaskBegin("头文件导出")
+        let progress = Progress(totalUnitCount: 100)
+        taskProgress = progress
+        DispatchQueue.global(qos: .userInitiated).async {
+            var error: NSError?
+            let result = TweakBoxClassDumpExport(item.url, progress, { [weak self] value, text in
+                DispatchQueue.main.async {
+                    if self?.taskState?.result == nil {
+                        self?.taskState = TweakBoxTaskState(
+                            title: "正在导出头文件…", detail: text, progress: value)
+                    }
+                }
+            }, &error)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                taskProgress = nil
+                guard let result else {
+                    finishTask(token: token, ok: false,
+                               title: progress.isCancelled ? "已取消" : "头文件导出失败",
+                               text: error?.localizedDescription
+                                   ?? "未知错误".tweakBoxLocalized,
+                               onChanged: onChanged)
+                    return
+                }
+                var lines = ["已导出 %@ 个头文件 · %@ 个镜像".tweakBoxFormat(
+                    "\(result["headers"] ?? 0)",
+                    "\((result["binaries"] as? [Any])?.count ?? 0)")]
+                if let skipped = result["skippedHeaders"] as? Int, skipped > 0 {
+                    lines.append("跳过 %@ 个无效文件名".tweakBoxFormat("\(skipped)"))
+                }
+                if let warning = result["publishWarning"] as? String {
+                    lines.append(warning)
+                } else {
+                    lines.append("已保存到「头文件导出」文件夹。".tweakBoxLocalized)
+                }
+                taskState = nil
+                TweakBoxTaskEnd(token, true, lines.joined(separator: "\n"))
+                onChanged()
+                headerExportResult = TweakBoxHeaderExportResult(
+                    message: lines.joined(separator: "\n"),
+                    zipURL: (result["zipPath"] as? String)
+                        .map { URL(fileURLWithPath: $0) })
+            }
+        }
+    }
+
+    /// 压缩为 zip 落到指定文件夹（文件页为当前目录，项目内为文件所在目录）。
+    func zip(_ targets: [TweakBoxFileItem], in folder: URL,
+             onChanged: @escaping () -> Void, onSuccess: (() -> Void)? = nil) {
+        let name = targets.count == 1
+            ? targets[0].url.deletingPathExtension().lastPathComponent + ".zip"
+            : "归档.zip"
+        let destination = TweakBoxUniqueURL.make(in: folder, name: name)
+        taskState = TweakBoxTaskState(title: "正在压缩…", detail: name)
+        let token = TweakBoxTaskBegin("压缩")
+        let progress = Progress(totalUnitCount: 1)
+        taskProgress = progress
+        let report = taskProgressReporter(name: name, title: "正在压缩…")
+        DispatchQueue.global(qos: .userInitiated).async {
+            let failure = TweakBoxFileZip.makeZip(urls: targets.map(\.url), to: destination,
+                                                  cancellation: progress, progress: report)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                // 取消/失败保留多选勾选，可直接重试；成功才清。
+                if failure == nil { onSuccess?() }
+                taskProgress = nil
+                if let failure {
+                    finishTask(token: token, ok: false,
+                               title: progress.isCancelled ? "已取消" : "压缩失败",
+                               text: failure, onChanged: onChanged)
+                } else {
+                    finishTask(token: token, ok: true, title: "压缩完成",
+                               text: "已压缩为 %@".tweakBoxFormat(destination.lastPathComponent),
+                               onChanged: onChanged)
+                }
+            }
+        }
+    }
+
+    /// 解压目标文件夹名：去掉复合扩展名与分卷后缀，
+    /// 如 a.tar.gz -> a、a.part1.rar -> a、a.r00 -> a。
+    private func archiveBaseName(_ item: TweakBoxFileItem) -> String {
+        var name = item.name
+        let lower = name.lowercased()
+        for suffix in [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.lzma"] where lower.hasSuffix(suffix) {
+            name = String(name.dropLast(suffix.count))
+            return name.isEmpty ? item.name : name
+        }
+        if lower.hasSuffix(".rar"), let range = lower.range(of: ".part", options: .backwards) {
+            let digits = lower[range.upperBound...].dropLast(4)
+            if !digits.isEmpty, digits.allSatisfy(\.isNumber) {
+                name = String(name[..<range.lowerBound])
+                return name.isEmpty ? item.name : name
+            }
+        }
+        name = item.url.deletingPathExtension().lastPathComponent
+        return name.isEmpty ? item.name : name
+    }
+
+    /// 解压到指定文件夹下的同名子文件夹（文件页为当前目录，
+    /// 项目内为文件所在目录）；落盘日期由解压层统一为当前时间。
+    func unzip(_ item: TweakBoxFileItem, in folder: URL, password: String? = nil,
+               onChanged: @escaping () -> Void) {
+        let destination = TweakBoxUniqueURL.make(in: folder, name: archiveBaseName(item))
+        taskState = TweakBoxTaskState(title: "正在解压…", detail: item.name)
+        let token = TweakBoxTaskBegin("解压")
+        let progress = Progress(totalUnitCount: 1)
+        taskProgress = progress
+        let report = taskProgressReporter(name: item.name, title: "正在解压…")
+        DispatchQueue.global(qos: .userInitiated).async {
+            var error: NSError?
+            let reportBlock: TweakBoxArchiveProgress = { files, bytes in
+                report(Int(files), bytes)
+            }
+            let ok = item.isDeb
+                ? TweakBoxExtractDebPackage(item.url, destination, progress, reportBlock, &error)
+                : TweakBoxExtractArchive(item.url, destination, password, progress, reportBlock, &error)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                taskProgress = nil
+                if !ok, !item.isDeb, let error,
+                   error.domain == "com.tweakbox.archive", error.code == 2 {
+                    // 转入等密码分支也要结束后台令牌，否则保活与
+                    // 活跃任务计数一直挂着。
+                    TweakBoxTaskEnd(token, false, "需要输入解压密码".tweakBoxLocalized)
+                    taskState = nil
+                    passwordText = ""
+                    passwordFolder = folder
+                    passwordChanged = onChanged
+                    passwordItem = item
+                    onChanged()
+                    return
+                }
+                if ok {
+                    finishTask(token: token, ok: true, title: "解压完成",
+                               text: "已解压到 %@".tweakBoxFormat(destination.lastPathComponent),
+                               onChanged: onChanged)
+                } else {
+                    finishTask(token: token, ok: false,
+                               title: progress.isCancelled ? "已取消" : "解压失败",
+                               text: "解压失败：%@".tweakBoxFormat(
+                                   error?.localizedDescription ?? "未知错误".tweakBoxLocalized),
+                               onChanged: onChanged)
+                }
+            }
+        }
+    }
+
+    /// 密码弹窗确认：空密码提示，填了按原文件夹重试解压。
+    func confirmPassword() {
+        if passwordText.isEmpty {
+            message = "请输入解压密码"
+        } else if let item = passwordItem, let folder = passwordFolder {
+            unzip(item, in: folder, password: passwordText,
+                  onChanged: passwordChanged ?? {})
+        }
+        passwordText = ""
+        passwordItem = nil
+    }
+
+    /// 长任务收尾：更新 HUD、发通知、刷新列表，成功提示短暂停留后自动消失。
+    private func finishTask(token: Any, ok: Bool, title: String, text: String,
+                            onChanged: () -> Void) {
+        taskState = TweakBoxTaskState(title: title, detail: text, result: ok)
+        TweakBoxTaskEnd(token, ok, text)
+        onChanged()
+        if ok { dismissTaskSoon() }
+    }
+
+    /// 成功提示短暂停留后自动消失，失败保留等点按确认。
+    private func dismissTaskSoon() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            if self?.taskState?.result == true { self?.taskState = nil }
+        }
+    }
+
+    /// 分享：含文件夹时先压成 zip 再分享，文件夹本身直接分享
+    /// 多数目标接不住；纯文件直接分享。
+    func shareURLs(_ urls: [URL], onFailure: (() -> Void)? = nil) {
+        guard !urls.isEmpty else { return }
+        let hasDirectory = urls.contains {
+            (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        }
+        guard hasDirectory else {
+            share = TweakBoxShareItems(items: urls)
+            return
+        }
+        let name = urls.count == 1
+            ? urls[0].deletingPathExtension().lastPathComponent + ".zip"
+            : "归档.zip"
+        let destination = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TweakBoxShare-\(UUID().uuidString)")
+            .appendingPathComponent(name)
+        taskState = TweakBoxTaskState(title: "正在压缩…", detail: name)
+        let token = TweakBoxTaskBegin("压缩")
+        let progress = Progress(totalUnitCount: 1)
+        taskProgress = progress
+        let report = taskProgressReporter(name: name, title: "正在压缩…")
+        DispatchQueue.global(qos: .userInitiated).async {
+            try? FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true)
+            let failure = TweakBoxFileZip.makeZip(urls: urls, to: destination,
+                                                  cancellation: progress, progress: report)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                taskProgress = nil
+                if let failure {
+                    onFailure?()
+                    finishTask(token: token, ok: false,
+                               title: progress.isCancelled ? "已取消" : "压缩失败",
+                               text: failure, onChanged: {})
+                } else {
+                    taskState = nil
+                    TweakBoxTaskEnd(token, true, nil)
+                    share = TweakBoxShareItems(items: [destination])
+                }
+            }
+        }
+    }
+}
+
+/// 文件操作呈现层：预览/编辑器/属性/播放/证书全屏页、分享面板、
+/// 目标文件夹选择、任务 HUD 与结果/密码弹窗，文件页与项目内共用。
+private struct TweakBoxFileActionHost: ViewModifier {
+    @ObservedObject var center: TweakBoxFileActionCenter
+    let onChanged: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(item: Binding(
+                get: { center.previewURL.map { TweakBoxPreviewTarget(url: $0) } },
+                set: { center.previewURL = $0?.url })) { target in
+                TweakBoxGlassPreviewView(url: target.url) { center.previewURL = nil }
+            }
+            .tweakBoxTaskOverlay(center.taskState, onDismiss: { center.taskState = nil },
+                                 onCancel: center.taskProgress.map { progress in
+                                     { progress.cancel() }
+                                 })
+            .sheet(item: $center.share) { TweakBoxShareSheet(items: $0.items) }
+            .fullScreenCover(item: $center.transfer) { transfer in
+                NavigationStack {
+                    TweakBoxFolderPickerView(
+                        excluded: transfer.isMove ? transfer.items.map(\.url) : [],
+                        onCancel: { center.transfer = nil }) { destination in
+                        center.performTransfer(transfer, to: destination)
+                        center.transfer = nil
+                    }
+                    .navigationTitle(transfer.isMove ? "移动到" : "复制到")
+                    .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+            .fullScreenCover(item: $center.propertiesItem) {
+                TweakBoxFilePropertiesView(item: $0).tweakBoxGlassFullScreen()
+            }
+            .fullScreenCover(item: $center.hexItem) { item in
+                TweakBoxHexEditorView(item: item) { onChanged() }.tweakBoxGlassFullScreen()
+            }
+            .fullScreenCover(item: $center.machOItem) { item in
+                TweakBoxMachOEditorView(item: item) { onChanged() }.tweakBoxGlassFullScreen()
+            }
+            .fullScreenCover(item: $center.plistItem) { item in
+                TweakBoxPlistEditorView(item: item) { onChanged() }.tweakBoxGlassFullScreen()
+            }
+            .fullScreenCover(item: $center.mediaSelection) { selection in
+                TweakBoxMediaPlayerView(selection: selection).tweakBoxGlassFullScreen()
+            }
+            .fullScreenCover(item: $center.certificateTarget) { target in
+                TweakBoxPlistEditorView(item: target.item, readOnly: true,
+                                        initialObject: target.object)
+                    .tweakBoxGlassFullScreen()
+            }
+            .tweakBoxMessageDialog(title: "提示", message: $center.message)
+            // 头文件导出结果弹窗：汇总加分享，不进单独页面。
+            .tweakBoxConfirmDialog(
+                title: "头文件导出完成",
+                message: center.headerExportResult?.message ?? "",
+                confirmTitle: center.headerExportResult?.zipURL == nil ? "好" : "分享",
+                isPresented: Binding(
+                    get: { center.headerExportResult != nil },
+                    set: { if !$0 { center.headerExportResult = nil } })) {
+                    if let zipURL = center.headerExportResult?.zipURL {
+                        center.share = TweakBoxShareItems(items: [zipURL])
+                    }
+                }
+            .tweakBoxTextDialog(title: "输入解压密码", placeholder: "密码",
+                                text: $center.passwordText,
+                                confirmTitle: "解压", isPresented: Binding(
+                                    get: { center.passwordItem != nil },
+                                    set: { if !$0 { center.passwordItem = nil } }),
+                                secure: true) {
+                center.confirmPassword()
+            }
+    }
+}
+
+extension View {
+    /// 挂上文件操作呈现层（预览/分享/HUD/弹窗），
+    /// onChanged 在文件被改动后刷新宿主列表。
+    func tweakBoxFileActions(_ center: TweakBoxFileActionCenter,
+                             onChanged: @escaping () -> Void) -> some View {
+        modifier(TweakBoxFileActionHost(center: center, onChanged: onChanged))
+    }
+}
+
 // MARK: - 文件页
 
 struct TweakBoxFileManagerView: View {
@@ -187,19 +812,10 @@ struct TweakBoxFileManagerView: View {
     @State private var sort: Sort = .name
     @State private var selecting = false
     @State private var selection = Set<String>()
-    @State private var share: TweakBoxShareItems?
-    @State private var previewURL: URL?
     @State private var editingItem: TweakBoxFileItem?
-    @State private var hexItem: TweakBoxFileItem?
-    @State private var machOItem: TweakBoxFileItem?
-    @State private var plistItem: TweakBoxFileItem?
-    @State private var headerExportResult: TweakBoxHeaderExportResult?
-    @State private var certificateTarget: TweakBoxCertificateTarget?
-    @State private var mediaSelection: TweakBoxMediaSelection?
     @State private var message: String?
-    @State private var taskState: TweakBoxTaskState?
-    /// 正在压缩/解压的取消句柄，HUD 取消按钮用；无任务时为 nil。
-    @State private var taskProgress: Progress?
+    /// 文件长按菜单与操作共用实现（与项目内同一套）。
+    @StateObject private var actions = TweakBoxFileActionCenter()
     @State private var showNewFolder = false
     @State private var newFolderName = ""
     @State private var showNewFile = false
@@ -209,10 +825,6 @@ struct TweakBoxFileManagerView: View {
     @State private var renameItem: TweakBoxFileItem?
     @State private var renameText = ""
     @State private var deleteItems: [TweakBoxFileItem] = []
-    @State private var transfer: TweakBoxTransfer?
-    @State private var propertiesItem: TweakBoxFileItem?
-    @State private var passwordItem: TweakBoxFileItem?
-    @State private var passwordText = ""
     @State private var importer = TweakBoxCompilerController()
     @State private var isLoading = false
     @State private var visibleItems: [TweakBoxFileItem] = []
@@ -294,7 +906,7 @@ struct TweakBoxFileManagerView: View {
                             renameText = item.name; renameItem = item
                         },
                         TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
-                                            kind: .prominent) { shareURLs([item.url]) },
+                                            kind: .prominent) { actions.shareURLs([item.url]) },
                         TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive) {
                             deleteItems = [item]
                         },
@@ -344,53 +956,16 @@ struct TweakBoxFileManagerView: View {
                 .animation(TweakBoxTheme.glassSpring, value: selection.isEmpty)
                 .animation(TweakBoxTheme.glassSpring, value: selecting)
         }
-        .fullScreenCover(item: Binding(
-            get: { previewURL.map { TweakBoxPreviewTarget(url: $0) } },
-            set: { previewURL = $0?.url })) { target in
-            TweakBoxGlassPreviewView(url: target.url) { previewURL = nil }
+        .fullScreenCover(item: $editingItem) { item in
+            TweakBoxTextFileEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
         }
-        .tweakBoxTaskOverlay(taskState, onDismiss: { taskState = nil },
-                                 onCancel: taskProgress.map { progress in { progress.cancel() } })
-        .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
-        .onChange(of: share?.id) { id in
+        .tweakBoxFileActions(actions) { reload() }
+        .onChange(of: actions.share?.id) { id in
             if id == nil, shareClearsSelection {
                 shareClearsSelection = false
                 selecting = false
                 selection.removeAll()
             }
-        }
-        .fullScreenCover(item: $transfer) { transfer in
-            NavigationStack {
-                TweakBoxFolderPickerView(
-                    excluded: transfer.isMove ? transfer.items.map(\.url) : [],
-                    onCancel: { self.transfer = nil }) { destination in
-                    performTransfer(transfer, to: destination)
-                    self.transfer = nil
-                }
-                .navigationTitle(transfer.isMove ? "移动到" : "复制到")
-                .navigationBarTitleDisplayMode(.inline)
-            }
-        }
-        .fullScreenCover(item: $propertiesItem) { TweakBoxFilePropertiesView(item: $0).tweakBoxGlassFullScreen() }
-        .fullScreenCover(item: $editingItem) { item in
-            TweakBoxTextFileEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
-        }
-        .fullScreenCover(item: $hexItem) { item in
-            TweakBoxHexEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
-        }
-        .fullScreenCover(item: $machOItem) { item in
-            TweakBoxMachOEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
-        }
-        .fullScreenCover(item: $plistItem) { item in
-            TweakBoxPlistEditorView(item: item) { reload() }.tweakBoxGlassFullScreen()
-        }
-        .fullScreenCover(item: $mediaSelection) { selection in
-            TweakBoxMediaPlayerView(selection: selection).tweakBoxGlassFullScreen()
-        }
-        .fullScreenCover(item: $certificateTarget) { target in
-            TweakBoxPlistEditorView(item: target.item, readOnly: true,
-                                    initialObject: target.object)
-                .tweakBoxGlassFullScreen()
         }
         .sheet(isPresented: $showImporter) {
             TweakBoxDocumentImportPicker(contentTypes: [.item], allowsMultipleSelection: true) { urls in
@@ -412,35 +987,46 @@ struct TweakBoxFileManagerView: View {
             delete(deleteItems)
         }
         .tweakBoxMessageDialog(title: "提示", message: $message)
-        // 头文件导出结果弹窗：汇总加分享，不进单独页面。
-        .tweakBoxConfirmDialog(
-            title: "头文件导出完成",
-            message: headerExportResult?.message ?? "",
-            confirmTitle: headerExportResult?.zipURL == nil ? "好" : "分享",
-            isPresented: Binding(
-                get: { headerExportResult != nil },
-                set: { if !$0 { headerExportResult = nil } })) {
-                if let zipURL = headerExportResult?.zipURL {
-                    share = TweakBoxShareItems(items: [zipURL])
-                }
-            }
-        .tweakBoxTextDialog(title: "输入解压密码", placeholder: "密码", text: $passwordText,
-                         confirmTitle: "解压", isPresented: Binding(
-                            get: { passwordItem != nil },
-                            set: { if !$0 { passwordItem = nil } }), secure: true) {
-            if passwordText.isEmpty {
-                message = "请输入解压密码"
-            } else if let item = passwordItem {
-                unzip(item, password: passwordText)
-            }
-            passwordText = ""
-        }
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuItem != nil }, set: { if !$0 { menuItem = nil } }),
             title: menuItem?.name ?? "",
             subtitle: menuItem.map { subtitle($0) } ?? "",
             aboveTabBar: !isPicking,
-            items: menuItem.map { menuItems($0) } ?? [])
+            items: menuItem.map { item in
+                if isPicking {
+                    // 选择模式只给与多选导入一致的入口：可导入项才显示，
+                    // 其余文件长按不误导（点按仍可多选源码文件）。
+                    guard item.canImportProject else { return [] }
+                    return [TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
+                        onPick?([item.url])
+                    }]
+                }
+                return actions.menuItems(
+                    for: item, in: directory,
+                    mediaSiblings: items.filter(\.isMedia).sorted {
+                        $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                    }.map(\.url),
+                    onOpenText: { editingItem = $0 },
+                    onRename: { renameText = $0.name; renameItem = $0 },
+                    onDelete: { deleteItems = [$0] },
+                    onMoveTo: { target in
+                        actions.presentTransfer(
+                            TweakBoxTransfer(items: [target], isMove: true)) { _, urls, result in
+                            // 已移走的源文件不再是待粘贴内容，同步剔除。
+                            clipboard.remove(urls)
+                            reload()
+                            if result.failures > 0 {
+                                message = "%@ 项%@失败".tweakBoxFormat(
+                                    "\(result.failures)", "移动".tweakBoxLocalized)
+                            } else if result.skipped > 0 {
+                                message = "已在目标文件夹中，无需%@".tweakBoxFormat(
+                                    "移动".tweakBoxLocalized)
+                            }
+                        }
+                    },
+                    onImportProject: { importAsProject($0) },
+                    onChanged: { reload() })
+            } ?? [])
         .tweakBoxGlassMenu(isPresented: $showCreateMenu, title: "新建",
                            aboveTabBar: !isPicking, anchor: .topTrailing,
                            items: createMenuItems)
@@ -519,12 +1105,37 @@ struct TweakBoxFileManagerView: View {
                     barButton("复制", icon: "doc.on.doc") { stageClipboard(isCut: false) }
                     barButton("剪切", icon: "scissors") { stageClipboard(isCut: true) }
                     barButton("移到", icon: "folder") {
-                        transfer = TweakBoxTransfer(items: selectedItems, isMove: true)
+                        actions.presentTransfer(
+                            TweakBoxTransfer(items: selectedItems, isMove: true)) { _, urls, result in
+                            clipboard.remove(urls)
+                            reload()
+                            if result.failures > 0 {
+                                // 失败保留多选勾选（已成功项随 reload 自动剔除），可重试。
+                                message = "%@ 项%@失败".tweakBoxFormat(
+                                    "\(result.failures)", "移动".tweakBoxLocalized)
+                            } else {
+                                selecting = false
+                                selection.removeAll()
+                                if result.skipped > 0, result.skipped == urls.count {
+                                    message = "已在目标文件夹中，无需%@".tweakBoxFormat(
+                                        "移动".tweakBoxLocalized)
+                                }
+                            }
+                        }
                     }
-                    barButton("压缩", icon: "archivebox") { zip(selectedItems) }
+                    barButton("压缩", icon: "archivebox") {
+                        actions.zip(selectedItems, in: directory,
+                                    onChanged: { reload() },
+                                    onSuccess: {
+                                        selecting = false
+                                        selection.removeAll()
+                                    })
+                    }
                     barButton("分享", icon: "square.and.arrow.up") {
                         shareClearsSelection = true
-                        shareURLs(selectedItems.map(\.url))
+                        actions.shareURLs(selectedItems.map(\.url)) {
+                            shareClearsSelection = false
+                        }
                     }
                     barButton("删除", icon: "trash", destructive: true) {
                         deleteItems = selectedItems
@@ -618,8 +1229,8 @@ struct TweakBoxFileManagerView: View {
         let destination = directory
         guard !urls.isEmpty else { return }
         TweakBoxHaptics.light()
-        runFileTask(isCut ? "正在移动…" : "正在复制…") {
-            Self.transferURLs(urls, isMove: isCut, to: destination,
+        actions.runFileTask(isCut ? "正在移动…" : "正在复制…") {
+            TweakBoxFileActionCenter.transferURLs(urls, isMove: isCut, to: destination,
                               allowSameFolderCopy: true)
         } completion: { result in
             reload()
@@ -635,22 +1246,7 @@ struct TweakBoxFileManagerView: View {
                     withAnimation(TweakBoxTheme.glassSpring) { clipboard.clear() }
                 }
                 reveal(urls.map(\.lastPathComponent))
-                taskState = TweakBoxTaskState(
-                    title: isCut ? "移动完成" : "复制完成", result: true)
-                dismissTaskSoon()
-            }
-        }
-    }
-
-    /// 后台文件任务统一入口：HUD 模态呈现，完成后回主线程收尾。
-    private func runFileTask<T>(_ title: String, work: @escaping () -> T,
-                                completion: @escaping (T) -> Void) {
-        taskState = TweakBoxTaskState(title: title)
-        DispatchQueue.global(qos: .userInitiated).async {
-            let result = work()
-            DispatchQueue.main.async {
-                taskState = nil
-                completion(result)
+                actions.showSuccess(isCut ? "移动完成" : "复制完成")
             }
         }
     }
@@ -710,88 +1306,19 @@ struct TweakBoxFileManagerView: View {
                     onPick([item.url])
                 }
             } else if item.isCertificate {
-                openCertificate(item)
+                actions.openCertificate(item)
             } else if item.isMedia {
-                openPlayer(item)
+                actions.openPlayer(item, siblings: items.filter(\.isMedia).sorted {
+                    $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }.map(\.url))
             } else if item.isPlist {
-                plistItem = item
+                actions.plistItem = item
             } else if item.isTextFile {
                 editingItem = item
             } else {
-                previewURL = item.url
+                actions.previewURL = item.url
             }
         }
-    }
-
-    /// 自绘长按菜单项：按文件类型给专属操作，通用操作在后。
-    private func menuItems(_ item: TweakBoxFileItem) -> [TweakBoxGlassMenuItem] {
-        if isPicking {
-            // 选择模式只给与多选导入一致的入口：可导入项才显示，
-            // 其余文件长按不误导（点按仍可多选源码文件）。
-            guard item.canImportProject else { return [] }
-            return [TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
-                onPick?([item.url])
-            }]
-        }
-        var items: [TweakBoxGlassMenuItem] = []
-        if item.isPlist {
-            items.append(TweakBoxGlassMenuItem("属性编辑", icon: "slider.horizontal.3") { plistItem = item })
-            if item.canTextEdit {
-                items.append(TweakBoxGlassMenuItem("文本编辑", icon: "doc.text") { editingItem = item })
-            }
-        } else if item.isCertificate {
-            items.append(TweakBoxGlassMenuItem("属性查看", icon: "lock.shield") { openCertificate(item) })
-        } else if item.isTextFile {
-            items.append(TweakBoxGlassMenuItem("编辑", icon: "doc.text") { editingItem = item })
-        }
-        if item.isMedia {
-            items.append(TweakBoxGlassMenuItem("播放", icon: "play.fill") { openPlayer(item) })
-        }
-        if item.canExportHeaders {
-            items.append(TweakBoxGlassMenuItem("导出头文件", icon: "doc.text.magnifyingglass") {
-                exportHeaders(item)
-            })
-        }
-        if !item.isDirectory {
-            // 安装包/压缩包 QuickLook 基本空白，不给预览；其余保留。
-            if !item.isArchive && !item.isCertificate {
-                items.append(TweakBoxGlassMenuItem("预览", icon: "eye") { previewURL = item.url })
-            }
-            items.append(TweakBoxGlassMenuItem("Hex 查看", icon: "number") { hexItem = item })
-            if item.isMachO {
-                items.append(TweakBoxGlassMenuItem("Mach-O 依赖", icon: "link") { machOItem = item })
-            }
-        }
-        items.append(TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up",
-                                           separatorBefore: !items.isEmpty) {
-            shareURLs([item.url])
-        })
-        items.append(TweakBoxGlassMenuItem("重命名", icon: "pencil") {
-            renameText = item.name; renameItem = item
-        })
-        items.append(TweakBoxGlassMenuItem("复制副本", icon: "plus.square.on.square") { duplicate(item) })
-        items.append(TweakBoxGlassMenuItem("复制到…", icon: "doc.on.doc") {
-            transfer = TweakBoxTransfer(items: [item], isMove: false)
-        })
-        items.append(TweakBoxGlassMenuItem("移动到…", icon: "folder") {
-            transfer = TweakBoxTransfer(items: [item], isMove: true)
-        })
-        // 已是压缩包/安装包再压 zip 无意义，不给。
-        if !item.isArchive {
-            items.append(TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") { zip([item]) })
-        }
-        if item.isArchive {
-            items.append(TweakBoxGlassMenuItem("解压", icon: "archivebox.fill") { unzip(item) })
-        }
-        if item.canImportProject {
-            items.append(TweakBoxGlassMenuItem("导入为项目", icon: "folder.badge.plus") {
-                importAsProject(item)
-            })
-        }
-        items.append(TweakBoxGlassMenuItem("属性", icon: "info.circle") { propertiesItem = item })
-        items.append(TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                           separatorBefore: true) { deleteItems = [item] })
-        return items
     }
 
     /// 工具栏 + 自绘菜单：新建、排序（选中态）。
@@ -822,45 +1349,7 @@ struct TweakBoxFileManagerView: View {
         if item.isDirectory {
             return "\(date) · " + "%@ 项".tweakBoxFormat("\(item.itemCount ?? 0)")
         }
-        return "\(date) · \(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))"
-    }
-
-    /// 读文件头魔数判定 Mach-O（无扩展名主程序、dylib、.o 等）；
-    /// 已知文本/媒体/压缩包扩展名不读，省大目录开销。
-    private static func isMachOFile(_ url: URL) -> Bool {
-        let ext = url.pathExtension.lowercased()
-        guard ["", "dylib", "o", "a", "so"].contains(ext),
-              let handle = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? handle.close() }
-        let magic = [UInt8](handle.readData(ofLength: 4))
-        return magic == [0xCF, 0xFA, 0xED, 0xFE] || magic == [0xCE, 0xFA, 0xED, 0xFE]
-            || magic == [0xFE, 0xED, 0xFA, 0xCF] || magic == [0xFE, 0xED, 0xFA, 0xCE]
-            || magic == [0xCA, 0xFE, 0xBA, 0xBE] || magic == [0xCA, 0xFE, 0xBA, 0xBF]
-    }
-
-    /// 打开证书/描述文件只读属性：后台解析，失败给提示不假装成功。
-    private func openCertificate(_ item: TweakBoxFileItem) {
-        // 解析期间 HUD 模态拦截，避免与菜单/其他 cover 同时呈现
-        // 导致证书页被丢弃或叠在菜单上。
-        runFileTask("正在解析 %@".tweakBoxFormat(item.name)) {
-            TweakBoxCertificateInfo.parse(url: item.url)
-        } completion: { object in
-            if let object {
-                certificateTarget = TweakBoxCertificateTarget(item: item, object: object)
-            } else {
-                message = "无法解析证书或描述文件"
-            }
-        }
-    }
-
-    /// 打开播放器：同目录全部音视频按名称排序成播放列表。
-    private func openPlayer(_ item: TweakBoxFileItem) {
-        let media = items.filter(\.isMedia).sorted {
-            $0.name.localizedStandardCompare($1.name) == .orderedAscending
-        }
-        let urls = media.isEmpty ? [item.url] : media.map(\.url)
-        let start = media.firstIndex { $0.id == item.id } ?? 0
-        mediaSelection = TweakBoxMediaSelection(urls: urls, startIndex: start)
+        return "\(date) · \(item.size.tweakBoxFileSize)"
     }
 
     // MARK: - 文件操作
@@ -880,7 +1369,7 @@ struct TweakBoxFileManagerView: View {
                 let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
                 return TweakBoxFileItem(url: url, isDirectory: isDir, size: 0,
                                      modified: .distantPast,
-                                     isMachO: !isDir && Self.isMachOFile(url),
+                                     isMachO: !isDir && TweakBoxFileItem.isMachOFile(url),
                                      detailsLoaded: false)
             }
             DispatchQueue.main.async {
@@ -966,7 +1455,7 @@ struct TweakBoxFileManagerView: View {
     /// 从系统文件导入到当前文件夹，同名自动改名；后台执行带 HUD。
     private func importFiles(_ urls: [URL]) {
         let destination = directory
-        runFileTask("正在导入…") {
+        actions.runFileTask("正在导入…") {
             var failures = 0
             for url in urls {
                 do {
@@ -1024,112 +1513,10 @@ struct TweakBoxFileManagerView: View {
         } catch { message = "重命名失败：%@".tweakBoxFormat(error.localizedDescription) }
     }
 
-    private func duplicate(_ item: TweakBoxFileItem) {
-        let base = item.url.deletingPathExtension().lastPathComponent
-        let ext = item.url.pathExtension
-        let name = ext.isEmpty ? "%@ 副本".tweakBoxFormat(base) : "%@ 副本.%@".tweakBoxFormat(base, ext)
-        let source = item.url
-        let destination = directory
-        runFileTask("正在复制…") { () -> String? in
-            do {
-                try FileManager.default.copyItem(
-                    at: source,
-                    to: TweakBoxUniqueURL.make(in: destination, name: name))
-                return nil
-            } catch {
-                return error.localizedDescription
-            }
-        } completion: { failure in
-            if let failure {
-                message = "复制失败：%@".tweakBoxFormat(failure)
-            } else {
-                reveal([name])
-                reload()
-            }
-        }
-    }
-
-    private func performTransfer(_ transfer: TweakBoxTransfer, to destination: URL) {
-        let urls = transfer.items.map(\.url)
-        let isMove = transfer.isMove
-        runFileTask(isMove ? "正在移动…" : "正在复制…") {
-            Self.transferURLs(urls, isMove: isMove, to: destination,
-                              allowSameFolderCopy: false)
-        } completion: { result in
-            // 已移走的源文件不再是待粘贴内容，同步剔除。
-            if isMove { clipboard.remove(urls) }
-            reload()
-            if result.failures > 0 {
-                // 失败保留多选勾选（已成功项随 reload 自动剔除），可重试。
-                message = "%@ 项%@失败".tweakBoxFormat(
-                    "\(result.failures)", (isMove ? "移动" : "复制").tweakBoxLocalized)
-            } else {
-                selecting = false
-                selection.removeAll()
-                if result.skipped > 0, result.skipped == urls.count {
-                    message = "已在目标文件夹中，无需%@".tweakBoxFormat(
-                        (isMove ? "移动" : "复制").tweakBoxLocalized)
-                }
-            }
-        }
-    }
-
-    /// 移动/复制一批文件到目标文件夹，移到选择器与粘贴共用。
-    /// allowSameFolderCopy 为真时（粘贴复制）同文件夹生成带后缀副本，
-    /// 为假时（选择器复制）同文件夹跳过不生成副本。
-    private static func transferURLs(_ urls: [URL], isMove: Bool, to destination: URL,
-                              allowSameFolderCopy: Bool)
-        -> (failures: Int, skipped: Int, failedURLs: [URL], skippedURLs: [URL]) {
-        var failures = 0
-        var skipped = 0
-        var failedURLs: [URL] = []
-        var skippedURLs: [URL] = []
-        let destinationPath = destination.standardizedFileURL.path
-        let isDirectory = { (url: URL) in
-            (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
-        }
-        let selectedDirectories = urls.filter(isDirectory)
-            .map { $0.standardizedFileURL.path }
-        for url in urls {
-            let itemPath = url.standardizedFileURL.path
-            // 父文件夹已在所选中时，子项随父项一起走，不重复处理。
-            if selectedDirectories.contains(where: {
-                $0 != itemPath && itemPath.hasPrefix($0 + "/")
-            }) { continue }
-            // 不能把文件夹移动/复制进它自己或其子目录里面。
-            if isDirectory(url)
-                && (destinationPath == itemPath
-                    || destinationPath.hasPrefix(itemPath + "/")) {
-                failures += 1
-                failedURLs.append(url)
-                continue
-            }
-            // 已在目标文件夹中：移动无操作；复制按调用方口径跳过或生成副本。
-            if url.deletingLastPathComponent().standardizedFileURL.path == destinationPath,
-               isMove || !allowSameFolderCopy {
-                skipped += 1
-                skippedURLs.append(url)
-                continue
-            }
-            let target = TweakBoxUniqueURL.make(in: destination, name: url.lastPathComponent)
-            do {
-                if isMove {
-                    try FileManager.default.moveItem(at: url, to: target)
-                } else {
-                    try FileManager.default.copyItem(at: url, to: target)
-                }
-            } catch {
-                failures += 1
-                failedURLs.append(url)
-            }
-        }
-        return (failures, skipped, failedURLs, skippedURLs)
-    }
-
     private func delete(_ targets: [TweakBoxFileItem]) {
         let urls = targets.map(\.url)
         deleteItems = []
-        runFileTask("正在删除…") {
+        actions.runFileTask("正在删除…") {
             var failures = 0
             var deleted: [URL] = []
             for url in urls {
@@ -1153,178 +1540,6 @@ struct TweakBoxFileManagerView: View {
         }
     }
 
-    /// 压缩/解压进度回调：节流后更新 HUD 明细（条目数与已处理大小）。
-    private func taskProgressReporter(name: String, title: String) -> (Int, UInt64) -> Void {
-        var updated = Date.distantPast
-        return { files, bytes in
-            let now = Date()
-            guard now.timeIntervalSince(updated) > 0.15 else { return }
-            updated = now
-            let detail = name + " · " + "%lu 个条目 · %@".tweakBoxFormat(
-                files, ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
-            DispatchQueue.main.async {
-                if taskState?.result == nil {
-                    taskState = TweakBoxTaskState(title: title, detail: detail)
-                }
-            }
-        }
-    }
-
-    /// 长按导出头文件：HUD 显示进度（可取消），完成后弹窗展示
-    /// 汇总并可直接分享 ZIP，副本同时发布到「头文件导出」文件夹。
-    private func exportHeaders(_ item: TweakBoxFileItem) {
-        taskState = TweakBoxTaskState(title: "正在导出头文件…", detail: item.name)
-        let token = TweakBoxTaskBegin("头文件导出")
-        let progress = Progress(totalUnitCount: 100)
-        taskProgress = progress
-        DispatchQueue.global(qos: .userInitiated).async {
-            var error: NSError?
-            let result = TweakBoxClassDumpExport(item.url, progress, { value, text in
-                DispatchQueue.main.async {
-                    if taskState?.result == nil {
-                        taskState = TweakBoxTaskState(
-                            title: "正在导出头文件…", detail: text, progress: value)
-                    }
-                }
-            }, &error)
-            DispatchQueue.main.async {
-                taskProgress = nil
-                guard let result else {
-                    finishTask(token: token, ok: false,
-                               title: progress.isCancelled ? "已取消" : "头文件导出失败",
-                               text: error?.localizedDescription
-                                   ?? "未知错误".tweakBoxLocalized)
-                    return
-                }
-                var lines = ["已导出 %@ 个头文件 · %@ 个镜像".tweakBoxFormat(
-                    "\(result["headers"] ?? 0)",
-                    "\((result["binaries"] as? [Any])?.count ?? 0)")]
-                if let skipped = result["skippedHeaders"] as? Int, skipped > 0 {
-                    lines.append("跳过 %@ 个无效文件名".tweakBoxFormat("\(skipped)"))
-                }
-                if let warning = result["publishWarning"] as? String {
-                    lines.append(warning)
-                } else {
-                    lines.append("已保存到「头文件导出」文件夹。".tweakBoxLocalized)
-                }
-                taskState = nil
-                TweakBoxTaskEnd(token, true, lines.joined(separator: "\n"))
-                reload()
-                headerExportResult = TweakBoxHeaderExportResult(
-                    message: lines.joined(separator: "\n"),
-                    zipURL: (result["zipPath"] as? String)
-                        .map { URL(fileURLWithPath: $0) })
-            }
-        }
-    }
-
-    private func zip(_ targets: [TweakBoxFileItem]) {
-        let name = targets.count == 1
-            ? targets[0].url.deletingPathExtension().lastPathComponent + ".zip"
-            : "归档.zip"
-        let destination = uniqueURL(in: directory, name: name)
-        taskState = TweakBoxTaskState(title: "正在压缩…", detail: name)
-        let token = TweakBoxTaskBegin("压缩")
-        let progress = Progress(totalUnitCount: 1)
-        taskProgress = progress
-        let report = taskProgressReporter(name: name, title: "正在压缩…")
-        DispatchQueue.global(qos: .userInitiated).async {
-            let failure = TweakBoxFileZip.makeZip(urls: targets.map(\.url), to: destination,
-                                                  cancellation: progress, progress: report)
-            DispatchQueue.main.async {
-                // 取消/失败保留多选勾选，可直接重试；成功才清。
-                if failure == nil {
-                    selecting = false
-                    selection.removeAll()
-                }
-                taskProgress = nil
-                if let failure {
-                    finishTask(token: token, ok: false,
-                               title: progress.isCancelled ? "已取消" : "压缩失败", text: failure)
-                } else {
-                    finishTask(token: token, ok: true, title: "压缩完成",
-                               text: "已压缩为 %@".tweakBoxFormat(destination.lastPathComponent))
-                }
-            }
-        }
-    }
-
-    /// 解压目标文件夹名：去掉复合扩展名与分卷后缀，
-    /// 如 a.tar.gz -> a、a.part1.rar -> a、a.r00 -> a。
-    private func archiveBaseName(_ item: TweakBoxFileItem) -> String {
-        var name = item.name
-        let lower = name.lowercased()
-        for suffix in [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.lzma"] where lower.hasSuffix(suffix) {
-            name = String(name.dropLast(suffix.count))
-            return name.isEmpty ? item.name : name
-        }
-        if lower.hasSuffix(".rar"), let range = lower.range(of: ".part", options: .backwards) {
-            let digits = lower[range.upperBound...].dropLast(4)
-            if !digits.isEmpty, digits.allSatisfy(\.isNumber) {
-                name = String(name[..<range.lowerBound])
-                return name.isEmpty ? item.name : name
-            }
-        }
-        name = item.url.deletingPathExtension().lastPathComponent
-        return name.isEmpty ? item.name : name
-    }
-
-    private func unzip(_ item: TweakBoxFileItem, password: String? = nil) {
-        let destination = uniqueURL(in: directory, name: archiveBaseName(item))
-        taskState = TweakBoxTaskState(title: "正在解压…", detail: item.name)
-        let token = TweakBoxTaskBegin("解压")
-        let progress = Progress(totalUnitCount: 1)
-        taskProgress = progress
-        let report = taskProgressReporter(name: item.name, title: "正在解压…")
-        DispatchQueue.global(qos: .userInitiated).async {
-            var error: NSError?
-            let reportBlock: TweakBoxArchiveProgress = { files, bytes in
-                report(Int(files), bytes)
-            }
-            let ok = item.isDeb
-                ? TweakBoxExtractDebPackage(item.url, destination, progress, reportBlock, &error)
-                : TweakBoxExtractArchive(item.url, destination, password, progress, reportBlock, &error)
-            DispatchQueue.main.async {
-                taskProgress = nil
-                if !ok, !item.isDeb, let error,
-                   error.domain == "com.tweakbox.archive", error.code == 2 {
-                    // 转入等密码分支也要结束后台令牌，否则保活与
-                    // 活跃任务计数一直挂着。
-                    TweakBoxTaskEnd(token, false, "需要输入解压密码".tweakBoxLocalized)
-                    taskState = nil
-                    passwordText = ""
-                    passwordItem = item
-                    reload()
-                    return
-                }
-                if ok {
-                    finishTask(token: token, ok: true, title: "解压完成",
-                               text: "已解压到 %@".tweakBoxFormat(destination.lastPathComponent))
-                } else {
-                    finishTask(token: token, ok: false,
-                               title: progress.isCancelled ? "已取消" : "解压失败",
-                               text: "解压失败：%@".tweakBoxFormat(
-                                   error?.localizedDescription ?? "未知错误".tweakBoxLocalized))
-                }
-            }
-        }
-    }
-
-    /// 长任务收尾：更新 HUD、发通知、刷新列表，成功提示短暂停留后自动消失。
-    private func finishTask(token: Any, ok: Bool, title: String, text: String) {
-        taskState = TweakBoxTaskState(title: title, detail: text, result: ok)
-        TweakBoxTaskEnd(token, ok, text)
-        reload()
-        if ok { dismissTaskSoon() }
-    }
-
-    /// 成功提示短暂停留后自动消失，失败保留等点按确认。
-    private func dismissTaskSoon() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            if taskState?.result == true { taskState = nil }
-        }
-    }
-
     /// 单个导入：结果由导入器自己的 HUD/提示呈现，这里不预先报成功，
     /// 避免导入实际失败时先给假成功提示。
     private func importAsProject(_ item: TweakBoxFileItem) {
@@ -1332,46 +1547,4 @@ struct TweakBoxFileManagerView: View {
         else { importer.import([item.url]) }
     }
 
-    /// 分享：含文件夹时先压成 zip 再分享，文件夹本身直接分享
-    /// 多数目标接不住；纯文件直接分享。
-    private func shareURLs(_ urls: [URL]) {
-        guard !urls.isEmpty else { return }
-        let hasDirectory = urls.contains {
-            (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
-        }
-        guard hasDirectory else {
-            share = TweakBoxShareItems(items: urls)
-            return
-        }
-        let name = urls.count == 1
-            ? urls[0].deletingPathExtension().lastPathComponent + ".zip"
-            : "归档.zip"
-        let destination = FileManager.default.temporaryDirectory
-            .appendingPathComponent("TweakBoxShare-\(UUID().uuidString)")
-            .appendingPathComponent(name)
-        taskState = TweakBoxTaskState(title: "正在压缩…", detail: name)
-        let token = TweakBoxTaskBegin("压缩")
-        let progress = Progress(totalUnitCount: 1)
-        taskProgress = progress
-        let report = taskProgressReporter(name: name, title: "正在压缩…")
-        DispatchQueue.global(qos: .userInitiated).async {
-            try? FileManager.default.createDirectory(
-                at: destination.deletingLastPathComponent(),
-                withIntermediateDirectories: true)
-            let failure = TweakBoxFileZip.makeZip(urls: urls, to: destination,
-                                                  cancellation: progress, progress: report)
-            DispatchQueue.main.async {
-                taskProgress = nil
-                if let failure {
-                    shareClearsSelection = false
-                    finishTask(token: token, ok: false,
-                               title: progress.isCancelled ? "已取消" : "压缩失败", text: failure)
-                } else {
-                    taskState = nil
-                    TweakBoxTaskEnd(token, true, nil)
-                    share = TweakBoxShareItems(items: [destination])
-                }
-            }
-        }
-    }
 }

@@ -281,6 +281,8 @@ struct TweakBoxBuildResultsView: View {
     @State private var files: [(name: String, url: URL, bytes: Int64, date: Date)] = []
     @State private var preview: TweakBoxTextPreview?
     @State private var shareItems: TweakBoxShareItems?
+    /// 长按菜单目标（与文件页同一套吸附菜单，不直接弹分享）。
+    @State private var menuFile: (name: String, url: URL, bytes: Int64, date: Date)?
 
     var body: some View {
         List {
@@ -306,26 +308,23 @@ struct TweakBoxBuildResultsView: View {
                 } else {
                     ForEach(files, id: \.url) { file in
                         Button { openFile(file) } label: {
-                            HStack(spacing: 12) {
+                            HStack(spacing: TweakBoxTheme.rowSpacing) {
                                 TweakBoxGlassFileIcon(path: file.name)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(file.name).font(TweakBoxTheme.titleFont)
                                         .foregroundStyle(TweakBoxTheme.primaryText).lineLimit(2)
-                                    Text("\(Self.dateString(file.date)) · \(ByteCountFormatter.string(fromByteCount: file.bytes, countStyle: .file))")
+                                    Text("\(Self.dateString(file.date)) · \(file.bytes.tweakBoxFileSize)")
                                         .font(TweakBoxTheme.secondaryFont)
                                         .foregroundStyle(TweakBoxTheme.secondaryText)
                                 }
                                 Spacer()
-                                TweakBoxChevron()
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .tweakBoxGlassRow()
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .tweakBoxLongPress {
-                            shareItems = TweakBoxShareItems(items: [file.url])
-                        }
+                        .tweakBoxLongPress { menuFile = file }
                         .tweakBoxListRow(vertical: 5)
                     }
                 }
@@ -355,6 +354,21 @@ struct TweakBoxBuildResultsView: View {
             }
         }
         .sheet(item: $shareItems) { items in TweakBoxShareSheet(items: items.items) }
+        .tweakBoxGlassMenu(isPresented: Binding(
+            get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
+            title: menuFile?.name ?? "",
+            subtitle: menuFile.map {
+                "\(Self.dateString($0.date)) · \($0.bytes.tweakBoxFileSize)"
+            } ?? "",
+            aboveTabBar: false,
+            items: menuFile.map { file in
+                [
+                    TweakBoxGlassMenuItem("打开", icon: "doc.text") { openFile(file) },
+                    TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
+                        shareItems = TweakBoxShareItems(items: [file.url])
+                    },
+                ]
+            } ?? [])
         .fullScreenCover(item: $preview) { preview in
             NavigationStack {
                 ScrollView {
@@ -461,7 +475,7 @@ struct TweakBoxBuildResultsView: View {
             return $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
         let totalBytes = found.reduce(0) { $0 + $1.bytes }
-        rows.append(("文件合计", "%@ 个 · %@".tweakBoxFormat("\(found.count)", ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file))))
+        rows.append(("文件合计", "%@ 个 · %@".tweakBoxFormat("\(found.count)", totalBytes.tweakBoxFileSize)))
         summary = rows
         files = found
     }

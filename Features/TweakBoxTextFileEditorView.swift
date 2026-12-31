@@ -359,13 +359,10 @@ struct TweakBoxTextFileEditorView: View {
                 dismiss()
             }
             .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
-            .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", aboveTabBar: false, items:
-                TweakBoxTextEncoding.allCases.map { option in
-                    TweakBoxGlassMenuItem(option.rawValue, icon: "character",
-                                          selected: option.kind == encoding.kind) {
-                        switchEncoding(to: option)
-                    }
-                })
+            .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", aboveTabBar: false,
+                               items: TweakBoxTextEncoding.menuItems(current: encoding) {
+                                   switchEncoding(to: $0)
+                               })
             .tweakBoxConfirmDialog(title: "恢复未保存草稿？",
                                    message: "检测到上次未保存的草稿，恢复后将覆盖当前内容。",
                                    confirmTitle: "恢复", isPresented: $showRestoreDraft,
@@ -523,6 +520,18 @@ struct TweakBoxTextEncoding: Equatable, Identifiable {
     /// 编码菜单选项（默认小端无 BOM，实际变体按文件字节确定）。
     static var allCases: [TweakBoxTextEncoding] {
         Kind.allCases.map { TweakBoxTextEncoding(kind: $0) }
+    }
+
+    /// 编码选择菜单项（项目编辑器与文件页文本编辑共用）。
+    static func menuItems(current: TweakBoxTextEncoding,
+                          onSelect: @escaping (TweakBoxTextEncoding) -> Void)
+        -> [TweakBoxGlassMenuItem] {
+        allCases.map { option in
+            TweakBoxGlassMenuItem(option.rawValue, icon: "character",
+                                  selected: option.kind == current.kind) {
+                onSelect(option)
+            }
+        }
     }
 
     private var nsEncoding: String.Encoding {

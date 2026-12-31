@@ -31,12 +31,14 @@ struct TweakBoxEditorView: View {
     @State private var showProjectSettings = false
     @State private var showNewFile = false
     @State private var newFileName = ""
-    @State private var showRename = false
     @State private var renameText = ""
     @State private var showDiagnostics = false
     @State private var showBuild = false
     @State private var errorMessage: String?
-    @State private var shareItems: TweakBoxShareItems?
+    /// 文件长按菜单与操作共用实现（与文件页同一套）。
+    @StateObject private var actions = TweakBoxFileActionCenter()
+    /// 待重命名的文件（文件长按菜单与工程操作菜单共用）。
+    @State private var renameFile: URL?
     @State private var pendingJump: TweakBoxDiagnostic?
     @State private var showActionsMenu = false
     @State private var menuFile: URL?
@@ -156,16 +158,18 @@ struct TweakBoxEditorView: View {
         }
         .tweakBoxTextDialog(title: "新建文件", placeholder: "文件名，如 Tweak.m", text: $newFileName,
                          confirmTitle: "创建", isPresented: $showNewFile) { createFile() }
-        .tweakBoxTextDialog(title: "重命名当前文件", placeholder: "新文件名", text: $renameText,
-                         confirmTitle: "保存", isPresented: $showRename) { renameCurrentFile() }
+        .tweakBoxTextDialog(title: "重命名", placeholder: "新文件名", text: $renameText,
+                         confirmTitle: "保存", isPresented: Binding(
+                            get: { renameFile != nil },
+                            set: { if !$0 { renameFile = nil } })) {
+            if let file = renameFile { rename(file) }
+            renameFile = nil
+        }
         .tweakBoxMessageDialog(title: "操作未完成", message: $errorMessage)
-        .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码", items:
-            TweakBoxTextEncoding.allCases.map { option in
-                TweakBoxGlassMenuItem(option.rawValue, icon: "character",
-                                      selected: option.kind == encoding.kind) {
-                    switchEncoding(to: option)
-                }
-            })
+        .tweakBoxGlassMenu(isPresented: $showEncodingMenu, title: "编码",
+                           items: TweakBoxTextEncoding.menuItems(current: encoding) {
+                               switchEncoding(to: $0)
+                           })
         .tweakBoxConfirmDialog(title: "恢复未保存草稿？",
                                message: "检测到上次未保存的草稿，恢复后将覆盖当前内容。",
                                confirmTitle: "恢复", isPresented: $showRestoreDraft,
@@ -197,27 +201,38 @@ struct TweakBoxEditorView: View {
             if let file = deleteFile { performDelete(file) }
             deleteFile = nil
         }
+        // 项目内文件长按菜单与文件页同一套：样式、功能、顺序一致，
+        // 只有移动到/导入为项目不给（会把文件移出项目或重复导入，
+        // 破坏项目结构）；压缩/解压/复制副本落在文件所在目录。
         .tweakBoxGlassMenu(isPresented: Binding(
             get: { menuFile != nil }, set: { if !$0 { menuFile = nil } }),
             title: menuFile?.lastPathComponent ?? "",
+            subtitle: menuFile.map { Self.fileDetail($0) } ?? "",
             items: menuFile.map { file in
-                [
-                    TweakBoxGlassMenuItem("打开", icon: "doc.text") { open(file) },
-                    TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
-                        if file == currentFile, isDirty {
-                            saveThen { shareItems = TweakBoxShareItems(items: [file]) }
-                        } else {
-                            shareItems = TweakBoxShareItems(items: [file])
-                        }
+                actions.menuItems(
+                    for: TweakBoxFileItem(url: file),
+                    in: file.deletingLastPathComponent(),
+                    mediaSiblings: files.filter { TweakBoxMediaKind.isMedia($0) }.sorted {
+                        $0.lastPathComponent.localizedStandardCompare(
+                            $1.lastPathComponent) == .orderedAscending
                     },
-                    TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                          separatorBefore: true) { deleteFile = file },
-                ]
+                    onOpenText: { open($0.url) },
+                    onRename: {
+                        renameText = $0.name
+                        renameFile = $0.url
+                    },
+                    onDelete: { deleteFile = $0.url },
+                    onShare: { shareProjectFile($0.url) },
+                    onChanged: {
+                        TweakBoxProjectStore.markSaved(project.root)
+                        reloadFiles()
+                    })
             } ?? [])
         .tweakBoxGlassMenu(isPresented: $showActionsMenu, title: "工程操作",
                           anchor: .topTrailing, items: actionMenuItems)
-        .sheet(item: $shareItems) { items in
-            TweakBoxShareSheet(items: items.items)
+        .tweakBoxFileActions(actions) {
+            TweakBoxProjectStore.markSaved(project.root)
+            reloadFiles()
         }
         .onAppear { reloadFiles() }
         .onDisappear { saveForExit() }
@@ -237,7 +252,8 @@ struct TweakBoxEditorView: View {
         ]
         if currentFile != nil {
             items.append(TweakBoxGlassMenuItem("重命名当前文件", icon: "pencil") {
-                renameText = currentFile?.lastPathComponent ?? ""; showRename = true
+                renameText = currentFile?.lastPathComponent ?? ""
+                renameFile = currentFile
             })
         }
         items.append(TweakBoxGlassMenuItem("项目设置", icon: "gearshape") {
@@ -379,8 +395,7 @@ struct TweakBoxEditorView: View {
     /// 项目文件副标题：日期 · 大小，与文件页一致。
     static func fileDetail(_ file: URL) -> String {
         let values = try? file.resourceValues(forKeys: [.fileSizeKey])
-        let size = ByteCountFormatter.string(fromByteCount: Int64(values?.fileSize ?? 0),
-                                             countStyle: .file)
+        let size = Int64(values?.fileSize ?? 0).tweakBoxFileSize
         return "\(TweakBoxProjectRow.savedLabel(file.tweakBoxDisplayDate)) · \(size)"
     }
 
@@ -577,10 +592,14 @@ struct TweakBoxEditorView: View {
         } catch { errorMessage = error.localizedDescription }
     }
 
-    private func renameCurrentFile() {
-        guard let file = currentFile else { return }
+    /// 重命名项目内文件（长按菜单与工程操作菜单共用）：
+    /// 配置引用、已打开标签、草稿、待粘贴路径同步更新。
+    /// TweakBox.json/control 是固定名配置，不改名也不改成该名。
+    private func rename(_ file: URL) {
         let name = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, !name.contains("/"), !name.contains("\\"),
+              file.lastPathComponent != "TweakBox.json",
+              file.lastPathComponent != "control",
               name != "TweakBox.json", name != "control" else {
             errorMessage = "此配置使用固定文件名，请保留名称并编辑内容。"
             return
@@ -640,10 +659,13 @@ struct TweakBoxEditorView: View {
             }
             TweakBoxProjectStore.markSaved(project.root)
             opened = opened.map { $0 == file ? dest : $0 }
-            currentFile = dest
-            // 保留内存内容与未保存状态，不按 UTF-8 重读覆盖
-            // （非 UTF-8 或有未保存修改时重读会丢内容）。
-            loadedMTime = modificationDate(of: dest)
+            TweakBoxFileClipboard.shared.rename(from: file, to: dest)
+            if currentFile == file {
+                currentFile = dest
+                // 保留内存内容与未保存状态，不按 UTF-8 重读覆盖
+                // （非 UTF-8 或有未保存修改时重读会丢内容）。
+                loadedMTime = modificationDate(of: dest)
+            }
             TweakBoxEditorStore.clearDraft(for: file)
             if isDirty { scheduleDraft() }
             reloadFiles()
@@ -652,8 +674,17 @@ struct TweakBoxEditorView: View {
 
     private func shareCurrentFile() {
         guard let file = currentFile, !loadFailed else { return }
-        // 保存失败不分享旧版本冒充当前内容；冲突确认后自动分享。
-        saveThen { shareItems = TweakBoxShareItems(items: [file]) }
+        shareProjectFile(file)
+    }
+
+    /// 分享项目内文件：当前文件有未保存修改时先保存再分享，
+    /// 不分享旧版本冒充当前内容；冲突确认后自动续跑。
+    private func shareProjectFile(_ file: URL) {
+        if file == currentFile, isDirty {
+            saveThen { actions.shareURLs([file]) }
+        } else {
+            actions.shareURLs([file])
+        }
     }
 
     /// 删除项目内文件：配置里引用的路径一并移除，
@@ -690,6 +721,7 @@ struct TweakBoxEditorView: View {
             }
         }
         TweakBoxEditorStore.clearDraft(for: file)
+        TweakBoxFileClipboard.shared.remove([file])
         if file == currentFile {
             draftWork?.cancel()
             draftWork = nil

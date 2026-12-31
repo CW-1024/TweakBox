@@ -193,6 +193,13 @@ public extension URL {
     }
 }
 
+public extension Int64 {
+    /// 文件大小文案（文件页/项目/构建结果/属性共用同一口径）。
+    var tweakBoxFileSize: String {
+        ByteCountFormatter.string(fromByteCount: self, countStyle: .file)
+    }
+}
+
 public extension String {
     var tweakBoxLocalized: String { TweakBoxLocalizedString(self) }
     func tweakBoxFormat(_ args: CVarArg...) -> String {
@@ -464,9 +471,7 @@ public extension View {
         modifier(TweakBoxGlassRow(selected: selected))
     }
     /// Form/List 内的玻璃选择行：行卡加透明行底与行间距。
-    func tweakBoxGlassListRow(selected: Bool = false) -> some View {
-        tweakBoxGlassRow(selected: selected).tweakBoxListRow(vertical: 4)
-    }
+
     /// 玻璃胶囊底：搜索栏、分段控件、进度条共用，全系统同效果。
     func tweakBoxGlassCapsule() -> some View {
         modifier(TweakBoxGlassCapsule())

@@ -214,19 +214,15 @@ struct TweakBoxFilePropertiesView: View {
                                     .localizedDescription ?? "文件".tweakBoxLocalized))
                 if item.isDirectory {
                     propertyRow(icon: "internaldrive", title: "大小",
-                                value: folderSize.map {
-                                    ByteCountFormatter.string(fromByteCount: $0,
-                                                              countStyle: .file)
-                                } ?? "计算中…".tweakBoxLocalized)
+                                value: folderSize?.tweakBoxFileSize
+                                    ?? "计算中…".tweakBoxLocalized)
                     propertyRow(icon: "folder", title: "包含",
                                 value: fileCount.map {
                                     "%@ 个文件".tweakBoxFormat("\($0)")
                                 } ?? "计算中…".tweakBoxLocalized)
                 } else {
                     propertyRow(icon: "internaldrive", title: "大小",
-                                value: ByteCountFormatter.string(
-                                    fromByteCount: freshSize ?? item.size,
-                                    countStyle: .file))
+                                value: (freshSize ?? item.size).tweakBoxFileSize)
                 }
                 propertyRow(icon: "calendar", title: "修改日期",
                             value: (freshModified ?? item.url.tweakBoxDisplayDate)

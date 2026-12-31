@@ -52,18 +52,11 @@ struct TweakBoxProjectListView: View {
                             path.append(TweakBoxProjectDestination.workspace(project))
                         }
                         .tweakBoxLongPress { menuProject = project }
-                        .tweakBoxSwipeActions(id: "project:\(project.id)", actions: [
-                            TweakBoxSwipeAction("编辑", icon: "pencil") {
-                                renameText = project.name; projectToRename = project
-                            },
-                            TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
-                                                kind: .prominent) {
-                                path.append(TweakBoxProjectDestination.shareProject(project))
-                            },
-                            TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive) {
-                                projectToDelete = project
-                            },
-                        ])
+                        .tweakBoxSwipeActions(id: "project:\(project.id)",
+                                              actions: TweakBoxProjectMenu.swipeActions(
+                            rename: { renameText = project.name; projectToRename = project },
+                            share: { path.append(TweakBoxProjectDestination.shareProject(project)) },
+                            delete: { projectToDelete = project }))
                         .tweakBoxListRow(vertical: 5)
                 }
             }
@@ -174,19 +167,11 @@ struct TweakBoxProjectListView: View {
 
     /// 项目长按自绘菜单：打开、编辑、分享、删除（与左滑操作一致）。
     private func projectMenuItems(_ project: TweakBoxProject) -> [TweakBoxGlassMenuItem] {
-        [
-            TweakBoxGlassMenuItem("打开", icon: "shippingbox.fill") {
-                path.append(TweakBoxProjectDestination.workspace(project))
-            },
-            TweakBoxGlassMenuItem("编辑", icon: "pencil") {
-                renameText = project.name; projectToRename = project
-            },
-            TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
-                path.append(TweakBoxProjectDestination.shareProject(project))
-            },
-            TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                  separatorBefore: true) { projectToDelete = project },
-        ]
+        TweakBoxProjectMenu.items(
+            open: { path.append(TweakBoxProjectDestination.workspace(project)) },
+            rename: { renameText = project.name; projectToRename = project },
+            share: { path.append(TweakBoxProjectDestination.shareProject(project)) },
+            delete: { projectToDelete = project })
     }
 
     private func reload() {
@@ -210,6 +195,35 @@ struct TweakBoxProjectListView: View {
         } else {
             importer.import(urls)
         }
+    }
+}
+
+
+/// 项目长按菜单与左滑操作共用构建：项目主页与全部项目同一套
+/// 打开/编辑/分享/删除（删除在最后），不各写一份。
+private enum TweakBoxProjectMenu {
+    static func items(open: @escaping () -> Void,
+                      rename: @escaping () -> Void,
+                      share: @escaping () -> Void,
+                      delete: @escaping () -> Void) -> [TweakBoxGlassMenuItem] {
+        [
+            TweakBoxGlassMenuItem("打开", icon: "shippingbox.fill", action: open),
+            TweakBoxGlassMenuItem("编辑", icon: "pencil", action: rename),
+            TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up", action: share),
+            TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
+                                  separatorBefore: true, action: delete),
+        ]
+    }
+
+    static func swipeActions(rename: @escaping () -> Void,
+                             share: @escaping () -> Void,
+                             delete: @escaping () -> Void) -> [TweakBoxSwipeAction] {
+        [
+            TweakBoxSwipeAction("编辑", icon: "pencil", action: rename),
+            TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
+                                kind: .prominent, action: share),
+            TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive, action: delete),
+        ]
     }
 }
 
@@ -343,19 +357,11 @@ struct TweakBoxAllProjectsView: View {
                         }
                         .tweakBoxLongPress(enabled: !selectionMode) { menuProject = project }
                         // 左滑与长按菜单与项目主页同一套：编辑、分享、删除。
-                        .tweakBoxSwipeActions(id: "all:\(project.id)",
-                                              enabled: !selectionMode, actions: [
-                            TweakBoxSwipeAction("编辑", icon: "pencil") {
-                                renameText = project.name; projectToRename = project
-                            },
-                            TweakBoxSwipeAction("分享", icon: "square.and.arrow.up",
-                                                kind: .prominent) {
-                                path.append(TweakBoxProjectDestination.shareProject(project))
-                            },
-                            TweakBoxSwipeAction("删除", icon: "trash", kind: .destructive) {
-                                projectToDelete = project
-                            },
-                        ])
+                        .tweakBoxSwipeActions(id: "all:\(project.id)", enabled: !selectionMode,
+                                              actions: TweakBoxProjectMenu.swipeActions(
+                            rename: { renameText = project.name; projectToRename = project },
+                            share: { path.append(TweakBoxProjectDestination.shareProject(project)) },
+                            delete: { projectToDelete = project }))
                         .tweakBoxListRow(vertical: 5)
                 }
             }
@@ -449,19 +455,11 @@ struct TweakBoxAllProjectsView: View {
             title: menuProject?.name ?? "",
             subtitle: menuProject.map { TweakBoxProjectRow.subtitle(for: $0) } ?? "",
             items: menuProject.map { project in
-                [
-                    TweakBoxGlassMenuItem("打开", icon: "shippingbox.fill") {
-                        path.append(TweakBoxProjectDestination.workspace(project))
-                    },
-                    TweakBoxGlassMenuItem("编辑", icon: "pencil") {
-                        renameText = project.name; projectToRename = project
-                    },
-                    TweakBoxGlassMenuItem("分享", icon: "square.and.arrow.up") {
-                        path.append(TweakBoxProjectDestination.shareProject(project))
-                    },
-                    TweakBoxGlassMenuItem("删除", icon: "trash", destructive: true,
-                                          separatorBefore: true) { projectToDelete = project },
-                ]
+                TweakBoxProjectMenu.items(
+                    open: { path.append(TweakBoxProjectDestination.workspace(project)) },
+                    rename: { renameText = project.name; projectToRename = project },
+                    share: { path.append(TweakBoxProjectDestination.shareProject(project)) },
+                    delete: { projectToDelete = project })
             } ?? [])
     }
 
