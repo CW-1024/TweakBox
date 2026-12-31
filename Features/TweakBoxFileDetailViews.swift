@@ -322,29 +322,78 @@ extension Notification.Name {
     static let tweakBoxIncomingFile = Notification.Name("TweakBoxIncomingFile")
 }
 
-/// 其他 App 分享/打开进来的文件落到 Documents，同名自动改名。
-/// 返回落盘位置供入口给用户反馈；失败返回 nil，不假装已导入。
-enum TweakBoxIncomingFile {
-    @discardableResult
-    static func receive(_ url: URL) -> URL? {
-        guard url.isFileURL else { return nil }
+/// 其他 App 分享/打开进来的文件接收中心：落到 Documents 根目录，
+/// 同名自动改名。入口有三路——SwiftUI onOpenURL、AppDelegate
+/// （冷启动 launchOptions 与 open url）、启动/回前台扫 Inbox 兜底；
+/// 单靠 onOpenURL 冷启动可能收不到，表现为静默打开 App 没文件。
+/// 三路同一次分享可能重复送达，按源路径短时去重只处理一次；
+/// 每条结果（成功/失败及原因）都进 messages 队列由入口逐条提示，
+/// 冷启动时界面未就绪先缓冲，不静默。全部在主线程调用。
+final class TweakBoxIncomingCenter: ObservableObject {
+    static let shared = TweakBoxIncomingCenter()
+    /// 待提示的导入结果，入口取走后清空。
+    @Published private(set) var messages: [String] = []
+    /// 近期处理过的源路径与时间：多路重复送达只认第一次。
+    private var handled: [String: Date] = [:]
+
+    private init() {}
+
+    func takeMessages() -> [String] {
+        defer { messages = [] }
+        return messages
+    }
+
+    /// 系统拷贝模式（原地打开关闭）分享落 Documents/Inbox：
+    /// 启动与回前台扫一遍移到根目录，送达事件丢了也不丢文件。
+    func sweepInbox() {
+        let fm = FileManager.default
+        let inbox = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Inbox")
+        guard let items = try? fm.contentsOfDirectory(
+            at: inbox, includingPropertiesForKeys: nil) else { return }
+        for item in items where item.lastPathComponent != ".DS_Store" {
+            receive(item)
+        }
+    }
+
+    func receive(_ url: URL) {
+        guard url.isFileURL else {
+            messages.append("导入“%@”失败：%@".tweakBoxFormat(
+                url.lastPathComponent, "不是文件链接".tweakBoxLocalized))
+            return
+        }
         let fm = FileManager.default
         let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard fm.fileExists(atPath: url.path) else { return nil }
         // 解析符号链接再比路径：/var 与 /private/var 是同一目录，
-        // 不解析会把 Documents 内的文件误判成外部文件重复拷贝。
+        // 不解析会把 Documents 内的文件误判成外部文件重复拷贝，
+        // 去重键也用解析后路径，三路送达写法不同也能对上。
         let sourcePath = url.resolvingSymlinksInPath().path
+        let now = Date()
+        handled = handled.filter { now.timeIntervalSince($0.value) < 10 }
+        guard handled[sourcePath] == nil else { return }
+        handled[sourcePath] = now
+        guard fm.fileExists(atPath: url.path) else {
+            messages.append("导入“%@”失败：%@".tweakBoxFormat(
+                url.lastPathComponent, "源文件不存在".tweakBoxLocalized))
+            return
+        }
         let documentsPath = documents.resolvingSymlinksInPath().path
         // 已在 Documents 里（原地打开，含子文件夹）不复制一份副本；
         // 系统分享落的 Inbox 副本除外，移到根目录不留双份。
-        let inboxPath = documents.appendingPathComponent("Inbox").resolvingSymlinksInPath().path
-        if sourcePath.hasPrefix(documentsPath + "/"), !sourcePath.hasPrefix(inboxPath + "/") {
-            NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: url)
-            return url
+        let inboxPath = documents.appendingPathComponent("Inbox")
+            .resolvingSymlinksInPath().path
+        if sourcePath.hasPrefix(documentsPath + "/"),
+           !sourcePath.hasPrefix(inboxPath + "/") {
+            NotificationCenter.default.post(
+                name: .tweakBoxIncomingFile, object: url)
+            messages.append("已导入“%@”，在文件 Tab 查看"
+                .tweakBoxFormat(url.lastPathComponent))
+            return
         }
-        let destination = TweakBoxUniqueURL.make(in: documents, name: url.lastPathComponent)
+        let destination = TweakBoxUniqueURL.make(
+            in: documents, name: url.lastPathComponent)
         do {
             // 文件、文件夹、包目录同走 copy/move，不按扩展名过滤格式。
             if sourcePath.hasPrefix(inboxPath + "/") {
@@ -355,28 +404,61 @@ enum TweakBoxIncomingFile {
                 do { try fm.copyItem(at: url, to: destination) }
                 catch {
                     try? fm.removeItem(at: destination)
-                    try copyTree(from: url, to: destination)
+                    do { try copyTree(from: url, to: destination) }
+                    catch {
+                        // 签名工具等 App 沙盒内文件直读可能被拦，
+                        // 再走文件协调读一次（等对方写完/物化）。
+                        try? fm.removeItem(at: destination)
+                        try coordinatedCopy(from: url, to: destination)
+                    }
                 }
             }
-        } catch { return nil }
+        } catch {
+            try? fm.removeItem(at: destination)
+            messages.append("导入“%@”失败：%@".tweakBoxFormat(
+                url.lastPathComponent, error.localizedDescription))
+            return
+        }
         // 导入落盘统一当前时间，文件页看到的是导入日期。
         TweakBoxStampImportedTree(destination)
-        NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: destination)
-        return destination
+        NotificationCenter.default.post(
+            name: .tweakBoxIncomingFile, object: destination)
+        messages.append("已导入“%@”，在文件 Tab 查看"
+            .tweakBoxFormat(destination.lastPathComponent))
+    }
+
+    /// 文件协调拷贝：协调读源文件再拷贝，失败抛协调或拷贝错误。
+    private func coordinatedCopy(from source: URL,
+                                 to destination: URL) throws {
+        var coordinateError: NSError?
+        var copyError: Error?
+        NSFileCoordinator().coordinate(
+            readingItemAt: source, options: [],
+            error: &coordinateError) { coordinatedURL in
+            do {
+                try FileManager.default.copyItem(
+                    at: coordinatedURL, to: destination)
+            } catch { copyError = error }
+        }
+        if let coordinateError { throw coordinateError }
+        if let copyError { throw copyError }
     }
 
     /// 逐项递归拷贝目录树（文件、子文件夹、包目录），符号链接按链接本身复制。
-    private static func copyTree(from source: URL, to destination: URL) throws {
+    private func copyTree(from source: URL, to destination: URL) throws {
         let fm = FileManager.default
-        let values = try source.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        let values = try source.resourceValues(
+            forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         if values.isSymbolicLink == true || values.isDirectory != true {
             try fm.copyItem(at: source, to: destination)
             return
         }
         try fm.createDirectory(at: destination, withIntermediateDirectories: true)
-        for child in try fm.contentsOfDirectory(at: source, includingPropertiesForKeys: nil) {
+        for child in try fm.contentsOfDirectory(
+            at: source, includingPropertiesForKeys: nil) {
             try copyTree(from: child,
-                         to: destination.appendingPathComponent(child.lastPathComponent))
+                         to: destination.appendingPathComponent(
+                            child.lastPathComponent))
         }
     }
 }

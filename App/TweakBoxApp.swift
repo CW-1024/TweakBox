@@ -105,7 +105,11 @@ struct TweakBoxApp: App {
     @State private var filesPath = NavigationPath()
     @State private var projectsPath = NavigationPath()
     @State private var settingsPath = NavigationPath()
+    @UIApplicationDelegateAdaptor(TweakBoxAppDelegate.self)
+    private var appDelegate
     @StateObject private var overlayState = TweakBoxOverlayState()
+    @StateObject private var incomingCenter = TweakBoxIncomingCenter.shared
+    @Environment(\.scenePhase) private var scenePhase
     /// 外部打开文件的导入结果提示（成功/失败都反馈，不静默）。
     /// 正在编辑/有弹窗或 modal 时先排队，空闲后再切到文件 Tab 提示，
     /// 不抢占当前界面；连续导入逐条提示不互相覆盖。
@@ -185,18 +189,15 @@ struct TweakBoxApp: App {
             .animation(TweakBoxTheme.glassFade, value: overlayState.hidesTabBar)
             // 左滑展开后点任意空白处（列表、搜索栏、工具栏、底栏）自动还原。
             .tweakBoxCloseSwipeOnTap()
-            .onOpenURL { url in
-                guard url.isFileURL else { return }
-                // 先接收文件（receive 内发通知刷新列表），
-                // 提示排队呈现，失败不假装已导入。
-                if let received = TweakBoxIncomingFile.receive(url) {
-                    incomingQueue.append("已导入“%@”，在文件 Tab 查看"
-                        .tweakBoxFormat(received.lastPathComponent))
-                } else {
-                    incomingQueue.append("导入“%@”失败"
-                        .tweakBoxFormat(url.lastPathComponent))
+            // 分享/打开进来的文件统一进接收中心（与 AppDelegate、
+            // Inbox 扫描三路去重），结果逐条排队提示，不静默。
+            .onOpenURL { TweakBoxIncomingCenter.shared.receive($0) }
+            .onAppear { drainIncoming() }
+            .onChange(of: incomingCenter.messages) { _ in drainIncoming() }
+            .onChange(of: scenePhase) { phase in
+                if phase == .active {
+                    TweakBoxIncomingCenter.shared.sweepInbox()
                 }
-                presentIncomingWhenFree()
             }
             .tweakBoxMessageDialog(title: "提示", message: $incomingMessage)
             .onChange(of: incomingMessage) { message in
@@ -210,13 +211,21 @@ struct TweakBoxApp: App {
             .environment(\.locale, Locale(identifier: (TweakBoxLanguageOption(rawValue: languageRaw) ?? .system).effectiveLocaleIdentifier))
         }
     }
+    /// 取走接收中心缓冲的导入结果排队提示（冷启动先缓冲后排空）。
+    private func drainIncoming() {
+        incomingQueue.append(contentsOf: incomingCenter.takeMessages())
+        presentIncomingWhenFree()
+    }
+
     /// 界面空闲（无自绘浮层、无 modal 呈现）时才切到文件 Tab
-    /// 呈现下一条导入提示；忙碌时稍后重试，不覆盖当前操作。
-    private func presentIncomingWhenFree() {
+    /// 呈现下一条导入提示；忙碌时稍后重试，不覆盖当前操作；
+    /// 等太久仍忙就直接呈现，提示不能无限期压着不出现。
+    private func presentIncomingWhenFree(retries: Int = 0) {
         guard incomingMessage == nil, !incomingQueue.isEmpty else { return }
-        guard overlayState.presentedCount == 0, !Self.hasModalPresentation else {
+        if retries < 6, overlayState.presentedCount > 0
+            || Self.hasModalPresentation {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                presentIncomingWhenFree()
+                presentIncomingWhenFree(retries: retries + 1)
             }
             return
         }
@@ -235,6 +244,37 @@ struct TweakBoxApp: App {
             }
         }
         return false
+    }
+}
+
+// MARK: - 外部文件接收兜底
+
+/// SwiftUI onOpenURL 冷启动分享可能收不到（静默打开 App 没文件），
+/// AppDelegate 再接一路：冷启动 launchOptions、热启动 open url、
+/// 启动与回前台扫 Inbox；与 onOpenURL 在接收中心按源路径去重。
+final class TweakBoxAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions:
+            [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        if let url = launchOptions?[.url] as? URL {
+            TweakBoxIncomingCenter.shared.receive(url)
+        }
+        TweakBoxIncomingCenter.shared.sweepInbox()
+        return true
+    }
+
+    func application(
+        _ app: UIApplication, open url: URL,
+        options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+    ) -> Bool {
+        TweakBoxIncomingCenter.shared.receive(url)
+        return true
+    }
+
+    func applicationDidBecomeActive(_ application: UIApplication) {
+        TweakBoxIncomingCenter.shared.sweepInbox()
     }
 }
 

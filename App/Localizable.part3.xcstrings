@@ -1,38 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "构建失败，请查看构建日志。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志。"
-          }
-        }
-      }
-    },
-    "构建已取消": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Canceled"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建已取消"
-          }
-        }
-      }
-    },
     "构建已取消；不复用已编译对象，下次构建将完整重新编译。": {
       "localizations": {
         "en": {
@@ -3853,6 +3821,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "，选择或取消"
+          }
+        }
+      }
+    },
+    "导入“%@”失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to import “%@”: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入“%@”失败：%@"
+          }
+        }
+      }
+    },
+    "源文件不存在": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source file does not exist"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源文件不存在"
+          }
+        }
+      }
+    },
+    "不是文件链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a file link"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是文件链接"
           }
         }
       }
