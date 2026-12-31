@@ -1305,7 +1305,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         var parent: TweakBoxCodeTextView
         weak var gutter: UITextView?
         weak var gutterSeparator: UIView?
-        var layoutManager: TweakBoxCodeLayoutManager?
+        fileprivate var layoutManager: TweakBoxCodeLayoutManager?
         weak var textView: UITextView?
         private weak var undoButton: UIButton?
         private weak var redoButton: UIButton?
