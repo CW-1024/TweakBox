@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "同名文件已存在，请使用其他名称。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file with the same name already exists. Please use a different name."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同名文件已存在，请使用其他名称。"
+          }
+        }
+      }
+    },
     "同名项目已存在": {
       "localizations": {
         "en": {
@@ -673,6 +689,22 @@
         }
       }
     },
+    "导入“%@”失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to import “%@”: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入“%@”失败：%@"
+          }
+        }
+      }
+    },
     "导入为项目": {
       "localizations": {
         "en": {
@@ -781,6 +813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导入结果"
+          }
+        }
+      }
+    },
+    "导入项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Project"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入项目"
           }
         }
       }
@@ -1782,7 +1830,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "My Plugins"
+            "value": "MyPlugin"
           }
         },
         "zh-Hans": {
@@ -2177,6 +2225,22 @@
         }
       }
     },
+    "撤销": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
+          }
+        }
+      }
+    },
     "播放": {
       "localizations": {
         "en": {
@@ -2253,6 +2317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "支持的加密格式将在本机使用此密码解压；密码不会保存。"
+          }
+        }
+      }
+    },
+    "收起键盘": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss Keyboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起键盘"
           }
         }
       }
@@ -3680,55 +3760,6 @@
           }
         }
       }
-    },
-    "构建失败，请查看构建日志。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志。"
-          }
-        }
-      }
-    },
-    "构建已取消": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Canceled"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建已取消"
-          }
-        }
-      }
-    },
-    "构建已取消；不复用已编译对象，下次构建将完整重新编译。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build cancelled. Compiled objects are not reused; the next build will recompile everything."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建已取消；不复用已编译对象，下次构建将完整重新编译。"
-          }
-        }
-      }
     }
-  },
-  "version": "1.0"
+  }
 }

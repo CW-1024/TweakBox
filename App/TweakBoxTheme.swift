@@ -212,8 +212,8 @@ extension String {
 /// 挂上这个观察，切换语言时页面与组件随之刷新。
 @propertyWrapper
 struct TweakBoxLanguageWatch: DynamicProperty {
-    @AppStorage("TweakBoxLanguage") private var raw = "zh-Hans"
-    var wrappedValue: String { raw }
+    @Environment(\.locale) private var locale
+    var wrappedValue: String { locale.identifier }
 }
 
 // MARK: - 主题常量
@@ -756,6 +756,8 @@ struct TweakBoxGlassSearchBar: View {
         .padding(.horizontal, 14)
         .frame(height: 40)
         .tweakBoxGlassCapsule()
+        // 列表/安全区里的缓存行入参不变时不重绘，按语言换身份强制刷新。
+        .id(languageWatch)
     }
 }
 
@@ -986,6 +988,7 @@ struct TweakBoxEmptyState: View {
         .padding(.vertical, 10)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+        .id(languageWatch)
     }
 }
 

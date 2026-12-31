@@ -1345,6 +1345,22 @@
         }
       }
     },
+    "不是文件链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a file link"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是文件链接"
+          }
+        }
+      }
+    },
     "不是有效的 Debian ar 包": {
       "localizations": {
         "en": {
@@ -2237,6 +2253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享源码 ZIP"
+          }
+        }
+      }
+    },
+    "分享项目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share Project"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享项目"
           }
         }
       }
@@ -3728,23 +3760,6 @@
           }
         }
       }
-    },
-    "同名文件已存在，请使用其他名称。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A file with the same name already exists. Please use a different name."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同名文件已存在，请使用其他名称。"
-          }
-        }
-      }
     }
-  },
-  "version": "1.0"
+  }
 }

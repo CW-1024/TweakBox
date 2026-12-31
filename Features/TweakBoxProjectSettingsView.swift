@@ -44,10 +44,10 @@ struct TweakBoxProjectSettingsView: View {
         .tweakBoxPageStyle(title: "项目配置")
         .toolbar {
             ToolbarItemGroup(placement: .cancellationAction) {
-                Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
+                Button("取消".tweakBoxLocalized) { dismiss() }.tweakBoxGlassBarTextButton()
                 // 保存紧挨取消，仅有未保存修改时显示。
                 if isDirty {
-                    Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
+                    Button("保存".tweakBoxLocalized) { save() }.tweakBoxGlassBarTextButton(prominent: true)
                         .disabled(!canSave)
                 }
             }

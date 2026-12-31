@@ -1,6 +1,54 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "构建失败，请查看构建日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志。"
+          }
+        }
+      }
+    },
+    "构建已取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Canceled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建已取消"
+          }
+        }
+      }
+    },
+    "构建已取消；不复用已编译对象，下次构建将完整重新编译。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build cancelled. Compiled objects are not reused; the next build will recompile everything."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建已取消；不复用已编译对象，下次构建将完整重新编译。"
+          }
+        }
+      }
+    },
     "构建成功": {
       "localizations": {
         "en": {
@@ -61,6 +109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建日志"
+          }
+        }
+      }
+    },
+    "构建结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build Results"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建结果"
           }
         }
       }
@@ -929,6 +993,22 @@
         }
       }
     },
+    "源文件不存在": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source file does not exist"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源文件不存在"
+          }
+        }
+      }
+    },
     "源码": {
       "localizations": {
         "en": {
@@ -1693,6 +1773,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动缩进"
+          }
+        }
+      }
+    },
+    "自动裁剪": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Strip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动裁剪"
           }
         }
       }
@@ -2657,6 +2753,22 @@
         }
       }
     },
+    "返回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        }
+      }
+    },
     "还没有项目": {
       "localizations": {
         "en": {
@@ -2721,6 +2833,22 @@
         }
       }
     },
+    "选择工程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Project"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择工程"
+          }
+        }
+      }
+    },
     "选择此文件夹": {
       "localizations": {
         "en": {
@@ -2749,6 +2877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择源码及配置文件"
+          }
+        }
+      }
+    },
+    "选择目标文件夹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Destination Folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择目标文件夹"
           }
         }
       }
@@ -2797,6 +2941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "部分选择"
+          }
+        }
+      }
+    },
+    "重做": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做"
           }
         }
       }
@@ -3505,6 +3665,38 @@
         }
       }
     },
+    "预览使用示例元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave blank to follow the global setting. The preview uses this project's metadata and the time you opened these settings. Supports {name}, {product}, {version}, {platform} (iphoneos), {packageArch} (arm / arm64 / arm64e), {scheme} (rootless / rootful / roothide), {arch} (CPU), {date}, {time}, {package}, and {author}. {architecture} is kept for compatibility with older templates. The extension is added automatically; a number is appended if a DEB name already exists; only one standalone dylib is exported (the first selected package type)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览使用示例元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。"
+          }
+        }
+      }
+    },
+    "默认使用 -O2，修改后对所有项目生效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses -O2 by default; changes apply to all projects."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认使用 -O2，修改后对所有项目生效。"
+          }
+        }
+      }
+    },
     "默认均衡 · -O2": {
       "localizations": {
         "en": {
@@ -3552,183 +3744,6 @@
           }
         }
       }
-    },
-    "导入“%@”失败：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed to import “%@”: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入“%@”失败：%@"
-          }
-        }
-      }
-    },
-    "源文件不存在": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source file does not exist"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "源文件不存在"
-          }
-        }
-      }
-    },
-    "不是文件链接": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not a file link"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不是文件链接"
-          }
-        }
-      }
-    },
-    "自动裁剪": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto Strip"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动裁剪"
-          }
-        }
-      }
-    },
-    "默认使用 -O2，修改后对所有项目生效。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uses -O2 by default; changes apply to all projects."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "默认使用 -O2，修改后对所有项目生效。"
-          }
-        }
-      }
-    },
-    "预览使用示例元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave blank to follow the global setting. The preview uses this project's metadata and the time you opened these settings. Supports {name}, {product}, {version}, {platform} (iphoneos), {packageArch} (arm / arm64 / arm64e), {scheme} (rootless / rootful / roothide), {arch} (CPU), {date}, {time}, {package}, and {author}. {architecture} is kept for compatibility with older templates. The extension is added automatically; a number is appended if a DEB name already exists; only one standalone dylib is exported (the first selected package type)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "预览使用示例元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。"
-          }
-        }
-      }
-    },
-    "构建结果": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build Results"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建结果"
-          }
-        }
-      }
-    },
-    "分享项目": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share Project"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分享项目"
-          }
-        }
-      }
-    },
-    "导入项目": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import Project"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入项目"
-          }
-        }
-      }
-    },
-    "选择目标文件夹": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose Destination Folder"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择目标文件夹"
-          }
-        }
-      }
-    },
-    "选择工程": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose Project"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择工程"
-          }
-        }
-      }
     }
-  },
-  "version": "1.0"
+  }
 }

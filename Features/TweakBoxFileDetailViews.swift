@@ -147,7 +147,7 @@ struct TweakBoxFolderPickerView: View {
         .toolbar {
             if let onCancel {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消", action: onCancel).tweakBoxGlassBarTextButton()
+                    Button("取消".tweakBoxLocalized, action: onCancel).tweakBoxGlassBarTextButton()
                 }
             }
         }
@@ -227,7 +227,7 @@ struct TweakBoxFilePropertiesView: View {
             .tweakBoxGlassNavigationBar(title: "属性")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
+                    Button("完成".tweakBoxLocalized) { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
                 }
             }
             .onAppear { computeFolderSize() }

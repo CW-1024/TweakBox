@@ -72,14 +72,14 @@ struct TweakBoxHexEditorView: View {
             .tweakBoxGlassNavigationBar(title: item.name, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
-                    Button("关闭") {
+                    Button("关闭".tweakBoxLocalized) {
                         if edits.isEmpty { dismiss() } else { confirmClose = true }
                     }
                     .tweakBoxGlassBarTextButton()
                     .disabled(saving)
                     // 保存紧挨关闭，仅有未保存修改时显示，保存成功后消失。
                     if !edits.isEmpty {
-                        Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
+                        Button("保存".tweakBoxLocalized) { save() }.tweakBoxGlassBarTextButton(prominent: true)
                             .disabled(saving)
                     }
                 }
@@ -595,14 +595,14 @@ struct TweakBoxMachOEditorView: View {
             .tweakBoxGlassNavigationBar(title: item.name, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
-                    Button("关闭") {
+                    Button("关闭".tweakBoxLocalized) {
                         if edits.isEmpty { dismiss() } else { confirmClose = true }
                     }
                     .tweakBoxGlassBarTextButton()
                     .disabled(saving)
                     // 保存紧挨关闭，仅有未保存修改时显示，保存成功后消失。
                     if !edits.isEmpty {
-                        Button("保存") {
+                        Button("保存".tweakBoxLocalized) {
                             if anySigned { confirmSave = true } else { save() }
                         }
                         .tweakBoxGlassBarTextButton(prominent: true)

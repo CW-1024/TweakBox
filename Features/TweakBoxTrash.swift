@@ -326,7 +326,7 @@ struct TweakBoxTrashView: View {
         .toolbar {
             if !entries.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("清空") { showEmptyConfirm = true }
+                    Button("清空".tweakBoxLocalized) { showEmptyConfirm = true }
                         .tweakBoxGlassBarTextButton()
                 }
             }

@@ -112,9 +112,11 @@ struct TweakBoxBuildPreferencesView: View {
         } label: {
             TweakBoxOptionTile(
                 icon: "shippingbox",
-                title: String(row.label.split(separator: "·").first ?? "")
-                    .trimmingCharacters(in: .whitespaces).tweakBoxLocalized,
-                subtitle: String(row.label.split(separator: "·").last ?? "")
+                title: String(row.label.tweakBoxLocalized
+                    .split(separator: "·").first ?? "")
+                    .trimmingCharacters(in: .whitespaces),
+                subtitle: String(row.label.tweakBoxLocalized
+                    .split(separator: "·").last ?? "")
                     .trimmingCharacters(in: .whitespaces),
                 selected: schemes.contains(row.id))
         }
@@ -143,7 +145,7 @@ struct TweakBoxBuildPreferencesView: View {
                 .tweakBoxGlassNavigationBar(title: "C++ 标准")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { showCxxPicker = false }.tweakBoxGlassBarTextButton()
+                        Button("取消".tweakBoxLocalized) { showCxxPicker = false }.tweakBoxGlassBarTextButton()
                     }
                 }
         }
@@ -321,7 +323,7 @@ struct TweakBoxBuildPreferencesView: View {
     private func preview(for kind: PatternKind) -> String {
         let pattern = (kind == .deb ? debPattern : dylibPattern)
         let template = pattern.isEmpty ? placeholder(for: kind) : pattern
-        let name = "我的插件"
+        let name = "我的插件".tweakBoxLocalized
         let product = "MyTweak"
         let version = "1.2.3"
         let now = Date()

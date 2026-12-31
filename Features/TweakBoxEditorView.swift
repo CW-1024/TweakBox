@@ -198,7 +198,7 @@ struct TweakBoxEditorView: View {
             // 保存紧挨返回，仅有未保存修改时显示，保存成功后消失。
             if isDirty {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("保存") { _ = save() }
+                    Button("保存".tweakBoxLocalized) { _ = save() }
                         .tweakBoxGlassBarTextButton(prominent: true)
                         .disabled(loadFailed)
                 }
@@ -207,7 +207,7 @@ struct TweakBoxEditorView: View {
                 Button { showActionsMenu = true } label: {
                     Image(systemName: "ellipsis").tweakBoxGlassBarButton()
                 }
-                .accessibilityLabel("工程操作")
+                .accessibilityLabel("工程操作".tweakBoxLocalized)
             }
         }
         .onReceive(NotificationCenter.default.publisher(
@@ -284,7 +284,7 @@ struct TweakBoxEditorView: View {
                             .frame(width: 30, height: 30)
                             .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("关闭")
+                    .accessibilityLabel("关闭".tweakBoxLocalized)
                 }
                 Image(systemName: "chevron.up")
                     .font(.system(size: 11, weight: .semibold))
@@ -1566,9 +1566,9 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             func variants(_ pairs: [(String, String)]) -> [SymbolPopupItem] {
                 pairs.map { SymbolPopupItem($0.0, $0.1) }
             }
-            let undo = button(image: "arrow.uturn.backward", label: "撤销",
+            let undo = button(image: "arrow.uturn.backward", label: "撤销".tweakBoxLocalized,
                               action: #selector(undoEdit))
-            let redo = button(image: "arrow.uturn.forward", label: "重做",
+            let redo = button(image: "arrow.uturn.forward", label: "重做".tweakBoxLocalized,
                               action: #selector(redoEdit))
             undoButton = undo
             redoButton = redo
@@ -1609,11 +1609,11 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
                 ("&", "&"), ("*", "*"), ("+", "+"), ("-", "-"),
                 ("/", "/"), ("\\", "\\"), ("|", "|"), ("~", "~"),
                 ("^", "^"), ("!", "!")])))
-            let find = button(image: "magnifyingglass", label: "查找与替换",
+            let find = button(image: "magnifyingglass", label: "查找与替换".tweakBoxLocalized,
                               action: #selector(openFind))
             let dismiss = button(
                 image: "keyboard.chevron.compact.down",
-                label: "收起键盘",
+                label: "收起键盘".tweakBoxLocalized,
                 action: #selector(dismissKeyboard))
             let groups: [[UIButton]] = [[undo, redo], symbols, [find, dismiss]]
             return TweakBoxKeyboardAccessoryBar(groups: groups)

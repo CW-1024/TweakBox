@@ -201,14 +201,14 @@ struct TweakBoxPlistEditorView: View {
             .tweakBoxGlassNavigationBar(title: item.name, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
-                    Button("关闭") {
+                    Button("关闭".tweakBoxLocalized) {
                         if isDirty { confirmClose = true } else { dismiss() }
                     }
                     .tweakBoxGlassBarTextButton()
                     .disabled(saving)
                     // 保存紧挨关闭，仅有未保存修改时显示，保存成功后消失。
                     if !readOnly && root != nil && isDirty {
-                        Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
+                        Button("保存".tweakBoxLocalized) { save() }.tweakBoxGlassBarTextButton(prominent: true)
                             .disabled(saving)
                     }
                 }
@@ -509,10 +509,10 @@ struct TweakBoxPlistNodeEditor: View {
             .tweakBoxPageStyle(title: label, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
+                    Button("取消".tweakBoxLocalized) { dismiss() }.tweakBoxGlassBarTextButton()
                     // 保存紧挨取消，仅有未保存修改时显示。
                     if isDirty {
-                        Button("保存") { apply() }.tweakBoxGlassBarTextButton(prominent: true)
+                        Button("保存".tweakBoxLocalized) { apply() }.tweakBoxGlassBarTextButton(prominent: true)
                     }
                 }
             }

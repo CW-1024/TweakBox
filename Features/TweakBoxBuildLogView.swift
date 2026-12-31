@@ -141,7 +141,7 @@ struct TweakBoxLogView: View {
                 } label: {
                     Image(systemName: "doc.on.doc").tweakBoxGlassBarButton()
                 }
-                .accessibilityLabel("复制全部日志")
+                .accessibilityLabel("复制全部日志".tweakBoxLocalized)
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.top, 14)
@@ -258,7 +258,7 @@ struct TweakBoxBuildResultsView: View {
         .tweakBoxPageStyle(title: "构建结果")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("完成") { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
+                Button("完成".tweakBoxLocalized) { dismiss() }.tweakBoxGlassBarTextButton(prominent: true)
             }
             // 没有产物时不显示分享，与多选栏未选不显示一致。
             if !files.isEmpty {
@@ -302,7 +302,7 @@ struct TweakBoxBuildResultsView: View {
                 .tweakBoxGlassNavigationBar(title: preview.title, localized: false)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("完成") { self.preview = nil }.tweakBoxGlassBarTextButton(prominent: true)
+                        Button("完成".tweakBoxLocalized) { self.preview = nil }.tweakBoxGlassBarTextButton(prominent: true)
                     }
                 }
             }

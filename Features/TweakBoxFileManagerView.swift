@@ -1059,13 +1059,13 @@ struct TweakBoxFileManagerView: View {
         if selecting {
             ToolbarItem(placement: .topBarLeading) {
                 // 全选后不切换成取消全选：要退出多选点右上角取消。
-                Button("全选") {
+                Button("全选".tweakBoxLocalized) {
                     selection = Set(visibleItems.map(\.id))
                 }
                 .tweakBoxGlassBarTextButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("取消") { selecting = false; selection.removeAll() }.tweakBoxGlassBarTextButton(prominent: true)
+                Button("取消".tweakBoxLocalized) { selecting = false; selection.removeAll() }.tweakBoxGlassBarTextButton(prominent: true)
             }
         } else {
             ToolbarItem(placement: .topBarLeading) {
@@ -1080,7 +1080,7 @@ struct TweakBoxFileManagerView: View {
                     Image(systemName: "ellipsis")
                         .tweakBoxGlassBarButton()
                 }
-                .accessibilityLabel("新建")
+                .accessibilityLabel("新建".tweakBoxLocalized)
             }
         }
     }
@@ -1113,7 +1113,7 @@ struct TweakBoxFileManagerView: View {
                         .font(TweakBoxTheme.secondaryFont)
                         .foregroundStyle(TweakBoxTheme.secondaryText)
                     Spacer()
-                    Button("导入") {
+                    Button("导入".tweakBoxLocalized) {
                         if selectedItems.contains(where: {
                             ($0.isArchive && !$0.canImportProject) || $0.isBundleDirectory
                         }) {

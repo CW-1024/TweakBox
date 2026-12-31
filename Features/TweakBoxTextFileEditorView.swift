@@ -43,7 +43,7 @@ struct TweakBoxFindReplaceBar: View {
                 Button(action: onClose) {
                     Image(systemName: "xmark").tweakBoxGlassBarButton()
                 }
-                .accessibilityLabel("关闭")
+                .accessibilityLabel("关闭".tweakBoxLocalized)
             }
             HStack(spacing: 8) {
                 TextField("替换为", text: $replacement).tweakBoxGlassField()
@@ -271,20 +271,20 @@ struct TweakBoxTextFileEditorView: View {
             .tweakBoxGlassNavigationBar(title: item.name, localized: false)
             .toolbar {
                 ToolbarItemGroup(placement: .cancellationAction) {
-                    Button("关闭") {
+                    Button("关闭".tweakBoxLocalized) {
                         if isDirty { showDiscardConfirm = true } else { dismiss() }
                     }
                     .tweakBoxGlassBarTextButton()
                     // 保存紧挨关闭，仅有未保存修改时显示，保存成功后消失。
                     if loaded && isDirty {
-                        Button("保存") { save() }.tweakBoxGlassBarTextButton(prominent: true)
+                        Button("保存".tweakBoxLocalized) { save() }.tweakBoxGlassBarTextButton(prominent: true)
                     }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showFindReplace = true } label: {
                         Image(systemName: "magnifyingglass").tweakBoxGlassBarButton()
                     }
-                    .accessibilityLabel("查找与替换")
+                    .accessibilityLabel("查找与替换".tweakBoxLocalized)
                     .disabled(!loaded)
                 }
             }

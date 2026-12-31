@@ -110,7 +110,7 @@ struct TweakBoxProjectListView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { showFileImport = false }.tweakBoxGlassBarTextButton()
+                        Button("取消".tweakBoxLocalized) { showFileImport = false }.tweakBoxGlassBarTextButton()
                     }
                 }
             }
@@ -220,12 +220,12 @@ struct TweakBoxProjectListView: View {
                 // 全选后不切换成取消全选：要退出多选点右上角取消，
                 // 与文件页多选一致；底部操作栏未选时不显示，
                 // 全选入口不能跟着一起藏掉。
-                Button("全选") { selection = Set(visibleProjects.map(\.id)) }
+                Button("全选".tweakBoxLocalized) { selection = Set(visibleProjects.map(\.id)) }
                     .tweakBoxGlassBarTextButton()
                     .disabled(visibleProjects.isEmpty)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("取消") {
+                Button("取消".tweakBoxLocalized) {
                     selectionMode = false
                     selection.removeAll()
                 }
@@ -244,7 +244,7 @@ struct TweakBoxProjectListView: View {
                     Image(systemName: "ellipsis")
                         .tweakBoxGlassBarButton()
                 }
-                .accessibilityLabel("新建项目")
+                .accessibilityLabel("新建项目".tweakBoxLocalized)
             }
         }
     }
@@ -459,10 +459,10 @@ struct TweakBoxCreateProjectView: View {
         .tweakBoxPageStyle(title: "创建项目")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("取消") { dismiss() }.tweakBoxGlassBarTextButton()
+                Button("取消".tweakBoxLocalized) { dismiss() }.tweakBoxGlassBarTextButton()
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("创建") {
+                Button("创建".tweakBoxLocalized) {
                     switch TweakBoxProjectStore.createProject(name: name, package: package, author: author, version: version, target: target, kind: kind) {
                     case .success(let root):
                         dismiss()
@@ -489,12 +489,12 @@ struct TweakBoxCreateProjectView: View {
                 .font(TweakBoxTheme.secondaryFont)
                 .foregroundStyle(TweakBoxTheme.secondaryText)
                 .accessibilityHidden(true)
-            TextField(title, text: text)
+            TextField(title.tweakBoxLocalized, text: text)
                 .focused($focusedField, equals: focus)
                 .submitLabel(next == nil ? .done : .next)
                 .onSubmit { focusedField = next }
                 .tweakBoxGlassField()
-                .accessibilityLabel(title)
+                .accessibilityLabel(title.tweakBoxLocalized)
         }
         .padding(.vertical, 4)
         .tweakBoxListRow(vertical: 5)
