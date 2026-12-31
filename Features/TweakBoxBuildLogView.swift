@@ -412,11 +412,17 @@ struct TweakBoxBuildResultsView: View {
                 rows.append(("方案 / 优化", "\(provenance["profile"] as? String ?? "") · \(provenance["optimization"] as? String ?? "")"))
                 rows.append(("编译器 / SDK", "\(provenance["compiler"] as? String ?? "") · \(provenance["sdk"] as? String ?? "")"))
             }
-            if let stamp = report["startedAt"] as? Double {
+            if let stamp = report["startedAt"] as? Double,
+               Date(timeIntervalSince1970: stamp).tweakBoxIsValidFileTime {
                 rows.append(("开始时间", Self.dateString(Date(timeIntervalSince1970: stamp))))
             }
-            if let stamp = report["finishedAt"] as? Double {
+            if let stamp = report["finishedAt"] as? Double,
+               Date(timeIntervalSince1970: stamp).tweakBoxIsValidFileTime {
                 rows.append(("完成时间", Self.dateString(Date(timeIntervalSince1970: stamp))))
+            } else {
+                // 报告没带有效完成时间戳时用报告文件本身的日期。
+                let reportDate = dir.appendingPathComponent("report.json").tweakBoxDisplayDate
+                rows.append(("完成时间", Self.dateString(reportDate)))
             }
             if let seconds = report["durationSeconds"] as? Double {
                 rows.append(("构建耗时", String(format: "%.2f 秒", seconds)))

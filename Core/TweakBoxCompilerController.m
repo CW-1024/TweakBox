@@ -628,8 +628,11 @@
                     [NSFileManager.defaultManager removeItemAtPath:[dest stringByAppendingPathComponent:entry]
                                                              error:&copyError];
         }
-        if (!copyError)
+        if (!copyError) {
+            // 导入落盘统一当前时间，项目里看到的是导入日期。
+            TweakBoxStampImportedTree([NSURL fileURLWithPath:dest]);
             TweakBoxPrepareImportedProject(dest, projectName, &copyError);
+        }
         NSArray *files = [NSFileManager.defaultManager contentsOfDirectoryAtPath:dest error:nil];
         NSMutableArray *sources = [NSMutableArray array];
         NSMutableArray *plists = [NSMutableArray array];

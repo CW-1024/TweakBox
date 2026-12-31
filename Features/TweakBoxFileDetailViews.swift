@@ -229,7 +229,7 @@ struct TweakBoxFilePropertiesView: View {
                                     countStyle: .file))
                 }
                 propertyRow(icon: "calendar", title: "修改日期",
-                            value: (freshModified ?? item.modified)
+                            value: (freshModified ?? item.url.tweakBoxDisplayDate)
                                 .formatted(date: .long, time: .shortened))
                 HStack(spacing: TweakBoxTheme.rowSpacing) {
                     TweakBoxIconBadge("link")
@@ -395,6 +395,8 @@ enum TweakBoxIncomingFile {
                 try fm.copyItem(at: url, to: destination)
             }
         } catch { return nil }
+        // 导入落盘统一当前时间，文件页看到的是导入日期。
+        TweakBoxStampImportedTree(destination)
         NotificationCenter.default.post(name: .tweakBoxIncomingFile, object: destination)
         return destination
     }

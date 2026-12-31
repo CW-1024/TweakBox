@@ -195,6 +195,24 @@ static NSArray<NSURL *> *ArchiveVolumes(NSURL *input, NSError **error) {
     return volumes;
 }
 
+void TweakBoxStampImportedTree(NSURL *root) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSDate *now = [NSDate date];
+    NSDirectoryEnumerator<NSURL *> *enumerator =
+        [fm enumeratorAtURL:root
+            includingPropertiesForKeys:@[ NSURLIsSymbolicLinkKey ]
+                               options:0
+                          errorHandler:nil];
+    for (NSURL *url in enumerator) {
+        NSNumber *link = nil;
+        [url getResourceValue:&link forKey:NSURLIsSymbolicLinkKey error:nil];
+        // 链接不盖戳：setAttributes 会跟随到目标，避免改到导入范围外文件。
+        if (!link.boolValue)
+            [fm setAttributes:@{NSFileModificationDate : now} ofItemAtPath:url.path error:nil];
+    }
+    [fm setAttributes:@{NSFileModificationDate : now} ofItemAtPath:root.path error:nil];
+}
+
 BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password, NSProgress *cancellation,
                          TweakBoxArchiveProgress progress, NSError **outError) {
     NSError *failure = nil;

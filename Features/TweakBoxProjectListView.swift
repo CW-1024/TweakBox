@@ -273,12 +273,10 @@ struct TweakBoxProjectRow: View {
     static func subtitle(for project: TweakBoxProject) -> String {
         var parts: [String] = []
         if project.isImported { parts.append("导入工程".tweakBoxLocalized) }
-        parts.append("%@ 个文件".tweakBoxFormat("\(project.fileCount)"))
         if let date = project.lastSaved {
             parts.append(Self.savedLabel(date))
-        } else {
-            parts.append("暂无记录".tweakBoxLocalized)
         }
+        parts.append("%@ 个文件".tweakBoxFormat("\(project.fileCount)"))
         return parts.joined(separator: " · ")
     }
 
@@ -489,7 +487,7 @@ struct TweakBoxTrashView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(entry.originalName).font(TweakBoxTheme.titleFont)
                                 .foregroundStyle(TweakBoxTheme.primaryText)
-                            Text("删除于 %@ · 保留 7 天".tweakBoxFormat(TweakBoxProjectRow.savedLabel(entry.deletedAt ?? entry.project.root.tweakBoxDisplayDate)))
+                            Text("删除于 %@ · 保留 7 天".tweakBoxFormat(TweakBoxProjectRow.savedLabel(entry.deletedAt.flatMap { $0.tweakBoxIsValidFileTime ? $0 : nil } ?? entry.project.root.tweakBoxDisplayDate)))
                                 .font(TweakBoxTheme.secondaryFont)
                                 .foregroundStyle(TweakBoxTheme.secondaryText)
                         }

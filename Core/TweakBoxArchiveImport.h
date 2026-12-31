@@ -13,6 +13,9 @@ typedef void (^TweakBoxArchiveProgress)(NSUInteger files, unsigned long long byt
 
 // 解压到新建的私有目录，不执行外部命令或包内代码。
 // 同目录分卷（.partN.rar、.rar+.rNN、.001 起）自动按序合并读取。
+// 导入落盘（分享/选择器复制、项目源码导入）统一把文件与文件夹
+// 修改时间设为当前导入时间，与解压口径一致，不带入外部旧时间。
+void TweakBoxStampImportedTree(NSURL *root);
 BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password, NSProgress *cancellation,
                          TweakBoxArchiveProgress progress, NSError **error);
 // 流式压缩为 zip（zip64、UTF-8 文件名）：逐文件读取写入，不复制暂存，

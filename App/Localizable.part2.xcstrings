@@ -3585,22 +3585,6 @@
         }
       }
     },
-    "暂无记录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No records yet."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂无记录"
-          }
-        }
-      }
-    },
     "更注重体积，接近 Theos 正式构建的默认级别。": {
       "localizations": {
         "en": {

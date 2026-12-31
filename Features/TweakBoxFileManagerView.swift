@@ -970,10 +970,11 @@ struct TweakBoxFileManagerView: View {
             var failures = 0
             for url in urls {
                 do {
-                    try FileManager.default.copyItem(
-                        at: url,
-                        to: TweakBoxUniqueURL.make(in: destination,
-                                                   name: url.lastPathComponent))
+                    let target = TweakBoxUniqueURL.make(in: destination,
+                                                         name: url.lastPathComponent)
+                    try FileManager.default.copyItem(at: url, to: target)
+                    // 导入落盘统一当前时间，列表看到的是导入日期。
+                    TweakBoxStampImportedTree(target)
                 } catch { failures += 1 }
             }
             return failures

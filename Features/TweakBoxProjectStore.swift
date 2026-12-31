@@ -114,7 +114,7 @@ public enum TweakBoxProjectStore {
                 if latest == nil || date > latest! { latest = date }
             }
         }
-        return (latest, count)
+        return (latest ?? root.tweakBoxDisplayDate, count)
     }
 
     static let buildsDirectory = "Builds"
