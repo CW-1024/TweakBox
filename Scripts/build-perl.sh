@@ -137,8 +137,8 @@ values = {
     "incpth": " ",
     "glibpth": " ",
     # iOS SDK 无 sys/random.h 与 getentropy（macOS 探针结果不能带入）
-    "i_sys_random": "undef",
-    "has_getentropy": "undef",
+    "i_sysrandom": "undef",
+    "d_getentropy": "undef",
 }
 for key, value in values.items():
     text, n = re.subn(rf"^{key}='[^']*'$", f"{key}='{value}'", text, flags=re.M)
