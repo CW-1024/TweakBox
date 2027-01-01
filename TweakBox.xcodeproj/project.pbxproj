@@ -294,6 +294,8 @@
 				311E0004270DC2EE7C677C86,
 				2530D3159D35D6A87CE839D2,
 			); name = Resources; sourceTree = "<group>";};
+		A498BF9AC694E6E6FC555AA1 /* PBXGroup */ = {isa = PBXGroup; children = (
+				66181479975F9809E88E1733,
 				13F7CC08DAEDEC2DCA632D21,
 				204A46EBD9238634B25B6706,
 			); name = "libarchive-headers"; path = "Vendor/libarchive-headers"; sourceTree = "<group>";};
