@@ -501,23 +501,14 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
 }
 
 /// 底部面板外观：玻璃渐变背景加分组大卡圆角，深浅模式
-/// 随 TweakBoxGlassBackground 同步；iOS 16.4 以下没有
-/// presentationBackground/CornerRadius，背景靠内容层铺满，
-/// 圆角用系统默认。拖拽条与 detents 不变。
+/// 随 TweakBoxGlassBackground 同步。拖拽条与 detents 不变。
 private struct TweakBoxBottomPanelStyle: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 16.4, *) {
-            content
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground { TweakBoxGlassBackground() }
-                .presentationCornerRadius(TweakBoxTheme.groupRadius)
-        } else {
-            content
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .background(TweakBoxGlassBackground())
-        }
+        content
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationBackground { TweakBoxGlassBackground() }
+            .presentationCornerRadius(TweakBoxTheme.groupRadius)
     }
 }
 

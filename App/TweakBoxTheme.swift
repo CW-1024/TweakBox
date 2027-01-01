@@ -131,8 +131,7 @@ private struct TweakBoxTabBarInset: ViewModifier {
 }
 
 /// 可选目标导航：目标非空时推入子页、返回时清空目标。
-/// 最低系统 iOS 16，用 isPresented 形式实现；返回动画期间
-/// 保留上一目标渲染子页，页面不闪空白。
+/// 返回动画期间保留上一目标渲染子页，页面不闪空白。
 private struct TweakBoxItemNavigationDestination<Item: Equatable,
                                                  Destination: View>: ViewModifier {
     @Binding var item: Item?

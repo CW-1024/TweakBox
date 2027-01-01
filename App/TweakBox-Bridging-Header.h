@@ -7,4 +7,3 @@
 #import "TweakBoxTaskSupport.h"
 #import "TweakBoxLanguage.h"
 #import "TweakBoxGlassSupport.h"
-#import "TweakBoxTreeSitter.h"

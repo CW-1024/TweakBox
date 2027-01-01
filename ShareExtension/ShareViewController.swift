@@ -4,9 +4,8 @@
 // 换到同一组池，通用名会串进别的 App 的残留文件。
 // 打开主 App 不能用 extensionContext.open：它只对 Today
 // 小组件有效，分享扩展里调用静默失败、App 不打开。
-// iOS 18 起用 UIWindowScene.open（扩展里正式可用的打开
-// 路径）；iOS 16/17 沿 responder 链找到 UIApplication
-// 再运行时调用打开。
+// 用 UIWindowScene.open 打开主 App（扩展里正式可用的
+// 打开路径）。
 import UIKit
 import UniformTypeIdentifiers
 
@@ -101,10 +100,8 @@ final class ShareViewController: UIViewController {
 
     /// 打开主 App 让它扫 TweakBoxShareInbox，结束扩展。
     /// 失败数随 URL 带回，主 App 提示导入失败，不静默。
-    /// iOS 18 起 UIWindowScene.open 是扩展里正式可用的
-    /// 打开路径；低版本 UIApplication.open 标了扩展不可用、
-    /// 直写编译不过，沿 responder 链找到 UIApplication
-    /// 后用运行时调用。打开失败也结束扩展，文件已在
+    /// 用 UIWindowScene.open 打开主 App；打开失败也
+    /// 结束扩展，文件已在
     /// TweakBoxShareInbox，用户手动打开主 App 时启动
     /// 扫描同样导入，不丢文件。
     private func finish(failed: Int) {
@@ -113,32 +110,12 @@ final class ShareViewController: UIViewController {
             extensionContext?.completeRequest(returningItems: nil)
             return
         }
-        if #available(iOS 18.0, *), let scene = view.window?.windowScene {
-            scene.open(url, options: nil) { [weak self] _ in
-                self?.extensionContext?.completeRequest(returningItems: nil)
-            }
+        guard let scene = view.window?.windowScene else {
+            extensionContext?.completeRequest(returningItems: nil)
             return
         }
-        let selector = NSSelectorFromString(
-            "openURL:options:completionHandler:")
-        var responder: UIResponder? = self
-        while let current = responder {
-            if current is UIApplication,
-               let method = class_getInstanceMethod(
-                   type(of: current), selector) {
-                typealias Open = @convention(c) (
-                    AnyObject, Selector, NSURL, NSDictionary,
-                    @convention(block) (Bool) -> Void) -> Void
-                let open = unsafeBitCast(
-                    method_getImplementation(method), to: Open.self)
-                open(current, selector, url as NSURL, [:]) { [weak self] _ in
-                    self?.extensionContext?.completeRequest(
-                        returningItems: nil)
-                }
-                return
-            }
-            responder = current.next
+        scene.open(url, options: nil) { [weak self] _ in
+            self?.extensionContext?.completeRequest(returningItems: nil)
         }
-        extensionContext?.completeRequest(returningItems: nil)
     }
 }
