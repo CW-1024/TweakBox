@@ -12,17 +12,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - name: Assemble localization
-        run: |
-          python3 - <<'PY'
-          import json, glob
-          merged=None
-          for f in sorted(glob.glob('App/Localizable.part*.xcstrings')):
-              d=json.load(open(f))
-              merged=d if merged is None else merged
-              if merged is not d: merged['strings'].update(d['strings'])
-          json.dump(merged, open('App/Localizable.xcstrings','w'), ensure_ascii=False)
-          PY
       - name: Select Xcode
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
@@ -40,18 +29,14 @@ jobs:
             Vendor/libLLVM.xcframework/**
             Vendor/perl.xcframework/**
             Vendor/ios_system.xcframework/**
-            Vendor/MBProgressHUD/**
-            Vendor/REipa/**
-            Vendor/libarchive-headers/**
             DylixResources/**
       - name: Assemble resources
         run: |
           set -e
           mkdir -p Vendor Resources
-          for d in clang.xcframework lld.xcframework libLLVM.xcframework perl.xcframework ios_system.xcframework MBProgressHUD REipa libarchive-headers; do cp -R upstream/Vendor/$d Vendor/; done
+          for d in clang.xcframework lld.xcframework libLLVM.xcframework perl.xcframework ios_system.xcframework; do cp -R upstream/Vendor/$d Vendor/; done
           mkdir -p Vendor/ios_system.xcframework/ios-arm64/dSYMs
-          for d in ClangInclude Include Perl logos SampleLogosGenerated SampleMultiObjectiveC SampleMultiProject SampleObjectiveC SampleProject VendorFrameworks; do cp -R upstream/DylixResources/$d Resources/; done
-          cp upstream/DylixResources/commands.plist Resources/
+          for d in ClangInclude Include Perl logos VendorFrameworks; do cp -R upstream/DylixResources/$d Resources/; done
           curl -fL https://github.com/CW-1024/TweakBox/releases/download/sdk26/SDK26.zip -o Resources/SDK26.zip
           ls -lh Resources/SDK26.zip
           test "$(stat -f%z Resources/SDK26.zip)" -gt 40000000
@@ -93,26 +78,7 @@ jobs:
           path: build.log
           if-no-files-found: ignore
       - name: Package IPA
-        run: |
-          set -e
-          APP=$(find DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name 'TweakBox.app' -print -quit)
-          if [ -z "$APP" ]; then
-            APP=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path '*/Build/Products/*/TweakBox.app' -print -quit)
-          fi
-          if [ -z "$APP" ]; then
-            APP=$(find . -name 'TweakBox.app' -print -quit)
-          fi
-          echo "Found app: $APP"
-          test -d "$APP"
-          rm -rf Payload TweakBox.ipa
-          mkdir Payload
-          cp -R "$APP" Payload/
-          for f in Payload/TweakBox.app/Frameworks/*.framework; do codesign --force --sign - "$f"; done
-          codesign --force --sign - --entitlements ShareExtension/TweakBoxShare.entitlements Payload/TweakBox.app/PlugIns/TweakBoxShare.appex
-          codesign --force --sign - --entitlements App/TweakBox.entitlements Payload/TweakBox.app
-          codesign --verify --deep --verbose=2 Payload/TweakBox.app
-          zip -qr TweakBox.ipa Payload
-          ls -lh TweakBox.ipa
+        run: bash Scripts/package.sh
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
