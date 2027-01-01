@@ -38,6 +38,11 @@ enum TweakBoxLanguageOption: String, CaseIterable, Identifiable {
     case english = "en"
 
     var id: String { rawValue }
+    static let storageKey = "TweakBoxLanguage"
+    /// 存储值解析：无效值按默认简体中文。
+    static func current(_ raw: String) -> TweakBoxLanguageOption {
+        TweakBoxLanguageOption(rawValue: raw) ?? .chinese
+    }
     /// 瓷砖上下两行：中文界面写中文名，英文界面用 A / Abc 图标。
     func tileTexts(interface: TweakBoxLanguageOption) -> (top: String, bottom: String) {
         if interface == .chinese {
@@ -77,7 +82,7 @@ enum TweakBoxSettingsDestination: Hashable {
 @main
 struct TweakBoxApp: App {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
-    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
+    @AppStorage(TweakBoxLanguageOption.storageKey) private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
     @State private var selection: TweakBoxTab = .files
     /// 三个 Tab 各自的导航 path：点当前 Tab 清空对应 path 回根页。
     @State private var filesPath = NavigationPath()
@@ -95,10 +100,10 @@ struct TweakBoxApp: App {
     init() {
         TweakBoxTheme.configureNavigationBarAppearance()
         // 无效的语言存储值归一为默认简体中文。
-        let storedLanguage = UserDefaults.standard.string(forKey: "TweakBoxLanguage")
+        let storedLanguage = UserDefaults.standard.string(forKey: TweakBoxLanguageOption.storageKey)
         if TweakBoxLanguageOption(rawValue: storedLanguage ?? "") == nil {
             UserDefaults.standard.set(TweakBoxLanguageOption.chinese.rawValue,
-                                      forKey: "TweakBoxLanguage")
+                                      forKey: TweakBoxLanguageOption.storageKey)
         }
         // 启动即建 Documents/Projects：Info.plist 里文件共享与文档
         // 浏览器开启、原地打开关闭，系统「文件」App 在「我的
@@ -221,7 +226,7 @@ struct TweakBoxApp: App {
             .scrollIndicators(.hidden)
             .tint(TweakBoxTheme.accent)
             .preferredColorScheme(TweakBoxAppearance(rawValue: appearanceRaw)?.colorScheme)
-            .environment(\.locale, Locale(identifier: (TweakBoxLanguageOption(rawValue: languageRaw) ?? .chinese).rawValue))
+            .environment(\.locale, Locale(identifier: TweakBoxLanguageOption.current(languageRaw).rawValue))
         }
     }
     /// 取走接收中心缓冲的导入结果排队提示（冷启动先缓冲后排空）。
@@ -392,7 +397,7 @@ struct TweakBoxFloatingTabBar: View {
 /// 数据与存储六组，界面与语言选项直接在主界面分组里选。
 struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
-    @AppStorage("TweakBoxLanguage") private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
+    @AppStorage(TweakBoxLanguageOption.storageKey) private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
     @AppStorage("TweakBoxHaptics") private var haptics = true
     @AppStorage("TweakBoxBackgroundRun") private var backgroundRun = true
     @AppStorage("TweakBoxTaskNotifications") private var taskNotifications = true
@@ -404,6 +409,8 @@ struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxOptimization") private var optimizationRaw = "release-speed"
     @AppStorage("TweakBoxLongPressMenuSide")
     private var menuSideRaw = TweakBoxLongPressMenuSide.right.rawValue
+    /// 字号生效值：存储为 0 时按默认 14。
+    private var effectiveFontSize: Int { editorFontSize == 0 ? 14 : editorFontSize }
 
     var body: some View {
         ScrollView {
@@ -459,13 +466,13 @@ struct TweakBoxSettingsView: View {
             TweakBoxGlassDivider()
             TweakBoxListRow(icon: "textformat.size",
                             title: "编辑器字号".tweakBoxLocalized,
-                            subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)", options: .init(style: .group), trailing: {
+                            subtitle: "\(effectiveFontSize)", options: .init(style: .group), trailing: {
                 // 自绘玻璃步进器，与顶栏按钮同一胶囊效果，
                 // 不用系统灰底 Stepper。
                 HStack(spacing: 0) {
                     Button {
                         TweakBoxHaptics.selection()
-                        editorFontSize = max((editorFontSize == 0 ? 14 : editorFontSize) - 1, 10)
+                        editorFontSize = max(effectiveFontSize - 1, 10)
                     } label: {
                         Image(systemName: "minus")
                             .font(TweakBoxTheme.barTitleFont)
@@ -473,12 +480,12 @@ struct TweakBoxSettingsView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled((editorFontSize == 0 ? 14 : editorFontSize) <= 10)
-                    .opacity((editorFontSize == 0 ? 14 : editorFontSize) <= 10 ? 0.35 : 1)
+                    .disabled(effectiveFontSize <= 10)
+                    .opacity(effectiveFontSize <= 10 ? 0.35 : 1)
                     Divider().frame(height: 20)
                     Button {
                         TweakBoxHaptics.selection()
-                        editorFontSize = min((editorFontSize == 0 ? 14 : editorFontSize) + 1, 24)
+                        editorFontSize = min(effectiveFontSize + 1, 24)
                     } label: {
                         Image(systemName: "plus")
                             .font(TweakBoxTheme.barTitleFont)
@@ -486,8 +493,8 @@ struct TweakBoxSettingsView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled((editorFontSize == 0 ? 14 : editorFontSize) >= 24)
-                    .opacity((editorFontSize == 0 ? 14 : editorFontSize) >= 24 ? 0.35 : 1)
+                    .disabled(effectiveFontSize >= 24)
+                    .opacity(effectiveFontSize >= 24 ? 0.35 : 1)
                 }
                 .foregroundStyle(TweakBoxTheme.primaryText)
                 .tweakBoxGlassCapsule()
@@ -521,12 +528,11 @@ struct TweakBoxSettingsView: View {
     private var languageGroup: some View {
         group("语言") {
             tileRow(TweakBoxLanguageOption.allCases.map { option in
-                let texts = option.tileTexts(interface: TweakBoxLanguageOption(rawValue: languageRaw) ?? .chinese)
+                let texts = option.tileTexts(interface: TweakBoxLanguageOption.current(languageRaw))
                 return TileOption(id: option.id, icon: "", iconText: texts.top,
                            title: texts.bottom, fixedTitle: true,
                            selected: languageRaw == option.rawValue) {
                     languageRaw = option.rawValue
-                    TweakBoxSetLanguage(option.rawValue)
                 }
             })
         }

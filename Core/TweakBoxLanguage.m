@@ -10,11 +10,6 @@ static NSString *TweakBoxCurrentLanguage(void) {
     return [code isEqualToString:@"en"] ? code : @"zh-Hans";
 }
 
-void TweakBoxSetLanguage(NSString *code) {
-    NSString *valid = [code isEqualToString:@"en"] ? code : @"zh-Hans";
-    [NSUserDefaults.standardUserDefaults setObject:valid forKey:TweakBoxLanguageKey];
-}
-
 /// 所选语言的 .lproj 子包，语言变化时重建。
 static NSBundle *TweakBoxLanguageBundle(void) {
     static NSBundle *bundle;
