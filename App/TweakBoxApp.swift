@@ -459,7 +459,7 @@ struct TweakBoxSettingsView: View {
             TweakBoxGlassDivider()
             TweakBoxListRow(icon: "textformat.size",
                             title: "编辑器字号".tweakBoxLocalized,
-                            subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)", options: .init(style: .group)) {
+                            subtitle: "\(editorFontSize == 0 ? 14 : editorFontSize)", options: .init(style: .group), trailing: {
                 // 自绘玻璃步进器，与顶栏按钮同一胶囊效果，
                 // 不用系统灰底 Stepper。
                 HStack(spacing: 0) {
@@ -493,7 +493,7 @@ struct TweakBoxSettingsView: View {
                 .tweakBoxGlassCapsule()
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("编辑器字号".tweakBoxLocalized)
-            }
+            })
         }
     }
     private var interfaceGroup: some View {
@@ -595,12 +595,12 @@ struct TweakBoxSettingsView: View {
     private func toggleRow(icon: String, title: String, subtitle: String,
                            isOn: Binding<Bool>) -> some View {
         TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                        subtitle: subtitle.tweakBoxLocalized, options: .init(style: .group)) {
+                        subtitle: subtitle.tweakBoxLocalized, options: .init(style: .group), trailing: {
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .tweakBoxGlassToggle()
                 .onChange(of: isOn.wrappedValue) { _ in TweakBoxHaptics.selection() }
-        }
+        })
     }
 
     private func group<Content: View>(_ title: String,
@@ -613,9 +613,9 @@ struct TweakBoxSettingsView: View {
 
     private func row(icon: String, title: String, subtitle: String, chevron: Bool) -> some View {
         TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized,
-                        subtitle: subtitle.tweakBoxLocalized, options: .init(style: .group)) {
+                        subtitle: subtitle.tweakBoxLocalized, options: .init(style: .group), trailing: {
             if chevron { TweakBoxChevron() }
-        }
+        })
     }
 }
 
