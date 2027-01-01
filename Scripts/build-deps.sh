@@ -46,7 +46,9 @@ echo "== 交叉编译 libarchive / Perl / ios_system =="
 STAGE="交叉编译 libarchive / Perl / ios_system"
 echo "::notice::build-deps.sh $STAGE"
 bash Scripts/build-libarchive.sh
+ls -lh Vendor/libarchive/libarchive.a || echo "::error::libarchive.a missing"
 bash Scripts/build-perl.sh "$PWD/Resources/logos/bin/logos.pl"
+ls -lh "${RUNNER_TEMP:-/tmp}/perl-build/" || echo "::error::perl-build missing"
 rm -rf Resources/Perl Vendor/perl.xcframework
 tar xzf "${RUNNER_TEMP:-/tmp}/perl-build/perl.tar.gz"
 bash Scripts/build-ios-system.sh
