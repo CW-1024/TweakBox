@@ -26,13 +26,13 @@ iOS 上的离线插件开发与文件管理工具：编辑源码、本地编译�
 
 ## SDK 与工具链
 
-iOS 26.0 SDK 已预置（`Resources/SDK26.zip` 及校验清单），首次构建时自动解压，之后纯离线使用；编译 SDK 固定 iOS 26.0，插件最低系统固定 iOS 15.0。工具链（clang、lld、libLLVM、perl、ios_system）与头文件导出库以 xcframework 形式放在本仓库 Release 附件 `TweakBoxDeps.zip`（tag `deps1`），SDK 在 tag `sdk26`；运行 `bash Scripts/fetch-deps.sh` 一次下载解压到 `Vendor/` 与 `Resources/`，之后构建与打包均可离线进行。头文件导出库源码在 `Vendor/REipa`，附件内为其预编译静态库，改源码后需重新编译并更新附件。
+iOS 26.0 SDK 已预置（`Resources/SDK26.zip` 及校验清单），首次构建时自动解压，之后纯离线使用；编译 SDK 固定 iOS 26.0，插件最低系统固定 iOS 15.0。工具链（clang、lld、libLLVM、perl、ios_system）与头文件导出库以 xcframework 形式随仓库放在 `Vendor/`，运行时资源与 SDK 在 `Resources/`，克隆或下载仓库后无需联网即可构建打包。同一份依赖另存于本仓库 Release 附件（tag `deps1` 与 `sdk26`）作备份；依赖缺失时运行 `bash Scripts/fetch-deps.sh` 可补下载。头文件导出库源码在 `Vendor/REipa`，`Vendor/ClassDump` 为其预编译静态库，改源码后需重新编译替换。
 
 ## 构建
 
 本地构建（Mac + Xcode 26）：
 
-1. 仓库根目录运行 `bash Scripts/fetch-deps.sh` 下载依赖（只需联网一次，之后离线）。
+1. 依赖已随仓库提供，无需下载；若 `Vendor/` 或 `Resources/SDK26.zip` 缺失，在仓库根目录运行 `bash Scripts/fetch-deps.sh` 补齐。
 2. 用 Xcode 打开 `TweakBox.xcodeproj`，选择 TweakBox scheme，目标选真机（arm64）。工具链无模拟器切片，模拟器不能完整构建/运行本应用，请使用真机。
 3. 在 Signing & Capabilities 中选择自己的开发团队（bundle id 为 `com.tweakbox.app`），Build & Run。
 
