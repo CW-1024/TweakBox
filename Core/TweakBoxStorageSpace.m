@@ -97,7 +97,7 @@ static NSString *Category(NSString *relative, BOOL documents) {
         if ([top hasPrefix:@"Build-"] && [[NSUUID alloc] initWithUUIDString:[top substringFromIndex:@"Build-".length]])
             return @"builds";
     } else {
-        if ([relative hasPrefix:@"Caches/TweakBoxSDK/"])
+        if ([relative hasPrefix:@"Caches/com.tweakbox.sdk/"])
             return @"cache";
         if ([top isEqual:@"Caches"])
             return @"cache";
@@ -275,7 +275,7 @@ static NSDictionary *StorageScan(NSString *documents, NSString *library, NSStrin
         BOOL known = NO;
         for (NSString *prefix in @[
                  @"TweakBoxClassDumpImage-", @"HeaderExport-", @"TweakBoxDeb-", @"TweakBoxArchiveImport-",
-                 @"TweakBoxZip-"
+                 @"TweakBoxZip-", @"TweakBoxShare-"
              ])
             if ([name hasPrefix:prefix])
                 known = YES;
@@ -496,7 +496,7 @@ static NSDictionary *TweakBoxStorageCleanItems(NSDictionary *snapshot, NSArray *
         count++;
     }
     if (count) {
-        NSString *sdkRoot = Join(snapshot[@"library"], @"Caches/TweakBoxSDK");
+        NSString *sdkRoot = Join(snapshot[@"library"], @"Caches/com.tweakbox.sdk");
         NSMutableSet *markers = [NSMutableSet new];
         for (NSUInteger i = 0; i < count; i++) {
             NSString *path = minimal[i][@"path"];

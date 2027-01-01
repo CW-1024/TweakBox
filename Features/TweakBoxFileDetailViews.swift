@@ -304,6 +304,19 @@ struct TweakBoxShareSheet: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: items,
                                                   applicationActivities: nil)
+        // 分享用的临时压缩包（TweakBoxShare-<uuid>/）在面板关闭后删除，
+        // 不积压在临时目录；真实文件不在此列，不会被误删。
+        let temporary = items.compactMap { $0 as? URL }.filter {
+            $0.deletingLastPathComponent().lastPathComponent.hasPrefix("TweakBoxShare-")
+        }
+        if !temporary.isEmpty {
+            controller.completionWithItemsHandler = { _, _, _, _ in
+                for url in temporary {
+                    try? FileManager.default.removeItem(
+                        at: url.deletingLastPathComponent())
+                }
+            }
+        }
         // iPad 上分享面板以 popover 呈现，没有锚点会直接崩溃；
         // 锚到自身视图中心、不显示箭头，iPhone 上无影响。
         if let popover = controller.popoverPresentationController {
