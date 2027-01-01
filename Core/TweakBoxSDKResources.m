@@ -73,7 +73,7 @@ static BOOL RepairSDKLinks(NSString *root, NSProgress *cancellation) {
     }
     return YES;
 }
-// 缓存身份：完成标记与版本对得上，内容才值得就地修复链接。
+// 缓存身份：完成标记与版本对得上。
 static BOOL SDKCacheIdentityMatches(NSString *destination, NSString *digest, NSString *version) {
     if (![[NSString stringWithContentsOfFile:[destination stringByAppendingPathComponent:@".complete"]
                                     encoding:NSUTF8StringEncoding
@@ -84,8 +84,7 @@ static BOOL SDKCacheIdentityMatches(NSString *destination, NSString *digest, NSS
     return [settings[@"Version"] isEqual:version];
 }
 // 缓存完整性：关键头文件/链接描述缺一即视为损坏，重新解压自愈。
-// 链接描述还须是真 tbd 内容、pthread.h 须已还原，
-// 旧缓存里未还原的链接文件先就地修复，不整包重解压。
+// 链接描述还须是真 tbd 内容、pthread.h 须已还原。
 static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *version) {
     NSFileManager *fm = NSFileManager.defaultManager;
     if (!SDKCacheIdentityMatches(destination, digest, version))
@@ -146,12 +145,6 @@ NSString *TweakBoxPrepareSelectedSDK(NSBundle *bundle, NSString *cacheRoot, NSSt
         NSString *root = [cacheRoot stringByAppendingPathComponent:@"com.tweakbox.sdk"];
         NSString *destination = [root stringByAppendingPathComponent:digest];
         if (SDKCacheComplete(destination, digest, version))
-            return destination;
-        // 身份对得上只是链接未还原：就地修复旧缓存，
-        // 不为几十个链接文件整包重解压。
-        if (SDKCacheIdentityMatches(destination, digest, version) &&
-            RepairSDKLinks(destination, cancellation) &&
-            SDKCacheComplete(destination, digest, version))
             return destination;
         if (cancellation.cancelled) {
             if (error)

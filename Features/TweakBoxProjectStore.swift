@@ -213,6 +213,7 @@ enum TweakBoxProjectStore {
     static func projectRoots() -> [URL] {
         layoutLock.lock(); defer { layoutLock.unlock() }
         let fm = FileManager.default
+        var roots: [URL] = []
         for parent in [projectsURL, documentsURL] {
             let candidates = (try? fm.contentsOfDirectory(at: parent, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])) ?? []
             for candidate in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) where realDirectory(candidate) {
