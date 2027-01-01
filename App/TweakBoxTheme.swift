@@ -323,6 +323,8 @@ enum TweakBoxTheme {
     static let tabBarClearance: CGFloat = 84
     /// 禁用/不可用内容统一变淡档，全 App 同一档。
     static let disabledOpacity: Double = 0.45
+    /// 顶栏按钮按下整体变淡档，SwiftUI 与 UIKit 返回按钮同一档。
+    static let pressedOpacity: Double = 0.6
 
     // 字号阶梯：16 / 15 / 13，说明文字 12 / 11。
     static let titleFont: Font = .system(size: 16, weight: .semibold)
@@ -443,12 +445,14 @@ extension View {
     }
     /// 顶栏按钮玻璃胶囊圆底，和悬浮底栏同材质同投影；
     /// 图标统一 16 半粗主色，调用方不再自设字号字色。
+    /// 按下/禁用整体变淡走共用反馈，与返回按钮同一档。
     func tweakBoxGlassBarButton() -> some View {
         self.font(.system(size: 16, weight: .semibold))
             .foregroundStyle(TweakBoxTheme.primaryText)
             .frame(width: 36, height: 36)
             .tweakBoxGlassCard(radius: TweakBoxTheme.tileRadius)
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
+            .modifier(TweakBoxGlassBarFeedback())
     }
 }
 
@@ -967,11 +971,11 @@ struct TweakBoxEmptyState: View {
     }
 }
 
-/// 顶栏文字按钮实现：玻璃胶囊底加语义字色，禁用时变淡。
+/// 顶栏文字按钮实现：玻璃胶囊底加语义字色，
+/// 按下/禁用整体变淡走共用反馈，与返回按钮同一档。
 private struct TweakBoxGlassBarTextButton: ViewModifier {
     let prominent: Bool
     let height: CGFloat
-    @Environment(\.isEnabled) private var isEnabled
     func body(content: Content) -> some View {
         content
             .font(TweakBoxTheme.barTitleFont)
@@ -981,7 +985,41 @@ private struct TweakBoxGlassBarTextButton: ViewModifier {
             .frame(height: height)
             .tweakBoxGlassCard(radius: height / 2)
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
-            .opacity(isEnabled ? 1 : TweakBoxTheme.disabledOpacity)
+            .modifier(TweakBoxGlassBarFeedback())
+    }
+}
+
+/// 顶栏按钮共用反馈：按下整体变淡到 pressedOpacity、禁用
+/// 变淡到 disabledOpacity，图标与文字按钮同一档，与 UIKit
+/// 返回按钮一致。文字按钮的玻璃底在 Button 外层、图标按钮的
+/// 玻璃底在标签内，ButtonStyle 只能淡到标签，故用同步手势
+/// 跟踪按压位置，两种写法都整颗按钮一起淡；拖出按钮范围
+/// 即恢复，松手取消与 Button 本身一致。
+private struct TweakBoxGlassBarFeedback: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isPressed = false
+    @State private var size: CGSize = .zero
+    func body(content: Content) -> some View {
+        content
+            .opacity(!isEnabled ? TweakBoxTheme.disabledOpacity
+                     : isPressed ? TweakBoxTheme.pressedOpacity : 1)
+            .animation(.easeOut(duration: 0.12), value: isPressed)
+            .animation(.easeOut(duration: 0.12), value: isEnabled)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { size = proxy.size }
+                        .onChange(of: proxy.size) { size = $0 }
+                }
+            }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        isPressed = CGRect(origin: .zero, size: size)
+                            .contains(value.location)
+                    }
+                    .onEnded { _ in isPressed = false })
+            .onDisappear { isPressed = false }
     }
 }
 

@@ -355,7 +355,8 @@ UIImage *TweakBoxGlassBadgeImage(NSString *symbol, UIColor *color, UITraitCollec
 #pragma mark - 顶栏玻璃按钮
 
 /// 顶栏玻璃按钮：毛玻璃胶囊或圆底加单色文字/符号，
-/// 按下时底面变淡、禁用时整体变淡，与 SwiftUI 顶栏按钮一致。
+/// 按下整体变淡到 0.6、禁用整体变淡到 0.45，
+/// 与 SwiftUI 顶栏按钮同一档（pressedOpacity/disabledOpacity）。
 @interface TweakBoxGlassBarButton : UIButton
 @property (nonatomic, strong) UIVisualEffectView *backdrop;
 @end
@@ -399,11 +400,22 @@ UIImage *TweakBoxGlassBadgeImage(NSString *symbol, UIColor *color, UITraitCollec
 }
 - (void)setHighlighted:(BOOL)highlighted {
     [super setHighlighted:highlighted];
-    self.backdrop.alpha = highlighted ? 0.6 : 1;
+    [self updateAlpha];
 }
 - (void)setEnabled:(BOOL)enabled {
     [super setEnabled:enabled];
-    self.alpha = enabled ? 1 : 0.4;
+    [self updateAlpha];
+}
+/// 整体变淡合并计算：禁用优先于按下，两档与 SwiftUI 一致，
+/// 0.12 秒渐变与 SwiftUI 反馈动画同节奏。
+- (void)updateAlpha {
+    CGFloat alpha = !self.enabled ? 0.45 : self.highlighted ? 0.6 : 1;
+    [UIView animateWithDuration:0.12
+                          delay:0
+                        options:UIViewAnimationOptionBeginFromCurrentState |
+                                UIViewAnimationOptionAllowUserInteraction
+                     animations:^{ self.alpha = alpha; }
+                     completion:nil];
 }
 @end
 
