@@ -5,13 +5,13 @@ import TreeSitter
 // TreeSitterLanguage 使用；解析器在 Vendor/TreeSitter。
 
 @_silgen_name("tree_sitter_objc")
-private func tweakBoxTreeSitterObjC() -> UnsafePointer<TSLanguage>
+private func tweakBoxTreeSitterObjC() -> OpaquePointer
 @_silgen_name("tree_sitter_c")
-private func tweakBoxTreeSitterC() -> UnsafePointer<TSLanguage>
+private func tweakBoxTreeSitterC() -> OpaquePointer
 @_silgen_name("tree_sitter_cpp")
-private func tweakBoxTreeSitterCPP() -> UnsafePointer<TSLanguage>
+private func tweakBoxTreeSitterCPP() -> OpaquePointer
 @_silgen_name("tree_sitter_swift")
-private func tweakBoxTreeSitterSwift() -> UnsafePointer<TSLanguage>
+private func tweakBoxTreeSitterSwift() -> OpaquePointer
 
 enum TweakBoxEditorLanguage {
     /// 文件名对应的 Runestone 语言，不支持返回 nil（纯文本）。
