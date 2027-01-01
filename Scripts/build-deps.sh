@@ -45,13 +45,22 @@ cp -R "$TC/ClangInclude" Resources/ClangInclude
 echo "== 交叉编译 libarchive / Perl / ios_system =="
 STAGE="交叉编译 libarchive / Perl / ios_system"
 echo "::notice::build-deps.sh $STAGE"
-bash Scripts/build-libarchive.sh
-ls -lh Vendor/libarchive/libarchive.a || echo "::error::libarchive.a missing"
-bash Scripts/build-perl.sh "$PWD/Resources/logos/bin/logos.pl"
-ls -lh "${RUNNER_TEMP:-/tmp}/perl-build/" || echo "::error::perl-build missing"
+run_logged() {
+  local name="$1"; shift
+  if ! "$@" > "$WORK/$name.log" 2>&1; then
+    cat "$WORK/$name.log"
+    tail -30 "$WORK/$name.log" | sed 's/^/::error::/'
+    exit 1
+  fi
+  cat "$WORK/$name.log"
+}
+run_logged libarchive bash Scripts/build-libarchive.sh
+test -f Vendor/libarchive/libarchive.a || { echo "::error::libarchive.a missing"; tail -30 "$WORK/libarchive.log" | sed 's/^/::error::/'; exit 1; }
+run_logged perl bash Scripts/build-perl.sh "$PWD/Resources/logos/bin/logos.pl"
+test -f "${RUNNER_TEMP:-/tmp}/perl-build/perl.tar.gz" || { echo "::error::perl.tar.gz missing"; tail -30 "$WORK/perl.log" | sed 's/^/::error::/'; exit 1; }
 rm -rf Resources/Perl Vendor/perl.xcframework
 tar xzf "${RUNNER_TEMP:-/tmp}/perl-build/perl.tar.gz"
-bash Scripts/build-ios-system.sh
+run_logged ios-system bash Scripts/build-ios-system.sh
 
 echo "== 清理仓库残留 =="
 STAGE="清理仓库残留"
