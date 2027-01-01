@@ -50,6 +50,8 @@
     if ([self.directory isEqual:self.boundary])
         self.navigationItem.leftBarButtonItem = TweakBoxGlassBarTextButtonItem(
             NSLocalizedString(@"取消", nil), NO, self, @selector(cancel));
+    else
+        TweakBoxGlassInstallBackButton(self);
     NSMutableArray *items = [NSMutableArray new];
     NSError *error = nil;
     NSArray *urls =

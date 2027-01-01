@@ -1,5 +1,6 @@
 // TweakBoxGlassSupport.m — 液态玻璃基础层、导航外观与玻璃弹窗实现。
 #import "TweakBoxGlassSupport.h"
+#import <objc/runtime.h>
 #import "TweakBoxTaskSupport.h"
 
 CGFloat const TweakBoxGlassSeparatorLeadingInset = 70;
@@ -490,65 +491,73 @@ void TweakBoxGlassStyleHeaderView(UIView *view) {
 
 #pragma mark - 导航栏外观
 
-/// 返回箭头胶囊图单版绘制：玻璃圆底（白透底加灰绿透色加细白描边，
-/// 与顶栏图标按钮同一套数值）加居中单色箭头。
-static UIImage *TweakBoxGlassBackIndicatorVariant(BOOL dark) {
-    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat
-        formatForTraitCollection:[UITraitCollection
-            traitCollectionWithUserInterfaceStyle:
-                dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight]];
-    format.opaque = NO;
-    UIGraphicsImageRenderer *renderer =
-        [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(36, 36)
-                                               format:format];
-    return [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
-        CGRect rect = CGRectInset(CGRectMake(0, 0, 36, 36), 0.4, 0.4);
-        UIBezierPath *circle = [UIBezierPath bezierPathWithOvalInRect:rect];
-        // 静态图没有毛玻璃与投影，底色比自绘按钮加深一档，
-        // 否则圆底在暖米背景上几乎看不见，只剩裸箭头。
-        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.16 : 0.55] setFill];
-        [circle fill];
-        [[UIColor colorWithRed:0.55 green:0.60 blue:0.55
-                         alpha:dark ? 0.30 : 0.28] setFill];
-        [circle fill];
-        circle.lineWidth = 0.8;
-        [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.28 : 0.90] setStroke];
-        [circle stroke];
-        UIImageSymbolConfiguration *config =
-            [UIImageSymbolConfiguration configurationWithPointSize:16
-                                                            weight:UIImageSymbolWeightSemibold];
-        UIImage *chevron = [[UIImage systemImageNamed:@"chevron.left"
-                                    withConfiguration:config]
-            imageWithTintColor:dark ? [UIColor colorWithWhite:0.92 alpha:1]
-                                    : [UIColor colorWithWhite:0.20 alpha:1]
-                 renderingMode:UIImageRenderingModeAlwaysOriginal];
-        CGRect chevronRect = CGRectMake((36 - chevron.size.width) / 2,
-                                        (36 - chevron.size.height) / 2,
-                                        chevron.size.width, chevron.size.height);
-        [chevron drawInRect:chevronRect];
-    }];
+/// 侧滑返回放行：自绘返回按钮藏掉系统返回后，系统默认关侧滑手势，
+/// 这里显式放行；浮层锁导航栏时一并挡住，与锁的开关保持一致。
+@interface TweakBoxGlassBackGestureDelegate : NSObject <UIGestureRecognizerDelegate>
+@property (nonatomic, weak) UINavigationController *navigationController;
+@end
+@implementation TweakBoxGlassBackGestureDelegate
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
+    UINavigationController *navigation = self.navigationController;
+    return navigation.viewControllers.count > 1 &&
+           navigation.navigationBar.isUserInteractionEnabled &&
+           !navigation.transitionCoordinator;
 }
+@end
 
-UIImage *TweakBoxGlassBackIndicatorImage(void) {
-    // 深浅两版登记进同一 asset，系统按当前 trait 取版并随外观切换。
-    UIImageAsset *asset = [UIImageAsset new];
-    [asset registerImage:TweakBoxGlassBackIndicatorVariant(NO)
-        withTraitCollection:[UITraitCollection
-            traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight]];
-    [asset registerImage:TweakBoxGlassBackIndicatorVariant(YES)
-        withTraitCollection:[UITraitCollection
-            traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]];
-    return [asset imageWithTraitCollection:UITraitCollection.currentTraitCollection];
+void TweakBoxGlassInstallBackButton(UIViewController *controller) {
+    UINavigationItem *item = controller.navigationItem;
+    NSMutableArray<UIBarButtonItem *> *items =
+        [(item.leftBarButtonItems ?: @[]) mutableCopy];
+    UIBarButtonItem *back = nil;
+    for (UIBarButtonItem *candidate in items)
+        if ([candidate.customView.accessibilityIdentifier
+                isEqual:@"TweakBoxGlassBack"])
+            back = candidate;
+    if (!back) {
+        TweakBoxGlassBarButton *button =
+            [TweakBoxGlassBarButton buttonWithType:UIButtonTypeCustom];
+        UIImage *image = [UIImage systemImageNamed:@"chevron.left"
+                                 withConfiguration:[UIImageSymbolConfiguration
+                                       configurationWithPointSize:16
+                                                           weight:UIImageSymbolWeightSemibold]];
+        [button setImage:image forState:UIControlStateNormal];
+        button.tintColor = UIColor.labelColor;
+        button.accessibilityIdentifier = @"TweakBoxGlassBack";
+        button.accessibilityLabel = NSLocalizedString(@"返回", nil);
+        [button.widthAnchor constraintEqualToConstant:36].active = YES;
+        __weak UIViewController *weakController = controller;
+        [button addAction:[UIAction actionWithHandler:^(UIAction *action) {
+            [weakController.navigationController popViewControllerAnimated:YES];
+        }] forControlEvents:UIControlEventTouchUpInside];
+        back = [[UIBarButtonItem alloc] initWithCustomView:button];
+    }
+    [items removeObject:back];
+    [items insertObject:back atIndex:0];
+    item.hidesBackButton = YES;
+    if (![items isEqual:item.leftBarButtonItems])
+        item.leftBarButtonItems = items;
+    UINavigationController *navigation = controller.navigationController;
+    UIGestureRecognizer *gesture = navigation.interactivePopGestureRecognizer;
+    if (gesture && ![gesture.delegate
+                        isKindOfClass:TweakBoxGlassBackGestureDelegate.class]) {
+        TweakBoxGlassBackGestureDelegate *delegate =
+            [TweakBoxGlassBackGestureDelegate new];
+        delegate.navigationController = navigation;
+        // 手势的 delegate 是弱引用，挂到导航控制器上保活。
+        objc_setAssociatedObject(navigation, TweakBoxGlassInstallBackButton, delegate,
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        gesture.delegate = delegate;
+    }
+    gesture.enabled = navigation.navigationBar.isUserInteractionEnabled;
 }
 
 /// 导航栏微透：毛玻璃模糊加暖米灰绿极淡透色，与自绘微透顶栏同一档，
-/// 无圆角无底部分隔线；系统标题留空，中央走自绘胶囊。返回箭头换玻璃胶囊图，
-/// 与顶栏其他按钮同风格，系统返回手势与排布不变。
+/// 无圆角无底部分隔线；系统标题留空，中央走自绘胶囊。
+/// 返回走自绘玻璃圆按钮（TweakBoxGlassInstallBackButton），外观不换图。
 static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     UINavigationBarAppearance *bar = [UINavigationBarAppearance new];
     [bar configureWithDefaultBackground];
-    UIImage *back = TweakBoxGlassBackIndicatorImage();
-    [bar setBackIndicatorImage:back transitionMaskImage:back];
     bar.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
     bar.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
         return traits.userInterfaceStyle == UIUserInterfaceStyleDark

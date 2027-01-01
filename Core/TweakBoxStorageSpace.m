@@ -1079,7 +1079,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     }
     self.working = YES;
     [self updateButton];
-    self.navigationItem.hidesBackButton = YES;
     self.navigationController.interactivePopGestureRecognizer.enabled = NO;
     UIWindow *window = self.view.window;
     window.userInteractionEnabled = NO;
@@ -1102,7 +1101,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
                 window.userInteractionEnabled = YES;
                 self.navigationItem.titleView =
                     TweakBoxGlassBarTitleView(NSLocalizedString(@"存储空间", nil));
-                self.navigationItem.hidesBackButton = NO;
                 self.navigationController.interactivePopGestureRecognizer.enabled = YES;
                 self.working = NO;
                 [self scan];
@@ -1132,6 +1130,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     [super viewDidLoad];
     self.title = @"";
     self.navigationItem.titleView = TweakBoxGlassBarTitleView([self barTitle]);
+    TweakBoxGlassInstallBackButton(self);
     TweakBoxGlassStyleTableView(self.tableView);
     self.tableView.backgroundView = TweakBoxGlassPageBackgroundView();
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;

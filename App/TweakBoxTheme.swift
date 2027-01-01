@@ -636,76 +636,45 @@ private struct TweakBoxGlassNavigationBar: ViewModifier {
     }
 }
 
-/// 返回玻璃胶囊按钮：导航栏外观换返回图在 SwiftUI 栈里不生效
-/// （真机是裸箭头），改在栈深大于一层时把自绘胶囊按钮装进
-/// 宿主导航项最左侧、藏系统返回，点按走系统 pop；侧滑返回
-/// 手势显式放行，根页不装。左右自绘按钮排在其后不变。
+/// 返回玻璃圆按钮：栈深大于一层时把自绘按钮装进宿主导航项最左侧、
+/// 藏系统返回，点按走系统 pop，侧滑返回显式放行，根页不装。
+/// 安装同步进行（更新与出现时各试一次，装好后重复调用无副作用），
+/// 不延迟到下一帧，避免 push 时先闪一下系统返回。
 private struct TweakBoxGlassBackButtonInstaller: UIViewControllerRepresentable {
-    func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeUIViewController(context: Context) -> UIViewController {
-        UIViewController()
+    func makeUIViewController(context: Context) -> Probe { Probe() }
+    func updateUIViewController(_ controller: Probe, context: Context) {
+        controller.install()
     }
-    func updateUIViewController(_ controller: UIViewController,
-                                context: Context) {
-        let coordinator = context.coordinator
-        DispatchQueue.main.async {
-            coordinator.install(from: controller)
+
+    final class Probe: UIViewController {
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            install()
         }
-    }
 
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        private weak var navigationController: UINavigationController?
-
-        func install(from controller: UIViewController) {
-            guard let navigation = controller.navigationController else { return }
-            navigationController = navigation
+        func install() {
+            guard let navigation = navigationController else { return }
             // 宿主是导航栈直接管理的页面，导航项挂在它身上；
             // 本探针只是它的子控制器，向上找到栈内那一层。
-            var host: UIViewController? = controller
+            var host: UIViewController? = self
             while let current = host,
                   !navigation.viewControllers.contains(current) {
                 host = current.parent
             }
             guard let host else { return }
-            let item = host.navigationItem
-            let existing = (item.leftBarButtonItems ?? []).filter {
-                $0.customView?.accessibilityIdentifier != "TweakBoxGlassBack"
-            }
             guard navigation.viewControllers.count > 1,
                   navigation.viewControllers.first != host else {
+                let item = host.navigationItem
+                let existing = (item.leftBarButtonItems ?? []).filter {
+                    $0.customView?.accessibilityIdentifier != "TweakBoxGlassBack"
+                }
                 if existing.count != (item.leftBarButtonItems ?? []).count {
                     item.leftBarButtonItems = existing.isEmpty ? nil : existing
                     item.hidesBackButton = false
                 }
                 return
             }
-            let button = UIButton(type: .custom)
-            button.accessibilityIdentifier = "TweakBoxGlassBack"
-            button.accessibilityLabel = "返回".tweakBoxLocalized
-            button.setImage(TweakBoxGlassBackIndicatorImage(), for: .normal)
-            button.frame = CGRect(x: 0, y: 0, width: 36, height: 36)
-            button.addTarget(self, action: #selector(pop), for: .touchUpInside)
-            item.hidesBackButton = true
-            item.leftBarButtonItems =
-                [UIBarButtonItem(customView: button)] + existing
-            if let gesture = navigation.interactivePopGestureRecognizer {
-                gesture.isEnabled =
-                    navigation.navigationBar.isUserInteractionEnabled
-                gesture.delegate = self
-            }
-        }
-
-        @objc private func pop() {
-            navigationController?.popViewController(animated: true)
-        }
-
-        func gestureRecognizerShouldBegin(
-            _ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            // 浮层锁导航栏时一并挡住侧滑，与锁的开关保持一致。
-            guard let navigationController,
-                  navigationController.navigationBar.isUserInteractionEnabled
-            else { return false }
-            return navigationController.viewControllers.count > 1
+            TweakBoxGlassInstallBackButton(host)
         }
     }
 }
@@ -1243,13 +1212,11 @@ extension TweakBoxTheme {
     /// 全局导航栏外观：覆盖 SwiftUI 页和 UIKit 托管页（存储空间、
     /// 编辑器），返回按钮样式统一。微透毛玻璃加极淡透色，
     /// 无圆角无底部分隔线，深浅模式随系统材质自适应，全系统同效果。
-    /// 返回箭头换玻璃胶囊图，与顶栏其他按钮同风格；
+    /// 返回走自绘玻璃圆按钮，外观不换返回图；
     /// 系统返回手势与排布（保存紧挨返回）不变。
     static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
-        let back = TweakBoxGlassBackIndicatorImage()
-        appearance.setBackIndicatorImage(back, transitionMaskImage: back)
         appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
         // 暖米灰绿极淡透色，与自绘微透顶栏同一档透明度。
         appearance.backgroundColor = UIColor { traits in

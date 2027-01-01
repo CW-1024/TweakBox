@@ -46,9 +46,10 @@ UIBarButtonItem *TweakBoxGlassBarTextButtonItem(NSString *title, BOOL prominent,
 UIBarButtonItem *TweakBoxGlassBarIconButtonItem(NSString *symbol, id target, SEL action);
 /// 同步顶栏按钮的启用状态（自定义视图按钮需要一并设置）。
 void TweakBoxGlassSetBarButtonEnabled(UIBarButtonItem *item, BOOL enabled);
-/// 返回箭头胶囊图：36×36 玻璃圆底加单色箭头，与顶栏图标按钮同尺寸
-/// 同材质，深浅两版随 trait 自动切换；导航栏外观的返回指示图共用。
-UIImage *TweakBoxGlassBackIndicatorImage(void);
+/// 返回玻璃圆按钮：装到页面导航项最左侧、藏系统返回，点按走系统 pop，
+/// 侧滑返回显式放行；与顶栏图标按钮同款定宽 36，不拉伸不变色。
+/// 已装时只校正位置不重建，重复调用无副作用；根页不要调用。
+void TweakBoxGlassInstallBackButton(UIViewController *controller);
 
 void TweakBoxGlassStyleTableView(UITableView *tableView);
 void TweakBoxGlassStyleCell(UITableViewCell *cell);
