@@ -32,3 +32,7 @@ test "$(stat -f%z Resources/SDK26.zip)" -gt 30000000
 mkdir -p Vendor/ios_system.xcframework/ios-arm64/dSYMs
 
 du -sh Resources/* Vendor/*
+
+# 临时诊断：把编译 error 行发成注解便于定位，定位后删除。
+xcodebuild -configuration Release -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -derivedDataPath DerivedData build > /tmp/diag.log 2>&1 || true
+grep -E "error:" /tmp/diag.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
