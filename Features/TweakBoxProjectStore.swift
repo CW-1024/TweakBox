@@ -32,8 +32,46 @@ enum TweakBoxProjectStore {
     }
     static var projectsURL: URL {
         let url = documentsURL.appendingPathComponent("Projects", isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        // 已是链接时不重复建目录（目标由 ensureProjectsLink 保证）。
+        if (try? FileManager.default.destinationOfSymbolicLink(atPath: url.path)) == nil {
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
         return url
+    }
+
+    /// 项目目录与 App Group 容器打通：Documents/Projects 做成
+    /// 指向容器 Projects 的符号链接，文件提供者扩展与主 App
+    /// 读写同一份项目；已有项目先搬过去再换链接。组不可达
+    /// （签名剥掉 entitlement）时保持真实目录，功能不受影响，
+    /// 只是文件提供者看不到项目。启动时调用一次。
+    static func ensureProjectsLink() {
+        guard let container = TweakBoxAppGroup.containerURL() else {
+            _ = projectsURL
+            return
+        }
+        let shared = container.appendingPathComponent("Projects", isDirectory: true)
+        try? FileManager.default.createDirectory(
+            at: shared, withIntermediateDirectories: true)
+        let local = documentsURL.appendingPathComponent("Projects", isDirectory: true)
+        if let target = try? FileManager.default.destinationOfSymbolicLink(
+            atPath: local.path) {
+            if target == shared.path { return }
+            try? FileManager.default.removeItem(at: local)
+        } else if FileManager.default.fileExists(atPath: local.path) {
+            // 真实目录：子项搬进共享目录（同名不覆盖），再换链接。
+            let names = (try? FileManager.default.contentsOfDirectory(
+                atPath: local.path)) ?? []
+            for name in names {
+                let destination = shared.appendingPathComponent(name)
+                if !FileManager.default.fileExists(atPath: destination.path) {
+                    try? FileManager.default.moveItem(
+                        at: local.appendingPathComponent(name), to: destination)
+                }
+            }
+            try? FileManager.default.removeItem(at: local)
+        }
+        try? FileManager.default.createSymbolicLink(
+            at: local, withDestinationURL: shared)
     }
 
     /// 最近项目文件夹名存储键，最多 20 个。

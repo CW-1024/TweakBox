@@ -4,6 +4,8 @@ import QuickLook
 import UniformTypeIdentifiers
 import Security
 import CryptoKit
+import PDFKit
+import Photos
 
 // MARK: - 自绘阅览（玻璃外框，内容渲染保留多格式支持）
 
@@ -26,7 +28,15 @@ struct TweakBoxGlassPreviewView: View {
                                    trailingIcon: "square.and.arrow.up") {
                 share = TweakBoxShareItems(items: [url])
             }
-            TweakBoxQuickLookContent(url: url)
+            Group {
+                if TweakBoxImageViewerView.isImage(url) {
+                    TweakBoxImageViewerView(url: url)
+                } else if url.pathExtension.lowercased() == "pdf" {
+                    TweakBoxPDFViewerView(url: url)
+                } else {
+                    TweakBoxQuickLookContent(url: url)
+                }
+            }
                 .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
                                             style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
@@ -59,6 +69,257 @@ private struct TweakBoxQuickLookContent: UIViewControllerRepresentable {
                                previewItemAt index: Int) -> QLPreviewItem {
             url as NSURL
         }
+    }
+}
+
+
+// MARK: - 图片查看器
+
+/// 图片查看：双指缩放/拖动、左右滑同目录图片、长按保存/分享。
+struct TweakBoxImageViewerView: View {
+    let url: URL
+    @State private var urls: [URL] = []
+    @State private var index = 0
+    @State private var share: TweakBoxShareItems?
+    @State private var message: String?
+
+    private static let imageExtensions: Set<String> = [
+        "png", "jpg", "jpeg", "gif", "heic", "heics", "heif", "webp",
+        "bmp", "tiff", "tif", "avif", "ico", "icns",
+    ]
+    static func isImage(_ url: URL) -> Bool {
+        imageExtensions.contains(url.pathExtension.lowercased())
+    }
+
+    var body: some View {
+        TabView(selection: $index) {
+            ForEach(Array(urls.enumerated()), id: \.offset) { offset, file in
+                TweakBoxZoomableImage(url: file)
+                    .tag(offset)
+                    .onLongPressGesture { saveOrShare(file) }
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: urls.count > 1 ? .automatic : .never))
+        .onAppear {
+            let directory = url.deletingLastPathComponent()
+            let siblings = ((try? FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: nil)) ?? [])
+                .filter { Self.isImage($0) }
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            urls = siblings.isEmpty ? [url] : siblings
+            index = urls.firstIndex(of: url) ?? 0
+        }
+        .sheet(item: $share) { TweakBoxShareSheet(items: $0.items) }
+        .tweakBoxMessageDialog(title: "提示", message: $message)
+    }
+
+    /// 长按：保存到相册并可分享（先请求相册添加权限）。
+    private func saveOrShare(_ file: URL) {
+        guard let image = UIImage(contentsOfFile: file.path) else {
+            share = TweakBoxShareItems(items: [file])
+            return
+        }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            DispatchQueue.main.async {
+                guard status == .authorized || status == .limited else {
+                    share = TweakBoxShareItems(items: [file])
+                    return
+                }
+                PHPhotoLibrary.shared().performChanges {
+                    PHAssetChangeRequest.creationRequestForAsset(from: image)
+                } completionHandler: { success, _ in
+                    DispatchQueue.main.async {
+                        message = success
+                            ? "已保存到相册".tweakBoxLocalized
+                            : "保存失败".tweakBoxLocalized
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 单图缩放：双指捏合缩放、拖动平移、双击复位。
+private struct TweakBoxZoomableImage: View {
+    let url: URL
+    @State private var scale: CGFloat = 1
+    @State private var lastScale: CGFloat = 1
+    @State private var offset: CGSize = .zero
+    @State private var lastOffset: CGSize = .zero
+
+    var body: some View {
+        Group {
+            if let image = UIImage(contentsOfFile: url.path) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(scale)
+                    .offset(offset)
+                    .gesture(MagnificationGesture()
+                        .onChanged { value in
+                            scale = min(max(lastScale * value, 1), 8)
+                        }
+                        .onEnded { _ in
+                            lastScale = scale
+                            if scale <= 1 { offset = .zero; lastOffset = .zero }
+                        })
+                    .simultaneousGesture(DragGesture()
+                        .onChanged { value in
+                            guard scale > 1 else { return }
+                            offset = CGSize(
+                                width: lastOffset.width + value.translation.width,
+                                height: lastOffset.height + value.translation.height)
+                        }
+                        .onEnded { _ in lastOffset = offset })
+                    .onTapGesture(count: 2) {
+                        withAnimation {
+                            scale = scale > 1 ? 1 : 2.5
+                            lastScale = scale
+                            offset = .zero
+                            lastOffset = .zero
+                        }
+                    }
+            } else {
+                TweakBoxEmptyState(icon: "photo", title: "无法打开图片",
+                                   detail: url.lastPathComponent)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+    }
+}
+
+// MARK: - PDF 查看器
+
+/// PDF 查看：PDFKit 渲染，搜索、目录、页码跳转。
+struct TweakBoxPDFViewerView: View {
+    let url: URL
+    @State private var document: PDFDocument?
+    @State private var pageIndex = 0
+    @State private var query = ""
+    @State private var matches: [PDFSelection] = []
+    @State private var matchIndex = 0
+    @State private var showOutline = false
+    @State private var jumpText = ""
+    private let pdfView = PDFView()
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                TextField("搜索".tweakBoxLocalized, text: $query)
+                    .textFieldStyle(.roundedBorder)
+                    .submitLabel(.search)
+                    .onSubmit { search() }
+                if !matches.isEmpty {
+                    Text("\(matchIndex + 1)/\(matches.count)")
+                        .font(TweakBoxTheme.captionFont)
+                    Button { stepMatch(-1) } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    Button { stepMatch(1) } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                }
+                Button { showOutline = true } label: {
+                    Image(systemName: "list.bullet")
+                }
+                .accessibilityLabel("目录".tweakBoxLocalized)
+            }
+            TweakBoxPDFKitView(pdfView: pdfView, document: document)
+            HStack(spacing: 8) {
+                Button { go(to: pageIndex - 1) } label: {
+                    Image(systemName: "chevron.left")
+                }
+                TextField("\(pageIndex + 1)", text: $jumpText)
+                    .frame(width: 56)
+                    .multilineTextAlignment(.center)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit {
+                        if let page = Int(jumpText) { go(to: page - 1) }
+                        jumpText = ""
+                    }
+                Text("/ \(document?.pageCount ?? 0)")
+                    .font(TweakBoxTheme.captionFont)
+                    .foregroundStyle(TweakBoxTheme.secondaryText)
+                Button { go(to: pageIndex + 1) } label: {
+                    Image(systemName: "chevron.right")
+                }
+            }
+            .font(TweakBoxTheme.secondaryFont)
+        }
+        .padding(TweakBoxTheme.pageInset)
+        .onAppear { document = PDFDocument(url: url) }
+        .sheet(isPresented: $showOutline) {
+            NavigationStack {
+                List(outlineEntries, id: \.title) { entry in
+                    Button(entry.title) {
+                        showOutline = false
+                        if let page = entry.page { go(to: page) }
+                    }
+                }
+                .navigationTitle("目录".tweakBoxLocalized)
+            }
+        }
+    }
+
+    private var outlineEntries: [(title: String, page: Int?)] {
+        guard let root = document?.outlineRoot else { return [] }
+        var entries: [(String, Int?)] = []
+        func walk(_ node: PDFOutline, depth: Int) {
+            for index in 0..<node.numberOfChildren {
+                guard let child = node.child(at: index) else { continue }
+                let page = child.destination?.page.flatMap {
+                    document?.index(for: $0)
+                }
+                entries.append((String(repeating: "　", count: depth)
+                                + (child.label ?? ""), page))
+                walk(child, depth: depth + 1)
+            }
+        }
+        walk(root, depth: 0)
+        return entries
+    }
+
+    private func go(to page: Int) {
+        guard let document, document.pageCount > 0 else { return }
+        pageIndex = min(max(page, 0), document.pageCount - 1)
+        if let target = document.page(at: pageIndex) {
+            pdfView.go(to: target)
+        }
+    }
+    private func search() {
+        matches = document?.findString(query, withOptions: .caseInsensitive) ?? []
+        matchIndex = 0
+        showMatch()
+    }
+    private func stepMatch(_ delta: Int) {
+        guard !matches.isEmpty else { return }
+        matchIndex = (matchIndex + delta + matches.count) % matches.count
+        showMatch()
+    }
+    private func showMatch() {
+        guard matches.indices.contains(matchIndex) else { return }
+        let selection = matches[matchIndex]
+        pdfView.setCurrentSelection(selection, animate: true)
+        if let page = selection.pages.first {
+            pageIndex = document?.index(for: page) ?? pageIndex
+            pdfView.go(to: selection)
+        }
+    }
+}
+
+private struct TweakBoxPDFKitView: UIViewRepresentable {
+    let pdfView: PDFView
+    let document: PDFDocument?
+    func makeUIView(context: Context) -> PDFView {
+        pdfView.autoScales = true
+        pdfView.displayMode = .singlePageContinuous
+        pdfView.displayDirection = .vertical
+        return pdfView
+    }
+    func updateUIView(_ view: PDFView, context: Context) {
+        if view.document !== document { view.document = document }
     }
 }
 

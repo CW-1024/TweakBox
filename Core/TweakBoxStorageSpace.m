@@ -12,8 +12,10 @@ static NSString *Join(NSString *base, NSString *name) {
     return [base stringByAppendingPathComponent:name];
 }
 static BOOL RealDirectory(NSString *path) {
+    // stat 跟随符号链接：Documents/Projects 是指向 App Group
+    // 容器的链接，项目桶判定要认它。
     struct stat st;
-    return lstat(path.fileSystemRepresentation, &st) == 0 && S_ISDIR(st.st_mode);
+    return stat(path.fileSystemRepresentation, &st) == 0 && S_ISDIR(st.st_mode);
 }
 static BOOL ProjectBucket(NSString *projects, NSString *bucket, NSString *category) {
     NSString *container = bucket.stringByDeletingLastPathComponent;

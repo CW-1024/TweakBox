@@ -1,4 +1,5 @@
 // TweakBox 入口：文件、项目、设置三个 Tab，离线插件开发。
+import FileProvider
 import SwiftUI
 import UIKit
 
@@ -98,6 +99,8 @@ struct TweakBoxApp: App {
     @State private var incomingQueue: [String] = []
 
     init() {
+        // 后台处理任务须在启动完成前注册。
+        TweakBoxRegisterBackgroundTasks()
         TweakBoxTheme.configureNavigationBarAppearance()
         // 无效的语言存储值归一为默认简体中文。
         let storedLanguage = UserDefaults.standard.string(forKey: TweakBoxLanguageOption.storageKey)
@@ -109,7 +112,12 @@ struct TweakBoxApp: App {
         // 浏览器开启、原地打开关闭，系统「文件」App 在「我的
         // iPhone」下显示 TweakBox 文件夹；Documents 为空时文件夹
         // 会被隐藏，先落一个可见目录保证稳定出现。
-        _ = TweakBoxProjectStore.projectsURL
+        TweakBoxProjectStore.ensureProjectsLink()
+        // 文件提供者域名：系统「文件」与其他 App 直接访问项目目录。
+        let domain = NSFileProviderDomain(
+            identifier: NSFileProviderDomainIdentifier("Projects"),
+            displayName: "TweakBox")
+        NSFileProviderManager.add(domain) { _ in }
     }
 
     var body: some Scene {
@@ -202,6 +210,12 @@ struct TweakBoxApp: App {
             .onChange(of: scenePhase) { phase in
                 if phase == .active {
                     TweakBoxIncomingCenter.shared.sweep()
+                    // 回前台通知文件提供者重新枚举，外部改动及时可见。
+                    let domain = NSFileProviderDomain(
+                        identifier: NSFileProviderDomainIdentifier("Projects"),
+                        displayName: "TweakBox")
+                    NSFileProviderManager(for: domain)?
+                        .signalEnumerator(for: .rootContainer) { _ in }
                 }
             }
             .tweakBoxMessageDialog(title: "提示", message: $incomingMessage)

@@ -4,6 +4,7 @@
 import SwiftUI
 import AVFoundation
 import MediaPlayer
+import AVKit
 
 // MARK: - 媒体模型
 
@@ -53,6 +54,17 @@ final class TweakBoxMediaPlayerController: ObservableObject {
     @Published var rate: Float = 1
     @Published var loopMode: TweakBoxLoopMode = .off
     @Published var errorMessage: String?
+    /// 外挂字幕（同名 .srt）与当前字幕行、音频波形峰值。
+    @Published private(set) var subtitleCues: [(start: Double, end: Double, text: String)] = []
+    @Published var subtitlesOn = true
+    @Published private(set) var waveform: [Float] = []
+    var currentSubtitle: String? {
+        guard subtitlesOn else { return nil }
+        return subtitleCues.first { currentTime >= $0.start && currentTime < $0.end }?.text
+    }
+    /// 画中画控制器，视频层就绪后创建。
+    private var pipController: AVPictureInPictureController?
+    @Published private(set) var pipPossible = false
 
     private var timeObserver: Any?
     private var statusObservation: NSKeyValueObservation?
@@ -218,6 +230,9 @@ final class TweakBoxMediaPlayerController: ObservableObject {
         failed = false
         lastNowPlayingSecond = -1
 
+        subtitleCues = Self.loadSubtitles(for: url)
+        waveform = []
+        if !isVideo { loadWaveform(for: url, expectedIndex: newIndex) }
         let item = AVPlayerItem(url: url)
         player.replaceCurrentItem(with: item)
         observe(item: item)
@@ -289,6 +304,97 @@ final class TweakBoxMediaPlayerController: ObservableObject {
                     && self.player.timeControlStatus != .paused
                 self.updateNowPlaying()
             }
+        }
+    }
+
+    /// 同名 .srt 外挂字幕解析（UTF-8/GB18030 兜底读）。
+    private static func loadSubtitles(for url: URL) -> [(start: Double, end: Double, text: String)] {
+        let srt = url.deletingPathExtension().appendingPathExtension("srt")
+        guard let data = try? Data(contentsOf: srt) else { return [] }
+        let text = String(data: data, encoding: .utf8)
+            ?? String(data: data, encoding: .init(rawValue: CFStringConvertEncodingToNSStringEncoding(
+                CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))) ?? ""
+        func seconds(_ stamp: String) -> Double {
+            let parts = stamp.replacingOccurrences(of: ",", with: ".")
+                .split(separator: ":").compactMap { Double($0) }
+            guard parts.count == 3 else { return 0 }
+            return parts[0] * 3600 + parts[1] * 60 + parts[2]
+        }
+        var cues: [(Double, Double, String)] = []
+        for block in text.components(separatedBy: "\n\n") {
+            let lines = block.split(separator: "\n").map(String.init)
+            guard let timing = lines.first(where: { $0.contains("-->") }) else { continue }
+            let bounds = timing.components(separatedBy: "-->")
+            guard bounds.count == 2 else { continue }
+            let body = lines.drop(while: { !$0.contains("-->") }).dropFirst()
+                .joined(separator: "\n")
+                .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            if !body.isEmpty {
+                cues.append((seconds(bounds[0].trimmingCharacters(in: .whitespaces)),
+                             seconds(bounds[1].trimmingCharacters(in: .whitespaces)), body))
+            }
+        }
+        return cues
+    }
+
+    /// 音频波形：解码采样取 120 段峰值，点按波形可跳转。
+    private func loadWaveform(for url: URL, expectedIndex: Int) {
+        Task.detached(priority: .utility) { [weak self] in
+            let asset = AVURLAsset(url: url)
+            guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
+                  let reader = try? AVAssetReader(asset: asset) else { return }
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+                AVFormatIDKey: kAudioFormatLinearPCM,
+                AVLinearPCMBitDepthKey: 16,
+                AVLinearPCMIsFloatKey: false,
+                AVNumberOfChannelsKey: 1,
+            ])
+            reader.add(output)
+            guard reader.startReading() else { return }
+            var samples: [Int16] = []
+            while let buffer = output.copyNextSampleBuffer(),
+                  let block = CMSampleBufferGetDataBuffer(buffer) {
+                var length = 0
+                var pointer: UnsafeMutablePointer<Int8>?
+                CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil,
+                                            totalLengthOut: &length, dataPointerOut: &pointer)
+                if let pointer, length > 0 {
+                    pointer.withMemoryRebound(to: Int16.self, capacity: length / 2) {
+                        samples.append(contentsOf: UnsafeBufferPointer(start: $0, count: length / 2))
+                    }
+                }
+                if samples.count > 40_000_000 { break }
+            }
+            let bars = 120
+            var peaks: [Float] = []
+            if !samples.isEmpty {
+                let per = max(samples.count / bars, 1)
+                for bar in 0..<bars {
+                    let slice = samples[(bar * per)..<min((bar + 1) * per, samples.count)]
+                    peaks.append(Float(slice.map { abs(Int($0)) }.max() ?? 0) / 32768)
+                }
+            }
+            await MainActor.run {
+                guard let self, self.index == expectedIndex, self.started else { return }
+                self.waveform = peaks
+            }
+        }
+    }
+
+    /// 视频层就绪后建画中画控制器。
+    func attachPictureInPicture(layer: AVPlayerLayer) {
+        guard AVPictureInPictureController.isPictureInPictureSupported(),
+              pipController == nil else { return }
+        pipController = AVPictureInPictureController(playerLayer: layer)
+        pipController?.canStartPictureInPictureAutomaticallyFromInline = true
+        pipPossible = pipController != nil
+    }
+    func togglePictureInPicture() {
+        guard let pipController else { return }
+        if pipController.isPictureInPictureActive {
+            pipController.stopPictureInPicture()
+        } else {
+            pipController.startPictureInPicture()
         }
     }
 
@@ -464,9 +570,11 @@ struct TweakBoxMediaPlayerView: View {
             ScrollView {
                 VStack(spacing: 18) {
                     stage
+                    waveformBar
                     titleBlock
                     progressBlock
                     controls
+                    mediaTools
                     if controller.urls.count > 1 { playlist }
                 }
                 .padding(TweakBoxTheme.pageInset)
@@ -501,7 +609,7 @@ struct TweakBoxMediaPlayerView: View {
     private var stage: some View {
         Group {
             if controller.isVideo {
-                TweakBoxVideoLayerView(player: controller.player)
+                TweakBoxVideoLayerView(player: controller.player, controller: controller)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .background(Color.black)
             } else if let artwork = controller.artwork {
@@ -528,6 +636,18 @@ struct TweakBoxMediaPlayerView: View {
                 .aspectRatio(1, contentMode: .fit)
             }
         }
+        .overlay(alignment: .bottom) {
+            if let subtitle = controller.currentSubtitle {
+                Text(subtitle)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Color.black.opacity(0.55),
+                                in: RoundedRectangle(cornerRadius: 8))
+                    .padding(.bottom, 10)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
                                     style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: TweakBoxTheme.glassRadius,
@@ -535,6 +655,37 @@ struct TweakBoxMediaPlayerView: View {
             .strokeBorder(TweakBoxTheme.glassStroke(dark: scheme == .dark),
                           lineWidth: 0.8))
         .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
+    }
+
+    /// 音频波形条：已播部分强调色，点按跳转。
+    @ViewBuilder
+    private var waveformBar: some View {
+        if !controller.isVideo, !controller.waveform.isEmpty {
+            GeometryReader { geo in
+                HStack(alignment: .center, spacing: 1.5) {
+                    ForEach(Array(controller.waveform.enumerated()), id: \.offset) { offset, peak in
+                        Capsule()
+                            .fill(Double(offset) / Double(controller.waveform.count)
+                                  <= (controller.duration > 0
+                                      ? controller.currentTime / controller.duration : 0)
+                                  ? TweakBoxTheme.accent
+                                  : TweakBoxTheme.secondaryText.opacity(0.45))
+                            .frame(height: max(3, CGFloat(peak) * 44))
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { location in
+                    if controller.duration > 0 {
+                        controller.seek(to: controller.duration
+                                        * Double(location.x / max(geo.size.width, 1)))
+                    }
+                }
+            }
+            .frame(height: 52)
+            .padding(.horizontal, TweakBoxTheme.cardPadding)
+            .tweakBoxGlassCard()
+        }
     }
 
     private var titleBlock: some View {
@@ -620,6 +771,38 @@ struct TweakBoxMediaPlayerView: View {
         .padding(.horizontal, 6)
     }
 
+    /// 画中画 / AirPlay / 字幕开关。
+    private var mediaTools: some View {
+        HStack(spacing: 10) {
+            if controller.isVideo, controller.pipPossible {
+                toolButton("pip.enter", label: "画中画") {
+                    controller.togglePictureInPicture()
+                }
+            }
+            TweakBoxRoutePickerView()
+                .frame(width: 44, height: 44)
+                .tweakBoxGlassCard(radius: 22)
+                .accessibilityLabel("AirPlay")
+            if !controller.subtitleCues.isEmpty {
+                toolButton(controller.subtitlesOn ? "captions.bubble.fill" : "captions.bubble",
+                           label: "字幕") {
+                    controller.subtitlesOn.toggle()
+                }
+            }
+        }
+    }
+    private func toolButton(_ icon: String, label: String,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 18))
+                .foregroundStyle(TweakBoxTheme.primaryText)
+                .frame(width: 44, height: 44)
+                .tweakBoxGlassCard(radius: 22)
+        }
+        .accessibilityLabel(label.tweakBoxLocalized)
+    }
+
     private func controlButton(_ icon: String, size: CGFloat, label: String,
                                action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -671,6 +854,7 @@ struct TweakBoxMediaPlayerView: View {
 /// AVPlayerLayer 包装，画面等比适配黑底。
 private struct TweakBoxVideoLayerView: UIViewRepresentable {
     let player: AVPlayer
+    weak var controller: TweakBoxMediaPlayerController?
 
     final class LayerView: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
@@ -682,6 +866,7 @@ private struct TweakBoxVideoLayerView: UIViewRepresentable {
         view.backgroundColor = .black
         view.playerLayer.player = player
         view.playerLayer.videoGravity = .resizeAspect
+        controller?.attachPictureInPicture(layer: view.playerLayer)
         return view
     }
 
@@ -690,4 +875,16 @@ private struct TweakBoxVideoLayerView: UIViewRepresentable {
             view.playerLayer.player = player
         }
     }
+}
+
+/// AirPlay 路由选择按钮（系统路由面板，按钮外观随主题色）。
+private struct TweakBoxRoutePickerView: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.tintColor = UIColor(TweakBoxTheme.primaryText)
+        view.activeTintColor = UIColor(TweakBoxTheme.accent)
+        view.prioritizesVideoDevices = true
+        return view
+    }
+    func updateUIView(_ view: AVRoutePickerView, context: Context) {}
 }

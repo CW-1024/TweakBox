@@ -217,6 +217,13 @@
 		B74AF698148EE5F74183C1C9 /* TreeSitterTextRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = F74AF698148EE5F74183C1C9;};
 		BB3B05BBEC53B110122D658E /* TreeSitterTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB3B05BBEC53B110122D658E;};
 		B1179F1549F2AEEDA9C5E674 /* TweakBoxEditorLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1179F1549F2AEEDA9C5E674;};
+		5F2000000000000000000001 /* Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F2000000000000000000002;};
+		5F2000000000000000000006 /* TweakBoxFileProvider.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5F2000000000000000000005; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };};
+		5F2000000000000000000012 /* TweakBoxAppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A991C0DE0000000000000003;};
+		5F3000000000000000000001 /* TweakBoxWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F3000000000000000000002;};
+		5F3000000000000000000006 /* TweakBoxWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5F3000000000000000000005; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };};
+		5F3000000000000000000012 /* TweakBoxLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F3000000000000000000013;};
+		5F3000000000000000000014 /* TweakBoxLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F3000000000000000000013;};
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -229,6 +236,8 @@
 			); name = "Embed Frameworks"; runOnlyForDeploymentPostprocessing = 0;};
 		5E100000000000000000000C /* Embed App Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (
 				5E1000000000000000000006,
+				5F2000000000000000000006,
+				5F3000000000000000000006,
 			); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0;};
 /* End PBXCopyFilesBuildPhase section */
 
@@ -494,6 +503,15 @@
 		F74AF698148EE5F74183C1C9 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TreeSitterTextRange.swift"; path = "Vendor/Runestone/TreeSitter/TreeSitterTextRange.swift"; sourceTree = "<group>";};
 		FB3B05BBEC53B110122D658E /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TreeSitterTree.swift"; path = "Vendor/Runestone/TreeSitter/TreeSitterTree.swift"; sourceTree = "<group>";};
 		F1179F1549F2AEEDA9C5E674 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxEditorLanguage.swift"; path = "Features/TweakBoxEditorLanguage.swift"; sourceTree = "<group>";};
+		5F2000000000000000000002 /* Extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Extension.swift"; path = "FileProvider/Extension.swift"; sourceTree = "<group>";};
+		5F2000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "FileProvider/Info.plist"; sourceTree = "<group>";};
+		5F2000000000000000000004 /* TweakBoxFileProvider.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "TweakBoxFileProvider.entitlements"; path = "FileProvider/TweakBoxFileProvider.entitlements"; sourceTree = "<group>";};
+		5F2000000000000000000005 /* TweakBoxFileProvider.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TweakBoxFileProvider.appex; sourceTree = BUILT_PRODUCTS_DIR;};
+		5F3000000000000000000002 /* TweakBoxWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxWidget.swift"; path = "Widget/TweakBoxWidget.swift"; sourceTree = "<group>";};
+		5F3000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "Widget/Info.plist"; sourceTree = "<group>";};
+		5F3000000000000000000004 /* TweakBoxWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "TweakBoxWidget.entitlements"; path = "Widget/TweakBoxWidget.entitlements"; sourceTree = "<group>";};
+		5F3000000000000000000005 /* TweakBoxWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TweakBoxWidget.appex; sourceTree = BUILT_PRODUCTS_DIR;};
+		5F3000000000000000000013 /* TweakBoxLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxLiveActivity.swift"; path = "Core/TweakBoxLiveActivity.swift"; sourceTree = "<group>";};
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -502,6 +520,10 @@
 				8E47D618F3942F43081056A7,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		5E100000000000000000000A /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (
+			); runOnlyForDeploymentPostprocessing = 0; };
+		5F200000000000000000000A /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (
+			); runOnlyForDeploymentPostprocessing = 0; };
+		5F300000000000000000000A /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
@@ -662,6 +684,10 @@
 				7EE2C29B40E79C338C723C7D,
 				8D6456B35863BFCECA5C0617,
 				5E1000000000000000000007,
+				5F2000000000000000000007,
+				5F3000000000000000000007,
+				5F3000000000000000000005,
+				5F2000000000000000000005,
 				F5BF48AA40CAD7891EB709FC,
 				5E1000000000000000000005,
 			); name = TweakBox; sourceTree = "<group>";};
@@ -819,6 +845,16 @@
 				FB3B05BBEC53B110122D658E,
 				F1179F1549F2AEEDA9C5E674,
 			); name = Runestone; sourceTree = "<group>";};
+		5F2000000000000000000007 /* FileProvider */ = {isa = PBXGroup; children = (
+				5F2000000000000000000002,
+				5F2000000000000000000003,
+				5F2000000000000000000004,
+			); name = FileProvider; sourceTree = "<group>";};
+		5F3000000000000000000007 /* Widget */ = {isa = PBXGroup; children = (
+				5F3000000000000000000002,
+				5F3000000000000000000003,
+				5F3000000000000000000004,
+			); name = Widget; sourceTree = "<group>";};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -836,6 +872,8 @@
 			);
 			dependencies = (
 				5E1000000000000000000010 /* PBXTargetDependency */,
+				5F2000000000000000000010 /* PBXTargetDependency */,
+				5F3000000000000000000010 /* PBXTargetDependency */,
 			);
 			name = TweakBox;
 			packageProductDependencies = (
@@ -863,6 +901,44 @@
 			productReference = 5E1000000000000000000005 /* TweakBoxShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		5F2000000000000000000008 /* TweakBoxFileProvider */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5F200000000000000000000F /* Build configuration list for PBXNativeTarget "TweakBoxFileProvider" */;
+			buildPhases = (
+				5F2000000000000000000009 /* Sources */,
+				5F200000000000000000000A /* Frameworks */,
+				5F200000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TweakBoxFileProvider;
+			packageProductDependencies = (
+			);
+			productName = TweakBoxFileProvider;
+			productReference = 5F2000000000000000000005 /* TweakBoxFileProvider.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		5F3000000000000000000008 /* TweakBoxWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5F300000000000000000000F /* Build configuration list for PBXNativeTarget "TweakBoxWidget" */;
+			buildPhases = (
+				5F3000000000000000000009 /* Sources */,
+				5F300000000000000000000A /* Frameworks */,
+				5F300000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TweakBoxWidget;
+			packageProductDependencies = (
+			);
+			productName = TweakBoxWidget;
+			productReference = 5F3000000000000000000005 /* TweakBoxWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -877,6 +953,12 @@
 						CreatedOnToolsVersion = 16.0;
 					};
 					5E1000000000000000000008 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					5F2000000000000000000008 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					5F3000000000000000000008 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -897,6 +979,8 @@
 			targets = (
 				42AEFBAE01D2DFD981F7DA7D /* TweakBox */,
 				5E1000000000000000000008 /* TweakBoxShare */,
+				5F2000000000000000000008 /* TweakBoxFileProvider */,
+				5F3000000000000000000008 /* TweakBoxWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -918,6 +1002,10 @@
 				1F5BB64247306EFD58ED4170,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		5E100000000000000000000B /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (
+			); runOnlyForDeploymentPostprocessing = 0; };
+		5F200000000000000000000B /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (
+			); runOnlyForDeploymentPostprocessing = 0; };
+		5F300000000000000000000B /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
@@ -1110,10 +1198,19 @@
 				B74AF698148EE5F74183C1C9,
 				BB3B05BBEC53B110122D658E,
 				B1179F1549F2AEEDA9C5E674,
+				5F3000000000000000000014,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		5E1000000000000000000009 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 				5E1000000000000000000001,
 				A991C0DE0000000000000002,
+			); runOnlyForDeploymentPostprocessing = 0; };
+		5F2000000000000000000009 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+				5F2000000000000000000001,
+				5F2000000000000000000012,
+			); runOnlyForDeploymentPostprocessing = 0; };
+		5F3000000000000000000009 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+				5F3000000000000000000001,
+				5F3000000000000000000012,
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
@@ -1125,6 +1222,20 @@
 			remoteGlobalIDString = 5E1000000000000000000008;
 			remoteInfo = TweakBoxShare;
 		};
+		5F2000000000000000000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5F2000000000000000000008;
+			remoteInfo = TweakBoxFileProvider;
+		};
+		5F3000000000000000000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5F3000000000000000000008;
+			remoteInfo = TweakBoxWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
@@ -1132,6 +1243,16 @@
 			isa = PBXTargetDependency;
 			target = 5E1000000000000000000008 /* TweakBoxShare */;
 			targetProxy = 5E1000000000000000000011 /* PBXContainerItemProxy */;
+		};
+		5F2000000000000000000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5F2000000000000000000008 /* TweakBoxFileProvider */;
+			targetProxy = 5F2000000000000000000011 /* PBXContainerItemProxy */;
+		};
+		5F3000000000000000000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5F3000000000000000000008 /* TweakBoxWidget */;
+			targetProxy = 5F3000000000000000000011 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1292,6 +1413,86 @@
 				SWIFT_VERSION = "5.0";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			}; name = Release;};
+		5F200000000000000000000D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "FileProvider/TweakBoxFileProvider.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "FileProvider/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "1.0.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.tweakbox.app.FileProvider";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			}; name = Debug;};
+		5F200000000000000000000E /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "FileProvider/TweakBoxFileProvider.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "FileProvider/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "1.0.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.tweakbox.app.FileProvider";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			}; name = Release;};
+		5F300000000000000000000D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Widget/TweakBoxWidget.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Widget/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "1.0.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.tweakbox.app.Widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			}; name = Debug;};
+		5F300000000000000000000E /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Widget/TweakBoxWidget.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Widget/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "1.0.0";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.tweakbox.app.Widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			}; name = Release;};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1318,6 +1519,24 @@
 			buildConfigurations = (
 				5E100000000000000000000D /* Debug */,
 				5E100000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5F200000000000000000000F /* Build configuration list for PBXNativeTarget "TweakBoxFileProvider" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5F200000000000000000000D /* Debug */,
+				5F200000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5F300000000000000000000F /* Build configuration list for PBXNativeTarget "TweakBoxWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5F300000000000000000000D /* Debug */,
+				5F300000000000000000000E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

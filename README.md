@@ -16,13 +16,18 @@ iOS 上的离线插件开发与文件管理工具：编辑源码、本地编译�
 
 ## 沙盒目录
 
-文件共享已开启（`UIFileSharingEnabled` 与 `UISupportsDocumentBrowser` 为 true、`LSSupportsOpeningDocumentsInPlace` 为 false，系统「文件」App 显示文件夹；别的 App 分享文件走分享扩展：分享面板选 TweakBox（最多 25 个），扩展把文件拷进 App Group 共享容器 `TweakBoxShareInbox`（组名动态发现：签名工具写入的 `ALTAppGroups`、本进程 entitlement 实际值、工程写死值依次试，兼容重签改组）并打开主 App（iOS 18 起 `UIWindowScene.open`，低版本 responder 链），主 App 扫取导入 Documents 根目录，成功/失败都提示，导入失败的文件留待下次扫描重试）：打开手机「文件」App →「浏览」→「我的 iPhone」→「TweakBox」，即是 App 的 Documents 目录，可直接放取文件，与 App 内文件页同一份。启动时自动建好 `Projects/`，Documents 不为空，文件夹稳定出现；点开头的隐藏目录（如 `.TweakBoxTrash/`）在系统「文件」App 里不显示，只能在 App 内管理。签名工具的「文件共享」选项需打开（关时工具会改写文件共享键，文件夹不显示）。默认目录统一命名：
+文件共享已开启（`UIFileSharingEnabled` 与 `UISupportsDocumentBrowser` 为 true、`LSSupportsOpeningDocumentsInPlace` 为 false，系统「文件」App 显示文件夹；别的 App 分享文件走分享扩展：分享面板选 TweakBox（最多 25 个），扩展把文件拷进 App Group 共享容器 `TweakBoxShareInbox`（组名动态发现：签名工具写入的 `ALTAppGroups`、本进程 entitlement 实际值、工程写死值依次试，兼容重签改组）并打开主 App（`UIWindowScene.open`），主 App 扫取导入 Documents 根目录，成功/失败都提示，导入失败的文件留待下次扫描重试）：打开手机「文件」App →「浏览」→「我的 iPhone」→「TweakBox」，即是 App 的 Documents 目录，可直接放取文件，与 App 内文件页同一份。启动时自动建好 `Projects/`，Documents 不为空，文件夹稳定出现；点开头的隐藏目录（如 `.TweakBoxTrash/`）在系统「文件」App 里不显示，只能在 App 内管理。签名工具的「文件共享」选项需打开（关时工具会改写文件共享键，文件夹不显示）。默认目录统一命名：
 
 - `Projects/`：项目唯一主文件夹。每个项目一个容器 `Projects/<项目名>/`，内含同名源码目录（配置为 `TweakBox.json`）、`Builds/`（构建结果）与 `Attachments/`（附件）；导入暂存与无归属旧构建收在主文件夹隐藏区，文件根目录不散落项目与构建文件夹。
-- `头文件导出/`：头文件导出的具名 ZIP 副本。
-- `HeaderExport-<uuid>/`、`HeaderExports/`：头文件导出的内部工作目录。
+- `头文件导出/`：头文件导出的 ZIP，只留这一份（临时目录导出后即删）。
 - `.TweakBoxTrash/`：文件与项目共用回收站（隐藏，一直保留到手动永久删除或清空）。
-- `Library/Caches/com.tweakbox.sdk/`：SDK 缓存，可在设置 → 存储空间清理。构建不复用已编译对象、不支持检查点续跑，每次完整重新编译。
+- `Library/Caches/com.tweakbox.sdk/`：SDK 缓存，可在设置 → 存储空间清理。插件构建增量复用未改动文件的对象文件（缓存 `Builds/.object-cache`，随构建清理），参数变化自动失效。
+
+## 后台任务与文件提供者
+
+长任务（插件编译、头文件导出、压缩/解压大包、导入）开始时申请后台保活并提交 `BGProcessingTask`（标识 `com.tweakbox.app.processing`），切后台后系统授予处理窗口时继续运行； iOS 26 起另提交 `BGContinuedProcessingTask`（通配标识 `com.tweakbox.app.continued.*`），系统以 Live Activity 显示进度。完成或失败按「任务通知」开关发本地通知（前台不重复弹）。iOS 18 上系统只给有限保活窗口，超长任务仍可能被挂起，回前台后继续收尾。
+
+文件提供者扩展（`com.tweakbox.app.FileProvider`）把项目目录暴露给系统「文件」App 与其他 App：后备存储是 App Group 容器的 `Projects/`，`Documents/Projects` 是指向它的符号链接（启动时自动建立并搬移已有项目），两边读写同一份文件。签名须保留 App Group entitlement（轻松签文件共享/沙盒选项打开、扩展一并签名）；组被剥掉时项目退回 Documents 真实目录，文件提供者看不到项目，其余功能不受影响。
 
 ## SDK 与工具链
 
