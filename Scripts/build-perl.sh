@@ -20,8 +20,6 @@
 #   给出 logos.pl 路径时，额外用宿主 Perl + 瘦身模块目录跑一遍 Logos 做验证。
 set -euo pipefail
 set -E
-trap 'echo "::error::build-perl.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
-trap 'rc=$?; if [ $rc -ne 0 ]; then echo "::error::build-perl.sh exit $rc stage=${STAGE:-start}"; fi' EXIT
 
 VERSION="5.44.0"
 ALIASED_VERSION="0.34"

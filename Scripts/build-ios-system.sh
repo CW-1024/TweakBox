@@ -5,8 +5,6 @@
 # 不走上游 xcfs 全套框架打包。只保留 ios-arm64 切片。
 set -euo pipefail
 set -E
-trap 'echo "::error::build-ios-system.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
-trap 'rc=$?; if [ $rc -ne 0 ]; then echo "::error::build-ios-system.sh exit $rc stage=${STAGE:-start}"; fi' EXIT
 cd "$(dirname "$0")/.."
 
 VERSION="3.0.7"

@@ -16,8 +16,6 @@
 #   bash Scripts/build-libarchive.sh
 set -euo pipefail
 set -E
-trap 'echo "::error::build-libarchive.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
-trap 'rc=$?; if [ $rc -ne 0 ]; then echo "::error::build-libarchive.sh exit $rc stage=${STAGE:-start}"; fi' EXIT
 
 # 版本均为核对上游时的最新稳定版，下载后校验 SHA256 再解压。
 LIBARCHIVE_VERSION="3.8.12"
