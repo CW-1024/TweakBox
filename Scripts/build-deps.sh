@@ -49,7 +49,7 @@ run_logged() {
   local name="$1"; shift
   if ! "$@" > "$WORK/$name.log" 2>&1; then
     cat "$WORK/$name.log"
-    grep -B12 -A2 -iE "error:|错误|fatal" "$WORK/$name.log" | tail -20 | sed 's/^/::error::/'; tail -3 "$WORK/$name.log" | sed 's/^/::error::/'
+    grep -B12 -A2 -E "error:" "$WORK/$name.log" | tail -20 | sed 's/^/::error::/'; tail -3 "$WORK/$name.log" | sed 's/^/::error::/'
     exit 1
   fi
   cat "$WORK/$name.log"
