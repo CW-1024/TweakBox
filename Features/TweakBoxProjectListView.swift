@@ -165,7 +165,7 @@ struct TweakBoxProjectListView: View {
                     icon: searchText.isEmpty ? "shippingbox" : "magnifyingglass",
                     title: searchText.isEmpty ? "还没有项目" : "没有匹配的项目",
                     detail: searchText.isEmpty
-                        ? "点右上角 … 创建或导入第一个插件。" : "")
+                        ? "点右上角 … 导入和创建一个项目" : "")
                     .tweakBoxListRow()
             } else {
                 ForEach(visibleProjects) { project in

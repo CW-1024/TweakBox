@@ -1105,18 +1105,18 @@
         }
       }
     },
-    "点右上角 … 创建或导入第一个插件。": {
+    "点右上角 … 导入和创建一个项目": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap … in the top-right to create or import your first plugin."
+            "value": "Tap … in the top-right to import or create a project."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点右上角 … 创建或导入第一个插件。"
+            "value": "点右上角 … 导入和创建一个项目"
           }
         }
       }

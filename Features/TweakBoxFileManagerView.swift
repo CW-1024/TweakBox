@@ -993,7 +993,8 @@ struct TweakBoxFileManagerView: View {
                 loadingRow
             } else if visibleItems.isEmpty {
                 TweakBoxEmptyState(icon: searchText.isEmpty ? "folder" : "magnifyingglass",
-                                title: searchText.isEmpty ? "文件夹是空的" : "没有匹配的文件")
+                                title: searchText.isEmpty ? "文件夹是空的" : "没有匹配的文件",
+                                detail: searchText.isEmpty ? "点右上角 … 导入和创建一个文件" : "")
                     .tweakBoxListRow()
             }
             ForEach(paged) { item in

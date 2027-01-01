@@ -3712,6 +3712,22 @@
           }
         }
       }
+    },
+    "点右上角 … 导入和创建一个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap … in the top-right to import or create a file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点右上角 … 导入和创建一个文件"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
