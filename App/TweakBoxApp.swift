@@ -393,8 +393,8 @@ struct TweakBoxFloatingTabBar: View {
 
 // MARK: - 设置
 
-/// 设置页：插件开发、编辑器、界面设置、语言、通用、
-/// 数据与存储六组，界面与语言选项直接在主界面分组里选。
+/// 设置页：插件开发、编辑器、界面设置、通用、数据与存储五组，
+/// 界面选项（外观、语言、长按菜单位置）直接在主界面分组里选。
 struct TweakBoxSettingsView: View {
     @AppStorage("TweakBoxAppearance") private var appearanceRaw = TweakBoxAppearance.system.rawValue
     @AppStorage(TweakBoxLanguageOption.storageKey) private var languageRaw = TweakBoxLanguageOption.chinese.rawValue
@@ -418,7 +418,6 @@ struct TweakBoxSettingsView: View {
                 pluginGroup
                 editorGroup
                 interfaceGroup
-                languageGroup
                 generalGroup
                 storageGroup
             }
@@ -514,6 +513,15 @@ struct TweakBoxSettingsView: View {
                         appearanceRaw = option.rawValue
                     }
                 })
+                tileLabel("语言")
+                tileRow(TweakBoxLanguageOption.allCases.map { option in
+                    let texts = option.tileTexts(interface: TweakBoxLanguageOption.current(languageRaw))
+                    return TileOption(id: option.id, icon: "", iconText: texts.top,
+                               title: texts.bottom, fixedTitle: true,
+                               selected: languageRaw == option.rawValue) {
+                        languageRaw = option.rawValue
+                    }
+                })
                 tileLabel("长按菜单位置")
                 tileRow(TweakBoxLongPressMenuSide.allCases.map { option in
                     TileOption(id: option.id, icon: option.icon,
@@ -523,18 +531,6 @@ struct TweakBoxSettingsView: View {
                     }
                 })
             }
-        }
-    }
-    private var languageGroup: some View {
-        group("语言") {
-            tileRow(TweakBoxLanguageOption.allCases.map { option in
-                let texts = option.tileTexts(interface: TweakBoxLanguageOption.current(languageRaw))
-                return TileOption(id: option.id, icon: "", iconText: texts.top,
-                           title: texts.bottom, fixedTitle: true,
-                           selected: languageRaw == option.rawValue) {
-                    languageRaw = option.rawValue
-                }
-            })
         }
     }
     private var generalGroup: some View {
