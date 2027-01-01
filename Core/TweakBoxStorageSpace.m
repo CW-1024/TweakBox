@@ -86,8 +86,6 @@ static NSString *Category(NSString *relative, BOOL documents) {
             return @"trash";
         if ([top isEqual:NSLocalizedString(@"头文件导出", nil)] || [top isEqual:@"Header Exports"])
             return @"exports";
-        if ([top hasPrefix:@"Build-"] && [[NSUUID alloc] initWithUUIDString:[top substringFromIndex:@"Build-".length]])
-            return @"builds";
     } else {
         if ([relative hasPrefix:@"Caches/com.tweakbox.sdk/"])
             return @"cache";
