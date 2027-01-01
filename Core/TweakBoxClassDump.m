@@ -66,7 +66,7 @@ static NSArray *Split(NSString *text) {
     static NSRegularExpression *r;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        r = [NSRegularExpression regularExpressionWithPattern:@"^@interface\\s+([^\\s(;]+)(?:\\s*\\(([^)]*)\\))?"
+        r = [NSRegularExpression regularExpressionWithPattern:@"^@(?:interface|protocol)\\s+([^\\s(<;]+)(?:\\s*\\(([^)]*)\\))?"
                                                       options:0
                                                         error:nil];
     });
