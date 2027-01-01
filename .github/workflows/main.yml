@@ -1,36 +1,46 @@
 name: Build
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+
       - name: Select Xcode
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); fi
           sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
       - name: Fetch deps
-              run: bash Scripts/fetch-deps.sh
-            - name: Build
+        run: bash Scripts/fetch-deps.sh
+
+      - name: Build
         run: |
           set -o pipefail
           xcodebuild -configuration Release -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -derivedDataPath DerivedData build 2>&1 | tee build.log
-    - if: always()
+
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: build-log
           path: build.log
           if-no-files-found: ignore
+
       - name: Package IPA
         run: bash Scripts/package.sh
+
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
