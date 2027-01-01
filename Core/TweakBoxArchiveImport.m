@@ -218,6 +218,8 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
     archive_read_support_filter_xz(reader);
     archive_read_support_filter_lzma(reader);
     archive_read_support_filter_compress(reader);
+    archive_read_support_filter_zstd(reader);
+    archive_read_support_filter_lz4(reader);
     archive_read_support_format_zip(reader);
     archive_read_support_format_7zip(reader);
     archive_read_support_format_rar(reader);
