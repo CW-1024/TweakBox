@@ -582,12 +582,9 @@ NSDictionary *TweakBoxClassDumpExport(NSURL *url, NSProgress *cancel,
         return nil;
     }
     // 只保留一份：原始头文件在临时目录，ZIP 直接写到「头文件导出」，
-    // 完成后删掉临时目录；旧版本留在文档目录的内部文件夹一并清理。
+    // 完成后删掉临时目录。
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
     NSFileManager *fm = NSFileManager.defaultManager;
-    for (NSString *entry in [fm contentsOfDirectoryAtPath:docs error:nil])
-        if ([entry hasPrefix:@"HeaderExport-"] || [entry isEqual:@"HeaderExports"])
-            [fm removeItemAtPath:[docs stringByAppendingPathComponent:entry] error:nil];
     NSString *parent = [docs stringByAppendingPathComponent:NSLocalizedString(@"头文件导出", nil)];
     NSString *file = [[NSString stringWithFormat:NSLocalizedString(@"%@ · 头文件 · %@ · %@", nil),
                                                  TweakBoxDocumentSafeName(

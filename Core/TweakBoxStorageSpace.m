@@ -86,14 +86,6 @@ static NSString *Category(NSString *relative, BOOL documents) {
             return @"trash";
         if ([top isEqual:NSLocalizedString(@"头文件导出", nil)] || [top isEqual:@"Header Exports"])
             return @"exports";
-        if ([top hasPrefix:@"HeaderExport-"]) {
-            NSString *suffix = [top substringFromIndex:@"HeaderExport-".length];
-            if (suffix.length >= 36 && [[NSUUID alloc] initWithUUIDString:[suffix substringToIndex:36]] &&
-                (suffix.length == 36 ||
-                 (suffix.length == 82 && [[suffix substringFromIndex:36] hasPrefix:@".previous-"] &&
-                  [[NSUUID alloc] initWithUUIDString:[suffix substringFromIndex:46]])))
-                return @"headers";
-        }
         if ([top hasPrefix:@"Build-"] && [[NSUUID alloc] initWithUUIDString:[top substringFromIndex:@"Build-".length]])
             return @"builds";
     } else {
@@ -148,13 +140,6 @@ static NSArray *Definitions(void) {
                 NSLocalizedString(@"删除导出的 ZIP，包括历史备份。保留的 IPA 可再次生成；先保存需要的副本。", nil),
             @"clear" : @YES,
             @"symbol" : @"doc.zipper"
-        },
-        @{
-            @"id" : @"headers",
-            @"name" : NSLocalizedString(@"导出头文件", nil),
-            @"impact" : NSLocalizedString(@"导出的头文件目录将失效。需保留原 IPA 才能重新导出。", nil),
-            @"clear" : @YES,
-            @"symbol" : @"curlybraces"
         },
         @{
             @"id" : @"trash",
@@ -834,7 +819,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         if ([item[@"category"] isEqual:key])
             partial = YES;
     NSString *badgeText = [key isEqual:@"trash"]                            ? NSLocalizedString(@"永久删除", nil)
-                          : [key isEqual:@"headers"]                        ? NSLocalizedString(@"重要文件", nil)
                           : [@[ @"builds", @"exports" ] containsObject:key] ? NSLocalizedString(@"建议保留", nil)
                                                                             : NSLocalizedString(@"低重要性", nil);
     NSDictionary *names = @{
@@ -842,14 +826,12 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         @"temporary" : NSLocalizedString(@"过期临时文件", nil),
         @"builds" : NSLocalizedString(@"构建文件", nil),
         @"exports" : NSLocalizedString(@"头文件 ZIP", nil),
-        @"headers" : NSLocalizedString(@"导出头文件", nil),
     };
     NSDictionary *summaries = @{
         @"cache" : NSLocalizedString(@"清理后自动生成，首次构建稍慢", nil),
         @"temporary" : NSLocalizedString(@"仅删除超过 24 小时的临时文件", nil),
         @"builds" : NSLocalizedString(@"删除产物和日志，项目源码保留", nil),
         @"exports" : NSLocalizedString(@"删除导出 ZIP，分享时需重新生成", nil),
-        @"headers" : NSLocalizedString(@"删除头文件，需原 IPA 重新导出", nil),
         @"trash" : NSLocalizedString(@"永久删除回收站内容，结束恢复期", nil)
     };
     UIView *view = [UIView new];
@@ -1157,7 +1139,6 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         @"projectBuilds" : NSLocalizedString(@"项目构建结果", nil),
         @"builds" : NSLocalizedString(@"构建文件", nil),
         @"exports" : NSLocalizedString(@"头文件 ZIP", nil),
-        @"headers" : NSLocalizedString(@"导出头文件", nil),
         @"trash" : NSLocalizedString(@"回收站", nil),
     };
     if (names[self.category])
