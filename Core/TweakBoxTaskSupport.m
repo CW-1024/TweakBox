@@ -61,36 +61,12 @@ BOOL TweakBoxTaskIsActive(void) {
 }
 
 
-// 静音混音保活：长任务期间循环播放内存生成的无声 WAV，
+// 静音混音保活：长任务期间循环播放包内无声文件 silence.wav，
 // AVAudioSession playback + mixWithOthers，切后台进程不被
 // 挂起且不打断音乐/视频/通话。iOS 18 上这是长任务保活
 // 的关键（BGContinuedProcessingTask 要 iOS 26）。
 static AVAudioPlayer *TweakBoxSilentPlayer;
 static id TweakBoxInterruptionObserver;
-
-static NSData *TweakBoxSilentWAV(void) {
-    // 1 秒 8kHz 16bit 单声道全零采样，内存生成不落盘。
-    const uint32_t sampleRate = 8000, samples = 8000;
-    NSMutableData *data = [NSMutableData dataWithLength:44 + samples * 2];
-    uint8_t *bytes = data.mutableBytes;
-    memcpy(bytes, "RIFF", 4);
-    uint32_t riffSize = 36 + samples * 2;
-    memcpy(bytes + 4, &riffSize, 4);
-    memcpy(bytes + 8, "WAVEfmt ", 8);
-    uint32_t fmtSize = 16, byteRate = sampleRate * 2;
-    uint16_t format = 1, channels = 1, blockAlign = 2, bits = 16;
-    memcpy(bytes + 16, &fmtSize, 4);
-    memcpy(bytes + 20, &format, 2);
-    memcpy(bytes + 22, &channels, 2);
-    memcpy(bytes + 24, &sampleRate, 4);
-    memcpy(bytes + 28, &byteRate, 4);
-    memcpy(bytes + 32, &blockAlign, 2);
-    memcpy(bytes + 34, &bits, 2);
-    memcpy(bytes + 36, "data", 4);
-    uint32_t dataSize = samples * 2;
-    memcpy(bytes + 40, &dataSize, 4);
-    return data;
-}
 
 static void TweakBoxSilentKeepAliveStart(void) {
     @synchronized(TweakBoxTaskToken.class) {
@@ -101,8 +77,12 @@ static void TweakBoxSilentKeepAliveStart(void) {
                  withOptions:AVAudioSessionCategoryOptionMixWithOthers
                        error:nil];
         [session setActive:YES error:nil];
+        NSURL *silence = [NSBundle.mainBundle URLForResource:@"silence"
+                                                withExtension:@"wav"];
+        if (!silence)
+            return;
         TweakBoxSilentPlayer =
-            [[AVAudioPlayer alloc] initWithData:TweakBoxSilentWAV() error:nil];
+            [[AVAudioPlayer alloc] initWithContentsOfURL:silence error:nil];
         TweakBoxSilentPlayer.numberOfLoops = -1;
         TweakBoxSilentPlayer.volume = 0;
         [TweakBoxSilentPlayer play];
