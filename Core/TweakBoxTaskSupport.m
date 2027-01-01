@@ -61,7 +61,7 @@ BOOL TweakBoxTaskIsActive(void) {
 }
 
 
-// 静音混音保活：长任务期间循环播放包内无声文件 silence.wav，
+// 静音混音保活：长任务期间循环播放包内无声文件 TweakBoxKeepAlive.wav，
 // AVAudioSession playback + mixWithOthers，切后台进程不被
 // 挂起且不打断音乐/视频/通话。iOS 18 上这是长任务保活
 // 的关键（BGContinuedProcessingTask 要 iOS 26）。
@@ -77,7 +77,7 @@ static void TweakBoxSilentKeepAliveStart(void) {
                  withOptions:AVAudioSessionCategoryOptionMixWithOthers
                        error:nil];
         [session setActive:YES error:nil];
-        NSURL *silence = [NSBundle.mainBundle URLForResource:@"silence"
+        NSURL *silence = [NSBundle.mainBundle URLForResource:@"TweakBoxKeepAlive"
                                                 withExtension:@"wav"];
         if (!silence)
             return;
