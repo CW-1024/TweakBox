@@ -513,7 +513,8 @@ void TweakBoxGlassStyleHeaderView(UIView *view) {
     UINavigationController *navigation = self.navigationController;
     return navigation.viewControllers.count > 1 &&
            navigation.navigationBar.isUserInteractionEnabled &&
-           !navigation.transitionCoordinator;
+           !navigation.transitionCoordinator &&
+           !navigation.topViewController.presentedViewController;
 }
 @end
 
@@ -537,6 +538,7 @@ void TweakBoxGlassInstallBackButton(UIViewController *controller) {
         button.tintColor = UIColor.labelColor;
         button.accessibilityIdentifier = @"TweakBoxGlassBack";
         button.accessibilityLabel = NSLocalizedString(@"返回", nil);
+        button.accessibilityTraits = UIAccessibilityTraitButton;
         [button.widthAnchor constraintEqualToConstant:36].active = YES;
         __weak UIViewController *weakController = controller;
         [button addAction:[UIAction actionWithHandler:^(UIAction *action) {

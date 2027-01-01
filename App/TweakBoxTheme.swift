@@ -485,6 +485,7 @@ struct TweakBoxGlassBarTitle: View {
             .frame(width: width, height: 36)
             .tweakBoxGlassCapsule()
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -659,6 +660,10 @@ private struct TweakBoxGlassBackButtonInstaller: UIViewControllerRepresentable {
     }
 
     final class Probe: UIViewController {
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            install()
+        }
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
             install()

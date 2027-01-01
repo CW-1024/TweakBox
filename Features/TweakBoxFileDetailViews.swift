@@ -258,7 +258,17 @@ struct TweakBoxPDFViewerView: View {
                         if let page = entry.page { go(to: page) }
                     }
                 }
-                .navigationTitle("目录".tweakBoxLocalized)
+                .scrollContentBackground(.hidden)
+                .background(TweakBoxGlassBackground())
+                .tweakBoxGlassNavigationBar(title: "目录")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showOutline = false } label: {
+                            Image(systemName: "xmark").tweakBoxGlassBarButton()
+                        }
+                        .accessibilityLabel("关闭".tweakBoxLocalized)
+                    }
+                }
             }
         }
     }
