@@ -84,7 +84,7 @@ static NSString *Category(NSString *relative, BOOL documents) {
             return @"projects";
         if ([top isEqual:@".TweakBoxTrash"])
             return @"trash";
-        if ([top isEqual:@"HeaderExports"])
+        if ([top isEqual:NSLocalizedString(@"头文件导出", nil)] || [top isEqual:@"Header Exports"])
             return @"exports";
         if ([top hasPrefix:@"HeaderExport-"]) {
             NSString *suffix = [top substringFromIndex:@"HeaderExport-".length];

@@ -3553,18 +3553,18 @@
         }
       }
     },
-    "发布到「头文件导出」失败：%@（头文件仍可通过分享保存）": {
+    "发布到「头文件导出」失败：%@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to publish to “Header Exports”: %@ (headers can still be saved via Share)"
+            "value": "Failed to publish to “Header Exports”: %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "发布到「头文件导出」失败：%@（头文件仍可通过分享保存）"
+            "value": "发布到「头文件导出」失败：%@"
           }
         }
       }

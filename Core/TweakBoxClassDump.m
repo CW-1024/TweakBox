@@ -566,7 +566,7 @@ static BOOL TweakBoxClassDumpZip(NSString *directory, NSString *zip, NSError **e
 static NSString *JobRoot(NSString *jobID) {
     if (!TweakBoxDocumentUUID(jobID))
         return nil;
-    return [[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject]
+    return [NSTemporaryDirectory()
         stringByAppendingPathComponent:[@"HeaderExport-" stringByAppendingString:jobID]];
 }
 #pragma mark - 导出入口
@@ -581,41 +581,31 @@ NSDictionary *TweakBoxClassDumpExport(NSURL *url, NSProgress *cancel,
             *error = failure;
         return nil;
     }
-    TweakBoxDocumentHide(out);
-    [[NSJSONSerialization
-        dataWithJSONObject:@{@"name" : url.lastPathComponent ?: NSLocalizedString(@"应用", nil)}
-                   options:0
-                     error:nil]
-        writeToFile:[out stringByAppendingPathComponent:@".tweakbox-display-name.json"]
-         atomically:YES];
-    NSString *docs = out.stringByDeletingLastPathComponent,
-             *exports = [docs stringByAppendingPathComponent:@"HeaderExports"],
-             *zip = [exports stringByAppendingPathComponent:[jobID stringByAppendingPathExtension:@"zip"]];
+    // 只保留一份：原始头文件在临时目录，ZIP 直接写到「头文件导出」，
+    // 完成后删掉临时目录；旧版本留在文档目录的内部文件夹一并清理。
+    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    NSFileManager *fm = NSFileManager.defaultManager;
+    for (NSString *entry in [fm contentsOfDirectoryAtPath:docs error:nil])
+        if ([entry hasPrefix:@"HeaderExport-"] || [entry isEqual:@"HeaderExports"])
+            [fm removeItemAtPath:[docs stringByAppendingPathComponent:entry] error:nil];
+    NSString *parent = [docs stringByAppendingPathComponent:NSLocalizedString(@"头文件导出", nil)];
+    NSString *file = [[NSString stringWithFormat:NSLocalizedString(@"%@ · 头文件 · %@ · %@", nil),
+                                                 TweakBoxDocumentSafeName(
+                                                     (url.lastPathComponent ?: NSLocalizedString(@"应用", nil))
+                                                         .stringByDeletingPathExtension),
+                                                 TweakBoxDocumentStamp(out), [jobID substringToIndex:8]]
+        stringByAppendingPathExtension:@"zip"];
+    NSString *zip = [parent stringByAppendingPathComponent:file];
     NSError *publishError = nil;
-    BOOL published = TweakBoxDocumentUserDirectory(exports, &publishError) &&
-                     TweakBoxClassDumpZip(out, zip, &publishError) &&
-                     TweakBoxDocumentPublishHeaders(
-                         docs, jobID, url.lastPathComponent ?: NSLocalizedString(@"应用", nil), zip,
-                         &publishError);
+    BOOL published = TweakBoxDocumentUserDirectory(parent, &publishError) &&
+                     TweakBoxClassDumpZip(out, zip, &publishError);
+    [fm removeItemAtPath:out error:nil];
     NSMutableDictionary *summary = [result mutableCopy];
-    if (published) {
-        // 分享用发布到「头文件导出」文件夹的具名副本，不用内部 UUID 名。
-        NSString *name = TweakBoxDocumentJSON([zip stringByAppendingString:@".published.json"])[@"name"];
-        NSString *target = [name isKindOfClass:NSString.class] && [name isEqual:name.lastPathComponent] &&
-                                   [name.pathExtension isEqual:@"zip"] && ![name hasPrefix:@"."]
-                               ? [[docs stringByAppendingPathComponent:NSLocalizedString(@"头文件导出", nil)]
-                                     stringByAppendingPathComponent:name]
-                               : nil;
-        if (target && [NSFileManager.defaultManager fileExistsAtPath:target])
-            summary[@"zipPath"] = target;
-        else if ([NSFileManager.defaultManager fileExistsAtPath:zip])
-            summary[@"zipPath"] = zip;
-    } else {
+    if (published)
+        summary[@"zipPath"] = zip;
+    else
         summary[@"publishWarning"] = [NSString
-            stringWithFormat:NSLocalizedString(@"发布到「头文件导出」失败：%@（头文件仍可通过分享保存）", nil),
+            stringWithFormat:NSLocalizedString(@"发布到「头文件导出」失败：%@", nil),
                              publishError.localizedDescription ?: NSLocalizedString(@"未知错误", nil)];
-        if ([NSFileManager.defaultManager fileExistsAtPath:zip])
-            summary[@"zipPath"] = zip;
-    }
     return summary;
 }
