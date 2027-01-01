@@ -40,11 +40,11 @@ static BOOL Span(NSUInteger n, uint64_t off, uint64_t len) {
     return off <= n && len <= n - off;
 }
 NSString *TweakBoxResolvedOptimization(NSDictionary *c) {
-    // 优化方案全局生效，只读软件设置；旧版存的 -O0/-O2/-Os 一并认。
+    // 优化方案全局生效，只读软件设置。
     NSString *v=[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxOptimization"]?:@"release-speed";
-    if ([v isEqual:@"debug"] || [v isEqual:@"-O0"])
+    if ([v isEqual:@"debug"])
         return @"-O0";
-    if ([v isEqual:@"release-size"] || [v isEqual:@"-Os"])
+    if ([v isEqual:@"release-size"])
         return @"-Os";
     return @"-O2";
 }

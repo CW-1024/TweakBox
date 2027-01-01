@@ -148,8 +148,7 @@ NSDictionary *TweakBoxEffectiveBuildOptions(NSDictionary *config, NSUserDefaults
         resolved[@"exportDylib"] = @YES;
     NSArray *schemes = config[@"packageSchemes"];
     if (![schemes isKindOfClass:NSArray.class]) {
-        NSString *legacy = [config[@"packageScheme"] isKindOfClass:NSString.class] ? config[@"packageScheme"] : nil;
-        schemes = legacy ? @[ legacy ] : [defaults arrayForKey:@"TweakBoxPackageSchemes"] ?: @[ @"rootless" ];
+        schemes = [defaults arrayForKey:@"TweakBoxPackageSchemes"] ?: @[ @"rootless" ];
     }
     NSMutableArray *valid = [NSMutableArray new];
     for (NSString *scheme in @[ @"rootless", @"rootful", @"roothide" ])

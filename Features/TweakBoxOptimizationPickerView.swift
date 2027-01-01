@@ -14,19 +14,14 @@ struct TweakBoxOptimizationPickerView: View {
         ("debug", "调试排错 · -O0", "关闭常规优化，便于定位问题。", "ladybug"),
     ]
 
-    /// 旧版直接存 -O0/-O2/-Os，读入时映射回方案名（存储兼容）。
-    static func preset(for value: String) -> String {
-        ["-O0": "debug", "-O2": "release-speed", "-Os": "release-size"][value] ?? value
-    }
-
     static func name(for value: String) -> String {
-        options.first { $0.value == preset(for: value) }?.name ?? value
+        options.first { $0.value == value }?.name ?? value
     }
 
 
     static func globalValue() -> String {
         let value = UserDefaults.standard.string(forKey: "TweakBoxOptimization") ?? "release-speed"
-        return options.contains { $0.value == preset(for: value) } ? value : "release-speed"
+        return options.contains { $0.value == value } ? value : "release-speed"
     }
 
     var body: some View {
@@ -74,7 +69,7 @@ struct TweakBoxOptimizationPickerView: View {
             UserDefaults.standard.set(value, forKey: "TweakBoxOptimization")
         } label: {
             checkRow(icon: icon, title: Self.name(for: value), detail: detail,
-                     checked: Self.preset(for: selected) == value)
+                     checked: selected == value)
         }
         .buttonStyle(.plain)
     }
