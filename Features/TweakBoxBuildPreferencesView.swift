@@ -33,7 +33,10 @@ struct TweakBoxBuildPreferencesView: View {
                     // 失焦时去掉首尾空白并保存；聚焦时滚动到输入框，避免键盘遮挡。
                     if new == nil { trimPattern(.deb); trimPattern(.dylib) }
                     if let new {
-                        withAnimation { proxy.scrollTo(new, anchor: .center) }
+                        // 等键盘动画完成再滚动，否则有时仍被键盘遮挡。
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            withAnimation { proxy.scrollTo(new, anchor: .center) }
+                        }
                     }
                 }
                 .onChange(of: debPattern) { _ in if loaded { save() } }
@@ -51,6 +54,8 @@ struct TweakBoxBuildPreferencesView: View {
                 outputGroup
                 schemeGroup
                 patternGroup
+                // 聚焦模板输入时留出键盘高度，确保能滚到键盘上方。
+                if focusedPattern != nil { Color.clear.frame(height: 320) }
             }
             .padding(.horizontal, TweakBoxTheme.pageInset)
             .padding(.vertical, 10)
@@ -88,7 +93,7 @@ struct TweakBoxBuildPreferencesView: View {
     }
 
     private var schemeGroup: some View {
-        group("DEB 类型 · 可多选", footer: "开启 deb 后启用包类型，首次开启默认无根。可同时构建多种包。") {
+        group("DEB 类型", footer: "开启 deb 后启用包类型，首次开启默认无根。可同时构建多种包。") {
             schemeTiles
         }
     }
@@ -126,7 +131,7 @@ struct TweakBoxBuildPreferencesView: View {
     }
 
     private var patternGroup: some View {
-        group("自定义产物昵称 / 文件名模板",
+        group("命名配置",
               footer: "预览使用示例元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。") {
             patternRow(kind: .deb, title: "Debian 包 (.deb)")
                 .disabled(!exportDeb).opacity(exportDeb ? 1 : 0.45)

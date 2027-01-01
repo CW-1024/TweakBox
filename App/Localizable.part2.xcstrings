@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "右侧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右侧"
+          }
+        }
+      }
+    },
     "同名文件已存在，请使用其他名称。": {
       "localizations": {
         "en": {
@@ -157,6 +173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "含程序及本机数据，占用估算可能与系统统计略有差异。"
+          }
+        }
+      }
+    },
+    "命名配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naming"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "命名配置"
           }
         }
       }
@@ -3725,38 +3757,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建失败"
-          }
-        }
-      }
-    },
-    "构建失败，请查看日志和报告": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the log and report."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看日志和报告"
-          }
-        }
-      }
-    },
-    "构建失败，请查看构建日志": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build failed. Please check the build log."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建失败，请查看构建日志"
           }
         }
       }

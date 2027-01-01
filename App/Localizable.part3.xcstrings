@@ -1,6 +1,38 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "构建失败，请查看日志和报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the log and report."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看日志和报告"
+          }
+        }
+      }
+    },
+    "构建失败，请查看构建日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed. Please check the build log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败，请查看构建日志"
+          }
+        }
+      }
+    },
     "构建失败，请查看构建日志。": {
       "localizations": {
         "en": {
@@ -1789,22 +1821,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动裁剪"
-          }
-        }
-      }
-    },
-    "自定义产物昵称 / 文件名模板": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Custom Artifact Nickname / Filename Template"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自定义产物昵称 / 文件名模板"
           }
         }
       }
@@ -3670,7 +3686,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leave blank to follow the global setting. The preview uses this project's metadata and the time you opened these settings. Supports {name}, {product}, {version}, {platform} (iphoneos), {packageArch} (arm / arm64 / arm64e), {scheme} (rootless / rootful / roothide), {arch} (CPU), {date}, {time}, {package}, and {author}. {architecture} is kept for compatibility with older templates. The extension is added automatically; a number is appended if a DEB name already exists; only one standalone dylib is exported (the first selected package type)."
+            "value": "The preview uses sample metadata and the time you opened these settings. Supports {name}, {product}, {version}, {platform} (iphoneos), {packageArch} (arm / arm64 / arm64e), {scheme} (rootless / rootful / roothide), {arch} (CPU), {date}, {time}, {package}, and {author}. The extension is added automatically; a number is appended if a DEB name already exists; only one standalone dylib is exported (the first selected package type)."
           }
         },
         "zh-Hans": {

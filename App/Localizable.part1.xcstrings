@@ -1,4 +1,5 @@
 {
+  "version": "1.0",
   "sourceLanguage": "zh-Hans",
   "strings": {
     "\n\n这些内容将直接删除，请确认已保存需要的文件。": {
@@ -593,18 +594,18 @@
         }
       }
     },
-    "DEB 类型 · 可多选": {
+    "DEB 类型": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "DEB Type · Multiple Selection"
+            "value": "DEB Type"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "DEB 类型 · 可多选"
+            "value": "DEB 类型"
           }
         }
       }
@@ -3744,23 +3745,6 @@
           }
         }
       }
-    },
-    "右侧": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Right"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右侧"
-          }
-        }
-      }
     }
-  },
-  "version": "1.0"
+  }
 }
