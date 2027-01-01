@@ -113,7 +113,7 @@ struct TweakBoxFolderPickerView: View {
             }
             .buttonStyle(.plain)
             .disabled(isExcluded)
-            .opacity(isExcluded ? 0.45 : 1)
+            .opacity(isExcluded ? TweakBoxTheme.disabledOpacity : 1)
             .tweakBoxListRow(vertical: 5)
             if didLoad && folders.isEmpty {
                 TweakBoxEmptyState(icon: "folder", title: "没有子文件夹",

@@ -480,7 +480,7 @@ struct TweakBoxSettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(effectiveFontSize <= 10)
-                    .opacity(effectiveFontSize <= 10 ? 0.35 : 1)
+                    .opacity(effectiveFontSize <= 10 ? TweakBoxTheme.disabledOpacity : 1)
                     Divider().frame(height: 20)
                     Button {
                         TweakBoxHaptics.selection()
@@ -493,7 +493,7 @@ struct TweakBoxSettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(effectiveFontSize >= 24)
-                    .opacity(effectiveFontSize >= 24 ? 0.35 : 1)
+                    .opacity(effectiveFontSize >= 24 ? TweakBoxTheme.disabledOpacity : 1)
                 }
                 .foregroundStyle(TweakBoxTheme.primaryText)
                 .tweakBoxGlassCapsule()
@@ -504,32 +504,38 @@ struct TweakBoxSettingsView: View {
     }
     private var interfaceGroup: some View {
         group("界面设置") {
-            VStack(alignment: .leading, spacing: 10) {
-                tileLabel("外观")
-                tileRow(TweakBoxAppearance.allCases.map { option in
-                    TileOption(id: option.id, icon: option.icon,
-                               title: option.title,
-                               selected: appearanceRaw == option.rawValue) {
-                        appearanceRaw = option.rawValue
-                    }
-                })
-                tileLabel("语言")
-                tileRow(TweakBoxLanguageOption.allCases.map { option in
-                    let texts = option.tileTexts(interface: TweakBoxLanguageOption.current(languageRaw))
-                    return TileOption(id: option.id, icon: "", iconText: texts.top,
-                               title: texts.bottom, fixedTitle: true,
-                               selected: languageRaw == option.rawValue) {
-                        languageRaw = option.rawValue
-                    }
-                })
-                tileLabel("长按菜单位置")
-                tileRow(TweakBoxLongPressMenuSide.allCases.map { option in
-                    TileOption(id: option.id, icon: option.icon,
-                               title: option.title,
-                               selected: menuSideRaw == option.rawValue) {
-                        menuSideRaw = option.rawValue
-                    }
-                })
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    tileLabel("外观")
+                    tileRow(TweakBoxAppearance.allCases.map { option in
+                        TileOption(id: option.id, icon: option.icon,
+                                   title: option.title,
+                                   selected: appearanceRaw == option.rawValue) {
+                            appearanceRaw = option.rawValue
+                        }
+                    })
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    tileLabel("语言")
+                    tileRow(TweakBoxLanguageOption.allCases.map { option in
+                        let texts = option.tileTexts(interface: TweakBoxLanguageOption.current(languageRaw))
+                        return TileOption(id: option.id, icon: "", iconText: texts.top,
+                                   title: texts.bottom, fixedTitle: true,
+                                   selected: languageRaw == option.rawValue) {
+                            languageRaw = option.rawValue
+                        }
+                    })
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    tileLabel("长按菜单位置")
+                    tileRow(TweakBoxLongPressMenuSide.allCases.map { option in
+                        TileOption(id: option.id, icon: option.icon,
+                                   title: option.title,
+                                   selected: menuSideRaw == option.rawValue) {
+                            menuSideRaw = option.rawValue
+                        }
+                    })
+                }
             }
         }
     }
@@ -555,7 +561,6 @@ struct TweakBoxSettingsView: View {
             }
         }
     }
-
 
     /// 设置分组里的单选瓷砖一项：图标加文字，选中灰底。
     private struct TileOption: Identifiable {

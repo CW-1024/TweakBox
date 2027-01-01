@@ -20,7 +20,6 @@ struct TweakBoxBuildPreferencesView: View {
         case deb, dylib
     }
 
-
     var body: some View {
         ScrollViewReader { proxy in
             settingsScroll
@@ -102,7 +101,6 @@ struct TweakBoxBuildPreferencesView: View {
                 schemeTile(row)
             }
         }
-        .padding(.vertical, 2)
     }
 
     private func schemeTile(_ row: (id: String, label: String)) -> some View {
@@ -125,17 +123,17 @@ struct TweakBoxBuildPreferencesView: View {
         }
         .buttonStyle(.plain)
         .disabled(!exportDeb)
-        .opacity(!exportDeb ? 0.45 : 1)
+        .opacity(!exportDeb ? TweakBoxTheme.disabledOpacity : 1)
     }
 
     private var patternGroup: some View {
         group("命名配置",
               footer: "预览使用示例元数据和本次打开设置的时间。支持 {name}、{product}、{version}、{platform}（iphoneos）、{packageArch}（arm / arm64 / arm64e）、{scheme}（rootless / rootful / roothide）、{arch}（CPU）、{date}、{time}、{package}、{author}。自动添加扩展名；DEB 重名时追加编号；独立 dylib 仅导出一个（首个所选包类型）。") {
             patternRow(kind: .deb, title: "Debian 包 (.deb)")
-                .disabled(!exportDeb).opacity(exportDeb ? 1 : 0.45)
+                .disabled(!exportDeb).opacity(exportDeb ? 1 : TweakBoxTheme.disabledOpacity)
             TweakBoxGlassDivider()
             patternRow(kind: .dylib, title: "动态库 (.dylib)")
-                .disabled(!exportDylib).opacity(exportDylib ? 1 : 0.45)
+                .disabled(!exportDylib).opacity(exportDylib ? 1 : TweakBoxTheme.disabledOpacity)
         }
     }
 
@@ -171,15 +169,12 @@ struct TweakBoxBuildPreferencesView: View {
         VStack(alignment: .leading, spacing: 8) {
             TweakBoxSectionTitle(title)
             TweakBoxGlassGroupCard { content() }
-            Text(footer.tweakBoxLocalized)
-                .font(TweakBoxTheme.captionFont)
-                .foregroundStyle(TweakBoxTheme.secondaryText)
-                .padding(.horizontal, 6)
+            TweakBoxSectionFooter(footer.tweakBoxLocalized)
         }
     }
 
     private func toggleRow(icon: String, _ title: String, isOn: Binding<Bool>) -> some View {
-        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized, options: .init(style: .group, verticalPadding: 9)) {
+        TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized, options: .init(style: .group)) {
             Toggle("", isOn: isOn).labelsHidden().tweakBoxGlassToggle()
                 .onChange(of: isOn.wrappedValue) { _ in TweakBoxHaptics.selection() }
         }

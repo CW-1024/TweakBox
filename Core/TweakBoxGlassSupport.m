@@ -420,7 +420,7 @@ UIBarButtonItem *TweakBoxGlassBarIconButtonItem(NSString *symbol, id target, SEL
     TweakBoxGlassBarButton *button = [TweakBoxGlassBarButton buttonWithType:UIButtonTypeCustom];
     UIImage *image = [UIImage systemImageNamed:symbol
                              withConfiguration:[UIImageSymbolConfiguration
-                                                   configurationWithPointSize:15
+                                                   configurationWithPointSize:16
                                                                        weight:UIImageSymbolWeightSemibold]];
     [button setImage:image forState:UIControlStateNormal];
     button.tintColor = UIColor.labelColor;
@@ -515,7 +515,7 @@ static UIImage *TweakBoxGlassBackIndicatorVariant(BOOL dark) {
         [[UIColor.whiteColor colorWithAlphaComponent:dark ? 0.28 : 0.90] setStroke];
         [circle stroke];
         UIImageSymbolConfiguration *config =
-            [UIImageSymbolConfiguration configurationWithPointSize:15
+            [UIImageSymbolConfiguration configurationWithPointSize:16
                                                             weight:UIImageSymbolWeightSemibold];
         UIImage *chevron = [[UIImage systemImageNamed:@"chevron.left"
                                     withConfiguration:config]

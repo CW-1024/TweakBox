@@ -32,23 +32,23 @@ struct TweakBoxOptimizationPickerView: View {
 
     var body: some View {
         ScrollView {
-          VStack(alignment: .leading, spacing: 18) {
-            section("优化方案", footer: "默认使用 -O2，修改后对所有项目生效。") {
-                ForEach(Self.options, id: \.value) { row in
-                    optionRow(value: row.value, detail: row.detail, icon: row.icon)
+            VStack(alignment: .leading, spacing: 18) {
+                section("优化方案", footer: "默认使用 -O2，修改后对所有项目生效。") {
+                    ForEach(Self.options, id: \.value) { row in
+                        optionRow(value: row.value, detail: row.detail, icon: row.icon)
+                    }
+                }
+                section("符号处理", footer: "自动模式下，调试排错（-O0）保留完整符号；其他方案裁剪发布副本，同时保存完整调试副本与离线符号索引。") {
+                    symbolRow(value: "auto", title: "自动裁剪",
+                          detail: "发布产物更小，完整副本另存本机。", icon: "scissors")
+                    symbolRow(value: "keep", title: "保留完整符号",
+                          detail: "导出的 dylib 与 deb 使用未裁剪产物。", icon: "doc.text.magnifyingglass")
                 }
             }
-            section("符号处理", footer: "自动模式下，调试排错（-O0）保留完整符号；其他方案裁剪发布副本，同时保存完整调试副本与离线符号索引。") {
-                symbolRow(value: "auto", title: "自动裁剪",
-                          detail: "发布产物更小，完整副本另存本机。", icon: "scissors")
-                symbolRow(value: "keep", title: "保留完整符号",
-                          detail: "导出的 dylib 与 deb 使用未裁剪产物。", icon: "doc.text.magnifyingglass")
-            }
-          }
-          .padding(.horizontal, TweakBoxTheme.pageInset)
-          .padding(.vertical, 10)
-          .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
-          .frame(maxWidth: .infinity)
+            .padding(.horizontal, TweakBoxTheme.pageInset)
+            .padding(.vertical, 10)
+            .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
+            .frame(maxWidth: .infinity)
         }
         .background(TweakBoxGlassBackground())
         .tweakBoxGlassNavigationBar(title: "优化方案")
@@ -60,10 +60,7 @@ struct TweakBoxOptimizationPickerView: View {
         VStack(alignment: .leading, spacing: 8) {
             TweakBoxSectionTitle(title)
             VStack(spacing: 8) { content() }
-            Text(footer.tweakBoxLocalized)
-                .font(TweakBoxTheme.captionFont)
-                .foregroundStyle(TweakBoxTheme.secondaryText)
-                .padding(.leading, 6)
+            TweakBoxSectionFooter(footer.tweakBoxLocalized)
         }
     }
 

@@ -321,6 +321,8 @@ enum TweakBoxTheme {
     /// 悬浮底栏占高：栏体约 67 加底部边距 8，留白再多给几 pt，
     /// 页面最后一项滚到底时完整露在底栏上方。
     static let tabBarClearance: CGFloat = 84
+    /// 禁用/不可用内容统一变淡档，全 App 同一档。
+    static let disabledOpacity: Double = 0.45
 
     // 字号阶梯：16 / 15 / 13，说明文字 12 / 11。
     static let titleFont: Font = .system(size: 16, weight: .semibold)
@@ -1006,7 +1008,7 @@ private struct TweakBoxGlassBarTextButton: ViewModifier {
             .frame(height: height)
             .tweakBoxGlassCard(radius: height / 2)
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
-            .opacity(isEnabled ? 1 : 0.4)
+            .opacity(isEnabled ? 1 : TweakBoxTheme.disabledOpacity)
     }
 }
 
@@ -1083,7 +1085,7 @@ struct TweakBoxListRowOptions {
     var style: TweakBoxListRowStyle = .card
     var selected = false
     var indent: CGFloat = 0
-    var verticalPadding: CGFloat = 10  // 组卡内行上下内边距：设置行 10，构建设置行 9
+    var verticalPadding: CGFloat = 10  // 组卡内行上下内边距，全 App 同一档
     var titleFont = TweakBoxTheme.titleFont
     var titleColor = TweakBoxTheme.primaryText
     var subtitleFont = TweakBoxTheme.secondaryFont
