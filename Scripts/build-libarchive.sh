@@ -17,6 +17,7 @@
 set -euo pipefail
 set -E
 trap 'echo "::error::build-libarchive.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
+trap 'rc=$?; if [ $rc -ne 0 ]; then echo "::error::build-libarchive.sh exit $rc stage=${STAGE:-start}"; fi' EXIT
 
 # 版本均为核对上游时的最新稳定版，下载后校验 SHA256 再解压。
 LIBARCHIVE_VERSION="3.8.12"
@@ -91,6 +92,7 @@ COMMON_CMAKE=(
 )
 
 echo "== 编译 zstd $ZSTD_VERSION =="
+STAGE="编译 zstd $ZSTD_VERSION"
 cmake -S "src/zstd-$ZSTD_VERSION/build/cmake" -B build-zstd "${COMMON_CMAKE[@]}" \
   -DZSTD_BUILD_STATIC=ON -DZSTD_BUILD_SHARED=OFF \
   -DZSTD_BUILD_PROGRAMS=OFF -DZSTD_BUILD_TESTS=OFF \
@@ -99,6 +101,7 @@ cmake --build build-zstd -j "$JOBS"
 cmake --install build-zstd
 
 echo "== 编译 lz4 $LZ4_VERSION =="
+STAGE="编译 lz4 $LZ4_VERSION"
 cmake -S "src/lz4-$LZ4_VERSION/build/cmake" -B build-lz4 "${COMMON_CMAKE[@]}" \
   -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON \
   -DLZ4_BUILD_CLI=OFF -DLZ4_BUILD_LEGACY_LZ4C=OFF \
@@ -116,6 +119,7 @@ cmake --build build-xz -j "$JOBS"
 cmake --install build-xz
 
 echo "== 编译 bzip2 $BZIP2_VERSION =="
+STAGE="编译 bzip2 $BZIP2_VERSION"
 # bzip2 上游只有手写 Makefile，没有 CMake；只编 libbz2.a，不编命令行工具。
 make -C "src/bzip2-$BZIP2_VERSION" libbz2.a \
   CC="$CLANG -target arm64-apple-ios18.0 -isysroot $SDK" \
@@ -128,6 +132,7 @@ cp "src/bzip2-$BZIP2_VERSION/bzlib.h" "$PREFIX/include/"
 ls -lh "$PREFIX/lib/"*.a
 
 echo "== 编译 libarchive $LIBARCHIVE_VERSION =="
+STAGE="编译 libarchive $LIBARCHIVE_VERSION"
 # 选项名以 3.8.12 源码 CMakeLists.txt 为准（注意 ENABLE_BZip2 的大小写）。
 # 依赖路径全部预置到自备 prefix / iOS SDK，不让 CMake 自己去宿主上找；
 # PkgConfig 直接禁用，避免它报出宿主 zstd 的路径。
@@ -164,6 +169,7 @@ cmake -S "src/libarchive-$LIBARCHIVE_VERSION" -B build-libarchive "${COMMON_CMAK
 
 # ENABLE_* 探不到依赖只会静默降级，必须逐项断言 config.h，缺一项就报错停下。
 echo "== 检查 libarchive 功能开关 =="
+STAGE="检查 libarchive 功能开关"
 for macro in HAVE_LIBZ HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBLZ4 HAVE_LIBZSTD \
              HAVE_LIBXML2 HAVE_ICONV \
              ARCHIVE_CRYPTO_MD5_LIBSYSTEM ARCHIVE_CRYPTO_SHA1_LIBSYSTEM \
@@ -179,6 +185,7 @@ done
 cmake --build build-libarchive --target archive_static -j "$JOBS"
 
 echo "== 合并静态库 =="
+STAGE="合并静态库"
 mkdir -p "$ROOT/Vendor/libarchive" "$ROOT/Vendor/libarchive-headers"
 OUT="$ROOT/Vendor/libarchive/libarchive.a"
 xcrun libtool -static -o "$OUT" \
@@ -190,6 +197,7 @@ xcrun libtool -static -o "$OUT" \
 xcrun ranlib "$OUT"
 
 echo "== 更新头文件 =="
+STAGE="更新头文件"
 cp "src/libarchive-$LIBARCHIVE_VERSION/libarchive/archive.h" \
    "src/libarchive-$LIBARCHIVE_VERSION/libarchive/archive_entry.h" \
    "$ROOT/Vendor/libarchive-headers/"
@@ -208,6 +216,7 @@ for iOS arm64 (minimum iOS 18.0) by \`Scripts/build-libarchive.sh\`:
 EOF
 
 echo "== 验证产物 =="
+STAGE="验证产物"
 lipo -info "$OUT"
 ls -lh "$OUT"
 du -h "$OUT"

@@ -6,6 +6,7 @@
 set -euo pipefail
 set -E
 trap 'echo "::error::build-ios-system.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
+trap 'rc=$?; if [ $rc -ne 0 ]; then echo "::error::build-ios-system.sh exit $rc stage=${STAGE:-start}"; fi' EXIT
 cd "$(dirname "$0")/.."
 
 VERSION="3.0.7"
@@ -15,6 +16,7 @@ rm -rf "$WORK"
 mkdir -p "$WORK"
 
 echo "== 克隆 ios_system v$VERSION =="
+STAGE="克隆 ios_system v$VERSION"
 git clone --depth 1 --branch "v$VERSION" \
   https://github.com/holzschu/ios_system.git "$WORK/src"
 
@@ -49,6 +51,7 @@ mkdir -p "$OUT/ios-arm64/dSYMs"
   "$OUT/Info.plist"
 
 echo "== 核对产物 =="
+STAGE="核对产物"
 find "$OUT" | sort
 lipo -info "$OUT/ios-arm64/ios_system.framework/ios_system"
 # App 引擎依赖的符号必须齐全，缺任一即失败。
