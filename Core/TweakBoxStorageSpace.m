@@ -644,8 +644,8 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     configuration.title = [NSString stringWithFormat:NSLocalizedString(@"清理所选 · %@", nil),
                                                      Bytes(self.selectedBytes)];
     self.cleanButton.configuration = configuration;
-    self.cleanButton.hidden = self.selectedBytes == 0;
-    self.cleanButton.enabled = !self.working && self.selectedBytes > 0;
+    // 按钮常显：未选时标题为 0 KB，点击由 confirm 静默返回，不弹窗。
+    self.cleanButton.enabled = !self.working;
     TweakBoxGlassSetBarButtonEnabled(self.navigationItem.rightBarButtonItem, !self.working);
 }
 - (void)scan {
@@ -986,20 +986,18 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
     NSArray *groups = self.cleanupGroups;
     for (NSInteger index = 0; index < (NSInteger)groups.count; index++)
         [rows addObject:[self cleanupRow:groups[index] index:index]];
-    if (self.selectedBytes > 0) {
-        // 有所选时按钮作为分组内最后一行随内容排，不悬浮遮挡。
-        UIView *buttonRow = [UIView new];
-        buttonRow.translatesAutoresizingMaskIntoConstraints = NO;
-        [buttonRow addSubview:self.cleanButton];
-        [NSLayoutConstraint activateConstraints:@[
-            [self.cleanButton.leadingAnchor constraintEqualToAnchor:buttonRow.leadingAnchor constant:6],
-            [self.cleanButton.trailingAnchor constraintEqualToAnchor:buttonRow.trailingAnchor constant:-6],
-            [self.cleanButton.topAnchor constraintEqualToAnchor:buttonRow.topAnchor constant:10],
-            [self.cleanButton.bottomAnchor constraintEqualToAnchor:buttonRow.bottomAnchor constant:-6],
-            [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:46],
-        ]];
-        [rows addObject:buttonRow];
-    }
+    // 按钮常显，作为分组内最后一行随内容排，不悬浮遮挡。
+    UIView *buttonRow = [UIView new];
+    buttonRow.translatesAutoresizingMaskIntoConstraints = NO;
+    [buttonRow addSubview:self.cleanButton];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.cleanButton.leadingAnchor constraintEqualToAnchor:buttonRow.leadingAnchor constant:6],
+        [self.cleanButton.trailingAnchor constraintEqualToAnchor:buttonRow.trailingAnchor constant:-6],
+        [self.cleanButton.topAnchor constraintEqualToAnchor:buttonRow.topAnchor constant:10],
+        [self.cleanButton.bottomAnchor constraintEqualToAnchor:buttonRow.bottomAnchor constant:-6],
+        [self.cleanButton.heightAnchor constraintGreaterThanOrEqualToConstant:46],
+    ]];
+    [rows addObject:buttonRow];
     return [self groupCellWithRows:rows dividerLeading:94];
 }
 - (void)toggleCategory:(NSString *)key {
