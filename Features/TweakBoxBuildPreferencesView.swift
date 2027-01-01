@@ -257,7 +257,7 @@ struct TweakBoxBuildPreferencesView: View {
 
     /// C++ 标准选项。
     private var cxxChoices: [(label: String, value: String)] {
-        ["c++14", "gnu++14", "c++17", "gnu++17", "c++20", "gnu++20"]
+        ["c++14", "gnu++14", "c++17", "gnu++17", "c++20", "gnu++20", "c++23", "gnu++23"]
             .map { (label: $0, value: $0) }
     }
 

@@ -135,7 +135,7 @@ NSDictionary *TweakBoxEffectiveBuildOptions(NSDictionary *config, NSUserDefaults
         resolved[@"exportDylib"] ?: ([exportDefault isKindOfClass:NSNumber.class] ? exportDefault : @YES);
     NSString *cxx = config[@"cxxStandard"] ?: [defaults stringForKey:@"TweakBoxCxxStandard"];
     NSArray *cxxStandards = @[
-        @"c++98", @"gnu++98", @"c++11", @"gnu++11", @"c++14", @"gnu++14", @"c++17", @"gnu++17", @"c++20", @"gnu++20"
+        @"c++98", @"gnu++98", @"c++11", @"gnu++11", @"c++14", @"gnu++14", @"c++17", @"gnu++17", @"c++20", @"gnu++20", @"c++23", @"gnu++23"
     ];
     resolved[@"cxxStandard"] = [cxxStandards containsObject:cxx] ? cxx : @"gnu++17";
     id packageDefault = [defaults objectForKey:@"TweakBoxPackageEnabled"];

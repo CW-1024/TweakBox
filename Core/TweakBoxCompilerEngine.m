@@ -135,6 +135,8 @@ typedef struct {
 } TweakBoxLLVM14Argv;
 typedef struct {
     int (*entry)(int, char **);
+    int (*toolMain)(int, char **);
+    bool resetLLVMOptions;
     int (*cc1)(TweakBoxLLVM14Argv, const char *, void *);
     bool (*macho)(TweakBoxLLVM14Argv, bool, void *, void *);
     void *llvmOut;
@@ -165,7 +167,14 @@ static void *InvokeTool(void *opaque) {
         ios_setenv("PERL5LIB",
                    [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Perl"].fileSystemRepresentation, 1);
         pthread_cleanup_push(FinishTool, call);
-        if (call->cc1) {
+        if (call->toolMain) {
+            if (call->resetLLVMOptions) {
+                void (*resetOptions)(void) = dlsym(RTLD_DEFAULT, "_ZN4llvm2cl25ResetAllOptionOccurrencesEv");
+                if (resetOptions)
+                    resetOptions();
+            }
+            call->status = call->toolMain(call->argc, call->argv);
+        } else if (call->cc1) {
             void (*resetOptions)(void) = dlsym(RTLD_DEFAULT, "_ZN4llvm2cl25ResetAllOptionOccurrencesEv");
             void (*removeHandler)(void) = dlsym(RTLD_DEFAULT, "_ZN4llvm26remove_fatal_error_handlerEv");
             if (resetOptions)
@@ -218,26 +227,32 @@ static int RunToolOutput(NSArray<NSString *> *arguments, FILE *input, FILE *log,
                            .errors = errors,
                            .status = -999};
     if ([name isEqualToString:@"clang"]) {
-        call.cc1 = dlsym(handle, "_Z8cc1_mainN4llvm8ArrayRefIPKcEES2_Pv");
-        if (!call.cc1) {
-            fprintf(errors, "Missing LLVM 14 cc1 entry: %s\n", dlerror() ?: "unknown error");
+        call.toolMain = dlsym(handle, "tweakbox_clang_main");
+        call.resetLLVMOptions = call.toolMain != NULL;
+        if (!call.toolMain)
+            call.cc1 = dlsym(handle, "_Z8cc1_mainN4llvm8ArrayRefIPKcEES2_Pv");
+        if (!call.toolMain && !call.cc1) {
+            fprintf(errors, "Missing clang entry: %s\n", dlerror() ?: "unknown error");
             return 127;
         }
-        fprintf(errors, "clang entry: cc1_main (preserve LLVM global state)\n");
+        fprintf(errors, "clang entry: %s\n", call.toolMain ? "tweakbox_clang_main" : "cc1_main (LLVM 14)");
     }
     if ([name isEqualToString:@"lld"]) {
-        call.macho = dlsym(handle, "_ZN3lld5macho4linkEN4llvm8ArrayRefIPKcEEbRNS1_11raw_ostreamES7_");
-        void *(*outs)(void) = dlsym(RTLD_DEFAULT, "_ZN4llvm4outsEv");
-        void *(*errs)(void) = dlsym(RTLD_DEFAULT, "_ZN4llvm4errsEv");
-        if (!call.macho || !outs || !errs) {
-            fprintf(errors, "Missing reusable Mach-O linker entry\n");
-            return 127;
+        call.toolMain = dlsym(handle, "tweakbox_lld_main");
+        if (!call.toolMain) {
+            call.macho = dlsym(handle, "_ZN3lld5macho4linkEN4llvm8ArrayRefIPKcEEbRNS1_11raw_ostreamES7_");
+            void *(*outs)(void) = dlsym(RTLD_DEFAULT, "_ZN4llvm4outsEv");
+            void *(*errs)(void) = dlsym(RTLD_DEFAULT, "_ZN4llvm4errsEv");
+            if (!call.macho || !outs || !errs) {
+                fprintf(errors, "Missing Mach-O linker entry\n");
+                return 127;
+            }
+            call.llvmOut = outs();
+            call.llvmErr = errs();
         }
-        call.llvmOut = outs();
-        call.llvmErr = errs();
-        fprintf(errors, "lld entry: macho::link (canExitEarly=false)\n");
+        fprintf(errors, "lld entry: %s\n", call.toolMain ? "tweakbox_lld_main" : "macho::link (LLVM 14)");
     }
-    if (!call.entry) {
+    if (!call.entry && !call.toolMain && !call.cc1 && !call.macho) {
         fprintf(errors, "Missing compiler entry: %s\n", dlerror() ?: "unknown error");
         return 127;
     }
@@ -877,7 +892,7 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                         if (cpp) {
                             NSArray *standards = @[
                                 @"c++98", @"gnu++98", @"c++11", @"gnu++11", @"c++14", @"gnu++14", @"c++17", @"gnu++17",
-                                @"c++20", @"gnu++20"
+                                @"c++20", @"gnu++20", @"c++23", @"gnu++23"
                             ];
                             NSString *standard =
                                 [standards containsObject:config[@"cxxStandard"]] ? config[@"cxxStandard"] : @"gnu++17";
@@ -1046,7 +1061,7 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                                 break;
                         }
         }
-        // 内置 LLD 接受 -arch arm64e 却生成 ARM64_ALL，打包前拒绝。
+        // 校验链接产物确为 arm64e（旧链接器会降为 arm64），不对则拒绝打包。
         if(!compileFailed&&[cpu isEqual:@"arm64e"]){
                         NSData *linked =
                             [NSData dataWithContentsOfFile:[build stringByAppendingPathComponent:dylibName]];
@@ -1058,7 +1073,7 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                             TweakBoxLog(
                                 log,
                                 NSLocalizedString(
-                                    @"error: 当前内嵌 LLVM 14 链接器将 arm64e 输出为 arm64，已停止打包。请在项目配置选择 arm64；iphoneos-arm64e 隐根包可使用 arm64 动态库。真正 arm64e ABI 需要更新链接器。\n",
+                                    @"error: 链接器将 arm64e 输出为 arm64，已停止打包。请在项目配置选择 arm64。\n",
                                     nil)
                                     .UTF8String);
                             [NSFileManager.defaultManager
