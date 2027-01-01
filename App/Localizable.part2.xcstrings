@@ -1,22 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "右侧": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Right"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右侧"
-          }
-        }
-      }
-    },
     "同名文件已存在，请使用其他名称。": {
       "localizations": {
         "en": {
@@ -3761,5 +3745,6 @@
         }
       }
     }
-  }
+  },
+  "version": "1.0"
 }

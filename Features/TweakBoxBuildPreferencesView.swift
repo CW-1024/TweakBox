@@ -13,7 +13,6 @@ struct TweakBoxBuildPreferencesView: View {
     @State private var debPattern = ""
     @State private var dylibPattern = ""
     @State private var errorMessage: String?
-    @State private var showCxxPicker = false
     @State private var loaded = false
     @FocusState private var focusedPattern: PatternKind?
 
@@ -27,7 +26,6 @@ struct TweakBoxBuildPreferencesView: View {
             settingsScroll
                 .background(TweakBoxGlassBackground())
                 .tweakBoxGlassNavigationBar(title: "构建设置")
-                .fullScreenCover(isPresented: $showCxxPicker) { cxxPicker }
                 .tweakBoxMessageDialog(title: "保存失败", message: $errorMessage)
                 .onChange(of: focusedPattern) { new in
                     // 失焦时去掉首尾空白并保存；聚焦时滚动到输入框，避免键盘遮挡。
@@ -50,7 +48,7 @@ struct TweakBoxBuildPreferencesView: View {
     private var settingsScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                compileGroup
+                cxxGroup
                 outputGroup
                 schemeGroup
                 patternGroup
@@ -64,10 +62,10 @@ struct TweakBoxBuildPreferencesView: View {
         }
     }
 
-    private var compileGroup: some View {
-        group("编译",
-              footer: "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。") {
-            valueRow(icon: "chevron.left.forwardslash.chevron.right", title: "C++ 标准", value: cxxStandard) { showCxxPicker = true }
+    private var cxxGroup: some View {
+        group("C++ 标准",
+              footer: "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。") {
+            cxxGrid
         }
     }
 
@@ -141,37 +139,6 @@ struct TweakBoxBuildPreferencesView: View {
         }
     }
 
-    // MARK: - C++ 标准选择页
-
-    private var cxxPicker: some View {
-        NavigationStack {
-            cxxPickerScroll
-                .background(TweakBoxGlassBackground())
-                .tweakBoxGlassNavigationBar(title: "C++ 标准")
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("取消".tweakBoxLocalized) { showCxxPicker = false }.tweakBoxGlassBarTextButton()
-                    }
-                }
-        }
-        .tweakBoxGlassFullScreen()
-    }
-
-    private var cxxPickerScroll: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                TweakBoxSectionTitle("C++ 标准")
-                TweakBoxGlassGroupCard { cxxGrid }
-                Text("GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。".tweakBoxLocalized)
-                    .font(TweakBoxTheme.captionFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                    .padding(.horizontal, 6)
-            }
-            .padding(.horizontal, TweakBoxTheme.pageInset)
-            .padding(.vertical, 12)
-        }
-    }
-
     private var cxxGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
                             GridItem(.flexible(), spacing: 10),
@@ -187,7 +154,6 @@ struct TweakBoxBuildPreferencesView: View {
         Button {
             TweakBoxHaptics.selection()
             pickCxxStandard(choice.value)
-            showCxxPicker = false
         } label: {
             TweakBoxOptionTile(
                 icon: "chevron.left.forwardslash.chevron.right",
@@ -198,19 +164,6 @@ struct TweakBoxBuildPreferencesView: View {
     }
 
     // MARK: - 设置行
-
-    private func valueRow(icon: String, title: String, value: String,
-                        action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            TweakBoxListRow(icon: icon, title: title.tweakBoxLocalized, options: .init(style: .group, verticalPadding: 9)) {
-                Text(value)
-                    .font(TweakBoxTheme.bodyFont)
-                    .foregroundStyle(TweakBoxTheme.secondaryText)
-                TweakBoxChevron()
-            }
-        }
-        .buttonStyle(.plain)
-    }
 
     /// 设置分组：小标题加大圆角玻璃组卡，说明在卡下。
     private func group<Content: View>(_ title: String, footer: String,

@@ -1617,22 +1617,6 @@
         }
       }
     },
-    "编译": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compile"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编译"
-          }
-        }
-      }
-    },
     "编译 %lu/%lu：%@": {
       "localizations": {
         "en": {
@@ -1645,22 +1629,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "编译 %lu/%lu：%@"
-          }
-        }
-      }
-    },
-    "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The build SDK is fixed to iOS 26.0 and the minimum system to iOS 15.0. Use @available for newer APIs. The SDK 26 C++ headers use the Clang 14 compatible standard library headers."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。"
           }
         }
       }
@@ -3760,6 +3728,23 @@
           }
         }
       }
+    },
+    "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The build SDK is fixed to iOS 26.0 and the minimum system to iOS 15.0. Use @available for newer APIs. The SDK 26 C++ headers use the Clang 14 compatible standard library headers. The GNU dialect supports extensions such as typeof; an explicit Makefile -std setting in the project takes priority when importing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。"
+          }
+        }
+      }
     }
-  }
+  },
+  "version": "1.0"
 }

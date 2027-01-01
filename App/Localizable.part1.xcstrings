@@ -1,5 +1,4 @@
 {
-  "version": "1.0",
   "sourceLanguage": "zh-Hans",
   "strings": {
     "\n\n这些内容将直接删除，请确认已保存需要的文件。": {
@@ -654,22 +653,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Debian 包缺少有效版本、唯一内容层或控制层"
-          }
-        }
-      }
-    },
-    "GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The GNU dialect supports extensions such as typeof; an explicit Makefile -std setting in the project takes priority when importing."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。"
           }
         }
       }
@@ -3745,6 +3728,23 @@
           }
         }
       }
+    },
+    "右侧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右侧"
+          }
+        }
+      }
     }
-  }
+  },
+  "version": "1.0"
 }
