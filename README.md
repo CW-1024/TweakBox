@@ -26,20 +26,24 @@ iOS 上的离线插件开发与文件管理工具：编辑源码、本地编译�
 
 ## SDK 与工具链
 
-iOS 26.0 SDK 已预置（`Resources/SDK26.zip` 及校验清单），首次构建时自动解压，之后纯离线使用；编译 SDK 固定 iOS 26.0，插件最低系统固定 iOS 15.0。工具链（clang、lld、libLLVM、perl、ios_system）与头文件导出库均以 xcframework 形式预置在 `Vendor/`，开箱可用。
+iOS 26.0 SDK 已预置（`Resources/SDK26.zip` 及校验清单），首次构建时自动解压，之后纯离线使用；编译 SDK 固定 iOS 26.0，插件最低系统固定 iOS 15.0。工具链（clang、lld、libLLVM、perl、ios_system）与头文件导出库以 xcframework 形式放在本仓库 Release 附件 `TweakBoxDeps.zip`（tag `deps1`），SDK 在 tag `sdk26`；运行 `bash Scripts/fetch-deps.sh` 一次下载解压到 `Vendor/` 与 `Resources/`，之后构建与打包均可离线进行。头文件导出库源码在 `Vendor/REipa`，附件内为其预编译静态库，改源码后需重新编译并更新附件。
 
 ## 构建
 
-本地构建：
+本地构建（Mac + Xcode 26）：
 
-1. 用 Xcode 26 打开 `TweakBox.xcodeproj`。
-2. 选择 TweakBox scheme，目标选真机（arm64）。内置工具链无模拟器切片，模拟器不能完整构建/运行本应用，请使用真机。
-3. 在 Signing & Capabilities 中选择自己的开发团队（bundle id 为 `com.tweakbox.app`）。
-4. Build & Run。
+1. 仓库根目录运行 `bash Scripts/fetch-deps.sh` 下载依赖（只需联网一次，之后离线）。
+2. 用 Xcode 打开 `TweakBox.xcodeproj`，选择 TweakBox scheme，目标选真机（arm64）。工具链无模拟器切片，模拟器不能完整构建/运行本应用，请使用真机。
+3. 在 Signing & Capabilities 中选择自己的开发团队（bundle id 为 `com.tweakbox.app`），Build & Run。
 
-巨魔/越狱环境可 ad-hoc 签名安装；个人证书签名需在 Xcode 中选择团队。本应用不提供 IPA 打包功能。
+打 IPA（ad-hoc 签名，与 CI 相同）：
 
-CI 使用 GitHub Actions，在 `macos-26-intel` runner 上做云端编译验证。
+```bash
+xcodebuild -configuration Release -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -derivedDataPath DerivedData build
+bash Scripts/package.sh   # 产物为仓库根目录 TweakBox.ipa
+```
+
+CI 使用 GitHub Actions，在 `macos-26-intel` runner 上调用同一套脚本做云端编译验证。
 
 ## 工程结构
 
@@ -48,4 +52,4 @@ CI 使用 GitHub Actions，在 `macos-26-intel` runner 上做云端编译验证�
 - `Core/`：编译引擎、打包、SDK 资源、归档、头文件导出与存储清理。
 - `Resources/`：预置 SDK 与运行时资源。
 - `Vendor/`：工具链 xcframework 与第三方组件。
-- `Scripts/`：IPA 打包脚本（组装、签名与体积校验），CI 直接调用。
+- `Scripts/`：依赖下载脚本 `fetch-deps.sh` 与 IPA 打包脚本 `package.sh`（组装、签名与体积校验），CI 直接调用。

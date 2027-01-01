@@ -1,0 +1,15 @@
+# 本地构建产物
+DerivedData/
+Payload/
+TweakBox.ipa
+build.log
+
+# Scripts/fetch-deps.sh 下载的依赖（Release 附件，不进仓库）
+Vendor/*.xcframework/
+Vendor/ClassDump/
+Resources/ClangInclude/
+Resources/Include/
+Resources/Perl/
+Resources/logos/
+Resources/VendorFrameworks/
+Resources/SDK26.zip
