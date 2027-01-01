@@ -2,6 +2,7 @@
 #import "TweakBoxTaskSupport.h"
 #import <UserNotifications/UserNotifications.h>
 #import <BackgroundTasks/BackgroundTasks.h>
+#import <AVFoundation/AVFoundation.h>
 #import "TweakBox-Swift.h"
 
 static NSString *const TweakBoxBackgroundRunKey = @"TweakBoxBackgroundRun";
@@ -56,6 +57,89 @@ static NSInteger TweakBoxActiveTaskCount = 0;
 BOOL TweakBoxTaskIsActive(void) {
     @synchronized(TweakBoxTaskToken.class) {
         return TweakBoxActiveTaskCount > 0;
+    }
+}
+
+
+// 静音混音保活：长任务期间循环播放内存生成的无声 WAV，
+// AVAudioSession playback + mixWithOthers，切后台进程不被
+// 挂起且不打断音乐/视频/通话。iOS 18 上这是长任务保活
+// 的关键（BGContinuedProcessingTask 要 iOS 26）。
+static AVAudioPlayer *TweakBoxSilentPlayer;
+static id TweakBoxInterruptionObserver;
+
+static NSData *TweakBoxSilentWAV(void) {
+    // 1 秒 8kHz 16bit 单声道全零采样，内存生成不落盘。
+    const uint32_t sampleRate = 8000, samples = 8000;
+    NSMutableData *data = [NSMutableData dataWithLength:44 + samples * 2];
+    uint8_t *bytes = data.mutableBytes;
+    memcpy(bytes, "RIFF", 4);
+    uint32_t riffSize = 36 + samples * 2;
+    memcpy(bytes + 4, &riffSize, 4);
+    memcpy(bytes + 8, "WAVEfmt ", 8);
+    uint32_t fmtSize = 16, byteRate = sampleRate * 2;
+    uint16_t format = 1, channels = 1, blockAlign = 2, bits = 16;
+    memcpy(bytes + 16, &fmtSize, 4);
+    memcpy(bytes + 20, &format, 2);
+    memcpy(bytes + 22, &channels, 2);
+    memcpy(bytes + 24, &sampleRate, 4);
+    memcpy(bytes + 28, &byteRate, 4);
+    memcpy(bytes + 32, &blockAlign, 2);
+    memcpy(bytes + 34, &bits, 2);
+    memcpy(bytes + 36, "data", 4);
+    uint32_t dataSize = samples * 2;
+    memcpy(bytes + 40, &dataSize, 4);
+    return data;
+}
+
+static void TweakBoxSilentKeepAliveStart(void) {
+    @synchronized(TweakBoxTaskToken.class) {
+        if (TweakBoxSilentPlayer)
+            return;
+        AVAudioSession *session = AVAudioSession.sharedInstance;
+        [session setCategory:AVAudioSessionCategoryPlayback
+                 withOptions:AVAudioSessionCategoryOptionMixWithOthers
+                       error:nil];
+        [session setActive:YES error:nil];
+        TweakBoxSilentPlayer =
+            [[AVAudioPlayer alloc] initWithData:TweakBoxSilentWAV() error:nil];
+        TweakBoxSilentPlayer.numberOfLoops = -1;
+        TweakBoxSilentPlayer.volume = 0;
+        [TweakBoxSilentPlayer play];
+        // 来电等中断结束后恢复保活播放。
+        TweakBoxInterruptionObserver = [NSNotificationCenter.defaultCenter
+            addObserverForName:AVAudioSessionInterruptionNotification
+                        object:session
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(NSNotification *note) {
+                        NSNumber *type = note.userInfo[AVAudioSessionInterruptionTypeKey];
+                        if (type.unsignedIntegerValue == AVAudioSessionInterruptionTypeEnded &&
+                            TweakBoxTaskIsActive()) {
+                            [AVAudioSession.sharedInstance setActive:YES error:nil];
+                            [TweakBoxSilentPlayer play];
+                        }
+                    }];
+    }
+}
+
+static void TweakBoxSilentKeepAliveStop(void) {
+    @synchronized(TweakBoxTaskToken.class) {
+        if (!TweakBoxSilentPlayer || TweakBoxTaskIsActive())
+            return;
+        [TweakBoxSilentPlayer stop];
+        TweakBoxSilentPlayer = nil;
+        if (TweakBoxInterruptionObserver) {
+            [NSNotificationCenter.defaultCenter
+                removeObserver:TweakBoxInterruptionObserver];
+            TweakBoxInterruptionObserver = nil;
+        }
+        // 前台可能正在用 App 内播放器听歌，不释放会话打断它；
+        // 后台任务结束才释放并通知其他 App 恢复。
+        if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
+            [AVAudioSession.sharedInstance
+                setActive:NO
+              withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+                    error:nil];
     }
 }
 
@@ -176,6 +260,7 @@ id TweakBoxTaskBegin(NSString *name) {
     if (!TweakBoxBackgroundRunEnabled())
         return token;
     TweakBoxSubmitBackgroundRequests(token);
+    TweakBoxSilentKeepAliveStart();
     __weak TweakBoxTaskToken *weak = token;
     TweakBoxRunOnMain(^{
         token.task = [UIApplication.sharedApplication
@@ -214,6 +299,7 @@ void TweakBoxTaskEnd(id tokenObject, BOOL success, NSString *message) {
         }
         foreground = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
     });
+    TweakBoxSilentKeepAliveStop();
     [TweakBoxLiveActivityCenter endWithId:token.liveActivityID ?: @""
                                   success:success
                                   message:message.length ? message
