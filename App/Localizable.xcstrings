@@ -2513,22 +2513,6 @@
         }
       }
     },
-    "删除头文件，需原 IPA 重新导出": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete headers; the original IPA is required to export again"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除头文件，需原 IPA 重新导出"
-          }
-        }
-      }
-    },
     "删除导出 ZIP，分享时需重新生成": {
       "localizations": {
         "en": {
@@ -4605,22 +4589,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出的 dylib 与 deb 使用未裁剪产物。"
-          }
-        }
-      }
-    },
-    "导出的头文件目录将失效。需保留原 IPA 才能重新导出。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The exported header folder will become invalid. Keep the original IPA to export again."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导出的头文件目录将失效。需保留原 IPA 才能重新导出。"
           }
         }
       }
@@ -9073,6 +9041,22 @@
         }
       }
     },
+    "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The build SDK is fixed to iOS 26.0 and the minimum system to iOS 15.0. Use @available for newer APIs. The SDK 26 C++ headers use the Clang 14 compatible standard library headers. The GNU dialect supports extensions such as typeof; an explicit Makefile -std setting in the project takes priority when importing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。"
+          }
+        }
+      }
+    },
     "编译器 / SDK": {
       "localizations": {
         "en": {
@@ -10481,22 +10465,6 @@
         }
       }
     },
-    "重要文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Important Files"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重要文件"
-          }
-        }
-      }
-    },
     "链接参数不完整": {
       "localizations": {
         "en": {
@@ -11165,22 +11133,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "，选择或取消"
-          }
-        }
-      }
-    },
-    "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The build SDK is fixed to iOS 26.0 and the minimum system to iOS 15.0. Use @available for newer APIs. The SDK 26 C++ headers use the Clang 14 compatible standard library headers. The GNU dialect supports extensions such as typeof; an explicit Makefile -std setting in the project takes priority when importing."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编译 SDK 固定 iOS 26.0，最低系统固定 iOS 15.0。新 API 请用 @available 判断。SDK 26 的 C++ 使用 Clang 14 兼容标准库头文件。GNU 方言支持 typeof 等扩展；项目中的显式 Makefile -std 设置优先导入。"
           }
         }
       }
