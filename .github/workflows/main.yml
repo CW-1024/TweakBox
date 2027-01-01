@@ -29,13 +29,14 @@ jobs:
       - name: Fetch deps
         run: bash Scripts/fetch-deps.sh
 
-      - name: Replace SDK with slim build
+      - name: Vendor tree-sitter into repo
         run: |
-          curl -fL -o Resources/SDK26.zip https://github.com/CW-1024/TweakBox/releases/download/sdk26slim/SDK26.zip
+          curl -fL -o /tmp/TreeSitterVendor.zip https://github.com/CW-1024/TweakBox/releases/download/ts1/TreeSitterVendor.zip
+          unzip -oq /tmp/TreeSitterVendor.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Resources/SDK26.zip
-          git diff --cached --quiet || git commit -m "Slim SDK26 (drop Swift modules)"
+          git add Vendor/TreeSitter
+          git diff --cached --quiet || git commit -m "Vendor tree-sitter runtime and grammars"
           git push
 
       - name: Build
