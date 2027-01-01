@@ -95,7 +95,9 @@ static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *
              @"System/Library/Frameworks/Foundation.framework/Foundation.tbd",
              @"System/Library/Frameworks/UIKit.framework/UIKit.tbd"
          ]) {
-        NSString *path = [destination stringByAppendingPathComponent:relative];
+        // 还原后的链接是符号链接，属性要看链接指向的真实文件。
+        NSString *path = [[destination stringByAppendingPathComponent:relative]
+            stringByResolvingSymlinksInPath];
         NSDictionary *attrs = [fm attributesOfItemAtPath:path error:nil];
         if (![attrs[NSFileType] isEqual:NSFileTypeRegular] || ![attrs[NSFileSize] unsignedLongLongValue])
             return NO;
@@ -109,7 +111,8 @@ static BOOL SDKCacheComplete(NSString *destination, NSString *digest, NSString *
         }
     }
     NSDictionary *pthreadAttrs = [fm
-        attributesOfItemAtPath:[destination stringByAppendingPathComponent:@"usr/include/pthread.h"]
+        attributesOfItemAtPath:[[destination stringByAppendingPathComponent:@"usr/include/pthread.h"]
+                                   stringByResolvingSymlinksInPath]
                          error:nil];
     if ([pthreadAttrs[NSFileSize] unsignedLongLongValue] <= 512)
         return NO;
