@@ -49,7 +49,7 @@ run_logged() {
   local name="$1"; shift
   if ! "$@" > "$WORK/$name.log" 2>&1; then
     cat "$WORK/$name.log"
-    python3 -c "import sys; lines=open(sys.argv[1],errors='replace').read().splitlines(); idx=[i for i,x in enumerate(lines) if ': error:' in x or 'Error 1' in x]; sel=[]; [sel.extend(lines[max(0,i-4):i+5]) for i in idx[:3]]; sel=sel or lines[-30:]; print('::error::'+'%0A'.join(x.replace('%','%25')[:300] for x in sel))" "$WORK/$name.log" 
+    python3 -c "import sys; lines=open(sys.argv[1],errors='replace').read().splitlines(); idx=[i for i,x in enumerate(lines) if ': error:' in x] or [i for i,x in enumerate(lines) if 'Error' in x and 'ignored' not in x][-2:]; sel=[]; [sel.extend(lines[max(0,i-3):i+4]) for i in idx[:3]]; sel=(sel or lines[-20:])+['---tail---']+lines[-12:]; print('::error::'+'%0A'.join(x.replace('%','%25')[:220] for x in sel))" "$WORK/$name.log"
     exit 1
   fi
   cat "$WORK/$name.log"
