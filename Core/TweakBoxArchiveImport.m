@@ -54,12 +54,29 @@ static NSString *ArchiveFailureMessage(struct archive *reader) {
         return NSLocalizedString(@"压缩包不完整，可能缺少分卷或下载未完成", nil);
     if ([lower containsString:@"crc"] || [lower containsString:@"checksum"])
         return NSLocalizedString(@"压缩包校验失败，文件可能已损坏", nil);
+    if ([lower containsString:@"passphrase"] || [lower containsString:@"password"])
+        return NSLocalizedString(@"密码不正确，或压缩包已损坏", nil);
     return message;
 }
 static NSString *EntryName(struct archive_entry *entry) {
     const char *raw = archive_entry_pathname_utf8(entry);
-    if (raw)
-        return [NSString stringWithUTF8String:raw];
+    if (raw) {
+        NSString *name = [NSString stringWithUTF8String:raw];
+        // 未带 UTF-8 标志的旧包（常见 GBK 文件名）转换后会出现
+        // 替换字符，此时按 GB18030 重解原始字节，避免乱码落盘。
+        if (name && [name containsString:@"\uFFFD"]) {
+            const char *bytes = archive_entry_pathname(entry);
+            if (bytes) {
+                NSString *decoded = [[NSString alloc]
+                    initWithBytes:bytes
+                           length:strlen(bytes)
+                         encoding:CFStringConvertEncodingToNSStringEncoding(kCFStringEncodingGB_18030_2000)];
+                if (decoded.length && ![decoded containsString:@"\uFFFD"])
+                    return decoded;
+            }
+        }
+        return name;
+    }
     raw = archive_entry_pathname(entry);
     if (!raw)
         return nil;
@@ -240,6 +257,11 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
     NSMutableSet<NSString *> *extractedDirectories = [NSMutableSet setWithObject:destination.path];
     NSUInteger count = 0;
     unsigned long long total = 0;
+    unsigned long long declaredTotal = 0;
+    NSNumber *available = nil;
+    [destination getResourceValue:&available
+                           forKey:NSURLVolumeAvailableCapacityForImportantUsageKey
+                            error:nil];
     NSMutableSet *seen = [NSMutableSet new];
     NSMutableSet *seenDirectories = [NSMutableSet new];
     NSError *volumeError = nil;
@@ -272,7 +294,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             }
             if (status < ARCHIVE_WARN) {
                 NSString *message = ArchiveFailureMessage(reader);
-                ok = Fail(&failure, ArchiveErrorCode(message, archive_entry_is_encrypted(entry) > 0), message);
+                ok = Fail(&failure, ArchiveErrorCode(message, entry && archive_entry_is_encrypted(entry) > 0), message);
                 break;
             }
             count++;
@@ -345,6 +367,23 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             }
             [seen addObject:collision];
             la_int64_t declared = archive_entry_size(entry);
+            // 单个文件名分量超过文件系统上限时明确报错，不落半截名。
+            for (NSString *part in relative.pathComponents)
+                if ([part lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 255) {
+                    ok = Fail(&failure, TweakBoxArchiveInvalid,
+                              NSLocalizedString(@"压缩包包含过长的文件名，无法解压", nil));
+                    break;
+                }
+            if (!ok)
+                break;
+            // 展开大小超过可用空间时提前停，不写满磁盘才失败。
+            if (declared > 0)
+                declaredTotal += (unsigned long long)declared;
+            if (available && declaredTotal > available.unsignedLongLongValue) {
+                ok = Fail(&failure, TweakBoxArchiveInvalid,
+                          NSLocalizedString(@"存储空间不足，无法解压此压缩包", nil));
+                break;
+            }
             [extractedDirectories addObject:target.stringByDeletingLastPathComponent];
             if (![fm createDirectoryAtPath:target.stringByDeletingLastPathComponent
                     withIntermediateDirectories:YES
@@ -389,7 +428,7 @@ BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password
             }
             if (length < 0 && ok) {
                 NSString *message = ArchiveFailureMessage(reader);
-                ok = Fail(&failure, ArchiveErrorCode(message, archive_entry_is_encrypted(entry) > 0), message);
+                ok = Fail(&failure, ArchiveErrorCode(message, entry && archive_entry_is_encrypted(entry) > 0), message);
             }
             if (ok && archive_entry_size_is_set(entry) && declared >= 0 && fileBytes != (unsigned long long)declared)
                 ok = Fail(&failure, TweakBoxArchiveInvalid,
@@ -599,8 +638,9 @@ static BOOL ZipStoreOnly(NSString *relative) {
     return [extensions containsObject:relative.pathExtension.lowercaseString];
 }
 
-BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *relativePaths, NSURL *destination,
-                              NSProgress *cancellation, TweakBoxArchiveProgress progress, NSError **outError) {
+BOOL TweakBoxCreateArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *relativePaths, NSURL *destination,
+                           TweakBoxArchiveFormat format, TweakBoxArchiveLevel level, NSString *password,
+                           NSProgress *cancellation, TweakBoxArchiveProgress progress, NSError **outError) {
     if (!sources.count || sources.count != relativePaths.count)
         return Fail(outError, TweakBoxArchiveInvalid, NSLocalizedString(@"没有可压缩的文件", nil));
     NSMutableArray *entries = [NSMutableArray new];
@@ -614,15 +654,57 @@ BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *re
         return NO;
     // 先写同目录临时文件，全部成功才换到目标，失败/取消不留半成品。
     NSString *temporary = [folder stringByAppendingPathComponent:
-                                      [NSString stringWithFormat:@".TweakBoxZip-%@.tmp", NSUUID.UUID.UUIDString]];
+                                      [NSString stringWithFormat:@".TweakBoxArchive-%@.tmp", NSUUID.UUID.UUIDString]];
     struct archive *writer = archive_write_new();
-    archive_write_set_format_zip(writer);
-    archive_write_set_format_option(writer, "zip", "compression", "deflate");
-    archive_write_set_format_option(writer, "zip", "compression-level", "6");
-    // hdrcharset 保证中文文件名带 UTF-8 标志，Windows 解压不乱码；
-    // zip64 保证单文件/总量超过 4 GB 与条目超过 65535 个都能写。
-    archive_write_set_format_option(writer, "zip", "hdrcharset", "UTF-8");
-    archive_write_set_format_option(writer, "zip", "zip64", "1");
+    // 三档级别映射到各格式的 compression-level：
+    // zip/gzip 1/6/9，7z 1/5/9，zstd 1/3/10（更高档在手机上过慢）。
+    const char *levelText = level == TweakBoxArchiveLevelFast ? "1"
+                            : level == TweakBoxArchiveLevelMaximum
+                                ? (format == TweakBoxArchiveFormatTarZstd ? "10" : "9")
+                                : (format == TweakBoxArchiveFormatSevenZip ? "5"
+                                   : format == TweakBoxArchiveFormatTarZstd ? "3" : "6");
+    BOOL configured = YES;
+    switch (format) {
+    case TweakBoxArchiveFormatSevenZip:
+        configured = archive_write_set_format_7zip(writer) == ARCHIVE_OK &&
+                     archive_write_set_format_option(writer, "7zip", "compression-level", levelText) == ARCHIVE_OK;
+        break;
+    case TweakBoxArchiveFormatTarGzip:
+        configured = archive_write_set_format_gnutar(writer) == ARCHIVE_OK &&
+                     archive_write_add_filter_gzip(writer) == ARCHIVE_OK &&
+                     archive_write_set_filter_option(writer, "gzip", "compression-level", levelText) == ARCHIVE_OK;
+        break;
+    case TweakBoxArchiveFormatTarZstd:
+        configured = archive_write_set_format_gnutar(writer) == ARCHIVE_OK &&
+                     archive_write_add_filter_zstd(writer) == ARCHIVE_OK &&
+                     archive_write_set_filter_option(writer, "zstd", "compression-level", levelText) == ARCHIVE_OK;
+        break;
+    case TweakBoxArchiveFormatZip:
+    default:
+        archive_write_set_format_zip(writer);
+        archive_write_set_format_option(writer, "zip", "compression", "deflate");
+        archive_write_set_format_option(writer, "zip", "compression-level", levelText);
+        // hdrcharset 保证中文文件名带 UTF-8 标志，Windows 解压不乱码；
+        // zip64 保证单文件/总量超过 4 GB 与条目超过 65535 个都能写。
+        archive_write_set_format_option(writer, "zip", "hdrcharset", "UTF-8");
+        archive_write_set_format_option(writer, "zip", "zip64", "1");
+        if (password.length) {
+            // AES-256 加密：任一步不支持就明确报错，绝不静默生成无密码包。
+            configured = archive_write_set_passphrase(writer, password.UTF8String) == ARCHIVE_OK &&
+                         archive_write_set_format_option(writer, "zip", "encryption", "aes256") == ARCHIVE_OK;
+            if (!configured) {
+                archive_write_free(writer);
+                return Fail(outError, TweakBoxArchiveInvalid,
+                            NSLocalizedString(@"当前系统不支持 zip 加密，未生成压缩包", nil));
+            }
+        }
+        break;
+    }
+    if (!configured) {
+        archive_write_free(writer);
+        return Fail(outError, TweakBoxArchiveInvalid,
+                    NSLocalizedString(@"当前系统不支持所选压缩格式，未生成压缩包", nil));
+    }
     BOOL ok = archive_write_open_filename(writer, temporary.fileSystemRepresentation) == ARCHIVE_OK;
     NSError *failure = nil;
     NSUInteger files = 0;
@@ -639,12 +721,12 @@ BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *re
             NSString *source = entry[0], *relative = entry[1];
             BOOL isDirectory = [entry[2] boolValue];
             unsigned long long size = [entry[3] unsignedLongLongValue];
-            if (isDirectory)
-                archive_write_zip_set_compression_store(writer);
-            else if (ZipStoreOnly(relative))
-                archive_write_zip_set_compression_store(writer);
-            else
-                archive_write_zip_set_compression_deflate(writer);
+            if (format == TweakBoxArchiveFormatZip) {
+                if (isDirectory || ZipStoreOnly(relative))
+                    archive_write_zip_set_compression_store(writer);
+                else
+                    archive_write_zip_set_compression_deflate(writer);
+            }
             struct archive_entry *header = archive_entry_new();
             archive_entry_set_pathname_utf8(header,
                                             isDirectory ? [relative stringByAppendingString:@"/"].UTF8String
@@ -711,6 +793,12 @@ BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *re
     if (outError)
         *outError = failure;
     return ok;
+}
+
+BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *relativePaths, NSURL *destination,
+                              NSProgress *cancellation, TweakBoxArchiveProgress progress, NSError **error) {
+    return TweakBoxCreateArchive(sources, relativePaths, destination, TweakBoxArchiveFormatZip,
+                                 TweakBoxArchiveLevelStandard, nil, cancellation, progress, error);
 }
 
 #pragma mark - 项目识别

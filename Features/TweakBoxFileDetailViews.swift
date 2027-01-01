@@ -184,6 +184,9 @@ struct TweakBoxFilePropertiesView: View {
     /// 打开时现读大小/日期，不用列表未补齐的快照（0 字节/远古日期）。
     @State private var freshSize: Int64?
     @State private var freshModified: Date?
+    @State private var md5: String?
+    @State private var sha256: String?
+    @AppStorage("TweakBoxShowHiddenFiles") private var showHidden = false
 
     var body: some View {
         NavigationStack {
@@ -213,6 +216,10 @@ struct TweakBoxFilePropertiesView: View {
                 } else {
                     propertyRow(icon: "internaldrive", title: "大小",
                                 value: (freshSize ?? item.size).tweakBoxFileSize)
+                }
+                if !item.isDirectory {
+                    hashRow(title: "MD5", value: md5)
+                    hashRow(title: "SHA-256", value: sha256)
                 }
                 propertyRow(icon: "calendar", title: "修改日期",
                             value: (freshModified ?? item.url.tweakBoxDisplayDate)
@@ -245,33 +252,126 @@ struct TweakBoxFilePropertiesView: View {
         .tweakBoxListRow(vertical: 5)
     }
 
+    /// 校验值行：等宽小字可选中复制，计算中先占位。
+    private func hashRow(title: String, value: String?) -> some View {
+        TweakBoxListRow(icon: "number", title: title,
+                        subtitle: value ?? "计算中…".tweakBoxLocalized,
+                        options: .init(titleFont: TweakBoxTheme.bodyFont,
+                                       subtitleFont: TweakBoxTheme.logFont,
+                                       textSpacing: 4, subtitleSelectable: true))
+        .tweakBoxListRow(vertical: 5)
+    }
+
     private func computeFolderSize() {
         let values = try? item.url.resourceValues(forKeys: [.fileSizeKey])
         freshSize = Int64(values?.fileSize ?? 0)
         freshModified = item.url.tweakBoxDisplayDate
-        guard item.isDirectory else { return }
         let root = item.url
+        let hidden = showHidden
         DispatchQueue.global(qos: .utility).async {
-            var total: Int64 = 0
-            var count = 0
-            if let enumerator = FileManager.default.enumerator(
-                at: root, includingPropertiesForKeys: [.fileSizeKey, .isDirectoryKey]) {
-                for case let url as URL in enumerator {
-                    let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
-                    if values?.isDirectory != true {
-                        total += Int64(values?.fileSize ?? 0)
-                        count += 1
+            if item.isDirectory {
+                // 递归统计总大小与文件数；隐藏文件口径与文件页开关一致，
+                // 关时隐藏文件与隐藏文件夹整棵不计。
+                var total: Int64 = 0
+                var count = 0
+                if let enumerator = FileManager.default.enumerator(
+                    at: root, includingPropertiesForKeys: [.fileSizeKey, .isDirectoryKey]) {
+                    for case let url as URL in enumerator {
+                        if !hidden, url.lastPathComponent.hasPrefix(".") {
+                            if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                                enumerator.skipDescendants()
+                            }
+                            continue
+                        }
+                        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
+                        if values?.isDirectory != true {
+                            total += Int64(values?.fileSize ?? 0)
+                            count += 1
+                        }
                     }
                 }
+                DispatchQueue.main.async { folderSize = total; fileCount = count }
+            } else {
+                // MD5 与 SHA-256 一次流式读完，大文件不整读内存。
+                var md5Hasher = Insecure.MD5()
+                var shaHasher = SHA256()
+                if let handle = try? FileHandle(forReadingFrom: root) {
+                    defer { try? handle.close() }
+                    while let chunk = try? handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+                        md5Hasher.update(data: chunk)
+                        shaHasher.update(data: chunk)
+                    }
+                }
+                let md5Text = md5Hasher.finalize().map { String(format: "%02x", $0) }.joined()
+                let shaText = shaHasher.finalize().map { String(format: "%02x", $0) }.joined()
+                DispatchQueue.main.async { md5 = md5Text; sha256 = shaText }
             }
-            DispatchQueue.main.async { folderSize = total; fileCount = count }
         }
     }
 }
 
-// MARK: - zip 压缩
+// MARK: - 压缩
+
+/// 压缩格式与级别（与底层枚举一一对应）。
+enum TweakBoxCompressFormat: CaseIterable {
+    case zip, sevenZip, tarGzip, tarZstd
+    var title: String {
+        switch self {
+        case .zip: return "zip"
+        case .sevenZip: return "7z"
+        case .tarGzip: return "tar.gz"
+        case .tarZstd: return "tar.zst"
+        }
+    }
+    var fileExtension: String { title }
+    var archiveFormat: TweakBoxArchiveFormat {
+        switch self {
+        case .zip: return .zip
+        case .sevenZip: return .sevenZip
+        case .tarGzip: return .tarGzip
+        case .tarZstd: return .tarZstd
+        }
+    }
+}
+
+enum TweakBoxCompressLevel: CaseIterable {
+    case fast, standard, maximum
+    var title: String {
+        switch self {
+        case .fast: return "快速"
+        case .standard: return "标准"
+        case .maximum: return "最高"
+        }
+    }
+    var archiveLevel: TweakBoxArchiveLevel {
+        switch self {
+        case .fast: return .fast
+        case .standard: return .standard
+        case .maximum: return .maximum
+        }
+    }
+}
 
 enum TweakBoxFileZip {
+    /// 按所选格式/级别流式压缩；password 仅 zip 生效（AES-256）。
+    static func makeArchive(urls: [URL], to destination: URL,
+                            format: TweakBoxCompressFormat,
+                            level: TweakBoxCompressLevel,
+                            password: String?,
+                            cancellation: Progress? = nil,
+                            progress: ((Int, UInt64) -> Void)? = nil) -> String? {
+        var error: NSError?
+        let report: TweakBoxArchiveProgress? = progress.map { report in
+            { files, bytes in report(Int(files), bytes) }
+        }
+        let ok = TweakBoxCreateArchive(
+            urls, urls.map(\.lastPathComponent), destination,
+            format.archiveFormat, level.archiveLevel,
+            password?.isEmpty == false ? password : nil,
+            cancellation, report, &error)
+        return ok ? nil : (error?.localizedDescription ?? "压缩失败".tweakBoxLocalized)
+    }
+
     /// 把一个或多个文件/文件夹流式压成 zip 写到 destination。
     /// 成功返回 nil，失败返回可直接展示的原因（含取消）。
     /// 不复制暂存：大文件不占双倍空间，多文件/空目录/隐藏文件原样保留，
@@ -296,6 +396,99 @@ enum TweakBoxFileZip {
             entries.map { $0.url }, entries.map { $0.relativePath },
             destination, cancellation, report, &error)
         return ok ? nil : (error?.localizedDescription ?? "压缩失败".tweakBoxLocalized)
+    }
+}
+
+/// 压缩选项页：格式、级别、zip 密码，整体自绘玻璃风格。
+struct TweakBoxCompressOptionsView: View {
+    @TweakBoxLanguageWatch private var languageWatch
+    let baseName: String
+    let onCancel: () -> Void
+    let onConfirm: (TweakBoxCompressFormat, TweakBoxCompressLevel, String?) -> Void
+    @State private var format: TweakBoxCompressFormat = .zip
+    @State private var level: TweakBoxCompressLevel = .standard
+    @State private var password = ""
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    group("格式") {
+                        HStack(spacing: 10) {
+                            ForEach(TweakBoxCompressFormat.allCases, id: \.title) { option in
+                                tile(title: option.title, selected: format == option) {
+                                    format = option
+                                }
+                            }
+                        }
+                    }
+                    group("压缩级别") {
+                        HStack(spacing: 10) {
+                            ForEach(TweakBoxCompressLevel.allCases, id: \.title) { option in
+                                tile(title: option.title.tweakBoxLocalized,
+                                     selected: level == option) {
+                                    level = option
+                                }
+                            }
+                        }
+                    }
+                    if format == .zip {
+                        group("密码（可选）") {
+                            SecureField("不设密码留空".tweakBoxLocalized, text: $password)
+                                .font(TweakBoxTheme.bodyFont)
+                                .foregroundStyle(TweakBoxTheme.primaryText)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .tweakBoxGlassField()
+                                .padding(.horizontal, 6).padding(.vertical, 9)
+                        }
+                    }
+                    Text("将生成 %@".tweakBoxFormat("\(baseName).\(format.fileExtension)"))
+                        .font(TweakBoxTheme.captionFont)
+                        .foregroundStyle(TweakBoxTheme.secondaryText)
+                        .padding(.leading, 6)
+                }
+                .padding(.horizontal, TweakBoxTheme.pageInset)
+                .padding(.vertical, 10)
+                .frame(maxWidth: TweakBoxTheme.contentMaxWidth)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollContentBackground(.hidden)
+            .background(TweakBoxGlassBackground())
+            .tweakBoxGlassNavigationBar(title: "压缩")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消".tweakBoxLocalized, action: onCancel)
+                        .tweakBoxGlassBarTextButton()
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("压缩".tweakBoxLocalized) {
+                        onConfirm(format, level,
+                                  format == .zip && !password.isEmpty ? password : nil)
+                    }
+                    .tweakBoxGlassBarTextButton(prominent: true)
+                }
+            }
+        }
+    }
+
+    private func group<Content: View>(_ title: String,
+                                      @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TweakBoxSectionTitle(title)
+            TweakBoxGlassGroupCard { content().padding(10) }
+        }
+    }
+
+    private func tile(title: String, selected: Bool,
+                      action: @escaping () -> Void) -> some View {
+        Button {
+            TweakBoxHaptics.selection()
+            action()
+        } label: {
+            TweakBoxOptionTile(icon: "archivebox", title: title, selected: selected)
+        }
+        .buttonStyle(.plain)
     }
 }
 

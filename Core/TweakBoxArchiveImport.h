@@ -17,9 +17,24 @@ void TweakBoxStampImportedTree(NSURL *root);
 // 同目录分卷（.partN.rar、.rar+.rNN、.001 起）自动按序合并读取。
 BOOL TweakBoxExtractArchive(NSURL *input, NSURL *destination, NSString *password, NSProgress *cancellation,
                          TweakBoxArchiveProgress progress, NSError **error);
-// 流式压缩为 zip（zip64、UTF-8 文件名）：逐文件读取写入，不复制暂存，
-// 大文件与多文件不占双倍空间；失败不留半成品目标文件。
+typedef NS_ENUM(NSInteger, TweakBoxArchiveFormat) {
+    TweakBoxArchiveFormatZip = 0,
+    TweakBoxArchiveFormatSevenZip,
+    TweakBoxArchiveFormatTarGzip,
+    TweakBoxArchiveFormatTarZstd,
+};
+typedef NS_ENUM(NSInteger, TweakBoxArchiveLevel) {
+    TweakBoxArchiveLevelFast = 0,
+    TweakBoxArchiveLevelStandard,
+    TweakBoxArchiveLevelMaximum,
+};
+// 流式压缩：逐文件读取写入，不复制暂存，大文件与多文件不占双倍空间；
+// 失败不留半成品目标文件。zip 为 zip64、UTF-8 文件名，可选 AES-256
+// 密码（password 非空时仅 zip 生效，不支持时明确报错不生成无密码包）。
 // sources 与 relativePaths 一一对应，文件夹递归展开并保留空目录与隐藏文件。
+BOOL TweakBoxCreateArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *relativePaths, NSURL *destination,
+                           TweakBoxArchiveFormat format, TweakBoxArchiveLevel level, NSString *password,
+                           NSProgress *cancellation, TweakBoxArchiveProgress progress, NSError **error);
 BOOL TweakBoxCreateZipArchive(NSArray<NSURL *> *sources, NSArray<NSString *> *relativePaths, NSURL *destination,
                               NSProgress *cancellation, TweakBoxArchiveProgress progress, NSError **error);
 BOOL TweakBoxExtractDebPackage(NSURL *input, NSURL *destination, NSProgress *cancellation, TweakBoxArchiveProgress progress,

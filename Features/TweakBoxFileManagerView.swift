@@ -22,10 +22,11 @@ struct TweakBoxFileItem: Identifiable {
     /// 可导入为项目的压缩包扩展名（ipa/pkg/deb 等安装包不算项目源码包）。
     static let projectArchiveExtensions: Set<String> = [
         "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
+        "zst", "lz4",
     ]
     /// 可解压的压缩包（libarchive 实际支持的格式；ipa/tipa/pkg/jar 本质 zip/xar）。
     static let archiveExtensions = projectArchiveExtensions
-        .union(["cab", "cpio", "deb", "ipa", "tipa", "pkg", "jar"])
+        .union(["cab", "cpio", "deb", "ipa", "tipa", "pkg", "jar", "lha", "xar"])
     var isArchive: Bool {
         let ext = url.pathExtension.lowercased()
         if Self.archiveExtensions.contains(ext) { return true }
@@ -55,6 +56,17 @@ struct TweakBoxFileItem: Identifiable {
         !isDirectory && ["p12", "mobileprovision", "cer", "crt", "der", "pem", "key"]
             .contains(url.pathExtension.lowercased())
     }
+    /// 无扩展名文件内容嗅探：文件头无 NUL 且可按 UTF-8 解码视为文本，
+    /// 无扩展名脚本/配置也能直接编辑；Mach-O 已单独判定不走这里。
+    var isTextContent = false
+    static func sniffTextFile(_ url: URL) -> Bool {
+        guard url.pathExtension.isEmpty,
+              let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        let data = handle.readData(ofLength: 4096)
+        guard !data.isEmpty, !data.contains(0) else { return false }
+        return String(data: data, encoding: .utf8) != nil
+    }
     /// 非目录文件都可尝试文本编辑，不设大小上限。
     var canTextEdit: Bool { !isDirectory }
     /// 音视频点开进播放器（同目录列表），长按菜单保留 QuickLook 预览。
@@ -67,10 +79,11 @@ struct TweakBoxFileItem: Identifiable {
         !isDirectory && Self.previewExtensions.contains(url.pathExtension.lowercased())
     }
     static let previewExtensions: Set<String> = [
-        "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp",
-        "tiff", "tif", "ico", "icns", "pdf", "rtf", "doc", "docx",
+        "png", "jpg", "jpeg", "gif", "heic", "heif", "heics", "webp", "bmp",
+        "tiff", "tif", "ico", "icns", "avif", "pdf", "rtf", "doc", "docx",
         "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "key",
-        "epub", "svg",
+        "epub", "svg", "ttf", "otf",
+        "mp4", "mov", "m4v", "mp3", "m4a", "aac", "wav", "flac", "aiff", "aif", "caf",
     ]
     /// 可文本编辑：常见代码/文本/配置扩展名，或无扩展名的 Makefile/control。
     var isTextFile: Bool {
@@ -78,6 +91,7 @@ struct TweakBoxFileItem: Identifiable {
         let ext = url.pathExtension.lowercased()
         if ext.isEmpty {
             return Self.textFileNames.contains(name.lowercased()) || name.hasPrefix(".")
+                || isTextContent
         }
         return Self.textFileExtensions.contains(ext)
     }
@@ -108,7 +122,9 @@ struct TweakBoxFileItem: Identifiable {
         "html", "htm", "svg", "xcconfig", "modulemap", "pbxproj", "gradle",
         "metal", "glsl", "proto", "graphql", "s", "asm", "def", "list",
         "inc", "inl", "tpp", "tbd", "swiftinterface", "mk", "hxx", "hh",
-        "xcprivacy",
+        "xcprivacy", "json5", "jsonc", "mjs", "cjs", "mts", "cts", "pyi",
+        "cu", "cuh", "vert", "frag", "wgsl", "dart", "zig", "nim", "hs",
+        "scala", "groovy", "lock", "gitignore", "gitattributes",
     ]
 }
 
@@ -121,7 +137,9 @@ extension TweakBoxFileItem {
         self.init(url: url, isDirectory: directory,
                   size: Int64(values?.fileSize ?? 0),
                   modified: url.tweakBoxDisplayDate,
-                  isMachO: !directory && Self.isMachOFile(url))
+                  isMachO: !directory && Self.isMachOFile(url),
+                  detailsLoaded: true,
+                  isTextContent: !directory && Self.sniffTextFile(url))
     }
 }
 
@@ -152,6 +170,20 @@ struct TweakBoxShareItems: Identifiable {
 struct TweakBoxHeaderExportResult {
     let message: String
     let zipURL: URL?
+}
+
+/// 待确认的压缩请求：选项页确认后按格式/级别/密码执行。
+struct TweakBoxCompressRequest: Identifiable {
+    let id = UUID()
+    let targets: [TweakBoxFileItem]
+    let folder: URL
+    let onChanged: () -> Void
+    let onSuccess: (() -> Void)?
+    var baseName: String {
+        targets.count == 1
+            ? targets[0].url.deletingPathExtension().lastPathComponent
+            : "归档"
+    }
 }
 
 struct TweakBoxTransfer: Identifiable {
@@ -228,6 +260,7 @@ final class TweakBoxFileActionCenter: ObservableObject {
     @Published var taskState: TweakBoxTaskState?
     @Published var transfer: TweakBoxTransfer?
     @Published var passwordItem: TweakBoxFileItem?
+    @Published var compressRequest: TweakBoxCompressRequest?
     @Published var passwordText = ""
     /// 解压目标文件夹（密码重试时仍落回原文件夹）。
     private var passwordFolder: URL?
@@ -318,10 +351,10 @@ final class TweakBoxFileActionCenter: ObservableObject {
         if let onMoveTo {
             items.append(TweakBoxGlassMenuItem("移动到…", icon: "folder") { onMoveTo(item) })
         }
-        // 已是压缩包/安装包再压 zip 无意义，不给。
+        // 已是压缩包/安装包再压缩无意义，不给。
         if !item.isArchive {
-            items.append(TweakBoxGlassMenuItem("压缩为 zip", icon: "archivebox") {
-                self.zip([item], in: folder, onChanged: onChanged)
+            items.append(TweakBoxGlassMenuItem("压缩…", icon: "archivebox") {
+                self.presentCompress([item], in: folder, onChanged: onChanged)
             })
         }
         if item.isArchive {
@@ -549,34 +582,49 @@ final class TweakBoxFileActionCenter: ObservableObject {
         }
     }
 
-    /// 压缩为 zip 落到指定文件夹（文件页为当前目录，项目内为文件所在目录）。
-    func zip(_ targets: [TweakBoxFileItem], in folder: URL,
-             onChanged: @escaping () -> Void, onSuccess: (() -> Void)? = nil) {
-        let name = targets.count == 1
-            ? targets[0].url.deletingPathExtension().lastPathComponent + ".zip"
-            : "归档.zip"
-        let destination = TweakBoxUniqueURL.make(in: folder, name: name)
+    /// 压缩入口：先弹选项页选格式/级别/密码，确认后执行。
+    func presentCompress(_ targets: [TweakBoxFileItem], in folder: URL,
+                         onChanged: @escaping () -> Void,
+                         onSuccess: (() -> Void)? = nil) {
+        compressRequest = TweakBoxCompressRequest(
+            targets: targets, folder: folder,
+            onChanged: onChanged, onSuccess: onSuccess)
+    }
+
+    /// 按选项压缩落到指定文件夹（文件页为当前目录，项目内为文件所在目录），
+    /// 文件名按格式扩展名生成、重名自动追加编号。
+    func performCompress(_ request: TweakBoxCompressRequest,
+                         format: TweakBoxCompressFormat,
+                         level: TweakBoxCompressLevel, password: String?) {
+        let targets = request.targets
+        let base = targets.count == 1
+            ? targets[0].url.deletingPathExtension().lastPathComponent
+            : "归档"
+        let name = "\(base).\(format.fileExtension)"
+        let destination = TweakBoxUniqueURL.make(in: request.folder, name: name)
         taskState = TweakBoxTaskState(title: "正在压缩…", detail: name)
         let token = TweakBoxTaskBegin("压缩")
         let progress = Progress(totalUnitCount: 1)
         taskProgress = progress
         let report = taskProgressReporter(name: name, title: "正在压缩…")
         DispatchQueue.global(qos: .userInitiated).async {
-            let failure = TweakBoxFileZip.makeZip(urls: targets.map(\.url), to: destination,
-                                                  cancellation: progress, progress: report)
+            let failure = TweakBoxFileZip.makeArchive(
+                urls: targets.map(\.url), to: destination,
+                format: format, level: level, password: password,
+                cancellation: progress, progress: report)
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 // 取消/失败保留多选勾选，可直接重试；成功才清。
-                if failure == nil { onSuccess?() }
+                if failure == nil { request.onSuccess?() }
                 taskProgress = nil
                 if let failure {
                     finishTask(token: token, ok: false,
                                title: progress.isCancelled ? "已取消" : "压缩失败",
-                               text: failure, onChanged: onChanged)
+                               text: failure, onChanged: request.onChanged)
                 } else {
                     finishTask(token: token, ok: true, title: "压缩完成",
                                text: "已压缩为 %@".tweakBoxFormat(destination.lastPathComponent),
-                               onChanged: onChanged)
+                               onChanged: request.onChanged)
                 }
             }
         }
@@ -743,6 +791,17 @@ private struct TweakBoxFileActionHost: ViewModifier {
                                      { progress.cancel() }
                                  })
             .sheet(item: $center.share) { TweakBoxShareSheet(items: $0.items) }
+            .fullScreenCover(item: $center.compressRequest) { request in
+                TweakBoxCompressOptionsView(
+                    baseName: request.baseName,
+                    onCancel: { center.compressRequest = nil },
+                    onConfirm: { format, level, password in
+                        center.compressRequest = nil
+                        center.performCompress(request, format: format,
+                                               level: level, password: password)
+                    })
+                .tweakBoxGlassFullScreen()
+            }
             .fullScreenCover(item: $center.transfer) { transfer in
                 NavigationStack {
                     TweakBoxFolderPickerView(
@@ -833,6 +892,8 @@ struct TweakBoxFileManagerView: View {
     @AppStorage("TweakBoxShowHiddenFiles") private var showHidden = false
     @State private var renameItem: TweakBoxFileItem?
     @State private var renameText = ""
+    @State private var showBatchRename = false
+    @State private var batchPrefix = ""
     @State private var deleteItems: [TweakBoxFileItem] = []
     @State private var importer = TweakBoxCompilerController()
     @State private var isLoading = false
@@ -977,6 +1038,8 @@ struct TweakBoxFileManagerView: View {
         .tweakBoxTextDialog(title: "重命名", placeholder: "新名称", text: $renameText,
                          confirmTitle: "保存", isPresented: Binding(
                             get: { renameItem != nil }, set: { if !$0 { renameItem = nil } })) { rename() }
+        .tweakBoxTextDialog(title: "批量重命名", placeholder: "统一前缀", text: $batchPrefix,
+                         confirmTitle: "重命名", isPresented: $showBatchRename) { batchRename() }
         .tweakBoxConfirmDialog(title: "删除所选 %@ 项？".tweakBoxFormat("\(deleteItems.count)"),
                             message: "将移入回收站，可随时恢复。", confirmTitle: "删除",
                             isPresented: Binding(
@@ -1147,8 +1210,12 @@ struct TweakBoxFileManagerView: View {
                             }
                         }
                     }
+                    barButton("重命名", icon: "pencil") {
+                        batchPrefix = ""
+                        showBatchRename = true
+                    }
                     barButton("压缩", icon: "archivebox") {
-                        actions.zip(selectedItems, in: directory,
+                        actions.presentCompress(selectedItems, in: directory,
                                     onChanged: { reload() },
                                     onSuccess: {
                                         selecting = false
@@ -1407,7 +1474,8 @@ struct TweakBoxFileManagerView: View {
                 return TweakBoxFileItem(url: url, isDirectory: isDir, size: 0,
                                      modified: .distantPast,
                                      isMachO: !isDir && TweakBoxFileItem.isMachOFile(url),
-                                     detailsLoaded: false)
+                                     detailsLoaded: false,
+                                     isTextContent: !isDir && TweakBoxFileItem.sniffTextFile(url))
             }
             DispatchQueue.main.async {
                 guard generation == loadGeneration else { return }
@@ -1548,6 +1616,56 @@ struct TweakBoxFileManagerView: View {
             reveal([destination.lastPathComponent])
             reload()
         } catch { message = "重命名失败：%@".tweakBoxFormat(error.localizedDescription) }
+    }
+
+    /// 批量重命名：所选按名称排序，统一前缀加序号、保留扩展名
+    /// （文件夹整名替换）。两段式先移临时名再落目标名，
+    /// 所选内部互撞不覆盖；与未选文件重名自动追加编号。
+    private func batchRename() {
+        let prefix = batchPrefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prefix.isEmpty, !prefix.contains("/") else {
+            message = "请输入有效文件名。"
+            return
+        }
+        let targets = selectedItems.sorted {
+            $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+        guard !targets.isEmpty else { return }
+        let folder = directory
+        actions.runFileTask("正在重命名…") { () -> (Int, [String]) in
+            let fm = FileManager.default
+            var staged: [(staging: URL, name: String)] = []
+            var failures = 0
+            for (index, item) in targets.enumerated() {
+                let ext = item.isDirectory ? "" : item.url.pathExtension
+                let name = ext.isEmpty ? "\(prefix)\(index + 1)"
+                    : "\(prefix)\(index + 1).\(ext)"
+                let staging = folder.appendingPathComponent(
+                    ".tweakbox-rename-\(UUID().uuidString)")
+                do {
+                    try fm.moveItem(at: item.url, to: staging)
+                    staged.append((staging, name))
+                } catch { failures += 1 }
+            }
+            var names: [String] = []
+            for entry in staged {
+                let destination = TweakBoxUniqueURL.make(in: folder, name: entry.name)
+                do {
+                    try fm.moveItem(at: entry.staging, to: destination)
+                    names.append(destination.lastPathComponent)
+                } catch { failures += 1 }
+            }
+            return (failures, names)
+        } completion: { result in
+            reveal(result.1)
+            reload()
+            if result.0 > 0 {
+                message = "%@ 项重命名失败".tweakBoxFormat("\(result.0)")
+            } else {
+                selecting = false
+                selection.removeAll()
+            }
+        }
     }
 
     private func delete(_ targets: [TweakBoxFileItem]) {

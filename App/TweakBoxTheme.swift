@@ -343,7 +343,8 @@ enum TweakBoxTheme {
         let ext = (path as NSString).pathExtension.lowercased()
         switch ext {
         case "deb", "ipa", "tipa", "dylib", "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2",
-             "xz", "txz", "7z", "rar", "cab", "cpio", "pkg", "jar", "dmg", "xcarchive":
+             "xz", "txz", "7z", "rar", "cab", "cpio", "pkg", "jar", "dmg", "xcarchive",
+             "zst", "lz4", "lha", "xar", "iso":
             return Color(.label)
         case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg",
              "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf", "mp4", "mov", "m4v":
@@ -359,20 +360,24 @@ enum TweakBoxTheme {
         switch ext {
         case "deb", "ipa", "tipa", "dylib", "app", "framework", "appex", "bundle": return "shippingbox.fill"
         case "zip", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "7z", "rar",
-             "cab", "cpio", "pkg", "jar", "dmg", "xcarchive": return "archivebox.fill"
-        case "png", "jpg", "jpeg", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif", "svg":
+             "cab", "cpio", "pkg", "jar", "dmg", "xcarchive", "zst", "lz4", "lha",
+             "xar", "iso": return "archivebox.fill"
+        case "png", "jpg", "jpeg", "gif", "heic", "heif", "heics", "webp", "bmp",
+             "tiff", "tif", "svg", "avif", "ico", "icns":
             return "photo.fill"
         case "pdf", "doc", "docx", "pages", "rtf": return "doc.richtext.fill"
         case "xls", "xlsx", "numbers", "csv", "tsv": return "tablecells.fill"
         case "ppt", "pptx", "key": return "rectangle.on.rectangle.angled.fill"
         case "epub": return "book.fill"
-        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf": return "music.note"
-        case "mp4", "mov", "m4v": return "film.fill"
+        case "mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "caf", "ogg", "opus":
+            return "music.note"
+        case "mp4", "mov", "m4v", "mkv", "avi", "webm": return "film.fill"
         case "m", "mm", "h", "hpp", "swift", "xm", "x", "c", "cpp", "cc", "cxx":
             return "chevron.left.forwardslash.chevron.right"
         case "plist", "json", "xml", "xcstrings", "entitlements": return "slider.horizontal.3"
         case "ttf", "otf", "woff", "woff2": return "textformat"
-        case "cer", "crt", "p12", "pem", "key", "mobileprovision": return "lock.fill"
+        case "cer", "crt", "der", "p12", "pem", "key", "mobileprovision",
+             "mobileconfig": return "lock.fill"
         case "txt", "md", "log", "srt": return "doc.text.fill"
         default: return "doc.fill"
         }
