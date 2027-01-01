@@ -107,7 +107,8 @@ jobs:
           rm -rf Payload TweakBox.ipa
           mkdir Payload
           cp -R "$APP" Payload/
-          codesign --force --deep --sign - Payload/TweakBox.app
+          codesign --force --sign - --entitlements ShareExtension/TweakBoxShare.entitlements Payload/TweakBox.app/PlugIns/TweakBoxShare.appex
+          codesign --force --sign - --entitlements App/TweakBox.entitlements Payload/TweakBox.app
           codesign --verify --deep --verbose=2 Payload/TweakBox.app
           zip -qr TweakBox.ipa Payload
           ls -lh TweakBox.ipa
