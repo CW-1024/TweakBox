@@ -15,6 +15,7 @@ struct TweakBoxEditorView: View {
     @AppStorage("TweakBoxEditorHighlight") private var editorHighlight = true
     @AppStorage("TweakBoxEditorAutoIndent") private var editorAutoIndent = true
     @AppStorage("TweakBoxEditorLineNumbers") private var editorLineNumbers = true
+    @AppStorage("TweakBoxShowHiddenFiles") private var showHiddenFiles = false
     let project: TweakBoxProject
 
     @State private var files: [URL] = []
@@ -144,6 +145,7 @@ struct TweakBoxEditorView: View {
             reloadFiles()
         }
         .onAppear { reloadFiles(); refreshDiagnostics() }
+        .onChange(of: showHiddenFiles) { _ in reloadFiles() }
         .onDisappear { saveForExit() }
     }
 
@@ -464,15 +466,21 @@ struct TweakBoxEditorView: View {
 
     private func reloadFiles() {
         let root = project.root
+        let showHidden = showHiddenFiles
         DispatchQueue.global(qos: .userInitiated).async {
             let fm = FileManager.default
             guard let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { return }
             var found: [URL] = []
             for case let url as URL in enumerator {
                 let values = try? url.resourceValues(forKeys: [.isDirectoryKey])
-                // 隐藏目录（.git 等）不展开；隐藏配置文件（.clang-format 等）可编辑。
+                // 隐藏目录随「显示隐藏文件」开关展开，.git 永远排除
+                // （内部文件成千上万且多为二进制）；隐藏配置文件
+                // （.clang-format 等）一直可编辑。
                 if values?.isDirectory == true {
-                    if url.lastPathComponent.hasPrefix(".") { enumerator.skipDescendants() }
+                    if url.lastPathComponent == ".git"
+                        || (!showHidden && url.lastPathComponent.hasPrefix(".")) {
+                        enumerator.skipDescendants()
+                    }
                 } else if url.lastPathComponent != ".DS_Store" {
                     found.append(url)
                 }
