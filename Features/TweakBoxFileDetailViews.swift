@@ -333,154 +333,21 @@ extension Notification.Name {
     static let tweakBoxIncomingFile = Notification.Name("TweakBoxIncomingFile")
 }
 
-/// 其他 App 分享/打开进来的文件接收中心：落到 Documents 根目录，
-/// 同名自动改名。入口有三路——场景回调（冷启动连接选项与
-/// 热启动 openURLContexts）、SwiftUI onOpenURL、启动/回前台扫
-/// Inbox 兜底；场景生命周期下 AppDelegate 收不到文件 URL。
-/// 三路同一次分享可能重复送达，按源路径短时去重只处理一次；
-/// 每条结果（成功/失败及原因）都进 messages 队列由入口逐条提示，
-/// 冷启动时界面未就绪先缓冲，不静默。全部在主线程调用。
-
-// MARK: - 分享导入一次性诊断（定位后整块删除）
-
-/// 一次性诊断：接收链路每步追加写 Documents 根目录日志，
-/// 用户分享一次后在文件页打开日志即可定位断在哪一环。
-/// 启动时记录签名后实际生效的配置：三个文件共享键、bundle id、
-/// 文档类型、URL scheme、包内扩展是否还在、App Group 容器
-/// 是否可达可写、Documents/Inbox/ShareInbox 实际内容——
-/// 对比签名工具开/关文件访问两次启动的日志，即可看出
-/// 开关改写了什么、沙盒为何只在开启时出现在系统文件 App。
-/// 分享扩展把自己的日志写进共享容器，主 App 扫到时合并进来。
-/// 定位完成后整块删除，并删各入口的 log 调用与扩展侧日志。
-enum TweakBoxIncomingDiag {
-    private static let lock = NSLock()
-
-    static func logLaunch() {
-        let fm = FileManager.default
-        let info = Bundle.main.infoDictionary ?? [:]
-        log("App 启动；bundleId=\(Bundle.main.bundleIdentifier ?? "无") "
-            + "显示名=\(info["CFBundleDisplayName"] ?? info["CFBundleName"] ?? "无") "
-            + "版本=\(info["CFBundleShortVersionString"] ?? "?")(\(info["CFBundleVersion"] ?? "?"))")
-        log("三键实际值 UIFileSharingEnabled=\(describe(info["UIFileSharingEnabled"])) "
-            + "LSSupportsOpeningDocumentsInPlace=\(describe(info["LSSupportsOpeningDocumentsInPlace"])) "
-            + "UISupportsDocumentBrowser=\(describe(info["UISupportsDocumentBrowser"]))")
-        // 签名工具可能增删/改写共享相关键：把沾边的键全列出来对比。
-        let related = info.keys.filter {
-            $0.contains("File") || $0.contains("Document")
-                || $0.contains("Supports") || $0.contains("InPlace")
-                || $0.contains("Browser") || $0.contains("Sharing")
-        }.sorted()
-        log("共享相关键: " + (related.isEmpty ? "无" : related.map {
-            "\($0)=\(describe(info[$0]))"
-        }.joined(separator: " ")))
-        if let types = info["CFBundleDocumentTypes"] as? [[String: Any]] {
-            for type in types {
-                log("文档类型 内容=\(type["LSItemContentTypes"] ?? "无") "
-                    + "角色=\(type["CFBundleTypeRole"] ?? "无") "
-                    + "rank=\(type["LSHandlerRank"] ?? "无")")
-            }
-        } else {
-            log("文档类型: 无（CFBundleDocumentTypes 缺失）")
-        }
-        let schemes = (info["CFBundleURLTypes"] as? [[String: Any]] ?? [])
-            .flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
-        log("URL scheme: \(schemes.isEmpty ? "无" : schemes.joined(separator: ","))")
-        // 包内扩展与描述文件：签名工具剥掉扩展/换描述文件时这里看得出。
-        let bundle = Bundle.main.bundleURL
-        log("包内 PlugIns: \(listing(bundle.appendingPathComponent("PlugIns")))")
-        log("embedded.mobileprovision 存在="
-            + "\(fm.fileExists(atPath: bundle.appendingPathComponent("embedded.mobileprovision").path))")
-        let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        log("Documents=\(documents.path)")
-        log("Documents 内容: \(listing(documents))")
-        log("Inbox 内容: \(listing(documents.appendingPathComponent("Inbox")))")
-        logGroupContainer()
-        mergeExtensionLog()
-    }
-
-    /// App Group 容器可达性：entitlement 被签名剥掉、或签名
-    /// 改了 bundle id 与 group 前缀对不上时 containerURL 为 nil，
-    /// 分享扩展写的文件主 App 就取不到。
-    static func logGroupContainer() {
-        let fm = FileManager.default
-        guard let container = TweakBoxAppGroup.containerURL()
-        else {
-            log("App Group 容器: 不可达（containerURL=nil，entitlement 缺失或被剥）"
-                + " 候选=" + TweakBoxAppGroup.candidates.joined(separator: ","))
-            return
-        }
-        let probe = container.appendingPathComponent(".tweakbox-diag-probe")
-        var writable = "可写"
-        do {
-            try Data("probe".utf8).write(to: probe)
-            try fm.removeItem(at: probe)
-        } catch {
-            writable = "不可写: \(error.localizedDescription)"
-        }
-        log("App Group 容器: \(container.path) \(writable)"
-            + " 候选=" + TweakBoxAppGroup.candidates.joined(separator: ","))
-        log("ShareInbox 内容: \(listing(container.appendingPathComponent("ShareInbox")))")
-    }
-
-    /// 分享扩展日志在共享容器根目录：合并进主日志后删源文件，
-    /// 扩展没运行/容器不可达时这里没有新行，本身就是证据。
-    static func mergeExtensionLog() {
-        let fm = FileManager.default
-        guard let container = TweakBoxAppGroup.containerURL()
-        else { return }
-        let file = container.appendingPathComponent("TweakBox诊断日志-扩展.txt")
-        guard let text = try? String(contentsOf: file, encoding: .utf8),
-              !text.isEmpty else { return }
-        for line in text.split(separator: "\n") {
-            log("[扩展] \(line)")
-        }
-        try? fm.removeItem(at: file)
-    }
-
-    /// 目录内容清单（最多 30 项）：不存在与为空分开记录。
-    static func listing(_ url: URL) -> String {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: url.path) else { return "不存在" }
-        guard let items = try? fm.contentsOfDirectory(atPath: url.path)
-        else { return "存在但读不了" }
-        if items.isEmpty { return "空" }
-        let names = items.sorted().prefix(30).joined(separator: ", ")
-        return "\(items.count) 项: \(names)"
-    }
-
-    private static func describe(_ value: Any?) -> String {
-        guard let value else { return "缺失" }
-        if let number = value as? NSNumber {
-            return number.boolValue ? "true" : "false"
-        }
-        return String(describing: value)
-    }
-
-    static func log(_ line: String) {
-        lock.lock()
-        defer { lock.unlock() }
-        let documents = FileManager.default.urls(
-            for: .documentDirectory, in: .userDomainMask)[0]
-        let file = documents.appendingPathComponent("TweakBox诊断日志.txt")
-        let stamp = ISO8601DateFormatter().string(from: Date())
-        let text = "[\(stamp)] \(line)\n"
-        if let handle = try? FileHandle(forWritingTo: file) {
-            defer { try? handle.close() }
-            _ = try? handle.seekToEnd()
-            try? handle.write(contentsOf: Data(text.utf8))
-        } else {
-            try? Data(text.utf8).write(to: file)
-        }
-    }
-}
-
+/// 分享扩展导入中心：扩展把文件拷进 App Group 共享容器的
+/// TweakBoxShareInbox 并打开主 App，主 App 启动、回前台或被
+/// 扩展打开时扫一遍拷入 Documents 根目录，同名自动改名。
+/// 目录名独有：签名工具把多个 App 的 App Group 换到同一组池，
+/// 通用名会把别的 App 残留文件误导入。拷贝成功才删源文件，
+/// 失败留源下次扫描重试，同一文件只提示一次失败；每条结果
+/// 进 messages 队列由入口逐条提示，冷启动先缓冲，不静默。
+/// 全部在主线程调用。
 final class TweakBoxIncomingCenter: ObservableObject {
     static let shared = TweakBoxIncomingCenter()
     /// 待提示的导入结果，入口取走后清空。
     @Published private(set) var messages: [String] = []
-    /// 近期处理过的源路径：多路重复送达只认第一次，
-    /// 记录结果供同名重复送达时压掉多余的失败提示。
-    private var handled: [String: (date: Date, name: String, ok: Bool)] = [:]
+    /// 已提示过失败的源路径：失败文件留待重试，
+    /// 不在每次扫描时重复弹失败提示。
+    private var reportedFailures: Set<String> = []
 
     private init() {}
 
@@ -489,215 +356,60 @@ final class TweakBoxIncomingCenter: ObservableObject {
         return messages
     }
 
-    /// 系统拷贝模式（原地打开关闭）分享落 Documents/Inbox：
-    /// 启动与回前台扫一遍移到根目录，送达事件丢了也不丢文件。
-    func sweepInbox() {
-        sweepShareInbox()
-        let fm = FileManager.default
-        let inbox = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Inbox")
-        guard let items = try? fm.contentsOfDirectory(
-            at: inbox, includingPropertiesForKeys: nil) else {
-            TweakBoxIncomingDiag.log(
-                "扫 Inbox：\(TweakBoxIncomingDiag.listing(inbox))")
-            return
+    /// 扫共享容器独有目录逐个导入；extensionFailures 是扩展
+    /// 带回的失败数（容器不可达或拷贝失败），在此一并提示。
+    func sweep(extensionFailures: Int = 0) {
+        if extensionFailures > 0 {
+            messages.append("%@ 个文件导入失败"
+                .tweakBoxFormat(extensionFailures))
         }
-        TweakBoxIncomingDiag.log("扫 Inbox：\(items.count) 项 "
-            + items.map(\.lastPathComponent).joined(separator: ", "))
-        for item in items {
+        let fm = FileManager.default
+        guard let container = TweakBoxAppGroup.containerURL()
+        else { return }
+        let inbox = container.appendingPathComponent(
+            "TweakBoxShareInbox", isDirectory: true)
+        guard let items = try? fm.contentsOfDirectory(
+            at: inbox, includingPropertiesForKeys: nil)
+        else { return }
+        let documents = fm.urls(
+            for: .documentDirectory, in: .userDomainMask)[0]
+        for item in items.sorted(by: {
+            $0.lastPathComponent < $1.lastPathComponent
+        }) {
             // 系统附带的 .DS_Store 不是用户分享的文件，清掉不导入。
             if item.lastPathComponent == ".DS_Store" {
                 try? fm.removeItem(at: item)
             } else {
-                receive(item)
+                importItem(item, into: documents)
             }
         }
     }
 
-    /// 分享扩展把文件拷进 App Group 共享容器 ShareInbox：
-    /// 启动/回前台扫一遍导入 Documents，取走后删源文件，
-    /// 不重复导入。无 App Group 权限时容器为空，静默跳过。
-    private func sweepShareInbox() {
+    /// 拷入 Documents 根目录：成功后删源文件不重复导入；
+    /// 失败删掉半成品、留源文件等下次扫描重试。
+    private func importItem(_ source: URL, into documents: URL) {
         let fm = FileManager.default
-        TweakBoxIncomingDiag.mergeExtensionLog()
-        guard let container = TweakBoxAppGroup.containerURL()
-        else {
-            TweakBoxIncomingDiag.log("扫 ShareInbox：容器不可达（containerURL=nil）")
-            return
-        }
-        let inbox = container.appendingPathComponent("ShareInbox")
-        guard let items = try? fm.contentsOfDirectory(
-            at: inbox, includingPropertiesForKeys: nil), !items.isEmpty
-        else {
-            TweakBoxIncomingDiag.log(
-                "扫 ShareInbox：\(TweakBoxIncomingDiag.listing(inbox))")
-            return
-        }
-        TweakBoxIncomingDiag.log("扫 ShareInbox：\(items.count) 项 "
-            + items.map(\.lastPathComponent).joined(separator: ", "))
-        for item in items {
-            if item.lastPathComponent == ".DS_Store" {
-                try? fm.removeItem(at: item)
-            } else {
-                receive(item)
-                try? fm.removeItem(at: item)
-            }
-        }
-    }
-
-    func receive(_ url: URL) {
-        TweakBoxIncomingDiag.log("receive: \(url.absoluteString)")
-        guard url.isFileURL else {
-            TweakBoxIncomingDiag.log("判定：不是文件链接")
-            messages.append("导入“%@”失败：%@".tweakBoxFormat(
-                url.lastPathComponent, "不是文件链接".tweakBoxLocalized))
-            return
-        }
-        let fm = FileManager.default
-        let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        // 路径规范化再比对与去重：/var 与 /private/var 是同一目录，
-        // 文件已被另一路移走时符号链接解析不再生效，
-        // 只靠 resolvingSymlinksInPath 会对不上、重复处理并误报失败。
-        let sourcePath = Self.canonicalPath(url)
-        let documentsPath = Self.canonicalPath(documents)
-        let inboxPath = Self.canonicalPath(
-            documents.appendingPathComponent("Inbox"))
-        let inInbox = sourcePath.hasPrefix(inboxPath + "/")
-        let now = Date()
-        handled = handled.filter { now.timeIntervalSince($0.value.date) < 10 }
-        if let previous = handled[sourcePath] {
-            // Inbox 里的文件处理成功后已被移走：同路径又出现
-            // 文件只能是刚分享进来的新一份（同名连发），
-            // 不能按重复送达吞掉，否则文件卡在 Inbox 无提示。
-            let isNewArrival = inInbox && previous.ok
-                && fm.fileExists(atPath: url.path)
-            guard isNewArrival else {
-                TweakBoxIncomingDiag.log("判定：去重跳过 \(sourcePath)")
-                // 上次处理失败的文件还留在 Inbox：去重窗口
-                // 过后自动再扫一次重试，不等下次回前台。
-                if inInbox, !previous.ok,
-                   fm.fileExists(atPath: url.path) {
-                    let wait = 10.5 - now.timeIntervalSince(previous.date)
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + max(wait, 0.5)) { [weak self] in
-                        self?.sweepInbox()
-                    }
-                }
-                return
-            }
-            handled[sourcePath] = nil
-        }
-        let name = url.lastPathComponent
-        TweakBoxIncomingDiag.log("源路径=\(sourcePath) 存在=\(fm.fileExists(atPath: url.path)) 安全作用域=\(scoped)")
-        guard fm.fileExists(atPath: url.path) else {
-            // 同一分享的另一路已成功导入（源已被移走）：
-            // 这是重复送达，不再补一条失败提示。
-            let duplicate = handled.values.contains {
-                $0.ok && $0.name == name
-            }
-            handled[sourcePath] = (now, name, duplicate)
-            if !duplicate {
-                messages.append("导入“%@”失败：%@".tweakBoxFormat(
-                    name, "源文件不存在".tweakBoxLocalized))
-            }
-            return
-        }
-        // 已在 Documents 里（含子文件夹）不复制一份副本；
-        // 系统分享落的 Inbox 副本除外，移到根目录不留双份。
-        if sourcePath.hasPrefix(documentsPath + "/"), !inInbox {
-            TweakBoxIncomingDiag.log("判定：已在 Documents 内，不拷贝")
-            handled[sourcePath] = (now, name, true)
-            NotificationCenter.default.post(
-                name: .tweakBoxIncomingFile, object: url)
-            messages.append("已导入“%@”，在文件 Tab 查看"
-                .tweakBoxFormat(name))
-            return
-        }
         let destination = TweakBoxUniqueURL.make(
-            in: documents, name: name)
+            in: documents, name: source.lastPathComponent)
         do {
-            // 文件、文件夹、包目录同走 copy/move，不按扩展名过滤格式。
-            if inInbox {
-                try fm.moveItem(at: url, to: destination)
-            } else {
-                // 沙盒外文件/文件夹/包：安全作用域内拷贝进来。
-                // 直拷失败先走文件协调读（等对方写完/物化，
-                // 有沙盒的 App 的 Documents 内文件常需协调），
-                // 再逐项递归拷贝兜底，不只打开 App 没文件。
-                do { try fm.copyItem(at: url, to: destination) }
-                catch {
-                    try? fm.removeItem(at: destination)
-                    do { try coordinatedCopy(from: url, to: destination) }
-                    catch {
-                        try? fm.removeItem(at: destination)
-                        try copyTree(from: url, to: destination)
-                    }
-                }
-            }
+            try fm.copyItem(at: source, to: destination)
         } catch {
-            TweakBoxIncomingDiag.log("拷贝失败: \(error.localizedDescription)")
             try? fm.removeItem(at: destination)
-            handled[sourcePath] = (now, name, false)
-            messages.append("导入“%@”失败：%@".tweakBoxFormat(
-                name, error.localizedDescription))
+            if reportedFailures.insert(source.path).inserted {
+                messages.append("导入“%@”失败：%@".tweakBoxFormat(
+                    source.lastPathComponent,
+                    error.localizedDescription))
+            }
             return
         }
-        TweakBoxIncomingDiag.log("拷贝成功 -> \(destination.path)")
-        handled[sourcePath] = (now, name, true)
+        try? fm.removeItem(at: source)
+        reportedFailures.remove(source.path)
         // 导入落盘统一当前时间，文件页看到的是导入日期。
         TweakBoxStampImportedTree(destination)
         NotificationCenter.default.post(
             name: .tweakBoxIncomingFile, object: destination)
         messages.append("已导入“%@”，在文件 Tab 查看"
             .tweakBoxFormat(destination.lastPathComponent))
-    }
-
-    /// 路径规范化：解析符号链接后把 /var、/tmp 等统一成
-    /// /private 前缀写法，文件不存在时解析不生效也对得上。
-    private static func canonicalPath(_ url: URL) -> String {
-        var path = url.resolvingSymlinksInPath().standardizedFileURL.path
-        for prefix in ["/var/", "/tmp/", "/etc/"]
-        where path.hasPrefix(prefix) {
-            path = "/private" + path
-        }
-        return path
-    }
-
-    /// 文件协调拷贝：协调读源文件再拷贝，失败抛协调或拷贝错误。
-    private func coordinatedCopy(from source: URL,
-                                 to destination: URL) throws {
-        var coordinateError: NSError?
-        var copyError: Error?
-        NSFileCoordinator().coordinate(
-            readingItemAt: source, options: [],
-            error: &coordinateError) { coordinatedURL in
-            do {
-                try FileManager.default.copyItem(
-                    at: coordinatedURL, to: destination)
-            } catch { copyError = error }
-        }
-        if let coordinateError { throw coordinateError }
-        if let copyError { throw copyError }
-    }
-
-    /// 逐项递归拷贝目录树（文件、子文件夹、包目录），符号链接按链接本身复制。
-    private func copyTree(from source: URL, to destination: URL) throws {
-        let fm = FileManager.default
-        let values = try source.resourceValues(
-            forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        if values.isSymbolicLink == true || values.isDirectory != true {
-            try fm.copyItem(at: source, to: destination)
-            return
-        }
-        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
-        for child in try fm.contentsOfDirectory(
-            at: source, includingPropertiesForKeys: nil) {
-            try copyTree(from: child,
-                         to: destination.appendingPathComponent(
-                            child.lastPathComponent))
-        }
     }
 }
 

@@ -1025,22 +1025,6 @@
         }
       }
     },
-    "源文件不存在": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source file does not exist"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "源文件不存在"
-          }
-        }
-      }
-    },
     "源码": {
       "localizations": {
         "en": {

@@ -91,7 +91,7 @@ struct TweakBoxApp: App {
     @StateObject private var overlayState = TweakBoxOverlayState()
     @StateObject private var incomingCenter = TweakBoxIncomingCenter.shared
     @Environment(\.scenePhase) private var scenePhase
-    /// 外部打开文件的导入结果提示（成功/失败都反馈，不静默）。
+    /// 分享导入的结果提示（成功/失败都反馈，不静默）。
     /// 正在编辑/有弹窗或 modal 时先排队，空闲后再切到文件 Tab 提示，
     /// 不抢占当前界面；连续导入逐条提示不互相覆盖。
     @State private var incomingMessage: String?
@@ -107,9 +107,8 @@ struct TweakBoxApp: App {
         }
         // 启动即建 Documents/Projects：Info.plist 里文件共享与文档
         // 浏览器开启、原地打开关闭，系统「文件」App 在「我的
-        // iPhone」下显示 TweakBox 文件夹，别的 App 分享进来的文件
-        // 由系统先拷进 Documents/Inbox 再由接收逻辑取走；Documents
-        // 为空时文件夹会被隐藏，先落一个可见目录保证稳定出现。
+        // iPhone」下显示 TweakBox 文件夹；Documents 为空时文件夹
+        // 会被隐藏，先落一个可见目录保证稳定出现。
         _ = TweakBoxProjectStore.projectsURL
         // 启动清理不再使用的编辑器数据目录与开关值。
         if let support = FileManager.default.urls(for: .applicationSupportDirectory,
@@ -119,7 +118,15 @@ struct TweakBoxApp: App {
         }
         UserDefaults.standard.removeObject(forKey: "TweakBoxEditorAutoDraft")
         UserDefaults.standard.removeObject(forKey: "TweakBoxEditorBackup")
-        TweakBoxIncomingDiag.logLaunch()
+        // 清理旧版本留下的诊断日志文件。
+        let documents = FileManager.default.urls(
+            for: .documentDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.removeItem(at: documents
+            .appendingPathComponent("TweakBox诊断日志.txt"))
+        if let container = TweakBoxAppGroup.containerURL() {
+            try? FileManager.default.removeItem(at: container
+                .appendingPathComponent("TweakBox诊断日志-扩展.txt"))
+        }
     }
 
     var body: some Scene {
@@ -191,28 +198,27 @@ struct TweakBoxApp: App {
             .animation(TweakBoxTheme.glassFade, value: overlayState.hidesTabBar)
             // 左滑展开后点任意空白处（列表、搜索栏、工具栏、底栏）自动还原。
             .tweakBoxCloseSwipeOnTap()
-            // 分享/打开进来的文件统一进接收中心（与场景代理、
-            // Inbox 扫描三路去重），结果逐条排队提示，不静默。
+            // 分享扩展打开主 App：扫共享容器导入，结果逐条
+            // 排队提示，不静默；扩展的失败数随 URL 带回。
             .onOpenURL { url in
-                TweakBoxIncomingDiag.log("入口 onOpenURL: \(url.absoluteString)")
-                if url.scheme == "tweakbox" {
-                    // 分享扩展打开主 App：扫共享容器取文件。
-                    TweakBoxIncomingCenter.shared.sweepInbox()
-                } else {
-                    TweakBoxIncomingCenter.shared.receive(url)
-                }
+                guard url.scheme == "tweakbox" else { return }
+                let failures = URLComponents(
+                    url: url, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first(where: { $0.name == "failed" })?
+                    .value.flatMap(Int.init) ?? 0
+                TweakBoxIncomingCenter.shared.sweep(
+                    extensionFailures: failures)
             }
-            // 冷启动先扫 Inbox 再排空提示：分享冷启动时
+            // 冷启动先扫共享容器再排空提示：分享冷启动时
             // scenePhase 初值不触发 onChange，只靠它会漏扫。
             .onAppear {
-                TweakBoxIncomingCenter.shared.sweepInbox()
+                TweakBoxIncomingCenter.shared.sweep()
                 drainIncoming()
             }
             .onChange(of: incomingCenter.messages) { _ in drainIncoming() }
             .onChange(of: scenePhase) { phase in
                 if phase == .active {
-                    TweakBoxIncomingDiag.log("scenePhase active，扫 Inbox")
-                    TweakBoxIncomingCenter.shared.sweepInbox()
+                    TweakBoxIncomingCenter.shared.sweep()
                 }
             }
             .tweakBoxMessageDialog(title: "提示", message: $incomingMessage)
@@ -250,7 +256,6 @@ struct TweakBoxApp: App {
         selection = .files
         filesPath = NavigationPath()
         incomingMessage = incomingQueue.removeFirst()
-        TweakBoxIncomingDiag.log("提示已呈现: \(incomingMessage ?? "")")
     }
 
     /// 存储页内部用 UIKit push 清理浏览器，SwiftUI 清 path
@@ -289,47 +294,6 @@ struct TweakBoxApp: App {
             }
         }
         return false
-    }
-}
-
-// MARK: - 外部文件接收兜底
-
-/// 场景回调是外部文件接收的其中一路：原地打开关闭，
-/// 分享文件由系统先拷进 Documents/Inbox，送达的 URL
-/// 指向 Inbox 副本。场景代理在 Info.plist 的
-/// UIApplicationSceneManifest 里注册，与 onOpenURL、
-/// Inbox 扫描在接收中心按源路径去重，任一路送达即可。
-/// 外部文件接收的场景入口：冷启动 URL 在连接选项里，
-/// 热启动走 openURLContexts；Inbox 扫描由根视图启动/回前台统一做。
-final class TweakBoxSceneDelegate: UIResponder, UIWindowSceneDelegate {
-    override init() {
-        super.init()
-        // 诊断：SwiftUI 生命周期下场景代理是否真被实例化，看这行。
-        TweakBoxIncomingDiag.log("入口 scene 代理已实例化")
-    }
-
-    func scene(
-        _ scene: UIScene, willConnectTo session: UISceneSession,
-        options connectionOptions: UIScene.ConnectionOptions
-    ) {
-        TweakBoxIncomingDiag.log("入口 scene willConnect urlContexts="
-            + "\(connectionOptions.urlContexts.count) "
-            + "userActivities=\(connectionOptions.userActivities.count) urls="
-            + connectionOptions.urlContexts.map(\.url.absoluteString)
-                .joined(separator: ", "))
-        for context in connectionOptions.urlContexts {
-            TweakBoxIncomingCenter.shared.receive(context.url)
-        }
-    }
-
-    func scene(
-        _ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>
-    ) {
-        TweakBoxIncomingDiag.log("入口 scene openURLContexts=\(URLContexts.count) urls="
-            + URLContexts.map(\.url.absoluteString).joined(separator: ", "))
-        for context in URLContexts {
-            TweakBoxIncomingCenter.shared.receive(context.url)
-        }
     }
 }
 

@@ -17,7 +17,7 @@ enum TweakBoxAppGroup {
     private static let declared = "group.com.tweakbox.app"
 
     /// 候选组名（去重保序），进程内只发现一次。
-    static let candidates: [String] = {
+    private static let candidates: [String] = {
         var seen = Set<String>()
         return (altAppGroups + entitlementGroups + [declared])
             .filter { !$0.isEmpty && seen.insert($0).inserted }

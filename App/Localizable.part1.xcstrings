@@ -1329,22 +1329,6 @@
         }
       }
     },
-    "不是文件链接": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not a file link"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不是文件链接"
-          }
-        }
-      }
-    },
     "不是有效的 Debian ar 包": {
       "localizations": {
         "en": {
