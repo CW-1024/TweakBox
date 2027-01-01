@@ -10,6 +10,7 @@ struct TweakBoxBuildPreferencesView: View {
     @State private var exportDylib = true
     @State private var exportDeb = true
     @State private var schemes: Set<String> = ["rootless"]
+    @State private var debCompression = "gzip"
     @State private var debPattern = ""
     @State private var dylibPattern = ""
     @State private var errorMessage: String?
@@ -50,6 +51,7 @@ struct TweakBoxBuildPreferencesView: View {
                 cxxGroup
                 outputGroup
                 schemeGroup
+                compressionGroup
                 patternGroup
                 // 聚焦模板输入时留出键盘高度，确保能滚到键盘上方。
                 if focusedPattern != nil { Color.clear.frame(height: 320) }
@@ -120,6 +122,32 @@ struct TweakBoxBuildPreferencesView: View {
                     .split(separator: "·").last ?? "")
                     .trimmingCharacters(in: .whitespaces),
                 selected: schemes.contains(row.id))
+        }
+        .buttonStyle(.plain)
+        .disabled(!exportDeb)
+        .opacity(!exportDeb ? TweakBoxTheme.disabledOpacity : 1)
+    }
+
+    private var compressionGroup: some View {
+        group("DEB 压缩", footer: "gzip 兼容所有包管理器；zstd 包更小，需要较新的包管理器（Sileo/Zebra 新版）。") {
+            HStack(spacing: 10) {
+                compressionTile("gzip", subtitle: "兼容 · 默认")
+                compressionTile("zstd", subtitle: "更小 · 较新")
+            }
+        }
+    }
+
+    private func compressionTile(_ value: String, subtitle: String) -> some View {
+        Button {
+            TweakBoxHaptics.selection()
+            debCompression = value
+            save()
+        } label: {
+            TweakBoxOptionTile(
+                icon: "archivebox",
+                title: value,
+                subtitle: subtitle.tweakBoxLocalized,
+                selected: debCompression == value)
         }
         .buttonStyle(.plain)
         .disabled(!exportDeb)
@@ -249,6 +277,7 @@ struct TweakBoxBuildPreferencesView: View {
         exportDylib = defaults.object(forKey: "TweakBoxExportDylib") as? Bool ?? true
         if !exportDeb, !exportDylib { exportDylib = true }
         schemes = Set(defaults.stringArray(forKey: "TweakBoxPackageSchemes") ?? ["rootless"])
+        debCompression = defaults.string(forKey: "TweakBoxDebCompression") == "zstd" ? "zstd" : "gzip"
         if schemes.isEmpty { schemes = ["rootless"] }
         debPattern = defaults.string(forKey: "TweakBoxOutputPattern-deb") ?? "{name}_{version}_{architecture}"
         dylibPattern = defaults.string(forKey: "TweakBoxOutputPattern-dylib") ?? "{name}"
@@ -267,6 +296,7 @@ struct TweakBoxBuildPreferencesView: View {
         defaults.set(exportDeb, forKey: "TweakBoxPackageEnabled")
         defaults.set(exportDylib, forKey: "TweakBoxExportDylib")
         defaults.set(Array(schemes), forKey: "TweakBoxPackageSchemes")
+        defaults.set(debCompression, forKey: "TweakBoxDebCompression")
         defaults.set(debPattern, forKey: "TweakBoxOutputPattern-deb")
         defaults.set(dylibPattern, forKey: "TweakBoxOutputPattern-dylib")
     }

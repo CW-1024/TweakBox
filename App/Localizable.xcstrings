@@ -577,22 +577,6 @@
         }
       }
     },
-    "DEB gzip 压缩失败，未生成安装包": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DEB gzip compression failed; no package was generated"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DEB gzip 压缩失败，未生成安装包"
-          }
-        }
-      }
-    },
     "DEB 类型": {
       "localizations": {
         "en": {
@@ -11133,6 +11117,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "，选择或取消"
+          }
+        }
+      }
+    },
+    "DEB 压缩": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEB Compression"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEB 压缩"
+          }
+        }
+      }
+    },
+    "gzip 兼容所有包管理器；zstd 包更小，需要较新的包管理器（Sileo/Zebra 新版）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gzip works with every package manager; zstd makes smaller packages and needs a recent package manager (newer Sileo/Zebra)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gzip 兼容所有包管理器；zstd 包更小，需要较新的包管理器（Sileo/Zebra 新版）。"
+          }
+        }
+      }
+    },
+    "兼容 · 默认": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatible · Default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兼容 · 默认"
+          }
+        }
+      }
+    },
+    "更小 · 较新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smaller · Newer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更小 · 较新"
+          }
+        }
+      }
+    },
+    "DEB 压缩失败，未生成安装包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEB compression failed; no package was created"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEB 压缩失败，未生成安装包"
           }
         }
       }

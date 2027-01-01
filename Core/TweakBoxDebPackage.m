@@ -3,7 +3,7 @@
 #import "archive.h"
 #import "archive_entry.h"
 
-#pragma mark - tar 与 gzip
+#pragma mark - tar 与压缩
 
 static NSError *DebError(NSInteger code, NSString *message) {
     return [NSError errorWithDomain:@"com.tweakbox.compiler" code:code userInfo:@{NSLocalizedDescriptionKey : message}];
@@ -64,7 +64,13 @@ static la_ssize_t GzipWrite(struct archive *archive, void *context, const void *
     [(__bridge NSMutableData *)context appendBytes:bytes length:length];
     return (la_ssize_t)length;
 }
-static NSData *GzipTar(NSData *tar, NSError **error) {
+// 压缩方式：构建设置里选，默认 gzip 兼容所有包管理器；
+// zstd 包更小，需较新的包管理器（Sileo/Zebra 新版）。
+static BOOL DebUseZstd(void) {
+    return [[NSUserDefaults.standardUserDefaults stringForKey:@"TweakBoxDebCompression"]
+        isEqual:@"zstd"];
+}
+static NSData *CompressTar(NSData *tar, NSError **error) {
     // 用已链接的系统 libarchive 压缩，不起子进程。
     NSMutableData *compressed = [NSMutableData data];
     struct archive *writer = archive_write_new();
@@ -72,8 +78,9 @@ static NSData *GzipTar(NSData *tar, NSError **error) {
     BOOL ok = writer && entry;
     if (ok)
         ok = archive_write_set_format_raw(writer) == ARCHIVE_OK &&
-             archive_write_add_filter_gzip(writer) == ARCHIVE_OK &&
-             archive_write_set_filter_option(writer, "gzip", "compression-level", "6") == ARCHIVE_OK &&
+             (DebUseZstd() ? archive_write_add_filter_zstd(writer)
+                           : archive_write_add_filter_gzip(writer)) == ARCHIVE_OK &&
+             (DebUseZstd() || archive_write_set_filter_option(writer, "gzip", "compression-level", "6") == ARCHIVE_OK) &&
              archive_write_set_bytes_per_block(writer, 0) == ARCHIVE_OK &&
              archive_write_open(writer, (__bridge void *)compressed, NULL, GzipWrite, NULL) == ARCHIVE_OK;
     if (ok) {
@@ -97,7 +104,7 @@ static NSData *GzipTar(NSData *tar, NSError **error) {
             ok = archive_write_close(writer) == ARCHIVE_OK;
     }
     if (!ok && error)
-        *error = DebError(7, NSLocalizedString(@"DEB gzip 压缩失败，未生成安装包", nil));
+        *error = DebError(7, NSLocalizedString(@"DEB 压缩失败，未生成安装包", nil));
     if (entry)
         archive_entry_free(entry);
     if (writer)
@@ -380,15 +387,15 @@ NSData *TweakBoxMakeDebPackageWithResources(NSData *dylib, NSString *name, NSDat
     }
     [controlTar increaseLengthBy:1024];
     [dataTar increaseLengthBy:1024];
-    NSData *controlGzip = GzipTar(controlTar, error);
-    if (!controlGzip)
+    NSData *controlCompressed = CompressTar(controlTar, error);
+    if (!controlCompressed)
         return nil;
-    NSData *dataGzip = GzipTar(dataTar, error);
-    if (!dataGzip)
+    NSData *dataCompressed = CompressTar(dataTar, error);
+    if (!dataCompressed)
         return nil;
     NSMutableData *deb = [NSMutableData dataWithBytes:"!<arch>\n" length:8];
     ArEntry(deb, "debian-binary", [@"2.0\n" dataUsingEncoding:NSASCIIStringEncoding]);
-    ArEntry(deb, "control.tar.gz", controlGzip);
-    ArEntry(deb, "data.tar.gz", dataGzip);
+    ArEntry(deb, DebUseZstd() ? "control.tar.zst" : "control.tar.gz", controlCompressed);
+    ArEntry(deb, DebUseZstd() ? "data.tar.zst" : "data.tar.gz", dataCompressed);
     return deb;
 }
