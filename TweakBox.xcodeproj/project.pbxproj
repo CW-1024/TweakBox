@@ -1205,7 +1205,10 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tweakbox.app";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				OTHER_SWIFT_FLAGS = "-Xcc -I$(SRCROOT)/Vendor/TreeSitter/runtime/include";
+				OTHER_SWIFT_FLAGS = (
+					"-Xcc",
+					"-I$(SRCROOT)/Vendor/TreeSitter/runtime/include",
+				);
 				SWIFT_OBJC_BRIDGING_HEADER = "App/TweakBox-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			}; name = Debug;};
@@ -1242,7 +1245,10 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tweakbox.app";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				OTHER_SWIFT_FLAGS = "-Xcc -I$(SRCROOT)/Vendor/TreeSitter/runtime/include";
+				OTHER_SWIFT_FLAGS = (
+					"-Xcc",
+					"-I$(SRCROOT)/Vendor/TreeSitter/runtime/include",
+				);
 				SWIFT_OBJC_BRIDGING_HEADER = "App/TweakBox-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			}; name = Release;};
