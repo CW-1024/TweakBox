@@ -75,3 +75,4 @@ sed -i '' "s/^DEPS_SHA256=.*/DEPS_SHA256=$SHA/" Scripts/fetch-deps.sh
 sed -i '' 's|/deps1/TweakBoxDeps.zip|/deps2/TweakBoxDeps.zip|' Scripts/fetch-deps.sh
 ls -lh "$WORK/TweakBoxDeps.zip"
 du -sh Vendor/* Resources/ClangInclude Resources/Perl
+# retrigger after runner capacity cancellation
