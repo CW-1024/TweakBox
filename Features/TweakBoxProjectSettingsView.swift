@@ -229,8 +229,6 @@ struct TweakBoxProjectSettingsView: View {
         var manifest = TweakBoxProjectStore.manifest(at: project.root)
         manifest["name"] = name.trimmingCharacters(in: .whitespacesAndNewlines)
         manifest["productName"] = productName.trimmingCharacters(in: .whitespacesAndNewlines)
-        // 构建与优化全局生效，旧的项目级覆盖键保存时清掉。
-        for key in ["optimization", "symbolPolicy"] { manifest.removeValue(forKey: key) }
         if let sources = manifest["sources"] as? [String] {
             var seen: Set<String> = []
             manifest["sources"] = sources.filter { seen.insert($0).inserted }

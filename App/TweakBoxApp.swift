@@ -110,23 +110,6 @@ struct TweakBoxApp: App {
         // iPhone」下显示 TweakBox 文件夹；Documents 为空时文件夹
         // 会被隐藏，先落一个可见目录保证稳定出现。
         _ = TweakBoxProjectStore.projectsURL
-        // 启动清理不再使用的编辑器数据目录与开关值。
-        if let support = FileManager.default.urls(for: .applicationSupportDirectory,
-                                                  in: .userDomainMask).first {
-            try? FileManager.default.removeItem(
-                at: support.appendingPathComponent("TweakBoxEditor", isDirectory: true))
-        }
-        UserDefaults.standard.removeObject(forKey: "TweakBoxEditorAutoDraft")
-        UserDefaults.standard.removeObject(forKey: "TweakBoxEditorBackup")
-        // 清理旧版本留下的诊断日志文件。
-        let documents = FileManager.default.urls(
-            for: .documentDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.removeItem(at: documents
-            .appendingPathComponent("TweakBox诊断日志.txt"))
-        if let container = TweakBoxAppGroup.containerURL() {
-            try? FileManager.default.removeItem(at: container
-                .appendingPathComponent("TweakBox诊断日志-扩展.txt"))
-        }
     }
 
     var body: some Scene {

@@ -3,7 +3,7 @@ import Foundation
 
 // MARK: - 模型
 
-/// 一个项目源码目录（Documents/Projects/<name>/<name>，旧扁平布局扫描时升级）。
+/// 一个项目源码目录（Documents/Projects/<name>/<name>，容器布局）。
 struct TweakBoxProject: Identifiable, Hashable {
     let root: URL
     var id: String { root.path }
@@ -199,10 +199,8 @@ enum TweakBoxProjectStore {
         return input
     }
 
-    /// 把散在文件根目录的旧构建目录收进主文件夹：最近一次构建归入
-    /// 对应项目容器的 Builds，其余进隐藏区；正在构建的暂不移动。
-    /// 顺带清掉超过一天的导入暂存（崩溃残留）。
-    private static func collectLegacyBuilds(roots: [URL]) {
+    /// 清掉超过一天的导入暂存（崩溃残留）。
+    private static func cleanImportStaging() {
         let fm = FileManager.default
         let cutoff = Date().addingTimeInterval(-24 * 3600)
         for entry in (try? fm.contentsOfDirectory(at: projectsURL, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
@@ -210,48 +208,11 @@ enum TweakBoxProjectStore {
             let modified = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
             if let modified, modified < cutoff { try? fm.removeItem(at: entry) }
         }
-        var referenced: [String: URL] = [:]
-        for root in roots {
-            guard let container = container(for: root),
-                  let saved = UserDefaults.standard.string(forKey: "TweakBoxBuild-\(root.lastPathComponent)")
-            else { continue }
-            referenced[(saved as NSString).lastPathComponent] = container
-        }
-        for entry in (try? fm.contentsOfDirectory(at: documentsURL, includingPropertiesForKeys: nil)) ?? [] {
-            let name = entry.lastPathComponent
-            guard name.hasPrefix("Build-"), UUID(uuidString: String(name.dropFirst(6))) != nil,
-                  realDirectory(entry) else { continue }
-            let report = entry.appendingPathComponent("report.json")
-            if !fm.fileExists(atPath: report.path) {
-                let marker = entry.appendingPathComponent(".build-in-progress.json")
-                let modified = (try? marker.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-                if let modified, modified >= cutoff { continue }
-            }
-            let parent = referenced[name]?.appendingPathComponent(buildsDirectory, isDirectory: true)
-                ?? projectsURL.appendingPathComponent(orphanBuildsDirectory, isDirectory: true)
-            let destination = parent.appendingPathComponent(name, isDirectory: true)
-            guard !fm.fileExists(atPath: destination.path) else { continue }
-            try? fm.createDirectory(at: parent, withIntermediateDirectories: true)
-            try? fm.moveItem(at: entry, to: destination)
-        }
     }
 
     static func projectRoots() -> [URL] {
         layoutLock.lock(); defer { layoutLock.unlock() }
         let fm = FileManager.default
-        let stages = (try? fm.contentsOfDirectory(at: projectsURL, includingPropertiesForKeys: nil)) ?? []
-        var roots: [URL] = []
-        for stage in stages where stage.lastPathComponent.hasPrefix(migrationPrefix) && realDirectory(stage) {
-            do { _ = try finishMigration(stage) }
-            catch {
-                if let name = try? String(contentsOf: stage.appendingPathComponent(layoutMarker), encoding: .utf8),
-                   folderStem(name, fallback: "") == name {
-                    let source = stage.appendingPathComponent(name, isDirectory: true)
-                    if realDirectory(source) { roots.append(source) }
-                }
-                NSLog("TweakBox could not resume project migration: %@", error.localizedDescription)
-            }
-        }
         for parent in [projectsURL, documentsURL] {
             let candidates = (try? fm.contentsOfDirectory(at: parent, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])) ?? []
             for candidate in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) where realDirectory(candidate) {
@@ -265,7 +226,7 @@ enum TweakBoxProjectStore {
         }
         var seen: Set<String> = []
         let unique = roots.filter { seen.insert($0.path).inserted }
-        collectLegacyBuilds(roots: unique)
+        cleanImportStaging()
         return unique
     }
 

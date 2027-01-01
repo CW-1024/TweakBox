@@ -13,9 +13,9 @@ enum TweakBoxTrashKind: String {
 
 /// 回收站一条：条目目录、本体、原名、原父目录与删除时间。
 struct TweakBoxTrashEntry: Identifiable, Hashable {
-    /// 条目目录（.TweakBoxTrash/<uuid>，旧项目条目即项目根目录）。
+    /// 条目目录（.TweakBoxTrash/<uuid>）。
     let root: URL
-    /// 本体位置：新条目在条目目录内，旧项目条目即条目目录本身。
+    /// 本体位置：条目目录内。
     let payload: URL
     let kind: TweakBoxTrashKind
     let originalName: String
@@ -102,7 +102,6 @@ enum TweakBoxTrashStore {
     }
 
     /// 全部条目，按删除时间倒序。
-    /// 旧项目条目（记录写在项目根目录里、本体即条目目录）同样读出。
     static func load() -> [TweakBoxTrashEntry] {
         let fm = FileManager.default
         guard let names = try? fm.contentsOfDirectory(atPath: trashURL.path)
@@ -110,29 +109,15 @@ enum TweakBoxTrashStore {
         var out: [TweakBoxTrashEntry] = []
         for name in names {
             let root = trashURL.appendingPathComponent(name)
-            guard isDirectory(root) else { continue }
-            let record = metadata(at: root)
-            var payload = root
-            var kind = TweakBoxTrashKind.project
-            var originalName = name
-            var parent = "Projects"
-            var deletedAt: Date?
-            if let record {
-                if let stamp = record["deletedAt"] as? Double {
-                    deletedAt = Date(timeIntervalSince1970: stamp)
-                }
-                if let value = record["originalName"] as? String {
-                    originalName = value
-                }
-                if let value = record["parent"] as? String { parent = value }
-                if let payloadName = record["payload"] as? String {
-                    payload = root.appendingPathComponent(payloadName)
-                    kind = TweakBoxTrashKind(
-                        rawValue: record["kind"] as? String ?? "")
-                        ?? (isDirectory(payload) ? .folder : .file)
-                }
-            }
+            guard isDirectory(root), let record = metadata(at: root),
+                  let payloadName = record["payload"] as? String,
+                  let originalName = record["originalName"] as? String,
+                  let parent = record["parent"] as? String,
+                  let kind = TweakBoxTrashKind(rawValue: record["kind"] as? String ?? "")
+            else { continue }
+            let payload = root.appendingPathComponent(payloadName)
             guard fm.fileExists(atPath: payload.path) else { continue }
+            let deletedAt = (record["deletedAt"] as? Double).map(Date.init(timeIntervalSince1970:))
             out.append(TweakBoxTrashEntry(
                 root: root, payload: payload, kind: kind,
                 originalName: originalName, parent: parent,
@@ -168,11 +153,7 @@ enum TweakBoxTrashStore {
             } else {
                 try fm.moveItem(at: entry.payload, to: dest)
             }
-            // 旧项目条目的记录在本体里，恢复后清掉；新条目删条目目录。
-            try? fm.removeItem(at: dest.appendingPathComponent(metadataName))
-            if entry.payload != entry.root {
-                try? fm.removeItem(at: entry.root)
-            }
+            try? fm.removeItem(at: entry.root)
             if entry.kind == .project {
                 TweakBoxProjectStore.recordRecent(
                     TweakBoxProjectStore.prepareProjectRoot(dest))
@@ -228,9 +209,6 @@ enum TweakBoxTrashStore {
     }
 
     private static func destinationParent(for entry: TweakBoxTrashEntry) -> URL {
-        // 旧项目条目的 parent 是 "Projects" / "Documents" 标记，
-        // 与相对路径口径一致地落回对应目录。
-        if entry.parent == "Documents" { return documentsURL }
         let parts = entry.parent.split(separator: "/").map(String.init)
         guard !parts.contains("..") else { return documentsURL }
         return parts.reduce(documentsURL) {

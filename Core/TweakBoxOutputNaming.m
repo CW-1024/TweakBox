@@ -106,9 +106,6 @@ NSDictionary *TweakBoxEffectiveBuildOptions(NSDictionary *config, NSUserDefaults
                 [strings addObject:item];
         resolved[key] = strings;
     }
-    // 优化方案与符号策略在软件设置里全局生效，项目配置里的旧覆盖键忽略。
-    [resolved removeObjectForKey:@"optimization"];
-    [resolved removeObjectForKey:@"symbolPolicy"];
     for (NSString *key in @[
              @"name", @"productName", @"prefixHeader", @"logosGenerator",
              @"cStandard", @"packageScheme", @"cpuArchitecture"
