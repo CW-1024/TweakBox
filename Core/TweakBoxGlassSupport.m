@@ -678,7 +678,7 @@ static UINavigationBarAppearance *TweakBoxGlassBarAppearance(void) {
     card.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:card];
     self.card = card;
-    // 点卡内不关闭由根手势的 delegate 按触摸视图过滤，不再叠手势仲裁。
+    // 点卡内不关闭由根手势的 delegate 按触摸视图过滤。
 
     UIStackView *stack = [UIStackView new];
     stack.axis = UILayoutConstraintAxisVertical;

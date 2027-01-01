@@ -1,7 +1,7 @@
 // TweakBoxCompiler.swift — Swift 构建接口，封装 ObjC 构建引擎。
 // 界面只调用这一层；引擎内部与 dlopen 工具链留在 ObjC 侧。
 // 线程：build 在主 actor 调用，引擎在后台队列工作，进度/完成回调回主线程；
-// cancel 可在任意线程调用，只置引擎的 atomic 取消标志。
+// cancel 可在任意线程调用，内部切回主 actor 置取消标志。
 
 import Foundation
 
@@ -58,7 +58,7 @@ public final class TweakBoxCompiler {
             // 引擎已切回主线程，可直接更新界面。
             onProgress?(label ?? "", fraction)
         }
-        engine.statusTextHandler = { _ in /* 控制台文本由界面层处理 */ }
+        engine.statusTextHandler = { _ in /* 状态文本不单独呈现，进度走 buildProgress，详情看构建日志 */ }
         // 防重复 resume：完成回调只应触发一次。
         final class ResumedBox: @unchecked Sendable { var value = false }
         let resumed = ResumedBox()

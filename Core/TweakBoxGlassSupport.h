@@ -4,7 +4,7 @@
 @interface TweakBoxNavigationController : UINavigationController
 @end
 
-/// 分隔线左缩进：与 42pt 图标底块加 12pt 间距后的文字左缘对齐，
+/// 分隔线左缩进：与页边距 16 加 42pt 图标底块加 12pt 间距后的文字左缘对齐（共 70），
 /// 列表行统一使用，特殊行在此基础上加自身偏移。
 extern CGFloat const TweakBoxGlassSeparatorLeadingInset;
 

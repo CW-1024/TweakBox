@@ -94,7 +94,7 @@ enum TweakBoxBuildLog {
 // MARK: - 日志查看
 
 /// 构建日志面板内容：编辑器底部控制台展开后显示，
-/// 筛选与复制都在面板内，不再跳全屏页。
+/// 筛选与复制都在面板内。
 struct TweakBoxLogView: View {
     @TweakBoxLanguageWatch private var languageWatch
     let project: TweakBoxProject

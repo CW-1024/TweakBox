@@ -1,5 +1,5 @@
 // TweakBoxClassDump.h — 头文件导出入口（文件页长按 ipa/tipa、Mach-O、
-// 应用包直接导出，结果弹窗展示，不再有单独的导出页面）。
+// 应用包直接导出，结果弹窗展示）。
 #import <Foundation/Foundation.h>
 
 NS_ASSUME_NONNULL_BEGIN

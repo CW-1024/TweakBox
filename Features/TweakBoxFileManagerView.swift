@@ -902,8 +902,7 @@ struct TweakBoxFileManagerView: View {
 
     var body: some View { presented }
 
-    /// 主内容、弹窗、全屏页与菜单链拆段，避免单个 body 表达式
-    /// 避免单条表达式过大触发类型检查超时。
+    /// 主内容、弹窗、全屏页与菜单链拆段，避免单条表达式过大触发类型检查超时。
     private var presented: some View {
         covered
         .tweakBoxGlassMenu(isPresented: Binding(

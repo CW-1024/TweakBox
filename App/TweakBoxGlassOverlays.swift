@@ -350,7 +350,7 @@ enum TweakBoxLongPressMenuSide: String, CaseIterable, Identifiable {
 
 /// 菜单吸附位置：长按菜单吸附在屏幕底部一侧（左右在设置里选）；
 /// 顶栏按钮的菜单吸附在按钮下方对应一侧展开，
-/// 都不再占满整宽从底部升起。
+/// 都不占满整宽。
 enum TweakBoxGlassMenuAnchor {
     case bottom, topLeading, topTrailing
 }
@@ -492,7 +492,7 @@ private struct TweakBoxGlassMenuOverlay: ViewModifier {
 
     /// 行区限高：顶栏菜单最多 480、底部吸附菜单最多 450，
     /// 菜单整体更矮；小屏按可用高度收紧，卡内滚动、底部删除不被裁。
-    /// 几何区高度已扣除宿主的底栏留白，不再重复减 clearance。
+    /// 几何区高度已扣除宿主的底栏留白。
     private func maxHeight(in height: CGFloat) -> CGFloat {
         anchor == .bottom
             ? min(450, max(192, height - 110))

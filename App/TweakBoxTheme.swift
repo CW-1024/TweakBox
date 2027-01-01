@@ -285,7 +285,7 @@ enum TweakBoxTheme {
     static func cardTint(dark: Bool) -> Color {
         Color(red: 0.55, green: 0.60, blue: 0.55).opacity(dark ? 0.14 : 0.12)
     }
-    /// 同上，UIKit 页（编辑器行号栏、系统工具栏外观）用。
+    /// 同色系 UIKit 版（透明度更高）：进度条轨道与系统工具栏外观用。
     static var cardTintUIColor: UIColor {
         UIColor { traits in
             UIColor(red: 0.55, green: 0.60, blue: 0.55,
@@ -309,7 +309,6 @@ enum TweakBoxTheme {
     static let tileRadius: CGFloat = 18
     static let fieldRadius: CGFloat = 14
     static let badgeRadius: CGFloat = 13
-    /// 项目图标圆角（图标块内嵌图片用）。
     /// 页面左右边距、卡片内边距、行内间距。
     static let pageInset: CGFloat = 16
     static let cardPadding: CGFloat = 12
@@ -444,7 +443,7 @@ extension View {
         modifier(TweakBoxGlassBarSurface(radius: radius))
     }
     /// 顶栏按钮玻璃胶囊圆底，和悬浮底栏同材质同投影；
-    /// 图标统一 16 半粗主色，调用方不再自设字号字色。
+    /// 图标统一 16 半粗主色。
     /// 按下/禁用整体变淡走共用反馈，与返回按钮同一档。
     func tweakBoxGlassBarButton() -> some View {
         self.font(.system(size: 16, weight: .semibold))
@@ -487,7 +486,7 @@ struct TweakBoxGlassBarTitle: View {
 
 extension View {
     /// 顶栏文字按钮玻璃胶囊：取消/完成/保存/多选/删除等全 App 同一样式，
-    /// 不再是裸彩色文字。确认类用炭黑字，其余单色。
+    /// 确认类用炭黑字，其余单色。
     func tweakBoxGlassBarTextButton(prominent: Bool = false,
                                     height: CGFloat = 36) -> some View {
         modifier(TweakBoxGlassBarTextButton(prominent: prominent, height: height))
@@ -523,7 +522,7 @@ extension View {
     }
     /// 共用列表行卡片样式的底：独立大圆角毛玻璃卡，选中行底色加深，
     /// 全系统同一套 ultraThinMaterial 叠灰透色，无版本分支。
-    /// 只供 TweakBoxListRow 内部使用，各页不再直接拼行。
+    /// 只供 TweakBoxListRow 内部使用。
     fileprivate func tweakBoxGlassRow(selected: Bool = false) -> some View {
         modifier(TweakBoxGlassRow(selected: selected))
     }
@@ -1136,7 +1135,7 @@ struct TweakBoxListRowText: View {
 /// 全 App 共用列表行：左件加标题副标题（或自定义内容）加右件。
 /// 文件、项目、设置、构建、plist、菜单等所有列表行走这一套，
 /// 左件放图标底块/文件图标/勾选圈，右件放箭头/开关/值/勾选，
-/// 选中、缩进（plist 树）、标题色由行参数控制，不再各页手写排布。
+/// 选中、缩进（plist 树）、标题色由行参数控制。
 /// 标题副标题按原文显示，本地化由调用方传入前完成。
 struct TweakBoxListRow<Leading: View, Content: View, Trailing: View>: View {
     var options = TweakBoxListRowOptions()
@@ -1274,7 +1273,7 @@ extension TweakBoxTheme {
         bar.compactAppearance = appearance
         bar.compactScrollEdgeAppearance = appearance
         bar.tintColor = accentUIColor
-        // 剩余 UIKit 控件统一：开关深轨白钮开、灰轨关，分段选中浅灰底，
+        // UIKit 控件统一：开关深轨白钮开、灰轨关，分段选中浅灰底，
         // 进度/滑杆炭黑，工具栏毛玻璃，覆盖 UIKit 托管页的系统工具栏，
         // 与自绘玻璃组件同一效果，全系统同效果。
         let toggle = UISwitch.appearance()

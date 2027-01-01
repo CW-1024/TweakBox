@@ -78,8 +78,7 @@ struct TweakBoxEditorView: View {
 
     var body: some View { presented }
 
-    /// 主内容、全屏页、弹窗菜单链拆段，避免单个 body 表达式
-    /// 避免单条表达式过大触发类型检查超时。
+    /// 主内容、弹窗、全屏页与菜单链拆段，避免单条表达式过大触发类型检查超时。
     private var presented: some View {
         covered
         .tweakBoxTextDialog(title: "新建文件", placeholder: "文件名，如 Tweak.m", text: $newFileName,
@@ -149,7 +148,7 @@ struct TweakBoxEditorView: View {
     }
 
     /// 底部面板链：控制台日志、构建结果、项目配置
-    /// 都是半屏起步可上拉的玻璃面板，不再跳全屏页。
+    /// 都是半屏起步可上拉的玻璃面板。
     private var covered: some View {
         content
         .tweakBoxBottomPanel(isPresented: $showConsole) {
@@ -986,7 +985,7 @@ enum TweakBoxCodePalette {
 
 extension View {
     /// 代码区外框：GitHub 底色整幅铺开，上下各一条细分隔线，
-    /// 不再套玻璃卡；项目编辑器与文件文本编辑共用。
+    /// 项目编辑器与文件文本编辑共用。
     func tweakBoxCodePane() -> some View {
         background(TweakBoxCodePalette.backgroundColor)
             .overlay(alignment: .top) {
@@ -1001,7 +1000,7 @@ extension View {
 }
 
 /// 空白符可见：空格画小点、Tab 画箭头、换行画 ↵，与 GitHub 一致；
-/// 只在绘制层画，不改文本本身。大文件跳过，与语法高亮同一上限。
+/// 只在绘制层画，不改文本本身。大文件跳过（上限与语法高亮同为 512K，分别按 UTF-16 单元/UTF-8 字节计）。
 private final class TweakBoxCodeLayoutManager: NSLayoutManager {
     var codeFont = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
     /// 空白符标记的字体、属性与宽度按字号缓存：绘制只发生在
@@ -1321,7 +1320,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             }
             if textView.text != text {
                 // 外部换文本（切文件/替换全部/切编码）：带基础
-                // 属性一次落盘，高亮只改颜色、不再整篇重排版；
+                // 属性一次落盘，高亮只改颜色；
                 // 当前行与括号状态随旧文本一并清掉。
                 textView.attributedText = NSAttributedString(
                     string: text,
@@ -1416,7 +1415,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             "/\\*[\\s\\S]*?\\*/",
         ].compactMap { try? NSRegularExpression(pattern: $0) }
         /// 行首偏移索引：文本变化时重建一次，光标行号二分查找，
-        /// 不再每次选区变化从头数换行。附带最长行与宽字符标记，
+        /// 选区变化时二分查找，不从头数换行。附带最长行与宽字符标记，
         /// 行号栏判断是否需要全量换行片段计算。
         private var lineStarts: [Int] = [0]
         private var indexedLength = -1
@@ -2158,7 +2157,7 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
         }
 
         /// 增量行号：行数没变不重建，大文件按键不卡。
-        /// 诊断行在行号旁打点（错误红、警告橙），与原版 gutter 一致。
+        /// 诊断行在行号旁打点（错误红、警告橙），与 GitHub gutter 一致。
         func updateGutter(force: Bool = false) {
             guard let textView else { return }
             rebuildLineIndexIfNeeded()

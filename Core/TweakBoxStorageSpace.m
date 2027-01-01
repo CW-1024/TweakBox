@@ -920,7 +920,7 @@ static UIViewController *StorageBrowser(NSDictionary *, NSString *, NSString *, 
         [badge.heightAnchor constraintEqualToConstant:20],
         [view.heightAnchor constraintGreaterThanOrEqualToConstant:62],
     ]];
-    // 整行点按进分类浏览，圆圈单独全选/取消，与原行为一致。
+    // 整行点按进分类浏览，圆圈单独全选/取消。
     UIButton *open = [UIButton buttonWithType:UIButtonTypeCustom];
     open.tag = index;
     open.accessibilityLabel =

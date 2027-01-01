@@ -48,3 +48,4 @@ CI 使用 GitHub Actions，在 `macos-26-intel` runner 上做云端编译验证�
 - `Core/`：编译引擎、打包、SDK 资源、归档、头文件导出与存储清理。
 - `Resources/`：预置 SDK 与运行时资源。
 - `Vendor/`：工具链 xcframework 与第三方组件。
+- `Scripts/`：IPA 打包脚本（组装、签名与体积校验），CI 直接调用。

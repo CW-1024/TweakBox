@@ -31,7 +31,7 @@ NSString *TweakBoxLocalizedString(NSString *key) {
 }
 
 /// 把主包的本地化查找重定向到所选语言子包，
-/// 这样 ObjC 侧既有 NSLocalizedString 全部跟随语言选择（默认简体中文）。
+/// 这样 ObjC 侧 NSLocalizedString 全部跟随语言选择（默认简体中文）。
 @interface NSBundle (TweakBoxLanguage)
 @end
 
