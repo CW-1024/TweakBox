@@ -183,7 +183,7 @@ static BOOL TweakBoxTSPredicatesPass(TSQuery *query, TSQueryMatch match,
     [text getCharacters:buffer range:NSMakeRange(0, length)];
     TSTree *tree = ts_parser_parse_string_encoding(
         parser, NULL, (const char *)buffer, (uint32_t)(length * sizeof(unichar)),
-        TSInputEncodingUTF16);
+        TSInputEncodingUTF16LE);
     free(buffer);
     ts_parser_delete(parser);
     if (!tree) return @[];
@@ -219,8 +219,9 @@ static BOOL TweakBoxTSPredicatesPass(TSQuery *query, TSQueryMatch match,
     ts_tree_delete(tree);
 
     // 大范围先上色、小范围后覆盖；同长时查询里靠后的规则赢。
-    NSArray<NSNumber *> *sorted = [results indexesOfObjectsPassingTest:
-        ^BOOL(id obj, NSUInteger idx, BOOL *stop) { return YES; }].allObjects;
+    NSMutableArray<NSNumber *> *indexes = [NSMutableArray array];
+    for (NSUInteger i = 0; i < results.count; i++) [indexes addObject:@(i)];
+    NSArray<NSNumber *> *sorted = indexes;
     sorted = [sorted sortedArrayUsingComparator:^NSComparisonResult(NSNumber *a, NSNumber *b) {
         NSUInteger lengthA = results[a.unsignedIntegerValue].range.length;
         NSUInteger lengthB = results[b.unsignedIntegerValue].range.length;
