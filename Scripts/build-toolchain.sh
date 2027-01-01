@@ -51,12 +51,11 @@ cmake --build build-ios --target LLVM clang-cpp lldMachO lldCommon -j "$JOBS"
 echo "== 编译入口封装 =="
 cat > wrapper_clang.cpp <<'EOF'
 // clang 驱动入口：App 通过 dlopen 调用，不依赖上游内部符号名。
-#include "llvm/ADT/ArrayRef.h"
-extern int clang_main(llvm::ArrayRef<const char *> Argv, const char *Argv0,
-                      void *MainAddr);
+#include "llvm/Support/LLVMDriver.h"
+extern int clang_main(int Argc, char **Argv, const llvm::ToolContext &);
 extern "C" int tweakbox_clang_main(int argc, char **argv) {
-    return clang_main(llvm::ArrayRef<const char *>(argv, argc), argv[0],
-                      (void *)&tweakbox_clang_main);
+    llvm::ToolContext Ctx{argv[0], nullptr, false};
+    return clang_main(argc, argv, Ctx);
 }
 EOF
 cat > wrapper_lld.cpp <<'EOF'
@@ -64,10 +63,11 @@ cat > wrapper_lld.cpp <<'EOF'
 #include "lld/Common/Driver.h"
 #include "llvm/Support/raw_ostream.h"
 #include <vector>
+LLD_HAS_DRIVER(macho)
 extern "C" int tweakbox_lld_main(int argc, char **argv) {
     std::vector<const char *> args(argv, argv + argc);
     lld::DriverDef drivers[] = {{lld::Flavor::Darwin, &lld::macho::link}};
-    return lld::lldMain(args, llvm::outs(), llvm::errs(), drivers);
+    return lld::lldMain(args, llvm::outs(), llvm::errs(), drivers).retCode;
 }
 EOF
 INCLUDES=(
@@ -86,6 +86,7 @@ clang++ "${COMMON[@]}" "${INCLUDES[@]}" -dynamiclib \
   "$SRC/clang/tools/driver/driver.cpp" \
   "$SRC/clang/tools/driver/cc1_main.cpp" \
   "$SRC/clang/tools/driver/cc1as_main.cpp" \
+  "$SRC/clang/tools/driver/cc1gen_reproducer_main.cpp" \
   -lclang-cpp -lLLVM -lc++ -framework CoreFoundation \
   -o clang.dylib
 clang++ "${COMMON[@]}" "${INCLUDES[@]}" -dynamiclib \
