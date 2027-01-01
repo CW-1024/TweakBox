@@ -3,14 +3,119 @@
 #import "TweakBoxCompilerEngine.h"
 #import "TweakBoxArchiveImport.h"
 #import "TweakBoxGlassSupport.h"
-#import "MBProgressHUD.h"
 #import "TweakBoxTaskSupport.h"
+
+#pragma mark - 自绘进度 HUD
+
+/// 解压/导入进度提示：与 SwiftUI 长任务 HUD 同形（毛玻璃卡、遮罩、取消按钮）。
+@interface TweakBoxArchiveHUD : UIView
+@property (nonatomic, copy) NSString *labelText;
+@property (nonatomic, copy) NSString *detailsText;
+@property (nonatomic) BOOL buttonEnabled;
+@property (nonatomic) BOOL buttonHidden;
+@property (nonatomic, copy) void (^onCancel)(void);
+- (void)showInView:(UIView *)view;
+- (void)hide;
+@end
+
+@implementation TweakBoxArchiveHUD {
+    UILabel *_label;
+    UILabel *_detailsLabel;
+    UIButton *_button;
+}
+- (instancetype)init {
+    self = [super initWithFrame:CGRectZero];
+    if (!self)
+        return nil;
+    self.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.18];
+    UIVisualEffectView *card = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+    card.contentView.backgroundColor = TweakBoxGlassCardTintColor();
+    card.layer.cornerRadius = 24;
+    card.layer.cornerCurve = kCACornerCurveContinuous;
+    card.layer.masksToBounds = YES;
+    card.layer.borderWidth = 0.8;
+    card.layer.borderColor = TweakBoxGlassBorderColor().CGColor;
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:card];
+    UIActivityIndicatorView *spinner =
+        [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+    spinner.color = TweakBoxAccentColor();
+    [spinner startAnimating];
+    _label = [UILabel new];
+    _label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    _label.textColor = UIColor.labelColor;
+    _label.textAlignment = NSTextAlignmentCenter;
+    _label.numberOfLines = 0;
+    _detailsLabel = [UILabel new];
+    _detailsLabel.font = [UIFont systemFontOfSize:13];
+    _detailsLabel.textColor = UIColor.secondaryLabelColor;
+    _detailsLabel.textAlignment = NSTextAlignmentCenter;
+    _detailsLabel.numberOfLines = 0;
+    _button = [UIButton buttonWithType:UIButtonTypeSystem];
+    _button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    [_button setTitleColor:TweakBoxAccentColor() forState:UIControlStateNormal];
+    [_button setTitle:NSLocalizedString(@"取消", nil) forState:UIControlStateNormal];
+    [_button addTarget:self action:@selector(cancelTapped) forControlEvents:UIControlEventTouchUpInside];
+    UIStackView *stack = [[UIStackView alloc]
+        initWithArrangedSubviews:@[ spinner, _label, _detailsLabel, _button ]];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.alignment = UIStackViewAlignmentCenter;
+    stack.spacing = 12;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [card.contentView addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [card.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
+        [card.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
+        [card.widthAnchor constraintLessThanOrEqualToConstant:300],
+        [card.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.leadingAnchor constant:24],
+        [stack.topAnchor constraintEqualToAnchor:card.contentView.topAnchor constant:20],
+        [stack.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-20],
+        [stack.leadingAnchor constraintEqualToAnchor:card.contentView.leadingAnchor constant:20],
+        [stack.trailingAnchor constraintEqualToAnchor:card.contentView.trailingAnchor constant:-20],
+    ]];
+    return self;
+}
+- (void)cancelTapped {
+    if (self.onCancel)
+        self.onCancel();
+}
+- (void)setLabelText:(NSString *)labelText {
+    _labelText = [labelText copy];
+    _label.text = labelText;
+}
+- (void)setDetailsText:(NSString *)detailsText {
+    _detailsText = [detailsText copy];
+    _detailsLabel.text = detailsText;
+    _detailsLabel.hidden = detailsText.length == 0;
+}
+- (void)setButtonEnabled:(BOOL)buttonEnabled {
+    _buttonEnabled = buttonEnabled;
+    _button.enabled = buttonEnabled;
+}
+- (void)setButtonHidden:(BOOL)buttonHidden {
+    _buttonHidden = buttonHidden;
+    _button.hidden = buttonHidden;
+}
+- (void)showInView:(UIView *)view {
+    self.frame = view.bounds;
+    self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.alpha = 0;
+    [view addSubview:self];
+    [UIView animateWithDuration:0.2 animations:^{ self.alpha = 1; }];
+}
+- (void)hide {
+    [UIView animateWithDuration:0.2
+        animations:^{ self.alpha = 0; }
+        completion:^(BOOL finished) { [self removeFromSuperview]; }];
+}
+@end
 
 @interface TweakBoxCompilerController ()
 @property (nonatomic, strong) id archiveTask;
 @property (nonatomic) BOOL importInProgress;
 @property (nonatomic) NSProgress *archiveProgress;
-@property (nonatomic) MBProgressHUD *archiveHUD;
+@property (nonatomic) TweakBoxArchiveHUD *archiveHUD;
 @property (nonatomic) NSString *archiveWorkRoot;
 @property (nonatomic) NSString *archiveInputPath;
 @property (nonatomic) NSString *archiveProjectName;
@@ -286,59 +391,22 @@
 }
 - (void)cancelArchive {
     [self.archiveProgress cancel];
-    self.archiveHUD.button.enabled = NO;
+    self.archiveHUD.buttonEnabled = NO;
 }
 - (void)showArchiveHUD {
     if (self.archiveHUD)
         return;
     UIView *view = [self importHost].navigationController.view ?: [self importHost].view;
-    MBProgressHUD *hud = [MBProgressHUD showHUDAddedTo:view animated:YES];
+    TweakBoxArchiveHUD *hud = [TweakBoxArchiveHUD new];
     self.archiveHUD = hud;
-    hud.removeFromSuperViewOnHide = YES;
-    // 与 SwiftUI 长任务 HUD 同形：毛玻璃加灰绿透色、细白描边、投影，
-    // 圆角 24、最大宽 300、内边距 20、遮罩 α0.18。
-    hud.margin = 20;
-    hud.backgroundView.style = MBProgressHUDBackgroundStyleSolidColor;
-    hud.backgroundView.color = [UIColor.blackColor colorWithAlphaComponent:0.18];
-    hud.bezelView.style = MBProgressHUDBackgroundStyleBlur;
-    hud.bezelView.blurEffectStyle = UIBlurEffectStyleSystemUltraThinMaterial;
-    hud.bezelView.color = TweakBoxGlassCardTintColor();
-    hud.bezelView.layer.cornerRadius = 24;
-    hud.bezelView.layer.cornerCurve = kCACornerCurveContinuous;
-    hud.bezelView.layer.borderWidth = 0.8;
-    hud.bezelView.layer.borderColor =
-        [TweakBoxGlassBorderColor() resolvedColorWithTraitCollection:view.traitCollection].CGColor;
-    // 投影与裁剪分离：bezel 不裁剪，内部毛玻璃面自己裁圆角，
-    // 透色移到毛玻璃面内容层，避免方形底色露角。
-    hud.bezelView.clipsToBounds = NO;
-    hud.bezelView.backgroundColor = UIColor.clearColor;
-    for (UIView *subview in hud.bezelView.subviews)
-        if ([subview isKindOfClass:UIVisualEffectView.class]) {
-            subview.layer.cornerRadius = 24;
-            subview.layer.cornerCurve = kCACornerCurveContinuous;
-            subview.layer.masksToBounds = YES;
-            ((UIVisualEffectView *)subview).contentView.backgroundColor = TweakBoxGlassCardTintColor();
-        }
-    hud.bezelView.layer.shadowColor = UIColor.blackColor.CGColor;
-    hud.bezelView.layer.shadowOpacity = 0.16;
-    hud.bezelView.layer.shadowRadius = 24;
-    hud.bezelView.layer.shadowOffset = CGSizeMake(0, 8);
-    [hud.bezelView.widthAnchor constraintLessThanOrEqualToConstant:300].active = YES;
-    hud.contentColor = TweakBoxAccentColor();
-    hud.label.textColor = UIColor.labelColor;
-    hud.detailsLabel.textColor = UIColor.secondaryLabelColor;
-    hud.label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
-    hud.label.text = NSLocalizedString(@"正在读取压缩包…", nil);
-    hud.detailsLabel.font = [UIFont systemFontOfSize:13];
-    // 取消无边框炭黑字 15pt 半粗，与 SwiftUI HUD 一致。
-    hud.button.layer.borderWidth = 0;
-    hud.button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-    [hud.button setTitleColor:TweakBoxAccentColor() forState:UIControlStateNormal];
-    [hud.button setTitle:NSLocalizedString(@"取消", nil) forState:UIControlStateNormal];
-    [hud.button addTarget:self action:@selector(cancelArchive) forControlEvents:UIControlEventTouchUpInside];
+    hud.labelText = NSLocalizedString(@"正在读取压缩包…", nil);
+    hud.buttonEnabled = YES;
+    __weak typeof(self) weakSelf = self;
+    hud.onCancel = ^{ [weakSelf cancelArchive]; };
+    [hud showInView:view];
 }
 - (void)hideArchiveHUD {
-    [self.archiveHUD hideAnimated:YES];
+    [self.archiveHUD hide];
     self.archiveHUD = nil;
 }
 - (void)cleanupArchive {
@@ -448,7 +516,7 @@
 - (void)expandArchiveWithPassword:(NSString *)password {
     self.archiveProgress = [NSProgress progressWithTotalUnitCount:1];
     [self showArchiveHUD];
-    self.archiveHUD.button.enabled = YES;
+    self.archiveHUD.buttonEnabled = YES;
     NSString *expanded = [self.archiveWorkRoot stringByAppendingPathComponent:@"Expanded"];
     NSString *input = self.archiveInputPath;
     NSProgress *progress = self.archiveProgress;
@@ -465,7 +533,7 @@
                 updated = now;
                 dispatch_async(dispatch_get_main_queue(), ^{
                     if (self.archiveProgress == progress)
-                        self.archiveHUD.detailsLabel.text =
+                        self.archiveHUD.detailsText =
                             [NSString stringWithFormat:NSLocalizedString(@"%lu 个条目 · %@", nil), (unsigned long)files,
                                                        [NSByteCountFormatter
                                                            stringFromByteCount:(long long)bytes
@@ -544,9 +612,9 @@
     }
     self.archiveProjectName = name;
     [self showArchiveHUD];
-    self.archiveHUD.label.text = NSLocalizedString(@"正在导入工程…", nil);
-    self.archiveHUD.detailsLabel.text = nil;
-    self.archiveHUD.button.hidden = YES;
+    self.archiveHUD.labelText = NSLocalizedString(@"正在导入工程…", nil);
+    self.archiveHUD.detailsText = nil;
+    self.archiveHUD.buttonHidden = YES;
     self.importInProgress = NO;
     [self importURLs:@[ [NSURL fileURLWithPath:project[@"root"] isDirectory:YES] ]];
 }
