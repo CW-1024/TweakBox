@@ -33,7 +33,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             ? Self.projectsURL
             : Self.projectsURL.appendingPathComponent(identifier.rawValue)
     }
-    private func identifier(for url: URL) -> NSFileProviderItemIdentifier {
+    private func itemIdentifier(for url: URL) -> NSFileProviderItemIdentifier {
         let root = Self.projectsURL.path
         guard url.path.hasPrefix(root + "/") else { return .rootContainer }
         return NSFileProviderItemIdentifier(
@@ -50,7 +50,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             completionHandler(nil, NSFileProviderError(.noSuchItem))
             return Progress()
         }
-        completionHandler(FileProviderItem(url: url, identifier: identifier(for: url)), nil)
+        completionHandler(FileProviderItem(url: url, identifier: itemIdentifier(for: url)), nil)
         return Progress()
     }
 
@@ -89,7 +89,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 FileManager.default.createFile(atPath: destination.path, contents: nil)
             }
             completionHandler(
-                FileProviderItem(url: destination, identifier: identifier(for: destination)),
+                FileProviderItem(url: destination, identifier: itemIdentifier(for: destination)),
                 [], false, nil)
         } catch {
             completionHandler(nil, fields, false, error)
@@ -122,7 +122,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     destination, withItemAt: newContents)
             }
             completionHandler(
-                FileProviderItem(url: destination, identifier: identifier(for: destination)),
+                FileProviderItem(url: destination, identifier: itemIdentifier(for: destination)),
                 [], false, nil)
         } catch {
             completionHandler(nil, changedFields, false, error)
