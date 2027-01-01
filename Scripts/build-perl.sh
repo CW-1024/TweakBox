@@ -163,6 +163,17 @@ PYEOF
   cd target-src
   # -S：只按 config.sh 展开 config.h / Makefile / cflags 等，不跑任何探针
   ./Configure -S
+  # darwin 分支的 Makefile 不走 hostperl，构建期会直接运行 iOS 版 miniperl，
+  # 在宿主上必然 Bad CPU type；把构建期 perl 全部指向宿主版。
+  python3 - <<'PYEOF'
+import re
+text = open("Makefile").read()
+text = re.sub(r"^MINIPERL = .*$", "MINIPERL = $(HOST_PERL) -Ilib", text, flags=re.M)
+text = re.sub(r"^RUN_PERL = .*$", "RUN_PERL = $(HOST_PERL) -Ilib -I.", text, flags=re.M)
+text = text.replace("./miniperl$(HOST_EXE_EXT) -w", "$(HOST_PERL) -w")
+open("Makefile", "w").write(text)
+print("Makefile 已指向宿主 Perl")
+PYEOF
   # 先单独生成 buildcustomize.pl（此规则把 ./miniperl 符号链接到 hostperl），
   # 避免并行 make 时其他任务抢在符号链接建好之前调用 ./miniperl。
   make lib/buildcustomize.pl
