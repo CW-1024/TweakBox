@@ -24,8 +24,8 @@ fi
 # iOS 26.0 SDK（App 运行时预置，首次构建时在 App 内解压）
 mkdir -p Resources
 if [ ! -f Resources/SDK26.zip ]; then
-  curl -fL "$BASE/sdk26/SDK26.zip" -o Resources/SDK26.zip
+  curl -fL "$BASE/sdk26slim/SDK26.zip" -o Resources/SDK26.zip
 fi
-test "$(stat -f%z Resources/SDK26.zip)" -gt 40000000
+test "$(stat -f%z Resources/SDK26.zip)" -gt 30000000
 
 du -sh Resources/* Vendor/*
