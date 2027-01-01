@@ -61,6 +61,8 @@
 		BE33386977FEC19DACDADC2F /* TweakBoxFileDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B437F73CA96B2CB9046B79;};
 		A7B8C9D0E1F2030405060701 /* TweakBoxTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060702;};
 		5E1000000000000000000001 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1000000000000000000002;};
+		A991C0DE0000000000000001 /* TweakBoxAppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A991C0DE0000000000000003;};
+		A991C0DE0000000000000002 /* TweakBoxAppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A991C0DE0000000000000003;};
 		5E1000000000000000000006 /* TweakBoxShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5E1000000000000000000005; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };};
 /* End PBXBuildFile section */
 
@@ -182,6 +184,7 @@
 		AE160AB82477725DDE517C63 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxTextFileEditorView.swift"; path = "Features/TweakBoxTextFileEditorView.swift"; sourceTree = "<group>";};
 		A6B437F73CA96B2CB9046B79 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxFileDetailViews.swift"; path = "Features/TweakBoxFileDetailViews.swift"; sourceTree = "<group>";};
 		A7B8C9D0E1F2030405060702 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxTrash.swift"; path = "Features/TweakBoxTrash.swift"; sourceTree = "<group>";};
+		A991C0DE0000000000000003 /* TweakBoxAppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TweakBoxAppGroup.swift"; path = "Core/TweakBoxAppGroup.swift"; sourceTree = "<group>";};
 		5E1000000000000000000002 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ShareViewController.swift"; path = "ShareExtension/ShareViewController.swift"; sourceTree = "<group>";};
 		5E1000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "ShareExtension/Info.plist"; sourceTree = "<group>";};
 		5E1000000000000000000004 /* TweakBoxShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "TweakBoxShare.entitlements"; path = "ShareExtension/TweakBoxShare.entitlements"; sourceTree = "<group>";};
@@ -244,6 +247,7 @@
 				D7A51C0FF1E24B3A9C6E0002,
 				18369A482932ECE56E065FC8,
 				14BEFC3B22D8746D1A32DF77,
+				A991C0DE0000000000000003,
 			); name = Core; sourceTree = "<group>";};
 		A85FCC147B2B72C8228E8B5E /* PBXGroup */ = {isa = PBXGroup; children = (
 				B1A2C3D4E5F60718293A4B02,
@@ -502,9 +506,11 @@
 				02A53E4460B66B6F65ACBFA0,
 				B2B7646DEDCB6E4FE9ADD27D,
 				BE33386977FEC19DACDADC2F,
+				A991C0DE0000000000000001,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		5E1000000000000000000009 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 				5E1000000000000000000001,
+				A991C0DE0000000000000002,
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 

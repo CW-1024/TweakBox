@@ -2,8 +2,10 @@
 // App Group 共享容器的 ShareInbox，再打开主 App 取走导入。
 // 这条路不走文档打开机制，签名工具开文件共享也不影响接收。
 // 打开主 App 不能用 extensionContext.open：它只对 Today
-// 小组件有效，分享扩展里调用静默失败、App 不打开；
-// 沿 responder 链找到 UIApplication 再打开，与 LCSign 同路。
+// 小组件有效，分享扩展里调用静默失败、App 不打开。
+// iOS 18 起用 UIWindowScene.open（扩展里正式可用的打开
+// 路径）；iOS 16/17 沿 responder 链找到 UIApplication
+// 再运行时调用打开。
 import UIKit
 import UniformTypeIdentifiers
 
@@ -28,7 +30,8 @@ final class ShareViewController: UIViewController {
         Self.diagLog("扩展启动 bundleId=\(Bundle.main.bundleIdentifier ?? "无") "
             + "提供方=\(providers.count) 类型="
             + providers.map { $0.registeredTypeIdentifiers.joined(separator: "/") }
-                .joined(separator: ", "))
+                .joined(separator: ", ")
+            + " AppGroup候选=" + TweakBoxAppGroup.candidates.joined(separator: ","))
         guard let inbox = Self.shareInboxURL() else {
             Self.diagLog("扩展容器不可达（containerURL=nil）")
             finish(containerOK: false, providers: providers.count)
@@ -85,8 +88,7 @@ final class ShareViewController: UIViewController {
     }
 
     private static func containerURL() -> URL? {
-        FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")
+        TweakBoxAppGroup.containerURL()
     }
 
     private static func shareInboxURL() -> URL? {
@@ -142,10 +144,12 @@ final class ShareViewController: UIViewController {
     /// 打开主 App 让它扫 ShareInbox，结束扩展。
     /// 拷贝计数随 URL 带回，主 App 的 onOpenURL 日志里能看到
     /// 扩展到底写没写进去，容器不可达也不静默。
-    /// UIApplication.open 标了扩展不可用、直写编译不过，
-    /// 沿 responder 链找到 UIApplication 后用运行时调用；
-    /// 链上没有或打开失败也结束扩展，文件已在 ShareInbox，
-    /// 用户手动打开主 App 时启动扫描同样导入，不丢文件。
+    /// iOS 18 起 UIWindowScene.open 是扩展里正式可用的
+    /// 打开路径；低版本 UIApplication.open 标了扩展不可用、
+    /// 直写编译不过，沿 responder 链找到 UIApplication
+    /// 后用运行时调用。打开失败也结束扩展，文件已在
+    /// ShareInbox，用户手动打开主 App 时启动扫描同样
+    /// 导入，不丢文件。
     private func finish(containerOK: Bool, providers: Int) {
         let (copiedCount, failedCount) = counterQueue.sync { (copied, failed) }
         let url = URL(string: "tweakbox://share?container=\(containerOK ? 1 : 0)"
@@ -155,6 +159,13 @@ final class ShareViewController: UIViewController {
             return
         }
         Self.diagLog("扩展打开主 App: \(url.absoluteString)")
+        if #available(iOS 18.0, *), let scene = view.window?.windowScene {
+            scene.open(url, options: nil) { [weak self] success in
+                Self.diagLog("扩展打开主 App 结果(scene): \(success)")
+                self?.extensionContext?.completeRequest(returningItems: nil)
+            }
+            return
+        }
         let selector = NSSelectorFromString(
             "openURL:options:completionHandler:")
         var responder: UIResponder? = self

@@ -403,10 +403,10 @@ enum TweakBoxIncomingDiag {
     /// 分享扩展写的文件主 App 就取不到。
     static func logGroupContainer() {
         let fm = FileManager.default
-        guard let container = fm.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")
+        guard let container = TweakBoxAppGroup.containerURL()
         else {
-            log("App Group 容器: 不可达（containerURL=nil，entitlement 缺失或被剥）")
+            log("App Group 容器: 不可达（containerURL=nil，entitlement 缺失或被剥）"
+                + " 候选=" + TweakBoxAppGroup.candidates.joined(separator: ","))
             return
         }
         let probe = container.appendingPathComponent(".tweakbox-diag-probe")
@@ -417,7 +417,8 @@ enum TweakBoxIncomingDiag {
         } catch {
             writable = "不可写: \(error.localizedDescription)"
         }
-        log("App Group 容器: \(container.path) \(writable)")
+        log("App Group 容器: \(container.path) \(writable)"
+            + " 候选=" + TweakBoxAppGroup.candidates.joined(separator: ","))
         log("ShareInbox 内容: \(listing(container.appendingPathComponent("ShareInbox")))")
     }
 
@@ -425,8 +426,7 @@ enum TweakBoxIncomingDiag {
     /// 扩展没运行/容器不可达时这里没有新行，本身就是证据。
     static func mergeExtensionLog() {
         let fm = FileManager.default
-        guard let container = fm.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")
+        guard let container = TweakBoxAppGroup.containerURL()
         else { return }
         let file = container.appendingPathComponent("TweakBox诊断日志-扩展.txt")
         guard let text = try? String(contentsOf: file, encoding: .utf8),
@@ -520,8 +520,7 @@ final class TweakBoxIncomingCenter: ObservableObject {
     private func sweepShareInbox() {
         let fm = FileManager.default
         TweakBoxIncomingDiag.mergeExtensionLog()
-        guard let container = fm.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.tweakbox.app")
+        guard let container = TweakBoxAppGroup.containerURL()
         else {
             TweakBoxIncomingDiag.log("扫 ShareInbox：容器不可达（containerURL=nil）")
             return
