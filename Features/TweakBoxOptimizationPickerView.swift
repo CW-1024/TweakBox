@@ -23,7 +23,6 @@ struct TweakBoxOptimizationPickerView: View {
         options.first { $0.value == preset(for: value) }?.name ?? value
     }
 
-    static func globalName() -> String { name(for: globalValue()) }
 
     static func globalValue() -> String {
         let value = UserDefaults.standard.string(forKey: "TweakBoxOptimization") ?? "release-speed"
