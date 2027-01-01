@@ -54,6 +54,22 @@ pub struct ObjcIvar {
     pub offset: u32,
 }
 
+pub struct ObjcProperty {
+    pub name: String,
+    pub attributes: String,
+}
+
+pub struct ObjcProtocol {
+    pub name: String,
+    pub protocols: Vec<String>,
+    pub instance_methods: Vec<ObjcMethod>,
+    pub class_methods: Vec<ObjcMethod>,
+    pub optional_instance_methods: Vec<ObjcMethod>,
+    pub optional_class_methods: Vec<ObjcMethod>,
+    pub properties: Vec<ObjcProperty>,
+    pub class_properties: Vec<ObjcProperty>,
+}
+
 pub struct ObjcClass {
     pub address: u64,
     pub name: String,
@@ -62,6 +78,7 @@ pub struct ObjcClass {
     pub class_methods: Vec<ObjcMethod>,
     pub ivars: Vec<ObjcIvar>,
     pub protocols: Vec<String>,
+    pub properties: Vec<ObjcProperty>,
 }
 
 pub struct ObjcCategory {
@@ -70,6 +87,8 @@ pub struct ObjcCategory {
     pub instance_methods: Vec<ObjcMethod>,
     pub class_methods: Vec<ObjcMethod>,
     pub protocols: Vec<String>,
+    pub properties: Vec<ObjcProperty>,
+    pub class_properties: Vec<ObjcProperty>,
 }
 
 const OBJC_CLASS_SUPER_OFF: usize = 8;
@@ -85,6 +104,20 @@ const CATEGORY_CLS_OFF: usize = 8;
 const CATEGORY_INST_METHODS_OFF: usize = 16;
 const CATEGORY_CLASS_METHODS_OFF: usize = 24;
 const CATEGORY_PROTOCOLS_OFF: usize = 32;
+const CLASS_RO_PROPERTIES_OFF: usize = 64;
+const CATEGORY_PROPERTIES_OFF: usize = 40;
+const CATEGORY_CLASS_PROPERTIES_OFF: usize = 48;
+// protocol_t 布局（objc-runtime-new.h）：isa、name、protocols、
+// instanceMethods、classMethods、optionalInstanceMethods、
+// optionalClassMethods、instanceProperties、size、flags、
+// extendedMethodTypes、demangledName、classProperties。
+const PROTOCOL_PROTOCOLS_OFF: usize = 16;
+const PROTOCOL_INST_METHODS_OFF: usize = 24;
+const PROTOCOL_CLASS_METHODS_OFF: usize = 32;
+const PROTOCOL_OPT_INST_METHODS_OFF: usize = 40;
+const PROTOCOL_OPT_CLASS_METHODS_OFF: usize = 48;
+const PROTOCOL_PROPERTIES_OFF: usize = 56;
+const PROTOCOL_CLASS_PROPERTIES_OFF: usize = 88;
 
 fn read_cstr(data: &[u8], offset: usize) -> Option<String> {
     let rest = data.get(offset..)?;
@@ -311,6 +344,111 @@ fn read_protocol_list(r: &Resolver, m: &MachOImage, d: &[u8], list_vm: u64) -> V
     out
 }
 
+fn read_property_list(r: &Resolver, m: &MachOImage, d: &[u8], list_vm: u64) -> Vec<ObjcProperty> {
+    let mut out = Vec::new();
+    if list_vm == 0 {
+        return out;
+    }
+    let list_off = match m.vmaddr_to_offset(list_vm) {
+        Some(o) => o,
+        None => return out,
+    };
+    let entsize = match u32_at(d, list_off) {
+        Some(v) if v != 0 => v as u64,
+        _ => return out,
+    };
+    let count = match u32_at(d, list_off + 4) {
+        Some(v) => v as usize,
+        None => return out,
+    };
+    let avail = d.len().saturating_sub(list_off + 8) as u64;
+    let count = count.min((avail / entsize) as usize);
+    for i in 0..count {
+        let entry_vm = list_vm
+            .wrapping_add(8)
+            .wrapping_add((i as u64).wrapping_mul(entsize));
+        let name = r
+            .follow(m, d, entry_vm)
+            .and_then(|p| cstr_vm(m, d, p))
+            .unwrap_or_default();
+        let attributes = r
+            .follow(m, d, entry_vm.wrapping_add(8))
+            .and_then(|p| cstr_vm(m, d, p))
+            .unwrap_or_default();
+        if !name.is_empty() {
+            out.push(ObjcProperty { name, attributes });
+        }
+    }
+    out
+}
+
+fn follow_list(r: &Resolver, m: &MachOImage, d: &[u8], base_vm: u64, off: usize) -> u64 {
+    r.follow(m, d, base_vm.wrapping_add(off as u64)).unwrap_or(0)
+}
+
+pub fn parse_objc_protocols(buf: &[u8]) -> reipa_macho::Result<Vec<ObjcProtocol>> {
+    let macho = MachOImage::parse_objc_metadata(buf)?;
+    let slice = select_arm64_slice(buf)?;
+    let sdata = slice.data;
+    let mut out = Vec::new();
+    let protolist = match macho.section_by_name("__objc_protolist") {
+        Some(s) => s,
+        None => return Ok(out),
+    };
+    let resolver = Resolver::new(&macho);
+    let list_addr = protolist.addr;
+    let base = protolist.offset as usize;
+    let max_by_buf = sdata.len().saturating_sub(base) / 8;
+    let count = ((protolist.size / 8) as usize).min(max_by_buf);
+    let mut seen = std::collections::HashSet::new();
+    for i in 0..count {
+        let entry_vm = list_addr.wrapping_add((i as u64).wrapping_mul(8));
+        let proto_vm = match resolver.follow(&macho, sdata, entry_vm) {
+            Some(v) => v,
+            None => continue,
+        };
+        let name = match resolver
+            .follow(&macho, sdata, proto_vm.wrapping_add(PROTOCOL_NAME_OFF as u64))
+            .and_then(|nv| cstr_vm(&macho, sdata, nv))
+        {
+            Some(n) if seen.insert(n.clone()) => n,
+            _ => continue,
+        };
+        let protocols = read_protocol_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, proto_vm, PROTOCOL_PROTOCOLS_OFF));
+        let instance_methods = read_method_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, proto_vm, PROTOCOL_INST_METHODS_OFF));
+        let class_methods = read_method_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, proto_vm, PROTOCOL_CLASS_METHODS_OFF));
+        let optional_instance_methods = read_method_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, proto_vm, PROTOCOL_OPT_INST_METHODS_OFF));
+        let optional_class_methods = read_method_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, proto_vm, PROTOCOL_OPT_CLASS_METHODS_OFF));
+        let properties = read_property_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, proto_vm, PROTOCOL_PROPERTIES_OFF));
+        let class_properties = read_property_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, proto_vm, PROTOCOL_CLASS_PROPERTIES_OFF));
+        out.push(ObjcProtocol {
+            name,
+            protocols,
+            instance_methods,
+            class_methods,
+            optional_instance_methods,
+            optional_class_methods,
+            properties,
+            class_properties,
+        });
+    }
+    Ok(out)
+}
+
 pub fn parse_objc_classes(buf: &[u8]) -> reipa_macho::Result<Vec<ObjcClass>> {
     let macho = MachOImage::parse_objc_metadata(buf)?;
     let slice = select_arm64_slice(buf)?;
@@ -375,6 +513,9 @@ pub fn parse_objc_classes(buf: &[u8]) -> reipa_macho::Result<Vec<ObjcClass>> {
             )
             .unwrap_or(0);
         let protocols = read_protocol_list(&resolver, &macho, sdata, protos_vm);
+        let properties = read_property_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, ro_vm, CLASS_RO_PROPERTIES_OFF));
 
         out.push(ObjcClass {
             address: class_vm,
@@ -384,6 +525,7 @@ pub fn parse_objc_classes(buf: &[u8]) -> reipa_macho::Result<Vec<ObjcClass>> {
             class_methods,
             ivars,
             protocols,
+            properties,
         });
     }
     Ok(out)
@@ -447,6 +589,12 @@ pub fn parse_objc_categories(buf: &[u8]) -> reipa_macho::Result<Vec<ObjcCategory
             )
             .unwrap_or(0);
         let protocols = read_protocol_list(&resolver, &macho, sdata, protos_vm);
+        let properties = read_property_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, cat_vm, CATEGORY_PROPERTIES_OFF));
+        let class_properties = read_property_list(
+            &resolver, &macho, sdata,
+            follow_list(&resolver, &macho, sdata, cat_vm, CATEGORY_CLASS_PROPERTIES_OFF));
 
         out.push(ObjcCategory {
             name,
@@ -454,6 +602,8 @@ pub fn parse_objc_categories(buf: &[u8]) -> reipa_macho::Result<Vec<ObjcCategory
             instance_methods,
             class_methods,
             protocols,
+            properties,
+            class_properties,
         });
     }
     Ok(out)
