@@ -577,6 +577,7 @@ NSDictionary *TweakBoxClassDumpExport(NSURL *url, NSProgress *cancel,
     NSError *failure = nil;
     NSDictionary *result = TweakBoxClassDumpFile(url.path, out, cancel, progress, &failure);
     if (!result) {
+        [NSFileManager.defaultManager removeItemAtPath:out error:nil];
         if (error)
             *error = failure;
         return nil;
