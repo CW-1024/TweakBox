@@ -49,7 +49,7 @@ run_logged() {
   local name="$1"; shift
   if ! "$@" > "$WORK/$name.log" 2>&1; then
     cat "$WORK/$name.log"
-    grep -B6 -A2 -E ": error:" "$WORK/$name.log" | tail -20 | sed 's/^/::error::/'; tail -3 "$WORK/$name.log" | sed 's/^/::error::/'
+    python3 -c "import sys; data=open(sys.argv[1],errors='replace').read().splitlines()[-80:]; print('::error::'+'%0A'.join(x.replace('%','%25') for x in data))" "$WORK/$name.log" 
     exit 1
   fi
   cat "$WORK/$name.log"
