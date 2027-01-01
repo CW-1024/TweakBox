@@ -228,6 +228,7 @@ struct TweakBoxTextFileEditorView: View {
                                       findCurrent: showFindReplace ? findCurrent : nil,
                                       onFind: { showFindReplace = true },
                                       highlight: editorHighlight,
+                                      fileName: item.name,
                                       autoIndent: editorAutoIndent,
                                       showLineNumbers: editorLineNumbers)
                     .tweakBoxCodePane()

@@ -64,6 +64,16 @@
 		A991C0DE0000000000000001 /* TweakBoxAppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A991C0DE0000000000000003;};
 		A991C0DE0000000000000002 /* TweakBoxAppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A991C0DE0000000000000003;};
 		5E1000000000000000000006 /* TweakBoxShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5E1000000000000000000005; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };};
+		A7B8C9D0E1F2030405060800 /* TweakBoxTreeSitter.m in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060900; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/Vendor/TreeSitter/runtime/include"; };};
+		A7B8C9D0E1F2030405060801 /* TweakBoxTreeSitter.h in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060901;};
+		A7B8C9D0E1F2030405060802 /* TweakBoxTreeSitterQueries.h in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060902;};
+		A7B8C9D0E1F2030405060803 /* lib.c in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060903; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/Vendor/TreeSitter/runtime/include -I$(SRCROOT)/Vendor/TreeSitter/runtime/src"; };};
+		A7B8C9D0E1F2030405060804 /* objc-parser.c in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060904; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/Vendor/TreeSitter/objc"; };};
+		A7B8C9D0E1F2030405060805 /* c-parser.c in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060905; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/Vendor/TreeSitter/c"; };};
+		A7B8C9D0E1F2030405060806 /* cpp-parser.c in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060906; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/Vendor/TreeSitter/cpp"; };};
+		A7B8C9D0E1F2030405060807 /* cpp-scanner.c in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060907; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/Vendor/TreeSitter/cpp"; };};
+		A7B8C9D0E1F2030405060808 /* swift-parser.c in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060908; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/Vendor/TreeSitter/swift"; };};
+		A7B8C9D0E1F2030405060809 /* swift-scanner.c in Sources */ = {isa = PBXBuildFile; fileRef = A7B8C9D0E1F2030405060909; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/Vendor/TreeSitter/swift"; };};
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -189,6 +199,16 @@
 		5E1000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "ShareExtension/Info.plist"; sourceTree = "<group>";};
 		5E1000000000000000000004 /* TweakBoxShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "TweakBoxShare.entitlements"; path = "ShareExtension/TweakBoxShare.entitlements"; sourceTree = "<group>";};
 		5E1000000000000000000005 /* TweakBoxShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TweakBoxShare.appex; sourceTree = BUILT_PRODUCTS_DIR;};
+		A7B8C9D0E1F2030405060900 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = "TweakBoxTreeSitter.m"; path = "Core/TweakBoxTreeSitter.m"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060901 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxTreeSitter.h"; path = "Core/TweakBoxTreeSitter.h"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060902 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "TweakBoxTreeSitterQueries.h"; path = "Core/TweakBoxTreeSitterQueries.h"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060903 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "lib.c"; path = "Vendor/TreeSitter/runtime/src/lib.c"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060904 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "objc-parser.c"; path = "Vendor/TreeSitter/objc/parser.c"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060905 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "c-parser.c"; path = "Vendor/TreeSitter/c/parser.c"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060906 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "cpp-parser.c"; path = "Vendor/TreeSitter/cpp/parser.c"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060907 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "cpp-scanner.c"; path = "Vendor/TreeSitter/cpp/scanner.c"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060908 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "swift-parser.c"; path = "Vendor/TreeSitter/swift/parser.c"; sourceTree = "<group>";};
+		A7B8C9D0E1F2030405060909 /* PBXFileReference */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "swift-scanner.c"; path = "Vendor/TreeSitter/swift/scanner.c"; sourceTree = "<group>";};
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -507,6 +527,14 @@
 				B2B7646DEDCB6E4FE9ADD27D,
 				BE33386977FEC19DACDADC2F,
 				A991C0DE0000000000000001,
+				A7B8C9D0E1F2030405060800,
+				A7B8C9D0E1F2030405060803,
+				A7B8C9D0E1F2030405060804,
+				A7B8C9D0E1F2030405060805,
+				A7B8C9D0E1F2030405060806,
+				A7B8C9D0E1F2030405060807,
+				A7B8C9D0E1F2030405060808,
+				A7B8C9D0E1F2030405060809,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		5E1000000000000000000009 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 				5E1000000000000000000001,

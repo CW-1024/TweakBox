@@ -334,6 +334,7 @@ struct TweakBoxEditorView: View {
                           isEditable: !loadFailed,
                           onFind: { showFindReplace = true },
                           highlight: editorHighlight,
+                          fileName: currentFile?.lastPathComponent ?? "",
                           autoIndent: editorAutoIndent,
                           showLineNumbers: editorLineNumbers)
             .tweakBoxCodePane()
@@ -1207,6 +1208,8 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
     var onFind: (() -> Void)? = nil
     /// 语法高亮、自动缩进、行号开关（设置里控制）。
     var highlight: Bool = true
+    /// 当前文件名：决定 tree-sitter 高亮语言，不支持的走通用正则。
+    var fileName: String = ""
     var autoIndent: Bool = true
     var showLineNumbers: Bool = true
 
@@ -2065,7 +2068,32 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             }
         }
 
-        /// 语法高亮：防抖后整篇正则着色，保留光标；大文件跳过防卡。
+        /// tree-sitter 捕获名到 GitHub 配色的映射，
+        /// 返回 nil 表示保持前景色（标点、普通变量等）。
+        private static func captureColor(_ capture: String) -> UIColor? {
+            let head = capture.split(separator: ".").first.map(String.init) ?? capture
+            switch head {
+            case "keyword", "label", "escape", "tag":
+                return TweakBoxCodePalette.keyword
+            case "string", "character":
+                return TweakBoxCodePalette.string
+            case "comment":
+                return TweakBoxCodePalette.comment
+            case "number", "boolean", "constant", "property", "field":
+                return TweakBoxCodePalette.number
+            case "type", "constructor", "attribute", "module", "namespace":
+                return TweakBoxCodePalette.type
+            case "function", "method":
+                return TweakBoxCodePalette.function
+            case "variable":
+                return capture.hasSuffix("builtin")
+                    ? TweakBoxCodePalette.keyword : nil
+            default:
+                return nil
+            }
+        }
+
+        /// 语法高亮：防抖后整篇着色，保留光标；大文件跳过防卡。
         func scheduleHighlight() {
             highlightWork?.cancel()
             let work = DispatchWorkItem { [weak self] in self?.applyHighlight() }
@@ -2116,7 +2144,28 @@ struct TweakBoxCodeTextView: UIViewRepresentable {
             currentLineRange = nil
             // GitHub 配色，顺序：数字、类型、函数、关键字、Logos 指令、
             // 预处理、字符串、注释（后者覆盖前者）。
-            if parent.highlight {
+            if parent.highlight,
+               let language = TweakBoxTreeSitter.language(forFileName: parent.fileName) {
+                // tree-sitter 真解析高亮：捕获名映射 GitHub 配色。
+                for item in TweakBoxTreeSitter.highlights(forText: text,
+                                                         language: language) {
+                    if let color = Self.captureColor(item.capture) {
+                        storage.addAttribute(.foregroundColor, value: color,
+                                             range: item.range)
+                    }
+                }
+                // Logos 指令不在 ObjC 语法里，叠一层小规则。
+                if ["x", "xm"].contains(
+                    (parent.fileName as NSString).pathExtension.lowercased()) {
+                    let logos = try? NSRegularExpression(
+                        pattern: "%(hook|end|orig|new|ctor|group|init|log|c)\\b")
+                    for match in logos?.matches(in: text, range: full) ?? [] {
+                        storage.addAttribute(.foregroundColor,
+                                             value: TweakBoxCodePalette.keyword,
+                                             range: match.range)
+                    }
+                }
+            } else if parent.highlight {
                 let colors = [
                     TweakBoxCodePalette.number, TweakBoxCodePalette.type,
                     TweakBoxCodePalette.function, TweakBoxCodePalette.keyword,
