@@ -9,7 +9,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
+permissions:
+  contents: write
+  jobs:
   build:
     runs-on: macos-26-intel
     timeout-minutes: 60
@@ -26,8 +28,15 @@ jobs:
       - name: Fetch deps
         run: bash Scripts/fetch-deps.sh
 
-      - name: Build
-        run: |
+      - name: Commit deps into repo
+              run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Vendor Resources
+          git diff --cached --quiet || git commit -m "Vendor deps and SDK into repo for offline build"
+          git push
+        - name: Build
+          run: |
           set -o pipefail
           xcodebuild -configuration Release -project TweakBox.xcodeproj -scheme TweakBox -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -derivedDataPath DerivedData build 2>&1 | tee build.log
 
