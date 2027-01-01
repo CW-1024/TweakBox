@@ -112,9 +112,13 @@ install_name_tool -id @rpath/libLLVM.framework/libLLVM "$OUT/libLLVM.framework/l
 install_name_tool -id @rpath/libclang-cpp.dylib "$OUT/clang.framework/libclang-cpp.dylib"
 for f in "$OUT/clang.framework/clang" "$OUT/clang.framework/libclang-cpp.dylib" \
          "$OUT/lld.framework/lld"; do
+  install_name_tool -change "@rpath/libLLVM.23.1.dylib" \
+    "@rpath/libLLVM.framework/libLLVM" "$f" || true
   install_name_tool -change "@rpath/libLLVM.dylib" \
     "@rpath/libLLVM.framework/libLLVM" "$f" || true
 done
+install_name_tool -change "@rpath/libclang-cpp.23.1.dylib" \
+  "@rpath/libclang-cpp.dylib" "$OUT/clang.framework/clang" || true
 strip -x "$OUT/clang.framework/clang" "$OUT/clang.framework/libclang-cpp.dylib" \
   "$OUT/lld.framework/lld" "$OUT/libLLVM.framework/libLLVM"
 du -sh "$OUT"/*
