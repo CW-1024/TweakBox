@@ -1,0 +1,21 @@
+name: Toolchain
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build LLVM toolchain
+        run: bash Scripts/build-toolchain.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create toolchain-23.1.8 --title "LLVM 23.1.8 iOS toolchain" --notes "clang + lld + libLLVM for iOS arm64, built by Scripts/build-toolchain.sh" || true
+          gh release upload toolchain-23.1.8 "$RUNNER_TEMP/toolchain/toolchain.tar.gz" --clobber
