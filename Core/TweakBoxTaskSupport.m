@@ -61,10 +61,12 @@ BOOL TweakBoxTaskIsActive(void) {
 }
 
 
-// 静音混音保活：长任务期间循环播放包内无声文件 TweakBoxKeepAlive.wav，
-// AVAudioSession playback + mixWithOthers，切后台进程不被
-// 挂起且不打断音乐/视频/通话。iOS 18 上这是长任务保活
-// 的关键（BGContinuedProcessingTask 要 iOS 26）。
+// 静音混音保活：长任务期间循环播放包内无声文件 TweakBoxKeepAlive.wav。
+// 会话类别与常见保活实现一致：任务期间用 Playback + mixWithOthers
+// 后台持续且不打断音乐/视频/通话，任务结束切回 Ambient 并释放。
+// Ambient 单独使用时切后台会被系统静音挂起，不能保活，故只作
+// 空闲/恢复类别。iOS 18 上这是长任务保活的关键
+// （BGContinuedProcessingTask 要 iOS 26）。
 static AVAudioPlayer *TweakBoxSilentPlayer;
 static id TweakBoxInterruptionObserver;
 
@@ -95,7 +97,11 @@ static void TweakBoxSilentKeepAliveStart(void) {
                         NSNumber *type = note.userInfo[AVAudioSessionInterruptionTypeKey];
                         if (type.unsignedIntegerValue == AVAudioSessionInterruptionTypeEnded &&
                             TweakBoxTaskIsActive()) {
-                            [AVAudioSession.sharedInstance setActive:YES error:nil];
+                            AVAudioSession *session = AVAudioSession.sharedInstance;
+                            [session setCategory:AVAudioSessionCategoryPlayback
+                                     withOptions:AVAudioSessionCategoryOptionMixWithOthers
+                                           error:nil];
+                            [session setActive:YES error:nil];
                             [TweakBoxSilentPlayer play];
                         }
                     }];
@@ -113,13 +119,15 @@ static void TweakBoxSilentKeepAliveStop(void) {
                 removeObserver:TweakBoxInterruptionObserver];
             TweakBoxInterruptionObserver = nil;
         }
-        // 前台可能正在用 App 内播放器听歌，不释放会话打断它；
-        // 后台任务结束才释放并通知其他 App 恢复。
-        if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
-            [AVAudioSession.sharedInstance
-                setActive:NO
-              withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
-                    error:nil];
+        // 前台可能正在用 App 内播放器听歌，不动会话打断它；
+        // 后台任务结束切回 Ambient 空闲类别，释放并通知其他 App 恢复。
+        if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
+            AVAudioSession *session = AVAudioSession.sharedInstance;
+            [session setCategory:AVAudioSessionCategoryAmbient error:nil];
+            [session setActive:NO
+                   withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+                         error:nil];
+        }
     }
 }
 
