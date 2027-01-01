@@ -1492,6 +1492,11 @@ struct TweakBoxFileManagerView: View {
     /// 后台补齐大小/日期与文件夹直属个数，完成后一次性刷新
     /// （按大小/日期排序时重排）。个数只数直属内容不递归，
     /// 大文件夹也不拖慢列表；递归总数在属性页看。
+    /// 文件夹直属个数缓存：键含文件夹修改时间与隐藏口径，
+    /// 目录内容变化修改时间随之变化，旧缓存自动失效不重算遍历。
+    private static var itemCountCache: [String: Int] = [:]
+    private static let itemCountCacheLock = NSLock()
+
     private func loadDetails(generation: Int, showHidden: Bool) {
         let entries = items.map { ($0.url, $0.isDirectory) }
         DispatchQueue.global(qos: .utility).async {
@@ -1500,9 +1505,20 @@ struct TweakBoxFileManagerView: View {
                 let values = try? url.resourceValues(forKeys: [.fileSizeKey])
                 var count: Int?
                 if isDirectory {
-                    let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
-                    count = showHidden ? names.count
-                        : names.filter { !$0.hasPrefix(".") }.count
+                    let stamp = url.tweakBoxDisplayDate.timeIntervalSince1970
+                    let key = "\(url.path)|\(stamp)|\(showHidden)"
+                    Self.itemCountCacheLock.lock()
+                    count = Self.itemCountCache[key]
+                    Self.itemCountCacheLock.unlock()
+                    if count == nil {
+                        let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+                        count = showHidden ? names.count
+                            : names.filter { !$0.hasPrefix(".") }.count
+                        Self.itemCountCacheLock.lock()
+                        if Self.itemCountCache.count > 4096 { Self.itemCountCache.removeAll() }
+                        Self.itemCountCache[key] = count
+                        Self.itemCountCacheLock.unlock()
+                    }
                 }
                 details[url.path] = (Int64(values?.fileSize ?? 0),
                                      url.tweakBoxDisplayDate,

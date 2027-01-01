@@ -11,6 +11,83 @@
 #import "TweakBoxOutputNaming.h"
 #import "TweakBoxRuntimeDiagnostics.h"
 #import "TweakBoxDependencies.h"
+#import <CommonCrypto/CommonDigest.h>
+
+#pragma mark - 增量编译缓存
+
+/// 文件内容 SHA-256（流式读，大文件不整读内存）。
+static NSString *TweakBoxFileHash(NSString *path) {
+    NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:path];
+    if (!handle)
+        return nil;
+    CC_SHA256_CTX context;
+    CC_SHA256_Init(&context);
+    NSData *chunk;
+    while ((chunk = [handle readDataOfLength:1 << 20]).length)
+        CC_SHA256_Update(&context, chunk.bytes, (CC_LONG)chunk.length);
+    [handle closeFile];
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256_Final(digest, &context);
+    NSMutableString *hex = [NSMutableString stringWithCapacity:64];
+    for (NSUInteger i = 0; i < sizeof(digest); i++)
+        [hex appendFormat:@"%02x", digest[i]];
+    return hex;
+}
+
+/// 字符串 SHA-256。
+static NSString *TweakBoxStringHash(NSString *text) {
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(text.UTF8String, (CC_LONG)[text lengthOfBytesUsingEncoding:NSUTF8StringEncoding], digest);
+    NSMutableString *hex = [NSMutableString stringWithCapacity:64];
+    for (NSUInteger i = 0; i < sizeof(digest); i++)
+        [hex appendFormat:@"%02x", digest[i]];
+    return hex;
+}
+
+/// 解析 clang -dependency-file 的 make 格式依赖列表（处理续行与转义空格）。
+static NSArray<NSString *> *TweakBoxDependencyPaths(NSString *depFile) {
+    NSString *text = [NSString stringWithContentsOfFile:depFile encoding:NSUTF8StringEncoding error:nil];
+    if (!text)
+        return @[];
+    text = [text stringByReplacingOccurrencesOfString:@"\\\n" withString:@" "];
+    NSRange colon = [text rangeOfString:@": "];
+    if (colon.location == NSNotFound)
+        return @[];
+    text = [text substringFromIndex:colon.location + 2];
+    NSMutableArray<NSString *> *paths = [NSMutableArray new];
+    NSMutableString *current = [NSMutableString new];
+    for (NSUInteger i = 0; i < text.length; i++) {
+        unichar c = [text characterAtIndex:i];
+        if (c == '\\' && i + 1 < text.length) {
+            [current appendFormat:@"%C", [text characterAtIndex:++i]];
+        } else if (c == ' ' || c == '\n' || c == '\t') {
+            if (current.length)
+                [paths addObject:current.copy];
+            [current setString:@""];
+        } else {
+            [current appendFormat:@"%C", c];
+        }
+    }
+    if (current.length)
+        [paths addObject:current.copy];
+    return paths;
+}
+
+/// 缓存条目是否仍可用：依赖文件（源文件与全部头文件）内容哈希逐一未变。
+static BOOL TweakBoxObjectCacheValid(NSString *cacheObject, NSString *cacheMeta) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    if (![fm fileExistsAtPath:cacheObject])
+        return NO;
+    NSData *data = [NSData dataWithContentsOfFile:cacheMeta];
+    NSDictionary *meta = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+    NSDictionary *deps = [meta[@"deps"] isKindOfClass:NSDictionary.class] ? meta[@"deps"] : nil;
+    if (!deps.count)
+        return NO;
+    for (NSString *path in deps)
+        if (![TweakBoxFileHash(path) isEqual:deps[path]])
+            return NO;
+    return YES;
+}
 
 #pragma mark - 工具进程
 
@@ -365,8 +442,8 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
         NSString *logPath = [build stringByAppendingPathComponent:@"build.log"];
         FILE *log = fopen(logPath.fileSystemRepresentation, "w+");
         TweakBoxLog(log, "BUILD STARTED — %s\n", NSDate.date.description.UTF8String);
-        TweakBoxLog(log, "CACHE POLICY — no object reuse; every build recompiles all sources (checkpoint resume "
-                         "is not implemented)\n");
+        TweakBoxLog(log, "CACHE POLICY — incremental: unchanged sources reuse cached objects "
+                         "(content + arguments + header dependencies hashed)\n");
         FILE *input = fopen("/dev/null", "r");
         if (!log || !input) {
             if (log)
@@ -685,6 +762,15 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
         NSMutableArray<NSArray<NSString *> *> *commands = [NSMutableArray array];
         NSMutableArray *objects = [NSMutableArray array];
         NSMutableArray *compileSources = [NSMutableArray array];
+        // 增量缓存：Builds/.object-cache，存储页清项目构建结果时一并清掉。
+        NSString *objectCache = [builds stringByAppendingPathComponent:@".object-cache"];
+        [NSFileManager.defaultManager createDirectoryAtPath:objectCache
+                               withIntermediateDirectories:YES
+                                                attributes:nil
+                                                     error:nil];
+        NSMutableArray<NSString *> *cacheKeys = [NSMutableArray array];
+        NSMutableArray<NSNumber *> *reusedObjects = [NSMutableArray array];
+        NSUInteger reusedCount = 0;
         for (NSUInteger index = 0; index < projectSources.count; index++) {
                         NSString *inputSource = projectSources[index];
                         NSString *ext = inputSource.pathExtension.lowercaseString;
@@ -803,7 +889,29 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                             ]
                                            atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(2, 2)]];
                         }
-                        [arguments addObjectsFromArray:@[ @"-x", language, inputSource, @"-o", object ]];
+                        NSString *depFile = [object stringByAppendingString:@".d"];
+                        [arguments addObjectsFromArray:@[
+                            @"-dependency-file", depFile, @"-MT", object, @"-x", language, inputSource,
+                            @"-o", object
+                        ]];
+                        // 缓存键：编译参数（去掉本次构建目录路径）+ 源文件内容。
+                        // 参数含优化级别/标准/宏/SDK 路径，任一变化键就变、自动失效。
+                        NSMutableArray<NSString *> *keyParts = [NSMutableArray array];
+                        for (NSString *argument in arguments)
+                            [keyParts addObject:[argument stringByReplacingOccurrencesOfString:build
+                                                                                     withString:@"<build>"]];
+                        [keyParts addObject:TweakBoxFileHash(inputSource) ?: @""];
+                        NSString *cacheKey =
+                            TweakBoxStringHash([keyParts componentsJoinedByString:@"\n"]);
+                        [cacheKeys addObject:cacheKey];
+                        NSString *cacheObject =
+                            [objectCache stringByAppendingPathComponent:[cacheKey stringByAppendingString:@".o"]];
+                        NSString *cacheMeta =
+                            [objectCache stringByAppendingPathComponent:[cacheKey stringByAppendingString:@".json"]];
+                        BOOL reuse = TweakBoxObjectCacheValid(cacheObject, cacheMeta);
+                        [reusedObjects addObject:@(reuse)];
+                        if (reuse)
+                            reusedCount++;
                         [commands addObject:arguments];
                         [objects addObject:object];
                         [compileSources
@@ -838,7 +946,9 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
         [link addObjectsFromArray:objects];
         [link addObjectsFromArray:@[@"-o", [build stringByAppendingPathComponent:dylibName]]];
         [commands addObject:link];
-        TweakBoxLog(log, "source count=%lu; compile all objects, then link once\n", (unsigned long)projectSources.count);
+        TweakBoxLog(log, "source count=%lu; reused %lu cached objects, recompiling %lu, then link once\n",
+                    (unsigned long)projectSources.count, (unsigned long)reusedCount,
+                    (unsigned long)(projectSources.count - reusedCount));
         NSMutableArray *results = [NSMutableArray array];
         BOOL compileFailed = NO;
         for (NSArray<NSString *> *arguments in commands) {
@@ -863,16 +973,58 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                                 self.buildProgress(label, (double)progress / MAX(1, commands.count));
                         });
                         NSString *command = [arguments componentsJoinedByString:@" "];
-                        TweakBoxLog(log, "\n$ %s\n", command.UTF8String);
-                        fflush(log);
-                        int status = RunTool(arguments, input, log);
+                        NSUInteger commandIndex = results.count;
+                        BOOL reuse = commandIndex < reusedObjects.count &&
+                                     reusedObjects[commandIndex].boolValue;
+                        int status;
+                        if (reuse) {
+                            NSString *cacheObject = [objectCache
+                                stringByAppendingPathComponent:[cacheKeys[commandIndex]
+                                                                   stringByAppendingString:@".o"]];
+                            [NSFileManager.defaultManager removeItemAtPath:objects[commandIndex] error:nil];
+                            BOOL copied = [NSFileManager.defaultManager copyItemAtPath:cacheObject
+                                                                               toPath:objects[commandIndex]
+                                                                                error:nil];
+                            status = copied ? 0 : 1;
+                            TweakBoxLog(log, "\n$ %s\n(reused cached object)\n", command.UTF8String);
+                        } else {
+                            TweakBoxLog(log, "\n$ %s\n", command.UTF8String);
+                            fflush(log);
+                            status = RunTool(arguments, input, log);
+                            if (status == 0 && commandIndex < cacheKeys.count) {
+                                // 编译成功才写缓存：对象加依赖文件内容哈希清单。
+                                NSString *cacheObject = [objectCache
+                                    stringByAppendingPathComponent:[cacheKeys[commandIndex]
+                                                                       stringByAppendingString:@".o"]];
+                                NSString *cacheMeta = [objectCache
+                                    stringByAppendingPathComponent:[cacheKeys[commandIndex]
+                                                                       stringByAppendingString:@".json"]];
+                                NSMutableDictionary *deps = [NSMutableDictionary dictionary];
+                                for (NSString *dep in TweakBoxDependencyPaths(
+                                         [objects[commandIndex] stringByAppendingString:@".d"])) {
+                                    NSString *hash = TweakBoxFileHash(dep);
+                                    if (hash)
+                                        deps[dep] = hash;
+                                }
+                                [NSFileManager.defaultManager removeItemAtPath:cacheObject error:nil];
+                                if (deps.count &&
+                                    [NSFileManager.defaultManager copyItemAtPath:objects[commandIndex]
+                                                                         toPath:cacheObject
+                                                                          error:nil]) {
+                                    [[NSJSONSerialization dataWithJSONObject:@{@"deps" : deps}
+                                                                     options:0
+                                                                       error:nil]
+                                        writeToFile:cacheMeta atomically:YES];
+                                }
+                            }
+                        }
                         TweakBoxLog(log, "\nexit=%d\n", status);
                         fflush(log);
                         NSUInteger step = results.count;
                         [results addObject:@{
                             @"command" : command,
                             @"exit" : @(status),
-                            @"reusedCheckpoint" : @NO,
+                            @"reusedCheckpoint" : @(reuse),
                             @"stage" : step < compileSources.count ? @"compile" : @"link",
                             @"source" : step < compileSources.count ? compileSources[step] : @"all objects"
                         }];
@@ -881,9 +1033,8 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                             @"inputFingerprint" : @"unavailable",
                             @"completedCommands" : results,
                             @"cancelRequested" : @(self.cancelRequested),
-                            @"objectReuse" : @NO,
-                            @"note" : @"Progress record only; object checkpoint resume is not implemented, "
-                                      @"the next build recompiles all sources."
+                            @"objectReuse" : @(reusedCount),
+                            @"note" : @"Incremental object cache in Builds/.object-cache."
                         }
                                                          options:NSJSONWritingPrettyPrinted
                                                            error:nil]
@@ -932,7 +1083,7 @@ static void TweakBoxFinishCancelled(TweakBoxCompilerEngine *engine, NSString *bu
                                                                  error:nil]; }
         NSMutableDictionary *report = [@{@"execution": @"embedded iOS frameworks", @"commands": results, @"logos":logosResults, @"sourceCount":@(projectSources.count), @"success":@NO, @"projectName":tweakName,@"packageScheme":packageScheme,@"cpuArchitecture":cpu,@"sdkVersion":sdkVersion,@"deploymentTarget":minimum} mutableCopy];
         report[@"signatureVerified"]=@(toolSuccess);
-        report[@"cachePolicy"]=@"none_full_rebuild";report[@"objectReuse"]=@NO;report[@"stripSymbols"]=@(stripSymbols);report[@"symbolProcessing"]=symbolProcessing;if(symbolError)report[@"packageError"]=symbolError.localizedDescription;
+        report[@"cachePolicy"]=@"incremental";report[@"objectReuse"]=@(reusedCount);report[@"stripSymbols"]=@(stripSymbols);report[@"symbolProcessing"]=symbolProcessing;if(symbolError)report[@"packageError"]=symbolError.localizedDescription;
         NSMutableArray *artifacts = [NSMutableArray arrayWithObject:dylibName];
         for (NSString *object in objects) [artifacts addObject:object.lastPathComponent];
         for (NSString *name in artifacts) {

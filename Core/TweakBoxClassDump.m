@@ -114,6 +114,43 @@ static NSDictionary *Dump(NSData *data, NSString *relative, NSString *out, NSUIn
     NSUInteger initial = *written;
     NSMutableArray *renamed = [NSMutableArray new], *skipped = [NSMutableArray new];
     NSMutableSet *seen = [NSMutableSet new];
+    // 声明先攒批再并行写盘：每批 512 个，内存有界；
+    // 文件名去重在收集阶段串行定好，并行写互不冲突。
+    NSMutableArray<NSDictionary *> *pending = [NSMutableArray new];
+    BOOL (^flushPending)(void) = ^BOOL {
+        if (!pending.count)
+            return YES;
+        NSArray<NSDictionary *> *batch = pending.copy;
+        [pending removeAllObjects];
+        __block NSError *batchError = nil;
+        NSUInteger skippedBefore = skipped.count;
+        dispatch_apply(batch.count, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
+                       ^(size_t index) {
+                           NSDictionary *item = batch[index];
+                           NSError *itemError = nil;
+                           if (![item[@"bytes"] writeToFile:item[@"path"]
+                                                    options:NSDataWritingAtomic
+                                                      error:&itemError]) {
+                               @synchronized(batch) {
+                                   if (InvalidFileName(itemError)) {
+                                       [skipped addObject:@{
+                                           @"filename" : item[@"original"],
+                                           @"reason" : NSLocalizedString(@"文件名无效或路径过长", nil)
+                                       }];
+                                   } else if (!batchError) {
+                                       batchError = itemError;
+                                   }
+                               }
+                           }
+                       });
+        // 无效文件名跳过的不计入导出数，与串行写口径一致。
+        count -= skipped.count - skippedBefore;
+        if (batchError) {
+            writeError = batchError;
+            return NO;
+        }
+        return YES;
+    };
     BOOL (^writer)(NSData *) = ^BOOL(NSData *bytes) {
         if (cancel.cancelled) {
             writeError = Error(NSLocalizedString(@"已取消头文件导出", nil));
@@ -135,31 +172,26 @@ static NSDictionary *Dump(NSData *data, NSString *relative, NSString *out, NSUIn
                                                                 attributes:nil
                                                                      error:&writeError])
             return NO;
-        NSError *itemError = nil;
-        if (![bytes writeToFile:[folder stringByAppendingPathComponent:filename]
-                        options:NSDataWritingAtomic
-                          error:&itemError]) {
-            if (InvalidFileName(itemError)) {
-                [skipped addObject:@{
-                    @"filename" : d[@"original_filename"],
-                    @"reason" : NSLocalizedString(@"文件名无效或路径过长", nil)
-                }];
-                return YES;
-            }
-            writeError = itemError;
-            return NO;
-        }
         if (![d[@"original_filename"] isEqual:filename])
             [renamed addObject:@{@"original" : d[@"original_filename"], @"exported" : filename}];
         [seen addObject:filename.lowercaseString];
+        [pending addObject:@{
+            @"bytes" : bytes.copy,
+            @"path" : [folder stringByAppendingPathComponent:filename],
+            @"original" : d[@"original_filename"]
+        }];
         *written += bytes.length;
         count++;
         categories += [d[@"category"] boolValue];
+        if (pending.count >= 512)
+            return flushPending();
         return YES;
     };
     char *rawError = NULL;
     int success =
         tf_classdump_visit_bytes(data.bytes, data.length, (__bridge void *)writer, ReceiveDeclaration, &rawError);
+    if (success && !flushPending())
+        success = 0;
     NSString *reason = rawError ? @(rawError) : NSLocalizedString(@"解析失败", nil);
     tf_classdump_free(rawError);
     if (!success) {
