@@ -49,15 +49,15 @@ run_logged() {
   local name="$1"; shift
   if ! "$@" > "$WORK/$name.log" 2>&1; then
     cat "$WORK/$name.log"
-    tail -30 "$WORK/$name.log" | sed 's/^/::error::/'
+    grep -iE "error|错误|failed|fatal" "$WORK/$name.log" | tail -5; tail -5 "$WORK/$name.log" | sed 's/^/::error::/'
     exit 1
   fi
   cat "$WORK/$name.log"
 }
 run_logged libarchive bash Scripts/build-libarchive.sh
-test -f Vendor/libarchive/libarchive.a || { echo "::error::libarchive.a missing"; tail -30 "$WORK/libarchive.log" | sed 's/^/::error::/'; exit 1; }
+test -f Vendor/libarchive/libarchive.a || { echo "::error::libarchive.a missing"; grep -iE "error|错误|failed|fatal" "$WORK/libarchive.log" | tail -5; tail -5 "$WORK/libarchive.log" | sed 's/^/::error::/'; exit 1; }
 run_logged perl bash Scripts/build-perl.sh "$PWD/Resources/logos/bin/logos.pl"
-test -f "${RUNNER_TEMP:-/tmp}/perl-build/perl.tar.gz" || { echo "::error::perl.tar.gz missing"; tail -30 "$WORK/perl.log" | sed 's/^/::error::/'; exit 1; }
+test -f "${RUNNER_TEMP:-/tmp}/perl-build/perl.tar.gz" || { echo "::error::perl.tar.gz missing"; grep -iE "error|错误|failed|fatal" "$WORK/perl.log" | tail -5; tail -5 "$WORK/perl.log" | sed 's/^/::error::/'; exit 1; }
 rm -rf Resources/Perl Vendor/perl.xcframework
 tar xzf "${RUNNER_TEMP:-/tmp}/perl-build/perl.tar.gz"
 run_logged ios-system bash Scripts/build-ios-system.sh
