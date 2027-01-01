@@ -423,6 +423,11 @@ extension View {
                                     localized: Bool = true) -> some View {
         self.navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
+            // 系统返回声明式隐藏：只靠安装器改导航项时，SwiftUI
+            // 工具栏更新会把系统返回恢复，与自绘玻璃按钮并排出现
+            // 两个箭头。根页本无返回，隐藏无影响；子页返回走
+            // 安装器的玻璃圆按钮，侧滑由其手势代理放行。
+            .navigationBarBackButtonHidden(true)
             .modifier(TweakBoxGlassNavigationBar())
             .toolbar {
                 if let title, !title.isEmpty {
@@ -670,7 +675,6 @@ private struct TweakBoxGlassBackButtonInstaller: UIViewControllerRepresentable {
                 }
                 if existing.count != (item.leftBarButtonItems ?? []).count {
                     item.leftBarButtonItems = existing.isEmpty ? nil : existing
-                    item.hidesBackButton = false
                 }
                 return
             }
