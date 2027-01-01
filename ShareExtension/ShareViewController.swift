@@ -1,6 +1,9 @@
 // 分享扩展：系统分享面板里选 TweakBox 后，把文件拷进
 // App Group 共享容器的 ShareInbox，再打开主 App 取走导入。
 // 这条路不走文档打开机制，签名工具开文件共享也不影响接收。
+// 打开主 App 不能用 extensionContext.open：它只对 Today
+// 小组件有效，分享扩展里调用静默失败、App 不打开；
+// 沿 responder 链找到 UIApplication 再打开，与 LCSign 同路。
 import UIKit
 import UniformTypeIdentifiers
 
@@ -139,6 +142,10 @@ final class ShareViewController: UIViewController {
     /// 打开主 App 让它扫 ShareInbox，结束扩展。
     /// 拷贝计数随 URL 带回，主 App 的 onOpenURL 日志里能看到
     /// 扩展到底写没写进去，容器不可达也不静默。
+    /// UIApplication.open 标了扩展不可用、直写编译不过，
+    /// 沿 responder 链找到 UIApplication 后用运行时调用；
+    /// 链上没有或打开失败也结束扩展，文件已在 ShareInbox，
+    /// 用户手动打开主 App 时启动扫描同样导入，不丢文件。
     private func finish(containerOK: Bool, providers: Int) {
         let (copiedCount, failedCount) = counterQueue.sync { (copied, failed) }
         let url = URL(string: "tweakbox://share?container=\(containerOK ? 1 : 0)"
@@ -148,9 +155,28 @@ final class ShareViewController: UIViewController {
             return
         }
         Self.diagLog("扩展打开主 App: \(url.absoluteString)")
-        extensionContext?.open(url) { [weak self] success in
-            Self.diagLog("扩展打开主 App 结果: \(success)")
-            self?.extensionContext?.completeRequest(returningItems: nil)
+        let selector = NSSelectorFromString(
+            "openURL:options:completionHandler:")
+        var responder: UIResponder? = self
+        while let current = responder {
+            if current is UIApplication,
+               let method = class_getInstanceMethod(
+                   type(of: current), selector) {
+                typealias Open = @convention(c) (
+                    AnyObject, Selector, NSURL, NSDictionary,
+                    @convention(block) (Bool) -> Void) -> Void
+                let open = unsafeBitCast(
+                    method_getImplementation(method), to: Open.self)
+                open(current, selector, url as NSURL, [:]) { [weak self] success in
+                    Self.diagLog("扩展打开主 App 结果: \(success)")
+                    self?.extensionContext?.completeRequest(
+                        returningItems: nil)
+                }
+                return
+            }
+            responder = current.next
         }
+        Self.diagLog("扩展打开主 App 结果: responder 链无 UIApplication")
+        extensionContext?.completeRequest(returningItems: nil)
     }
 }
