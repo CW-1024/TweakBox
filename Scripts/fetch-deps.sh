@@ -28,4 +28,7 @@ if [ ! -f Resources/SDK26.zip ]; then
 fi
 test "$(stat -f%z Resources/SDK26.zip)" -gt 30000000
 
+# ios_system 的 Info.plist 声明了 dSYMs 路径，空目录 git 不保存，构建前补上
+mkdir -p Vendor/ios_system.xcframework/ios-arm64/dSYMs
+
 du -sh Resources/* Vendor/*
