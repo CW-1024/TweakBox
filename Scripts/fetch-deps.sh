@@ -28,7 +28,7 @@ if [ ! -f Resources/SDK26.zip ]; then
 fi
 test "$(stat -f%z Resources/SDK26.zip)" -gt 30000000
 
-# 静音保活文件：1 秒单声道 44.1kHz 16-bit 全零采样，二进制不进仓库，构建前生成
+# 静音保活文件 TweakBoxKeepAlive.wav：1 秒单声道 44.1kHz 16-bit 全零采样，二进制不进仓库，构建前生成
 if [ ! -f Resources/TweakBoxKeepAlive.wav ]; then
   python3 -c "import wave; w=wave.open('Resources/TweakBoxKeepAlive.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(bytes(88200)); w.close()"
 fi
