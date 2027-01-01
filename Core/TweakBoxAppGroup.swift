@@ -57,8 +57,9 @@ enum TweakBoxAppGroup {
         let createTask = unsafeBitCast(createSymbol, to: CreateTask.self)
         let copyEntitlement = unsafeBitCast(
             copySymbol, to: CopyEntitlement.self)
+        // SecTask 进程内只创建一次，不手动释放
+        // （CFRelease 在 Swift 中不可用）。
         guard let task = createTask(nil) else { return [] }
-        defer { CFRelease(unsafeBitCast(task, to: CFTypeRef.self)) }
         guard let value = copyEntitlement(
             task, "com.apple.security.application-groups" as CFString, nil)?
             .takeRetainedValue()
