@@ -4,6 +4,8 @@
 # ios_system framework（C/ObjC 五个源文件，无 Swift、无子模块依赖），
 # 不走上游 xcfs 全套框架打包。只保留 ios-arm64 切片。
 set -euo pipefail
+set -E
+trap 'echo "::error::build-ios-system.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
 cd "$(dirname "$0")/.."
 
 VERSION="3.0.7"

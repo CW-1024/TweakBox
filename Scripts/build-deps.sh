@@ -2,6 +2,8 @@
 # 全套依赖更新：LLVM 23 工具链组装 + libarchive/Perl/ios_system 交叉编译，
 # 产物直接落到仓库 Vendor/ 与 Resources/，并打包 TweakBoxDeps.zip。
 set -euo pipefail
+set -E
+trap 'echo "::error::build-deps.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
 cd "$(dirname "$0")/.."
 WORK="${RUNNER_TEMP:-/tmp}/deps-build"
 mkdir -p "$WORK"

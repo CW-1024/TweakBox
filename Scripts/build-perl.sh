@@ -19,6 +19,8 @@
 # 用法：bash Scripts/build-perl.sh [logos.pl 路径]
 #   给出 logos.pl 路径时，额外用宿主 Perl + 瘦身模块目录跑一遍 Logos 做验证。
 set -euo pipefail
+set -E
+trap 'echo "::error::build-perl.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
 
 VERSION="5.44.0"
 ALIASED_VERSION="0.34"

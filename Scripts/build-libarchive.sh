@@ -15,6 +15,8 @@
 # 用法（GitHub Actions macos-26 或本机 Mac 均可）：
 #   bash Scripts/build-libarchive.sh
 set -euo pipefail
+set -E
+trap 'echo "::error::build-libarchive.sh 失败 line $LINENO: $BASH_COMMAND"' ERR
 
 # 版本均为核对上游时的最新稳定版，下载后校验 SHA256 再解压。
 LIBARCHIVE_VERSION="3.8.12"
