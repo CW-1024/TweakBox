@@ -61,7 +61,7 @@ final class ShareViewController: UIViewController {
         }
         group.notify(queue: .main) { [weak self] in
             guard let self else { return }
-            finish(failed: counterQueue.sync { failed })
+            finish(failed: counterQueue.sync { self.failed })
         }
     }
 
