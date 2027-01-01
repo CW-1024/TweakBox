@@ -171,7 +171,7 @@ for macro in HAVE_LIBZ HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBLZ4 HAVE_LIBZSTD \
   if grep -q "^#define $macro 1" build-libarchive/config.h; then
     echo "  $macro 已启用"
   else
-    echo "错误：$macro 未启用，对应过滤器/加密会缺失" >&2
+    echo "::error::错误：$macro 未启用，对应过滤器/加密会缺失" >&2
     exit 1
   fi
 done
@@ -229,7 +229,7 @@ for sym in archive_read_support_filter_zstd archive_write_add_filter_zstd \
   if grep -q " T _$sym\$" <<<"$NM_DEFINED"; then
     echo "  已定义 _$sym"
   else
-    echo "错误：合并库缺少符号 _$sym" >&2
+    echo "::error::错误：合并库缺少符号 _$sym" >&2
     exit 1
   fi
 done
@@ -239,7 +239,7 @@ for sym in CCCryptorCreateWithMode CCKeyDerivationPBKDF; do
   if grep -q "^_$sym\$" <<<"$NM_UNDEFINED"; then
     echo "  引用 CommonCrypto _$sym"
   else
-    echo "错误：未引用 _$sym，zip AES 加密后端可能缺失" >&2
+    echo "::error::错误：未引用 _$sym，zip AES 加密后端可能缺失" >&2
     exit 1
   fi
 done

@@ -56,7 +56,7 @@ nm -gU "$OUT/ios-arm64/ios_system.framework/ios_system" > "$WORK/symbols.txt"
 for sym in ios_switchSession ios_setStreams ios_setenv ios_getCommandStatus \
            initializeEnvironment commandsAsString joinMainThread \
            thread_stdin thread_stdout thread_stderr; do
-  grep -q " _$sym\$" "$WORK/symbols.txt" || { echo "缺少符号：$sym"; exit 1; }
+  grep -q " _$sym\$" "$WORK/symbols.txt" || { echo "::error::缺少符号：$sym"; exit 1; }
 done
 echo "引擎符号齐全"
 du -sh "$OUT" "$OUT/ios-arm64/ios_system.framework/ios_system"

@@ -180,7 +180,7 @@ file "$WORK/perl.dylib"
 otool -L "$WORK/perl.dylib"
 for symbol in _main _boot_Cwd _boot_Digest__MD5 _boot_Fcntl _boot_IO _boot_List__Util; do
   nm -gU "$WORK/perl.dylib" | grep -q " T $symbol\$" \
-    || { echo "缺少导出符号 $symbol"; exit 1; }
+    || { echo "::error::缺少导出符号 $symbol"; exit 1; }
   echo "导出符号 $symbol 存在"
 done
 
@@ -282,7 +282,7 @@ KEEP=(
 )
 for module in "${KEEP[@]}"; do
   if [ ! -f "lib/$module" ]; then
-    echo "构建产物缺少模块 lib/$module"
+    echo "::error::构建产物缺少模块 lib/$module"
     exit 1
   fi
   mkdir -p "$OUT/Resources/Perl/$(dirname "$module")"

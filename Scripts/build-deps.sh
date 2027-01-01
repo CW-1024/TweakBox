@@ -41,7 +41,7 @@ cp -R "$TC/ClangInclude" Resources/ClangInclude
 
 echo "== 交叉编译 libarchive / Perl / ios_system =="
 bash Scripts/build-libarchive.sh
-bash Scripts/build-perl.sh Resources/logos/bin/logos.pl
+bash Scripts/build-perl.sh "$PWD/Resources/logos/bin/logos.pl"
 rm -rf Resources/Perl Vendor/perl.xcframework
 tar xzf "${RUNNER_TEMP:-/tmp}/perl-build/perl.tar.gz"
 bash Scripts/build-ios-system.sh
