@@ -1,12 +1,12 @@
 //
 //  MBProgressHUD.h
-//  Version 1.2.0
+//  Version 1.4.0
 //  Created by Matej Bukovinski on 2.4.09.
 //
 
 // This code is distributed under the terms and conditions of the MIT license.
 
-// Copyright © 2009-2016 Matej Bukovinski
+// Copyright © 2009-2020 Matej Bukovinski
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -65,7 +65,7 @@ typedef NS_ENUM(NSInteger, MBProgressHUDAnimation) {
 typedef NS_ENUM(NSInteger, MBProgressHUDBackgroundStyle) {
     /// Solid color background
     MBProgressHUDBackgroundStyleSolidColor,
-    /// UIVisualEffectView or UIToolbar.layer background view
+    /// UIVisualEffectView background view
     MBProgressHUDBackgroundStyleBlur
 };
 
@@ -216,13 +216,16 @@ NS_ASSUME_NONNULL_BEGIN
 
 /**
  * A color that gets forwarded to all labels and supported indicators. Also sets the tintColor
- * for custom views on iOS 7+. Set to nil to manage color individually.
- * Defaults to semi-translucent black on iOS 7 and later and white on earlier iOS versions.
+ * for custom views. Set to nil to manage color individually.
+ * Defaults to the label color at 70% opacity, which adapts to light and dark mode.
  */
 @property (strong, nonatomic, nullable) UIColor *contentColor UI_APPEARANCE_SELECTOR;
 
 /**
  * The animation type that should be used when the HUD is shown and hidden.
+ * Defaults to MBProgressHUDAnimationFade.
+ * @note Set this before the HUD is shown. `showHUDAddedTo:animated:` shows the HUD right away, so to change
+ * the animation used when appearing, alloc / init the HUD, set the animation type and then show it manually.
  */
 @property (assign, nonatomic) MBProgressHUDAnimation animationType UI_APPEARANCE_SELECTOR;
 
@@ -244,6 +247,12 @@ NS_ASSUME_NONNULL_BEGIN
  * The minimum size of the HUD bezel. Defaults to CGSizeZero (no minimum size).
  */
 @property (assign, nonatomic) CGSize minSize UI_APPEARANCE_SELECTOR;
+
+/**
+ * The maximum width of the HUD bezel. Longer details text wraps to more lines.
+ * Takes precedence over minSize. Defaults to 0 (no maximum width).
+ */
+@property (assign, nonatomic) CGFloat maxWidth UI_APPEARANCE_SELECTOR;
 
 /**
  * Force the HUD dimensions to be equal if possible.
@@ -339,7 +348,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 /**
  * Indicator background (non-progress) color.
- * Only applicable on iOS versions older than iOS 7.
  * Defaults to translucent white (alpha 0.1).
  */
 @property (nonatomic, strong) UIColor *backgroundTintColor;
@@ -393,16 +401,16 @@ NS_ASSUME_NONNULL_BEGIN
 
 /**
  * The blur effect style, when using MBProgressHUDBackgroundStyleBlur.
- * Defaults to UIBlurEffectStyleLight.
+ * Defaults to UIBlurEffectStyleSystemThickMaterial, and to UIBlurEffectStyleRegular on tvOS.
  */
 @property (nonatomic) UIBlurEffectStyle blurEffectStyle;
 
 /**
- * The background color or the blur tint color.
+ * The background color, or the color behind the blur when using MBProgressHUDBackgroundStyleBlur.
+ * Use this instead of backgroundColor, which the view manages itself.
  *
- * Defaults to nil on iOS 13 and later and
- * `[UIColor colorWithWhite:0.8f alpha:0.6f]`
- * on older systems.
+ * Defaults to nil. Once set, it can't be set back to nil. To show a fixed color, set the style to
+ * MBProgressHUDBackgroundStyleSolidColor.
  */
 @property (nonatomic, strong, nullable) UIColor *color;
 

@@ -1,6 +1,6 @@
 //
 // MBProgressHUD.m
-// Version 1.2.0
+// Version 1.4.0
 // Created by Matej Bukovinski on 2.4.09.
 //
 
@@ -14,6 +14,11 @@ CGFloat const MBProgressMaxOffset = 1000000.f;
 static const CGFloat MBDefaultPadding = 4.f;
 static const CGFloat MBDefaultLabelFontSize = 16.f;
 static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
+
+/// The progress as a localized percentage, for VoiceOver.
+static NSString *MBProgressAccessibilityValue(float progress) {
+    return [NSNumberFormatter localizedStringFromNumber:@(MAX(0.f, MIN(1.f, progress))) numberStyle:NSNumberFormatterPercentStyle];
+}
 
 
 @interface MBProgressHUD ()
@@ -31,6 +36,7 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 @property (nonatomic, weak) NSTimer *minShowTimer;
 @property (nonatomic, weak) NSTimer *hideDelayTimer;
 @property (nonatomic, weak) CADisplayLink *progressObjectDisplayLink;
+@property (nonatomic, weak) id accessibilityFocusBeforeShow;
 
 @end
 
@@ -83,11 +89,7 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
     _margin = 20.0f;
     _defaultMotionEffectsEnabled = NO;
 
-    if (@available(iOS 13.0, tvOS 13, *)) {
-       _contentColor = [[UIColor labelColor] colorWithAlphaComponent:0.7f];
-    } else {
-        _contentColor = [UIColor colorWithWhite:0.f alpha:0.7f];
-    }
+    _contentColor = [[UIColor labelColor] colorWithAlphaComponent:0.7f];
 
     // Transparent background
     self.opaque = NO;
@@ -99,7 +101,6 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 
     [self setupViews];
     [self updateIndicators];
-    [self registerForNotifications];
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -121,15 +122,15 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
     return [self initWithFrame:view.bounds];
 }
 
-- (void)dealloc {
-    [self unregisterFromNotifications];
-}
-
 #pragma mark - Show & hide
 
 - (void)showAnimated:(BOOL)animated {
     MBMainThreadAssert();
     [self.minShowTimer invalidate];
+    [self.graceTimer invalidate];
+    // Cancel any scheduled hideAnimated:afterDelay: calls. This happens here and not when the
+    // grace timer fires, so that a delayed hide scheduled during the grace time still applies.
+    [self.hideDelayTimer invalidate];
     self.useAnimation = animated;
     self.finished = NO;
     // If the grace time is set, postpone the HUD display
@@ -193,7 +194,35 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 #pragma mark - View Hierrarchy
 
 - (void)didMoveToSuperview {
-    [self updateForCurrentOrientationAnimated:NO];
+    // Stay in sync with the superview. The autoresizing mask keeps it that way afterwards.
+    if (self.superview) {
+        self.frame = self.superview.bounds;
+    }
+}
+
+#pragma mark - Accessibility
+
+- (void)moveAccessibilityFocusToHUD {
+    UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, [self initialAccessibilityElement]);
+}
+
+- (UIView *)initialAccessibilityElement {
+    // The indicator comes first in the HUD, but the text says what is in progress.
+    if (self.label.text.length > 0) return self.label;
+    if (self.detailsLabel.text.length > 0) return self.detailsLabel;
+    return self;
+}
+
+- (void)restoreAccessibilityFocus {
+    if (!self.accessibilityViewIsModal) return;
+    self.accessibilityViewIsModal = NO;
+    id element = self.accessibilityFocusBeforeShow;
+    self.accessibilityFocusBeforeShow = nil;
+    // A view that left the screen can't take focus. With nil, VoiceOver picks the first element.
+    if ([element isKindOfClass:[UIView class]] && ((UIView *)element).window == nil) {
+        element = nil;
+    }
+    UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, element);
 }
 
 #pragma mark - Internal show & hide operations
@@ -203,8 +232,12 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
     [self.bezelView.layer removeAllAnimations];
     [self.backgroundView.layer removeAllAnimations];
 
-    // Cancel any scheduled hideAnimated:afterDelay: calls
-    [self.hideDelayTimer invalidate];
+    // Remember what VoiceOver was focused on, so focus can go back there once the HUD hides,
+    // and keep VoiceOver from reaching the views under the HUD while it's shown.
+    if (!self.accessibilityViewIsModal) {
+        self.accessibilityFocusBeforeShow = UIAccessibilityFocusedElement(UIAccessibilityNotificationVoiceOverIdentifier);
+        self.accessibilityViewIsModal = YES;
+    }
 
     self.showStarted = [NSDate date];
     self.alpha = 1.f;
@@ -216,11 +249,24 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
     // creating the effect if it was disabled after initialization.
     [self updateBezelMotionEffects];
 
+    // Lay out right away, outside of any animation the caller might be in (for example
+    // a keyboard animation), so the bezel doesn't fly in from the corner.
+    [UIView performWithoutAnimation:^{
+        [self layoutIfNeeded];
+    }];
+
     if (animated) {
-        [self animateIn:YES withType:self.animationType completion:NULL];
+        [self animateIn:YES withType:self.animationType completion:^(BOOL finished) {
+            // Skip this if the HUD started hiding during the animation.
+            if (self.showStarted) {
+                [self moveAccessibilityFocusToHUD];
+            }
+        }];
     } else {
+        self.bezelView.transform = CGAffineTransformIdentity;
         self.bezelView.alpha = 1.f;
         self.backgroundView.alpha = 1.f;
+        [self moveAccessibilityFocusToHUD];
     }
 }
 
@@ -239,7 +285,7 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
     } else {
         self.showStarted = nil;
         self.bezelView.alpha = 0.f;
-        self.backgroundView.alpha = 1.f;
+        self.backgroundView.alpha = 0.f;
         [self done];
     }
 }
@@ -282,6 +328,7 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 
     if (self.hasFinished) {
         self.alpha = 0.0f;
+        [self restoreAccessibilityFocus];
         if (self.removeFromSuperViewOnHide) {
             [self removeFromSuperview];
         }
@@ -363,6 +410,11 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 
 - (void)updateIndicators {
     UIView *indicator = self.indicator;
+    if (indicator && indicator.superview != self.bezelView) {
+        // The indicator is a custom view that was moved to another view, for example another HUD.
+        // It's no longer ours, so don't remove it from there, and add it again if it's still needed.
+        indicator = nil;
+    }
     BOOL isActivityIndicator = [indicator isKindOfClass:[UIActivityIndicatorView class]];
     BOOL isRoundIndicator = [indicator isKindOfClass:[MBRoundProgressView class]];
 
@@ -370,18 +422,9 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
     if (mode == MBProgressHUDModeIndeterminate) {
         if (!isActivityIndicator) {
             // Update to indeterminate indicator
-            UIActivityIndicatorView *activityIndicator;
             [indicator removeFromSuperview];
-#if !TARGET_OS_MACCATALYST
-            if (@available(iOS 13.0, tvOS 13.0, *)) {
-#endif
-                activityIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
-                activityIndicator.color = [UIColor whiteColor];
-#if !TARGET_OS_MACCATALYST
-            } else {
-               activityIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhiteLarge];
-            }
-#endif
+            UIActivityIndicatorView *activityIndicator = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+            activityIndicator.color = [UIColor whiteColor];
             [activityIndicator startAnimating];
             indicator = activityIndicator;
             [self.bezelView addSubview:indicator];
@@ -439,24 +482,12 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 
     UIView *indicator = self.indicator;
     if ([indicator isKindOfClass:[UIActivityIndicatorView class]]) {
-        UIActivityIndicatorView *appearance = nil;
-#if __IPHONE_OS_VERSION_MIN_REQUIRED < 90000
-        appearance = [UIActivityIndicatorView appearanceWhenContainedIn:[MBProgressHUD class], nil];
-#else
-        // For iOS 9+
-        appearance = [UIActivityIndicatorView appearanceWhenContainedInInstancesOfClasses:@[[MBProgressHUD class]]];
-#endif
-
+        UIActivityIndicatorView *appearance = [UIActivityIndicatorView appearanceWhenContainedInInstancesOfClasses:@[[MBProgressHUD class]]];
         if (appearance.color == nil) {
             ((UIActivityIndicatorView *)indicator).color = color;
         }
     } else if ([indicator isKindOfClass:[MBRoundProgressView class]]) {
-        MBRoundProgressView *appearance = nil;
-#if __IPHONE_OS_VERSION_MIN_REQUIRED < 90000
-        appearance = [MBRoundProgressView appearanceWhenContainedIn:[MBProgressHUD class], nil];
-#else
-        appearance = [MBRoundProgressView appearanceWhenContainedInInstancesOfClasses:@[[MBProgressHUD class]]];
-#endif
+        MBRoundProgressView *appearance = [MBRoundProgressView appearanceWhenContainedInInstancesOfClasses:@[[MBProgressHUD class]]];
         if (appearance.progressTintColor == nil) {
             ((MBRoundProgressView *)indicator).progressTintColor = color;
         }
@@ -464,12 +495,7 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
             ((MBRoundProgressView *)indicator).backgroundTintColor = [color colorWithAlphaComponent:0.1];
         }
     } else if ([indicator isKindOfClass:[MBBarProgressView class]]) {
-        MBBarProgressView *appearance = nil;
-#if __IPHONE_OS_VERSION_MIN_REQUIRED < 90000
-        appearance = [MBBarProgressView appearanceWhenContainedIn:[MBProgressHUD class], nil];
-#else
-        appearance = [MBBarProgressView appearanceWhenContainedInInstancesOfClasses:@[[MBProgressHUD class]]];
-#endif
+        MBBarProgressView *appearance = [MBBarProgressView appearanceWhenContainedInInstancesOfClasses:@[[MBProgressHUD class]]];
         if (appearance.progressColor == nil) {
             ((MBBarProgressView *)indicator).progressColor = color;
         }
@@ -517,7 +543,10 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
     NSDictionary *metrics = @{@"margin": @(margin)};
 
     NSMutableArray *subviews = [NSMutableArray arrayWithObjects:self.topSpacer, self.label, self.detailsLabel, self.button, self.bottomSpacer, nil];
-    if (self.indicator) [subviews insertObject:self.indicator atIndex:1];
+    // The indicator can be a custom view that was since moved to another view (for example
+    // another HUD). Constraining it to the bezel would then crash, so leave it out.
+    UIView *indicator = self.indicator;
+    if (indicator && indicator.superview == bezel) [subviews insertObject:indicator atIndex:1];
 
     // Remove existing constraints
     [self removeConstraints:self.constraints];
@@ -551,6 +580,15 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
         [minSizeConstraints addObject:[NSLayoutConstraint constraintWithItem:bezel attribute:NSLayoutAttributeHeight relatedBy:NSLayoutRelationGreaterThanOrEqual toItem:nil attribute:NSLayoutAttributeNotAnAttribute multiplier:1.f constant:minimumSize.height]];
         [self applyPriority:997.f toConstraints:minSizeConstraints];
         [bezelConstraints addObjectsFromArray:minSizeConstraints];
+    }
+
+    // Maximum bezel width, if set. It wins over the minimum size and the labels' compression
+    // resistance, so multi-line details text wraps instead of widening the bezel.
+    CGFloat maxWidth = self.maxWidth;
+    if (maxWidth > 0.f) {
+        NSLayoutConstraint *maxWidthConstraint = [NSLayoutConstraint constraintWithItem:bezel attribute:NSLayoutAttributeWidth relatedBy:NSLayoutRelationLessThanOrEqual toItem:nil attribute:NSLayoutAttributeNotAnAttribute multiplier:1.f constant:maxWidth];
+        maxWidthConstraint.priority = 999.f;
+        [bezelConstraints addObject:maxWidthConstraint];
     }
 
     // Square aspect ratio, if set
@@ -601,8 +639,6 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 - (void)layoutSubviews {
     // There is no need to update constraints if they are going to
     // be recreated in [super layoutSubviews] due to needsUpdateConstraints being set.
-    // This also avoids an issue on iOS 8, where updatePaddingConstraints
-    // would trigger a zombie object access.
     if (!self.needsUpdateConstraints) {
         [self updatePaddingConstraints];
     }
@@ -640,7 +676,8 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 }
 
 - (void)setCustomView:(UIView *)customView {
-    if (customView != _customView) {
+    // Also update when the same view is set again after it was moved to another view.
+    if (customView != _customView || (customView && customView.superview != self.bezelView)) {
         _customView = customView;
         if (self.mode == MBProgressHUDModeCustomView) {
             [self updateIndicators];
@@ -665,6 +702,13 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 - (void)setMinSize:(CGSize)minSize {
     if (!CGSizeEqualToSize(minSize, _minSize)) {
         _minSize = minSize;
+        [self setNeedsUpdateConstraints];
+    }
+}
+
+- (void)setMaxWidth:(CGFloat)maxWidth {
+    if (maxWidth != _maxWidth) {
+        _maxWidth = maxWidth;
         [self setNeedsUpdateConstraints];
     }
 }
@@ -736,75 +780,6 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
     self.progress = self.progressObject.fractionCompleted;
 }
 
-#pragma mark - Notifications
-
-- (void)registerForNotifications {
-#if !TARGET_OS_TV && !TARGET_OS_MACCATALYST
-    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
-
-    [nc addObserver:self selector:@selector(statusBarOrientationDidChange:)
-               name:UIApplicationDidChangeStatusBarOrientationNotification object:nil];
-#endif
-}
-
-- (void)unregisterFromNotifications {
-#if !TARGET_OS_TV && !TARGET_OS_MACCATALYST
-    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
-    [nc removeObserver:self name:UIApplicationDidChangeStatusBarOrientationNotification object:nil];
-#endif
-}
-
-#if !TARGET_OS_TV && !TARGET_OS_MACCATALYST
-- (void)statusBarOrientationDidChange:(NSNotification *)notification {
-    UIView *superview = self.superview;
-    if (!superview) {
-        return;
-    } else {
-        [self updateForCurrentOrientationAnimated:YES];
-    }
-}
-#endif
-
-- (void)updateForCurrentOrientationAnimated:(BOOL)animated {
-    // Stay in sync with the superview in any case
-    if (self.superview) {
-        self.frame = self.superview.bounds;
-    }
-
-    // Not needed on iOS 8+, compile out when the deployment target allows,
-    // to avoid sharedApplication problems on extension targets
-#if __IPHONE_OS_VERSION_MIN_REQUIRED < 80000
-    // Only needed pre iOS 8 when added to a window
-    BOOL iOS8OrLater = kCFCoreFoundationVersionNumber >= kCFCoreFoundationVersionNumber_iOS_8_0;
-    if (iOS8OrLater || ![self.superview isKindOfClass:[UIWindow class]]) return;
-
-    // Make extension friendly. Will not get called on extensions (iOS 8+) due to the above check.
-    // This just ensures we don't get a warning about extension-unsafe API.
-    Class UIApplicationClass = NSClassFromString(@"UIApplication");
-    if (!UIApplicationClass || ![UIApplicationClass respondsToSelector:@selector(sharedApplication)]) return;
-
-    UIApplication *application = [UIApplication performSelector:@selector(sharedApplication)];
-    UIInterfaceOrientation orientation = application.statusBarOrientation;
-    CGFloat radians = 0;
-
-    if (UIInterfaceOrientationIsLandscape(orientation)) {
-        radians = orientation == UIInterfaceOrientationLandscapeLeft ? -(CGFloat)M_PI_2 : (CGFloat)M_PI_2;
-        // Window coordinates differ!
-        self.bounds = CGRectMake(0, 0, self.bounds.size.height, self.bounds.size.width);
-    } else {
-        radians = orientation == UIInterfaceOrientationPortraitUpsideDown ? (CGFloat)M_PI : 0.f;
-    }
-
-    if (animated) {
-        [UIView animateWithDuration:0.3 animations:^{
-            self.transform = CGAffineTransformMakeRotation(radians);
-        }];
-    } else {
-        self.transform = CGAffineTransformMakeRotation(radians);
-    }
-#endif
-}
-
 @end
 
 
@@ -833,6 +808,20 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 
 - (CGSize)intrinsicContentSize {
     return CGSizeMake(37.f, 37.f);
+}
+
+#pragma mark - Accessibility
+
+- (BOOL)isAccessibilityElement {
+    return YES;
+}
+
+- (UIAccessibilityTraits)accessibilityTraits {
+    return [super accessibilityTraits] | UIAccessibilityTraitUpdatesFrequently;
+}
+
+- (NSString *)accessibilityValue {
+    return MBProgressAccessibilityValue(self.progress);
 }
 
 #pragma mark - Properties
@@ -894,6 +883,7 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
         CGPoint center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
         [_progressTintColor setStroke];
         [_backgroundTintColor setFill];
+        CGContextFillEllipseInRect(context, circleRect);
         CGContextSetLineWidth(context, lineWidth);
         CGContextStrokeEllipseInRect(context, circleRect);
         // 90 degrees
@@ -940,6 +930,20 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 
 - (CGSize)intrinsicContentSize {
     return CGSizeMake(120.f, 10.f);
+}
+
+#pragma mark - Accessibility
+
+- (BOOL)isAccessibilityElement {
+    return YES;
+}
+
+- (UIAccessibilityTraits)accessibilityTraits {
+    return [super accessibilityTraits] | UIAccessibilityTraitUpdatesFrequently;
+}
+
+- (NSString *)accessibilityValue {
+    return MBProgressAccessibilityValue(self.progress);
 }
 
 #pragma mark - Properties
@@ -1058,17 +1062,12 @@ static const CGFloat MBDefaultDetailsLabelFontSize = 12.f;
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         _style = MBProgressHUDBackgroundStyleBlur;
-        if (@available(iOS 13.0, *)) {
-            #if TARGET_OS_TV
-            _blurEffectStyle = UIBlurEffectStyleRegular;
-            #else
-            _blurEffectStyle = UIBlurEffectStyleSystemThickMaterial;
-            #endif
-            // Leaving the color unassigned yields best results.
-        } else {
-            _blurEffectStyle = UIBlurEffectStyleLight;
-            _color = [UIColor colorWithWhite:0.8f alpha:0.6f];
-        }
+#if TARGET_OS_TV
+        _blurEffectStyle = UIBlurEffectStyleRegular;
+#else
+        _blurEffectStyle = UIBlurEffectStyleSystemThickMaterial;
+#endif
+        // Leaving the color unassigned yields best results.
 
         self.clipsToBounds = YES;
 
