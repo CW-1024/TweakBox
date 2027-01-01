@@ -11,6 +11,7 @@ mkdir -p "$WORK"
 
 echo "== 下载并修正 LLVM 23.1.8 工具链 =="
 STAGE="下载并修正 LLVM 23.1.8 工具链"
+echo "::notice::build-deps.sh $STAGE"
 curl -fL -o "$WORK/toolchain.tar.gz" \
   "https://github.com/CW-1024/TweakBox/releases/download/toolchain-23.1.8/toolchain.tar.gz"
 tar xzf "$WORK/toolchain.tar.gz" -C "$WORK"
@@ -43,6 +44,7 @@ cp -R "$TC/ClangInclude" Resources/ClangInclude
 
 echo "== 交叉编译 libarchive / Perl / ios_system =="
 STAGE="交叉编译 libarchive / Perl / ios_system"
+echo "::notice::build-deps.sh $STAGE"
 bash Scripts/build-libarchive.sh
 bash Scripts/build-perl.sh "$PWD/Resources/logos/bin/logos.pl"
 rm -rf Resources/Perl Vendor/perl.xcframework
@@ -51,12 +53,14 @@ bash Scripts/build-ios-system.sh
 
 echo "== 清理仓库残留 =="
 STAGE="清理仓库残留"
+echo "::notice::build-deps.sh $STAGE"
 rm -rf Vendor/MBProgressHUD
 rm -f Core/TweakBoxTreeSitter.h Core/TweakBoxTreeSitter.m \
   Core/TweakBoxTreeSitterQueries.h
 
 echo "== 打包 TweakBoxDeps.zip =="
 STAGE="打包 TweakBoxDeps.zip"
+echo "::notice::build-deps.sh $STAGE"
 zip -qry "$WORK/TweakBoxDeps.zip" \
   Vendor/clang.xcframework Vendor/lld.xcframework Vendor/libLLVM.xcframework \
   Vendor/perl.xcframework Vendor/ios_system.xcframework Vendor/ClassDump \

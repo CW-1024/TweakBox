@@ -17,6 +17,7 @@ mkdir -p "$WORK"
 
 echo "== 克隆 ios_system v$VERSION =="
 STAGE="克隆 ios_system v$VERSION"
+echo "::notice::build-ios-system.sh $STAGE"
 git clone --depth 1 --branch "v$VERSION" \
   https://github.com/holzschu/ios_system.git "$WORK/src"
 
@@ -52,6 +53,7 @@ mkdir -p "$OUT/ios-arm64/dSYMs"
 
 echo "== 核对产物 =="
 STAGE="核对产物"
+echo "::notice::build-ios-system.sh $STAGE"
 find "$OUT" | sort
 lipo -info "$OUT/ios-arm64/ios_system.framework/ios_system"
 # App 引擎依赖的符号必须齐全，缺任一即失败。
