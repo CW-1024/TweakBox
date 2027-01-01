@@ -15,6 +15,8 @@ struct TweakBoxProject: Identifiable, Hashable {
     let lastSaved: Date?
     /// 文件数（不含隐藏文件和符号链接）。
     let fileCount: Int
+    /// 源码文件总大小（不含隐藏文件和符号链接），供大小排序。
+    let size: Int64
 
     var folderName: String { root.lastPathComponent }
     var container: URL? { TweakBoxProjectStore.container(for: root) }
@@ -76,7 +78,7 @@ enum TweakBoxProjectStore {
     }
 
     /// 最后保存时间与文件数。
-    static func lastSavedAndCount(at root: URL) -> (Date?, Int) {
+    static func lastSavedAndCount(at root: URL) -> (Date?, Int, Int64) {
         var latest: Date?
         if let data = try? Data(contentsOf: root.appendingPathComponent(".tweakbox-state.json")),
            let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -85,20 +87,22 @@ enum TweakBoxProjectStore {
             if saved.tweakBoxIsValidFileTime { latest = saved }
         }
         var count = 0
+        var size: Int64 = 0
         let fm = FileManager.default
-        if let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]) {
+        if let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]) {
             for case let url as URL in enumerator {
                 let name = url.lastPathComponent
                 if name.hasPrefix(".") { enumerator.skipDescendants(); continue }
-                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey])
                 if values?.isSymbolicLink == true { enumerator.skipDescendants(); continue }
                 if values?.isDirectory == true { continue }
                 count += 1
+                size += Int64(values?.fileSize ?? 0)
                 let date = url.tweakBoxDisplayDate
                 if latest == nil || date > latest! { latest = date }
             }
         }
-        return (latest ?? root.tweakBoxDisplayDate, count)
+        return (latest ?? root.tweakBoxDisplayDate, count, size)
     }
 
     static let buildsDirectory = "Builds"
@@ -269,10 +273,10 @@ enum TweakBoxProjectStore {
     static func loadProjects() -> [TweakBoxProject] {
         let roots = projectRoots()
         var projects = roots.map { root -> TweakBoxProject in
-            let (date, count) = lastSavedAndCount(at: root)
+            let (date, count, size) = lastSavedAndCount(at: root)
             return TweakBoxProject(root: root, name: displayName(at: root),
                                 isImported: root.lastPathComponent.hasPrefix("Imported-"),
-                                lastSaved: date, fileCount: count)
+                                lastSaved: date, fileCount: count, size: size)
         }
         projects.sort {
             switch ($0.lastSaved, $1.lastSaved) {

@@ -65,22 +65,6 @@
         }
       }
     },
-    "名称 A–Z": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name A–Z"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名称 A–Z"
-          }
-        }
-      }
-    },
     "后台运行": {
       "localizations": {
         "en": {
@@ -3389,22 +3373,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "最多 %@ 字节"
-          }
-        }
-      }
-    },
-    "最近修改": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recently Modified"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近修改"
           }
         }
       }

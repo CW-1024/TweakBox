@@ -1357,11 +1357,12 @@ struct TweakBoxFileManagerView: View {
     }
 
     /// 左上列表菜单：选择、回收站、排序（选中态），与项目页同一构成；
-    /// 导入选择模式没有回收站入口。
+    /// 没有文件时不显示选择，导入选择模式没有回收站入口。
     private var listMenuItems: [TweakBoxGlassMenuItem] {
-        var items: [TweakBoxGlassMenuItem] = [
-            TweakBoxGlassMenuItem("选择", icon: "checkmark.circle") { selecting = true },
-        ]
+        var items: [TweakBoxGlassMenuItem] = []
+        if !visibleItems.isEmpty {
+            items.append(TweakBoxGlassMenuItem("选择", icon: "checkmark.circle") { selecting = true })
+        }
         if !isPicking {
             items.append(TweakBoxGlassMenuItem("回收站", icon: "trash") {
                 path.append(TweakBoxTrashDestination.trash)

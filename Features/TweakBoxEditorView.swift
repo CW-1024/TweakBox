@@ -355,11 +355,11 @@ struct TweakBoxEditorView: View {
                 newFileName = ""; showNewFile = true
             },
             // 文件列表排序：选中项变深加粗，与文件页排序菜单同一选中态。
-            TweakBoxGlassMenuItem("最近修改", icon: "arrow.up.arrow.down",
+            TweakBoxGlassMenuItem("排序".tweakBoxLocalized + " · " + "日期".tweakBoxLocalized, icon: "arrow.up.arrow.down",
                                   selected: sortNewestFirst) {
                 sortNewestFirst = true
             },
-            TweakBoxGlassMenuItem("名称 A–Z", icon: "arrow.up.arrow.down",
+            TweakBoxGlassMenuItem("排序".tweakBoxLocalized + " · " + "名称".tweakBoxLocalized, icon: "arrow.up.arrow.down",
                                   selected: !sortNewestFirst) {
                 sortNewestFirst = false
             },

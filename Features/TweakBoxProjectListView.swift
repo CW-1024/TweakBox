@@ -22,15 +22,14 @@ struct TweakBoxProjectListView: View {
     @State private var menuProject: TweakBoxProject?
     @State private var showListMenu = false
     @State private var showCreateMenu = false
-    /// 多选与排序：左上列表菜单进入，排序默认最近修改。
+    /// 多选与排序：左上列表菜单进入，排序默认日期，与文件页同一构成。
     @State private var selectionMode = false
     @State private var selection = Set<String>()
     @State private var showDeleteConfirm = false
-    @State private var sort: Sort = .recent
+    @State private var sort: Sort = .date
 
-    enum Sort: CaseIterable {
-        case recent, name
-        var title: String { self == .recent ? "最近修改" : "名称 A–Z" }
+    enum Sort: String, CaseIterable {
+        case name = "名称", date = "日期", size = "大小"
     }
 
     /// 多选含压缩包时待确认的第一个压缩包与其余数量（一次只导入一个项目）。
@@ -40,9 +39,22 @@ struct TweakBoxProjectListView: View {
     private var visibleProjects: [TweakBoxProject] {
         var list = searchText.isEmpty ? projects
             : projects.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
-        // 最近修改即 loadProjects 的最后保存倒序；名称按本地化标准序。
-        if sort == .name {
+        // 与文件页一致：名称升序、日期新到旧、大小大到小。
+        switch sort {
+        case .name:
             list.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case .date:
+            list.sort {
+                switch ($0.lastSaved, $1.lastSaved) {
+                case let (a?, b?): return a != b ? a > b : $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                case (_?, nil): return true
+                case (nil, _?): return false
+                default: return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }
+            }
+        case .size:
+            list.sort { $0.size != $1.size ? $0.size > $1.size
+                : $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         }
         return list
     }
@@ -268,20 +280,23 @@ struct TweakBoxProjectListView: View {
         }
     }
 
-    /// 左上列表菜单：选择、回收站、排序（选中态），与文件页同一构成。
+    /// 左上列表菜单：选择、回收站、排序（选中态），与文件页同一构成；
+    /// 没有项目时不显示选择。
     private var listMenuItems: [TweakBoxGlassMenuItem] {
-        var items: [TweakBoxGlassMenuItem] = [
-            TweakBoxGlassMenuItem("选择", icon: "checkmark.circle") {
+        var items: [TweakBoxGlassMenuItem] = []
+        if !visibleProjects.isEmpty {
+            items.append(TweakBoxGlassMenuItem("选择", icon: "checkmark.circle") {
                 selectionMode = true
                 selection.removeAll()
-            },
-            TweakBoxGlassMenuItem("回收站", icon: "trash") {
-                path.append(TweakBoxProjectDestination.trash)
-            },
-        ]
+            })
+        }
+        items.append(TweakBoxGlassMenuItem("回收站", icon: "trash") {
+            path.append(TweakBoxProjectDestination.trash)
+        })
         for option in Sort.allCases {
             items.append(TweakBoxGlassMenuItem(
-                option.title, icon: "arrow.up.arrow.down",
+                "排序".tweakBoxLocalized + " · " + option.rawValue.tweakBoxLocalized,
+                icon: "arrow.up.arrow.down",
                 selected: sort == option) { sort = option })
         }
         return items
