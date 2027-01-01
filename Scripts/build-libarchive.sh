@@ -111,7 +111,7 @@ cmake -S "src/lz4-$LZ4_VERSION/build/cmake" -B build-lz4 "${COMMON_CMAKE[@]}" \
 cmake --build build-lz4 -j "$JOBS"
 cmake --install build-lz4
 
-echo "== 编译 xz $XZ_VERSION（liblzma）=="
+echo "== 编译 xz ${XZ_VERSION}（liblzma）=="
 cmake -S "src/xz-$XZ_VERSION" -B build-xz "${COMMON_CMAKE[@]}" \
   -DBUILD_SHARED_LIBS=OFF \
   -DXZ_NLS=OFF -DXZ_DOC=OFF \

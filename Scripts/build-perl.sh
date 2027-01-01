@@ -32,7 +32,7 @@ cd "$WORK"
 
 JOBS="$(sysctl -n hw.ncpu)"
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-echo "并行任务数：$JOBS，iPhoneOS SDK：$SDK"
+echo "并行任务数：${JOBS}，iPhoneOS SDK：$SDK"
 
 echo "== 下载 Perl $VERSION 与 aliased $ALIASED_VERSION =="
 STAGE="下载 Perl $VERSION 与 aliased $ALIASED_VERSION"
