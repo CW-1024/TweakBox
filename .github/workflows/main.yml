@@ -9,9 +9,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: macos-26-intel
@@ -28,18 +25,6 @@ jobs:
 
       - name: Fetch deps
         run: bash Scripts/fetch-deps.sh
-
-      - name: Vendor tree-sitter and classdump into repo
-        run: |
-          curl -fL -o /tmp/TreeSitterVendor.zip https://github.com/CW-1024/TweakBox/releases/download/ts1/TreeSitterVendor.zip
-          unzip -oq /tmp/TreeSitterVendor.zip
-          curl -fL -o /tmp/ClassDumpVendor.zip https://github.com/CW-1024/TweakBox/releases/download/cd1/ClassDumpVendor.zip
-          unzip -oq /tmp/ClassDumpVendor.zip
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Vendor/TreeSitter Vendor/ClassDump
-          git diff --cached --quiet || git commit -m "Vendor tree-sitter and updated classdump"
-          git push
 
       - name: Build
         run: |
