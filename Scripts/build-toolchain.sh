@@ -46,7 +46,7 @@ cmake -S "$SRC/llvm" -B build-ios -G Ninja \
   -DLLVM_LINK_LLVM_DYLIB=ON -DCLANG_LINK_CLANG_DYLIB=ON \
   -DCLANG_ENABLE_ARCMT=OFF -DCLANG_ENABLE_STATIC_ANALYZER=OFF \
   -DCLANG_BUILD_TOOLS=OFF -DLLD_BUILD_TOOLS=OFF
-cmake --build build-ios --target LLVM clang-cpp lldMachO lldCommon -j "$JOBS"
+cmake --build build-ios --target LLVM clang-cpp lldMachO lldCommon clang-resource-headers -j "$JOBS"
 
 echo "== 编译入口封装 =="
 cat > wrapper_clang.cpp <<'EOF'
@@ -102,7 +102,8 @@ cp clang.dylib "$OUT/clang.framework/clang"
 cp "$WORK/build-ios/lib/libclang-cpp.dylib" "$OUT/clang.framework/libclang-cpp.dylib"
 cp lld.dylib "$OUT/lld.framework/lld"
 cp "$WORK/build-ios/lib/libLLVM.dylib" "$OUT/libLLVM.framework/libLLVM"
-cp -R "$WORK/build-ios/lib/clang/23/include" "$OUT/ClangInclude"
+RESOURCE_INCLUDE="$(echo "$WORK"/build-ios/lib/clang/*/include)"
+cp -R "$RESOURCE_INCLUDE" "$OUT/ClangInclude"
 rm -f "$OUT/ClangInclude"/__clang_cuda* "$OUT/ClangInclude"/__clang_hip*
 echo "$VERSION" > "$OUT/VERSION"
 install_name_tool -id @rpath/libLLVM.framework/libLLVM "$OUT/libLLVM.framework/libLLVM"
