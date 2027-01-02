@@ -96,7 +96,7 @@ STATIC_EXT="Cwd Digest/MD5 Fcntl IO List/Util re"
 NONXS_EXT="Carp Digest Errno Exporter File/Find FindBin Getopt/Long \
 I18N/LangTags Locale/Maketext Locale/Maketext/Simple Module/Load \
 Module/Load/Conditional Module/Metadata Params/Check Text/ParseWords \
-XSLoader base constant if lib parent version"
+XSLoader base constant ExtUtils/Miniperl if lib parent version"
 
 TARGET_PREFIX="$WORK/target-prefix"
 python3 - "$WORK/host-src/config.sh" "$WORK/target-src/config.sh" <<PYEOF
