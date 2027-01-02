@@ -25,12 +25,12 @@ xcodebuild build \
   -target ios_system \
   -configuration Release \
   -sdk iphoneos \
-  -derivedDataPath "$WORK/DerivedData" \
+  CONFIGURATION_BUILD_DIR="$WORK/Build/Products/Release-iphoneos" \
   ARCHS=arm64 VALID_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
   DEBUG_INFORMATION_FORMAT=dwarf
 
-FRAMEWORK="$WORK/DerivedData/Build/Products/Release-iphoneos/ios_system.framework"
+FRAMEWORK="$WORK/Build/Products/Release-iphoneos/ios_system.framework"
 test -d "$FRAMEWORK"
 # 公开头文件只有 ios_system.h（其余为工程内头文件，不进 framework），核对一遍。
 test -f "$FRAMEWORK/Headers/ios_system.h"
