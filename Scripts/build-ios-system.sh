@@ -4,7 +4,6 @@
 # ios_system framework（C/ObjC 五个源文件，无 Swift、无子模块依赖），
 # 不走上游 xcfs 全套框架打包。只保留 ios-arm64 切片。
 set -euo pipefail
-set -E
 cd "$(dirname "$0")/.."
 
 VERSION="3.0.7"
@@ -14,8 +13,6 @@ rm -rf "$WORK"
 mkdir -p "$WORK"
 
 echo "== 克隆 ios_system v$VERSION =="
-STAGE="克隆 ios_system v$VERSION"
-echo "::notice::build-ios-system.sh $STAGE"
 git clone --depth 1 --branch "v$VERSION" \
   https://github.com/holzschu/ios_system.git "$WORK/src"
 
@@ -50,8 +47,6 @@ mkdir -p "$OUT/ios-arm64/dSYMs"
   "$OUT/Info.plist"
 
 echo "== 核对产物 =="
-STAGE="核对产物"
-echo "::notice::build-ios-system.sh $STAGE"
 find "$OUT" | sort
 lipo -info "$OUT/ios-arm64/ios_system.framework/ios_system"
 # App 引擎依赖的符号必须齐全，缺任一即失败。
@@ -59,7 +54,7 @@ nm -gU "$OUT/ios-arm64/ios_system.framework/ios_system" > "$WORK/symbols.txt"
 for sym in ios_switchSession ios_setStreams ios_setenv ios_getCommandStatus \
            initializeEnvironment commandsAsString joinMainThread \
            thread_stdin thread_stdout thread_stderr; do
-  grep -q " _$sym\$" "$WORK/symbols.txt" || { echo "::error::缺少符号：$sym"; exit 1; }
+  grep -q " _$sym\$" "$WORK/symbols.txt" || { echo "错误：缺少符号：$sym"; exit 1; }
 done
 echo "引擎符号齐全"
 du -sh "$OUT" "$OUT/ios-arm64/ios_system.framework/ios_system"
