@@ -168,7 +168,7 @@ PYEOF
   python3 - <<'PYEOF'
 import re
 text = open("Makefile").read()
-text = re.sub(r"^MINIPERL = .*$", "MINIPERL = $(HOST_PERL) -Ilib", text, flags=re.M)
+text = re.sub(r"^MINIPERL = .*$", "MINIPERL = $(HOST_PERL) -Ilib -I.", text, flags=re.M)
 text = re.sub(r"^RUN_PERL = .*$", "RUN_PERL = $(HOST_PERL) -Ilib -I.", text, flags=re.M)
 text = text.replace("./miniperl$(HOST_EXE_EXT) -w", "$(HOST_PERL) -w")
 open("Makefile", "w").write(text)
