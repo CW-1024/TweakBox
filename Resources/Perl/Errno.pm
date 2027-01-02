@@ -5,17 +5,16 @@
 #
 
 package Errno;
-require Exporter;
+use Exporter 'import';
 use strict;
 
 use Config;
 "$Config{'archname'}-$Config{'osvers'}" eq
-"darwin-2level-20.6.0" or
-	die "Errno architecture (darwin-2level-20.6.0) does not match executable architecture ($Config{'archname'}-$Config{'osvers'})";
+"arm64\-darwin\-2level-25\.6\.0" or
+	die "Errno architecture (arm64\-darwin\-2level-25\.6\.0) does not match executable architecture ($Config{'archname'}-$Config{'osvers'})";
 
-our $VERSION = "1.33";
+our $VERSION = "1.39";
 $VERSION = eval $VERSION;
-our @ISA = 'Exporter';
 
 my %err;
 
@@ -127,8 +126,9 @@ BEGIN {
 	ENOPOLICY => 103,
 	ENOTRECOVERABLE => 104,
 	EOWNERDEAD => 105,
-	ELAST => 106,
 	EQFULL => 106,
+	ELAST => 107,
+	ENOTCAPABLE => 107,
     );
     # Generate proxy constant subroutines for all the values.
     # Well, almost all the values. Unfortunately we can't assume that at this

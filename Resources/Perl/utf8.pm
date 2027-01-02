@@ -1,28 +1,23 @@
-package utf8;
+package utf8 1.29;
 
-use strict;
-use warnings;
+# This file only defines the import/unimport subs, the rest are implemented by
+# always-present functions in the perl interpreter itself.
+# See also `universal.c` in the perl source
 
-our $hint_bits = 0x00800000;
+use v5.40;
 
-our $VERSION = '1.24';
-our $AUTOLOAD;
+our $utf8_hint_bits  = 0x00800000;
+our $ascii_hint_bits = 0x00000010;  # Turned off when utf8 turned on
 
 sub import {
-    $^H |= $hint_bits;
+    $^H |= $utf8_hint_bits;
+    $^H &= ~$ascii_hint_bits;
 }
 
 sub unimport {
-    $^H &= ~$hint_bits;
+    $^H &= ~$utf8_hint_bits;
 }
 
-sub AUTOLOAD {
-    goto &$AUTOLOAD if defined &$AUTOLOAD;
-    require Carp;
-    Carp::croak("Undefined subroutine $AUTOLOAD called");
-}
-
-1;
 __END__
 
 =head1 NAME
@@ -114,6 +109,8 @@ sequence in the native encoding (Latin-1 or EBCDIC) to UTF-8. The
 logical character sequence itself is unchanged.  If I<$string> is already
 upgraded, then this is a no-op. Returns the
 number of octets necessary to represent the string as UTF-8.
+Since Perl v5.38, if C<$string> is C<undef> no action is taken; prior to that,
+it would be converted to be defined and zero-length.
 
 If your code needs to be compatible with versions of perl without
 C<use feature 'unicode_strings';>, you can force Unicode semantics on

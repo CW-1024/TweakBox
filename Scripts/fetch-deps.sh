@@ -10,12 +10,12 @@ set -e
 cd "$(dirname "$0")/.."
 
 BASE=https://github.com/CW-1024/TweakBox/releases/download
-DEPS_SHA256=673eb12a3bd5b8e6e0efaa828ab85a453377f740c0d0afb2bfd39e58ab02b9bb
+DEPS_SHA256=fa92e669533fdc92010ca27a10f53658e93cbec0b237030f935acdd3753f91f6
 
 # 工具链框架（clang、lld、libLLVM、perl、ios_system、头文件导出库）
 # 与运行时资源（ClangInclude、Include、Perl、logos、VendorFrameworks）
 if [ ! -d Vendor/clang.xcframework ]; then
-  curl -fL "$BASE/deps1/TweakBoxDeps.zip" -o TweakBoxDeps.zip
+  curl -fL "$BASE/deps2/TweakBoxDeps.zip" -o TweakBoxDeps.zip
   echo "$DEPS_SHA256  TweakBoxDeps.zip" | shasum -a 256 -c -
   unzip -oq TweakBoxDeps.zip
   rm TweakBoxDeps.zip

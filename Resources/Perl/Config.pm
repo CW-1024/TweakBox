@@ -10,15 +10,15 @@ use strict;
 use warnings;
 our ( %Config, $VERSION );
 
-$VERSION = "5.034000";
+$VERSION = "5.044000";
 
 # Skip @Config::EXPORT because it only contains %Config, which we special
 # case below as it's not a function. @Config::EXPORT won't change in the
 # lifetime of Perl 5.
 my %Export_Cache = (myconfig => 1, config_sh => 1, config_vars => 1,
-		    config_re => 1, compile_date => 1, local_patches => 1,
-		    bincompat_options => 1, non_bincompat_options => 1,
-		    header_files => 1);
+                    config_re => 1, compile_date => 1, local_patches => 1,
+                    bincompat_options => 1, non_bincompat_options => 1,
+                    header_files => 1);
 
 @Config::EXPORT = qw(%Config);
 @Config::EXPORT_OK = keys %Export_Cache;
@@ -47,20 +47,20 @@ sub import {
     no strict 'refs';
     my $callpkg = caller(0);
     foreach my $func (@funcs) {
-	die qq{"$func" is not exported by the Config module\n}
-	    unless $Export_Cache{$func};
-	*{$callpkg.'::'.$func} = \&{$func};
+        die qq{"$func" is not exported by the Config module\n}
+            unless $Export_Cache{$func};
+        *{$callpkg.'::'.$func} = \&{$func};
     }
 
     *{"$callpkg\::Config"} = \%Config if $export_Config;
     return;
 }
 
-die "$0: Perl lib version (5.34.0) doesn't match executable '$^X' version ($])"
+die "$0: Perl lib version (5.44.0) doesn't match executable '$^X' version ($])"
     unless $^V;
 
-$^V eq 5.34.0
-    or die sprintf "%s: Perl lib version (5.34.0) doesn't match executable '$^X' version (%vd)", $0, $^V;
+$^V eq 5.44.0
+    or die sprintf "%s: Perl lib version (5.44.0) doesn't match executable '$^X' version (%vd)", $0, $^V;
 
 
 sub FETCH {
@@ -83,30 +83,29 @@ sub AUTOLOAD {
 }
 
 # tie returns the object, so the value returned to require will be true.
-# iOS: replace /usr/local with execution-dependent variables:
 tie %Config, 'Config', {
-    archlibexp => $ENV{'APPDIR'} . '/Perl',
-    archname => 'darwin-2level',
-    cc => 'clang',
+    archlibexp => '/Users/runner/work/_temp/perl-build/target-prefix/lib/5.44.0/darwin-2level',
+    archname => 'arm64-darwin-2level',
+    cc => '/Users/runner/work/_temp/perl-build/tools/ios-clang',
     d_readlink => 'define',
     d_symlink => 'define',
-    dlext => 'none',
-    dlsrc => 'dl_none.xs',
+    dlext => 'bundle',
+    dlsrc => 'dl_dlopen.xs',
     dont_use_nlink => undef,
     exe_ext => '',
     inc_version_list => ' ',
     intsize => '4',
     ldlibpthname => 'DYLD_LIBRARY_PATH',
-    libpth => '/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/12.0.5/lib /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib /usr/lib',
+    libpth => ' ',
     osname => 'darwin',
-    osvers => '20.6.0',
+    osvers => '25.6.0',
     path_sep => ':',
-    privlibexp => $ENV{'APPDIR'} . '/Perl',
-    scriptdir => $ENV{'APPDIR'} . '/bin',
-    sitearchexp => $ENV{'HOME'} . '/Documents/perl5',
-    sitelibexp => $ENV{'HOME'} . '/Documents/perl5',
+    privlibexp => '/Users/runner/work/_temp/perl-build/target-prefix/lib/5.44.0',
+    scriptdir => '/Users/runner/work/_temp/perl-build/target-prefix/bin',
+    sitearchexp => '/Users/runner/work/_temp/perl-build/target-prefix/lib/site_perl/5.44.0/darwin-2level',
+    sitelibexp => '/Users/runner/work/_temp/perl-build/target-prefix/lib/site_perl/5.44.0',
     so => 'dylib',
     useithreads => undef,
     usevendorprefix => undef,
-    version => '5.34.0',
+    version => '5.44.0',
 };
