@@ -339,7 +339,7 @@ use Getopt::Long;
 use Scalar::Util qw(blessed);
 use aliased 'Digest::MD5' => 'MD5';
 
-die "md5_hex 异常" unless md5_hex("tweakbox") eq MD5->md5_hex("tweakbox");
+die "md5_hex 异常" unless md5_hex("tweakbox") eq MD5::md5_hex("tweakbox");
 die "blessed 异常" unless blessed(bless {}, "Foo") eq "Foo";
 die "can_load 异常"
   unless can_load(modules => { "Digest::MD5" => undef });
