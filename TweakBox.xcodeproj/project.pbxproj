@@ -1325,8 +1325,10 @@
 				MARKETING_VERSION = "1.0.0";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
-					"-larchive",
+					"$(SRCROOT)/Vendor/libarchive/libarchive.a",
 					"-liconv",
+					"-lz",
+					"-lxml2",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tweakbox.app";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1365,8 +1367,10 @@
 				MARKETING_VERSION = "1.0.0";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
-					"-larchive",
+					"$(SRCROOT)/Vendor/libarchive/libarchive.a",
 					"-liconv",
+					"-lz",
+					"-lxml2",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tweakbox.app";
 				PRODUCT_NAME = "$(TARGET_NAME)";
