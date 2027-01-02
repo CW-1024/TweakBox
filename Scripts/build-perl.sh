@@ -177,6 +177,9 @@ PYEOF
   # 先单独生成 buildcustomize.pl（此规则把 ./miniperl 符号链接到 hostperl），
   # 避免并行 make 时其他任务抢在符号链接建好之前调用 ./miniperl。
   make lib/buildcustomize.pl
+  # 扩展构建会直接 exec ../../miniperl，换成宿主版符号链接
+  rm -f miniperl
+  ln -s "$HOSTPERL" miniperl
   # depend 阶段并行会竞态创建 generate_uudmap 符号链接，先串行跑完
   make depend
   make -j "$JOBS"
