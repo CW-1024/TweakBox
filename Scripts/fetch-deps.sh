@@ -10,7 +10,7 @@ set -e
 cd "$(dirname "$0")/.."
 
 BASE=https://github.com/CW-1024/TweakBox/releases/download
-DEPS_SHA256=fa92e669533fdc92010ca27a10f53658e93cbec0b237030f935acdd3753f91f6
+DEPS_SHA256=ecbc7f083518d5ffa92aa7ad73c0407454c8025187c0e65f2806fa4286756ec3
 
 # 工具链框架（clang、lld、libLLVM、perl、ios_system、头文件导出库）
 # 与运行时资源（ClangInclude、Include、Perl、logos、VendorFrameworks）

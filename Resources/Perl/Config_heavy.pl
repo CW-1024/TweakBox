@@ -75,9 +75,9 @@ sub header_files {
 #
 ## Package name      : perl5
 ## Source directory  : .
-## Configuration time: Sat Jan  2 04:26:41 UTC 2027
+## Configuration time: Sat Jan  2 05:24:27 UTC 2027
 ## Configured by     : root
-## Target system     : darwin iad01-dz257-f6c7872c-4ed1-42c0-ba4b-518b0a2ae5a7-e2e4f7964f05.local 25.6.0 darwin kernel version 25.6.0: mon oct 12 00:33:09 pdt 2026; root:xnu-12377.161.15.701.48~2release_x86_64 x86_64 
+## Target system     : darwin sjc20-av655-0912a78b-74b9-4672-8169-f426e2f3f8d7-aa9f980ee67c.local 25.6.0 darwin kernel version 25.6.0: mon oct 12 00:33:09 pdt 2026; root:xnu-12377.161.15.701.48~2release_x86_64 x86_64 
 #
 #: Configure command line arguments.
 #
@@ -234,8 +234,8 @@ ccname='gcc'
 ccsymbols=''
 ccversion=''
 cf_by='root'
-cf_email='root@iad01-dz257-f6c7872c-4ed1-42c0-ba4b-518b0a2ae5a7-e2e4f7964f05.local'
-cf_time='Sat Jan  2 04:26:41 UTC 2027'
+cf_email='root@sjc20-av655-0912a78b-74b9-4672-8169-f426e2f3f8d7-aa9f980ee67c.local'
+cf_time='Sat Jan  2 05:24:27 UTC 2027'
 charbits='8'
 charsize='1'
 chgrp=''
@@ -1134,7 +1134,7 @@ multiarch='define'
 mv=''
 myarchname='i386-darwin'
 mydomain='.local'
-myhostname='iad01-dz257-f6c7872c-4ed1-42c0-ba4b-518b0a2ae5a7-e2e4f7964f05'
+myhostname='sjc20-av655-0912a78b-74b9-4672-8169-f426e2f3f8d7-aa9f980ee67c'
 myuname='arm64 ios'
 n=''
 need_va_copy='define'
@@ -1181,7 +1181,7 @@ perl_static_inline='static __inline__'
 perl_subversion='0'
 perl_thread_local='_Thread_local'
 perl_version='44'
-perladmin='root@iad01-dz257-f6c7872c-4ed1-42c0-ba4b-518b0a2ae5a7-e2e4f7964f05.local'
+perladmin='root@sjc20-av655-0912a78b-74b9-4672-8169-f426e2f3f8d7-aa9f980ee67c.local'
 perllibs=''
 perlpath='/Users/runner/work/_temp/perl-build/target-prefix/bin/perl'
 pg='pg'
