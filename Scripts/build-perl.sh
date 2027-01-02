@@ -292,7 +292,7 @@ echo "::notice::build-perl.sh $STAGE"
 # 若将来 .x 源码里出现 \p{...} 之类用法，需要再把 unicore 加回来。
 KEEP=(
   strict.pm warnings.pm warnings/register.pm utf8.pm feature.pm vars.pm
-  lib.pm base.pm parent.pm constant.pm overload.pm if.pm re.pm
+  lib.pm base.pm parent.pm constant.pm overload.pm overloading.pm if.pm re.pm
   Carp.pm Exporter.pm Exporter/Heavy.pm XSLoader.pm DynaLoader.pm
   Config.pm Config_heavy.pl Errno.pm
   FindBin.pm Cwd.pm
